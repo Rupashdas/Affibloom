@@ -224,12 +224,12 @@ final class BoxAssets implements Module {
 
 	/**
 	 * Lasso's Font Awesome config (R49): whether Font Awesome's script, if another plugin loads it, turns icons into
-	 * SVGs.
+	 * SVGs. The line itself; WordPress wraps it in the tag (enqueue(), handle CONFIG_JS).
 	 *
 	 * @param bool $svg The `fontawesome_svg` setting.
 	 */
 	public static function font_awesome_config( bool $svg ): string {
-		return '<script type="text/javascript">window.FontAwesomeConfig = { autoReplaceSvg: ' . ( $svg ? 'true' : 'false' ) . " }</script>\n";
+		return 'window.FontAwesomeConfig = { autoReplaceSvg: ' . ( $svg ? 'true' : 'false' ) . ' };';
 	}
 
 	/**

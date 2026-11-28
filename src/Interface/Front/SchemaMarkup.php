@@ -100,7 +100,11 @@ final class SchemaMarkup implements Module {
 			$box['pros_cons']
 		);
 
-		echo PHP_EOL . '<script type="application/ld+json" class="affibloom-schema-markup-output">' . wp_json_encode( $schema, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG ) . '</script>' . PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON, its "<" escaped (JSON_HEX_TAG).
+		// The review of 2026-11-28: nothing in the second argument weakens the escaping. `<`, `>`, `&`, `'` and `"` all
+		// leave as unicode escapes, so no value can close the tag; slashes keep their backslash, as JSON allows.
+		$json = wp_json_encode( $schema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+
+		echo PHP_EOL . '<script type="application/ld+json" class="affibloom-schema-markup-output">' . $json . '</script>' . PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON, with every character that could leave it escaped above.
 	}
 
 	/**

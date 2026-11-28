@@ -1,10 +1,10 @@
 === Affibloom ===
-Contributors: rupash
+Contributors: deferstudio, rupash
 Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 1.0.3
+Stable tag: 1.0.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,11 +28,11 @@ No account is needed. Affibloom itself has no cloud: nothing is sent to its auth
 
 Affibloom talks to a service only after you have set it up, and only for what that feature needs.
 
-**Amazon Product Advertising API (Creators API)** — used for Amazon product data: the title, picture, price, Prime status, availability and search results. When you add or refresh an Amazon product, run a bulk sync, or search Amazon from the Dashboard, Affibloom sends the product's ASIN (or your search words), the store's country and your tracking ID, signed with the Associates API credentials you entered under Settings → Amazon. Nothing is sent until you enter those credentials. Service terms: https://affiliate-program.amazon.com/help/operating/agreement ; API licence: https://webservices.amazon.com/paapi5/documentation/license-agreement.html ; privacy: https://www.amazon.com/gp/help/customer/display.html?nodeId=468496
+**Amazon Product Advertising API (Creators API)**, at `creatorsapi.amazon` (`/catalog/v1/getItems` and `/catalog/v1/searchItems`), with its sign-in at `api.amazon.com`, `api.amazon.co.uk` or `api.amazon.co.jp` depending on your store's country — used for Amazon product data: the title, picture, price, Prime status, availability and search results. When you add or refresh an Amazon product, run a bulk sync, or search Amazon from the Dashboard, Affibloom sends the product's ASIN (or your search words), the store's country and your tracking ID, signed with the Associates API credentials you entered under Settings → Amazon; the sign-in request sends those credentials to get an access token. Nothing is sent, and no request is made, until you enter those credentials. Service terms: https://affiliate-program.amazon.com/help/operating/agreement ; API licence: https://webservices.amazon.com/paapi5/documentation/license-agreement.html ; privacy: https://www.amazon.com/gp/help/customer/display.html?nodeId=468496
 
-**Google Analytics (gtag.js)** — used only when you enter a Measurement ID under Settings → Analytics. The page then loads Google's gtag.js from googletagmanager.com and sends an event when a reader clicks one of your affiliate links (the product's name and the link's place). With no Measurement ID, nothing is loaded and nothing is sent. Terms: https://marketingplatform.google.com/about/analytics/terms/us/ ; privacy: https://policies.google.com/privacy
+**Google Analytics (gtag.js)**, at `www.googletagmanager.com` — used only when you enter a Measurement ID under Settings → Analytics. The page then loads Google's gtag.js from that address and sends an event when a reader clicks one of your affiliate links (the product's name and the link's place). With no Measurement ID, nothing is loaded and nothing is sent. Terms: https://marketingplatform.google.com/about/analytics/terms/us/ ; privacy: https://policies.google.com/privacy
 
-**The sites you link to** — the daily link check, and the check when you save a product, request your own affiliate links from the merchants you chose (for example amazon.com or an advertiser's site), to see whether the page still answers. Only the address you stored is requested; no data about your readers is sent. Amazon short links (amzn.to) are resolved the same way, once each.
+**The sites you link to** — the daily link check, and the check when you save a product, request your own affiliate links from the merchants you chose (for example `www.amazon.com` or an advertiser's site), to see whether the page still answers. Only the address you stored is requested, with no data about you or your readers beyond what any visit sends. Amazon short links (`amzn.to`) are resolved the same way, once each. These are the addresses you entered yourself; Affibloom contacts no service of its own, and sends nothing to its author.
 
 == Installation ==
 
@@ -65,6 +65,9 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.0.4 =
+* The first review round from the WordPress.org plugin team: the box's head CSS and the Font Awesome setting are added through WordPress's own enqueue functions, the schema JSON leaves nothing unescaped, the menu sits in the band plugins share instead of beside Pages, and the readme names each external service's addresses and the directory account.
 
 = 1.0.3 =
 * Ready for the WordPress.org directory: the external services are named, the block's source ships beside its build, and what Plugin Check found is fixed. The product page's url fields ask for an address, a custom field's switches say what they do, and the admin menu carries Affibloom's flower.

@@ -20,9 +20,11 @@ final class AdminMenu implements Module {
 	public const SLUG = 'affibloom';
 
 	/**
-	 * Lasso's menu position (its post type's menu_position). Pages has 20 too, so WordPress puts Affibloom right after it.
+	 * Where the menu item sits. Lasso took 20, beside Pages; the directory's review (2026-11-28) asks a plugin not to
+	 * stand among WordPress's own items, so Affibloom sits in the band plugins share, below Comments and above
+	 * Appearance. The fraction keeps it off another plugin's slot.
 	 */
-	private const POSITION = 20;
+	private const POSITION = 58.6;
 
 	/**
 	 * What each listed page prints, by slug.

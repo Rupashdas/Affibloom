@@ -4,6 +4,17 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-11-29
+
+The first round of the WordPress.org review.
+
+### Changed
+
+- The box's `<head>` CSS is added to its stylesheet with `wp_add_inline_style()` and the Font Awesome setting with `wp_add_inline_script()`, instead of the plugin printing `<style>` and `<script>` tags itself.
+- The Review and Pro/Con schema is encoded with nothing in `wp_json_encode()`'s flags that weakens escaping: `<`, `>`, `&`, `'` and `"` all leave as unicode escapes.
+- The admin menu sits at position 58.6, in the band plugins share, instead of 20 beside Pages.
+- The readme names each external service's own addresses (`creatorsapi.amazon`, the `api.amazon.*` sign-in, `www.googletagmanager.com`, and the merchants you link to), and credits the directory account.
+
 ## [1.0.3] - 2026-11-28
 
 Ready for the WordPress.org directory, and the last of the user's editor notes.

@@ -47,7 +47,8 @@ final class BoxAssetsTest extends TestCase {
 	}
 
 	public function test_the_font_awesome_config_follows_the_setting(): void {
-		self::assertSame( "<script type=\"text/javascript\">window.FontAwesomeConfig = { autoReplaceSvg: true }</script>\n", BoxAssets::font_awesome_config( true ) );
+		// The line, without a tag of its own: wp_add_inline_script() writes the tag (the review of 2026-11-28).
+		self::assertSame( 'window.FontAwesomeConfig = { autoReplaceSvg: true };', BoxAssets::font_awesome_config( true ) );
 		self::assertStringContainsString( 'autoReplaceSvg: false }', BoxAssets::font_awesome_config( false ) );
 	}
 }
