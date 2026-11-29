@@ -13,6 +13,8 @@ use Affibloom\Application\Products\DuplicateLink;
 use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Products\ValidationFailed;
+use Affibloom\Domain\InvalidField;
+use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Interface\Rest\ProductResource;
 use Closure;
@@ -111,6 +113,23 @@ final class ProductAccess {
 		}
 
 		return ( $this->products->find_by_slug( $slug ) ?? $this->products->find_by_old_slug( $slug ) )->id ?? 0;
+	}
+
+	/**
+	 * The published product whose Primary URL is this link, by the add flow's key (case, a trailing slash and "&amp;"
+	 * aside); 0 when there is none or it is not a link. The migrator takes such a product over instead of making a
+	 * second one: Auto-Detect can make it from the posts' links before the migration runs (staging 2026-11-30, issue A).
+	 *
+	 * @param string $url The link.
+	 */
+	public function with_link( string $url ): int {
+		try {
+			$key = AffiliateUrl::from_string( $url )->key();
+		} catch ( InvalidField ) {
+			return 0;
+		}
+
+		return $this->products->find_by_url_key( $key )->id ?? 0;
 	}
 
 	/**

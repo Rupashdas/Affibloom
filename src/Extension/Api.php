@@ -366,6 +366,16 @@ final class Api {
 	}
 
 	/**
+	 * The published product whose Primary URL is this link (case and a trailing slash aside); 0 when none. For a
+	 * migration to take over a product Auto-Detect made from the same link (staging 2026-11-30, issue A).
+	 *
+	 * @param string $url The link.
+	 */
+	public function product_with_link( string $url ): int {
+		return $this->products->with_link( $url );
+	}
+
+	/**
 	 * Sets a published or retired product's slug, the old slugs that keep answering and its cloaking switch; a retired
 	 * product stays retired (Task 26G; the cutover rehearsal's F2).
 	 *

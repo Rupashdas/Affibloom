@@ -63,6 +63,18 @@ final class ProductAccessTest extends TestCase {
 		self::assertArrayNotHasKey( 'id', $this->access->fields( $first ) );
 	}
 
+	/**
+	 * Staging 2026-11-30, issue A: the migrator finds a product Affibloom made from a record's link, by the add flow's
+	 * key (case and a trailing slash aside); 0 for no such product or for what is not a link.
+	 */
+	public function test_the_product_with_a_link_is_found_by_its_key(): void {
+		$id = $this->access->import( array( 'name' => 'Neo 2', 'url' => 'https://mizunousa.sjv.io/3k03Oy' ), '', '' );
+
+		self::assertSame( $id, $this->access->with_link( 'https://MIZUNOUSA.sjv.io/3k03Oy/' ) );
+		self::assertSame( 0, $this->access->with_link( 'https://mizunousa.sjv.io/jR4ZQP' ) );
+		self::assertSame( 0, $this->access->with_link( 'not a link' ) );
+	}
+
 	public function test_a_refused_field_names_itself(): void {
 		$this->expectException( InvalidArgumentException::class );
 		$this->expectExceptionMessage( 'url: invalid_url' );
