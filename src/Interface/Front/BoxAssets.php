@@ -42,6 +42,13 @@ final class BoxAssets implements Module {
 	public const COPY_JS      = 'affibloom-copy-clipboard';
 
 	/**
+	 * The handle the Font Awesome setting is added to: a script with no file of its own, which WordPress prints in the
+	 * head. Registered so the line goes through wp_add_inline_script() instead of being echoed (the directory's review,
+	 * 2026-11-28).
+	 */
+	public const CONFIG_JS = 'affibloom-config';
+
+	/**
 	 * Whether this request's page needs the box's assets, once asked.
 	 *
 	 * @var bool|null
@@ -102,31 +109,25 @@ final class BoxAssets implements Module {
 	 */
 	public function register(): void {
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue' ) );
-		add_action( 'wp_head', array( $this, 'print_head' ) );
 		add_filter( 'body_class', array( $this, 'body_class' ) );
 		add_action( 'amp_post_template_css', array( $this, 'print_amp_css' ), 1000 );
 	}
 
 	/**
-	 * Enqueues the box's assets when the page needs them (R45).
+	 * The box's assets when the page needs them (R45), the `<head>` block's CSS with them (R43, R46), and the Font
+	 * Awesome setting, which every page carries (R49). All three go through WordPress's own enqueue functions, so the
+	 * plugin prints no tag of its own (the directory's review, 2026-11-28).
 	 */
 	public function enqueue(): void {
 		if ( $this->needed() ) {
 			$this->enqueue_box();
-		}
-	}
-
-	/**
-	 * Prints the `<head>` block when the page needs it (R43, R46), then the Font Awesome config, which every page gets
-	 * (R49).
-	 */
-	public function print_head(): void {
-		if ( $this->needed() ) {
-			echo '<style type="text/css">' . $this->head_css() . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS: the properties come from validated settings, the Custom CSS through CustomCss::clean(), which removes `<`.
+			wp_add_inline_style( self::STYLE, $this->head_css() );
 			$this->head_printed = true;
 		}
 
-		echo self::font_awesome_config( $this->settings->get()->bool( 'fontawesome_svg' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed script with a boolean.
+		wp_register_script( self::CONFIG_JS, false, array(), $this->version, false );
+		wp_enqueue_script( self::CONFIG_JS );
+		wp_add_inline_script( self::CONFIG_JS, self::font_awesome_config( $this->settings->get()->bool( 'fontawesome_svg' ) ) );
 	}
 
 	/**
