@@ -92,3 +92,24 @@ report what they do. The directory answered:
 A corrected build, if the review asks for one, goes up through "Upload updated 'Affibloom' plugin for review" on the
 same page; the directory's assets (icon, banner, screenshots) go into the SVN `assets/` folder once the plugin is
 approved, never into the zip. They are ready in `D:\Plugin Devffibloom-assets`.
+
+## First review round (2026-11-29)
+
+The team's automated pre-review (AUTOPREREVIEW, 28 Nov) pended the submission with these points. What each turned out
+to be, and what 1.0.4 does:
+
+| Reported | Verdict | Done |
+|---|---|---|
+| Use `wp_enqueue`, not tags of your own (`BoxAssets` 125, 232) | Real | The `<head>` CSS goes through `wp_add_inline_style()` on the box's stylesheet and the Font Awesome setting through `wp_add_inline_script()` on a registered, file-less handle; `print_head()` and its `wp_head` hook are gone. |
+| Escaping: `wp_json_encode`'s flags in `SchemaMarkup` | Real | Encoded with `JSON_HEX_TAG\|JSON_HEX_AMP\|JSON_HEX_APOS\|JSON_HEX_QUOT`; `JSON_UNESCAPED_SLASHES` dropped. |
+| None of the contributors is the owner's username | Real | `Contributors: deferstudio, rupash`. |
+| Undocumented external service (the Amazon hosts in the code) | Partly: the section existed but named no hosts | The readme names `creatorsapi.amazon`, the `api.amazon.*` sign-in, `www.googletagmanager.com` and the merchants the link check calls. |
+| Menu position too high (20, beside Pages) | Real | `POSITION = 58.6`, the band plugins share. |
+| `permission_callback` on REST routes | False positive | The routes quoted pass `$can`; `/clicks` is `__return_true` on purpose, for anonymous readers. |
+| Unclosed `ob_start()` (six places) | False positive | Each is `ob_start()` … `try { … } finally { ob_get_clean(); }` in the same method. |
+| Nonces and permissions | Nothing to fix | No `$_POST` or `$_REQUEST` in `src/`; writes go through the REST API or WP-CLI, and the `$_GET` reads are page state. |
+
+Checked before uploading: the page's inline style and config script come out of WordPress with their own ids and the
+box still draws; the menu item sits below Forms; Plugin Check against the 1.0.4 zip reports the same three families as
+before and nothing new; lint, analyse and 1,261 unit tests pass. **1.0.4 uploaded 2026-11-29** ("New version of
+Affibloom uploaded for review"); the reply to the review thread is the author's to send.
