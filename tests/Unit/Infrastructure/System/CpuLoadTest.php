@@ -45,6 +45,16 @@ final class CpuLoadTest extends TestCase {
 		self::assertNull( $load->percent() );
 	}
 
+	public function test_a_processor_list_outside_open_basedir_is_not_touched(): void {
+		// Staging 2026-11-30, issue B: is_readable() on a path open_basedir forbids logs a PHP warning on every check.
+		$file   = $this->cpuinfo( 4 );
+		$closed = new CpuLoad( $file, static fn(): array => array( 2.0, 1.0, 1.0 ), '/home/site/public_html' . PATH_SEPARATOR . '/opt/alt' );
+		$open   = new CpuLoad( $file, static fn(): array => array( 2.0, 1.0, 1.0 ), '/home/site/public_html' . PATH_SEPARATOR . dirname( $file ) );
+
+		self::assertNull( $closed->percent() );
+		self::assertSame( 50.0, $open->percent() );
+	}
+
 	public function test_a_host_without_a_load_average_gives_no_load(): void {
 		self::assertNull( ( new CpuLoad( $this->cpuinfo( 2 ), static fn(): bool => false ) )->percent() );
 	}
