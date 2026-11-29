@@ -34,13 +34,13 @@ test.describe( 'F10 Existing content', () => {
 			'--only=products'
 		);
 		const summary = report.match(
-			/products: 265 records: (\d+) to create, 9 skipped, (\d+) to retire, (\d+) to trash, (\d+) already migrated, 0 errors \(263 published\)\./
+			/products: 265 records: (\d+) to create, (\d+) to take over, 9 skipped, (\d+) to retire, (\d+) to trash, (\d+) already migrated, 0 errors \(263 published\)\./
 		);
 		expect( summary ).not.toBeNull();
 		// Before the migration or after it, every record with a link is to be made or already made (256 = 265 - 9).
 		expect(
 			( summary ?? [] )
-				.slice( 1, 5 )
+				.slice( 1, 6 )
 				.reduce( ( sum, n ) => sum + Number( n ), 0 )
 		).toBe( 256 );
 		expect( report ).toContain( 'Nothing was written.' );
@@ -231,7 +231,7 @@ test.describe( 'F10 Existing content', () => {
 		expect( fingerprint() ).toBe( before );
 
 		expect( again ).toMatch(
-			/products: 265 records: 0 created, 9 skipped, 0 retired, 0 in the trash, 256 unchanged \(0 adopted\), 0 errors \(263 published\)\./
+			/products: 265 records: 0 created, 0 taken over, 9 skipped, 0 retired, 0 in the trash, 256 unchanged \(0 adopted\), 0 errors \(263 published\)\./
 		);
 		// One product per record with a link, each with the record's ID and its dates.
 		const mapped =
