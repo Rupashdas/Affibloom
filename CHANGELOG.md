@@ -4,6 +4,18 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-11-30
+
+Two fixes from the staging migration of 2026-11-30.
+
+### Added
+
+- `Api::product_with_link()`: the published product whose Primary URL is a link (case and a trailing slash aside). The Lasso migrator uses it to take over a product Auto-Detect made from a post's link before the migration ran, instead of making a second product that loses its cloaked address to the first.
+
+### Fixed
+
+- The CPU check no longer touches `/proc/cpuinfo` where `open_basedir` leaves it out, so it stops logging "open_basedir restriction in effect" on every check (CloudLinux hosts such as the site's).
+
 ## [1.0.4] - 2026-11-29
 
 The first round of the WordPress.org review.

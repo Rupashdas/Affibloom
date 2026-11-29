@@ -4,7 +4,7 @@ Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 1.0.4
+Stable tag: 1.0.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,9 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.0.5 =
+* The CPU check no longer logs a PHP warning on hosts whose open_basedir leaves out /proc. Extensions can find the product that has a given link (`product_with_link()`), so a migration takes over a product Auto-Detect made from a post's link instead of adding a second one.
 
 = 1.0.4 =
 * The first review round from the WordPress.org plugin team: the box's head CSS and the Font Awesome setting are added through WordPress's own enqueue functions, the schema JSON leaves nothing unescaped, the menu sits in the band plugins share instead of beside Pages, and the readme names each external service's addresses and the directory account.
