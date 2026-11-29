@@ -12,7 +12,7 @@ watches the site.
 
 - **The releases:** Affibloom **1.0.5** (`D:\wpplugins\affibloom-1.0.5.zip`, also
   `wp-content/plugins/affibloom/.local/affibloom-1.0.5.zip`) and the migrator **1.0.1**
-  (`D:\wpplugins\affibloom-lasso-migrator-1.0.1.zip`, also `.local/affibloom-lasso-migrator-1.0.1-447604c.zip`). They carry
+  (`D:\wpplugins\affibloom-lasso-migrator-1.0.1.zip`, also `.local/affibloom-lasso-migrator-1.0.1-68e2204.zip`). They carry
   the two fixes of the staging migration of 2026-11-30 ([`staging-migration-2026-11-30.md`](staging-migration-2026-11-30.md)):
   the migrator takes over a product Auto-Detect made from a record's link before the migration (issue A: without it,
   8 extra products took Lasso's addresses and two Mizuno addresses were swapped), and the CPU check stops logging

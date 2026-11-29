@@ -98,10 +98,24 @@ them); 12 Amazon cloaked addresses redirect to the long URL form of the same pro
 - **B**, Affibloom `5ca3115`: `/proc/cpuinfo` is only looked at where `open_basedir` allows it.
 - **C, D** in [`production-runbook.md`](production-runbook.md): `&support=1` for Rebuild Database; the UCSS check
   and allowlist after Purge All.
-- Builds: **Affibloom 1.0.5** (`a55bb7a`) and **the migrator 1.0.1** (`447604c`, needs Affibloom 1.0.5), in
+- Builds: **Affibloom 1.0.5** (`a55bb7a`) and **the migrator 1.0.1** (`68e2204`, needs Affibloom 1.0.5), in
   `D:\wpplugins` and `.local/`. Checks: Affibloom lint, analyse and 1,263 unit tests; the migrator lint, analyse and
   158 unit tests. On Local both run from their folders (Affibloom 1.0.5 active; the migrator 1.0.1 inactive, as
   Local's migration was finished on 2026-11-24).
+- **The race reproduced and fixed on Local** (the main site, at the user's word; its Affibloom and migrator data erased
+  with their own uninstall code, the Amazon credentials kept aside and put back byte-identical, Auto Amazon off again):
+  Affibloom 1.0.5 activated beside Lasso 370, the link index and Auto-Detect driven by WP-CLI (WP-Cron is off on
+  Local): **41 products made before any migration**, 8 of them with a Lasso record's link, the same 8 as on staging.
+  Local blocks outside requests, so they were named `sjv`, `sjv-2`…; they were given the slugs they had on staging
+  (the Stealth Neo 2 one holding the other record's address). The migrator 1.0.1: dry run "246 to create, 8 to take
+  over"; the run **0 errors**, 246 created, 8 taken over, 287 products (254 Lasso records' + 33 of links no record has,
+  no duplicate); slugs 242 updated, 0 errors, and a second dry run 255 unchanged. Both Stealth Neo 2 addresses go to
+  their own Impact links (`…-shoe/` → `jR4ZQP`, `…-shoe-2/` → `3k03Oy`), Rogue, Cyclone and every other Mizuno address
+  as Lasso; of the 254 published addresses, 241 as Lasso's stored target and 13 the known Amazon long form or
+  `amzn.to` (E). Found on the way: the command's products summary left the take-overs out (fixed, `68e2204`).
+- Local as left: Affibloom 1.0.5, the migrator 1.0.1 and Lasso active; the new migration's products; the 471 posts
+  converted earlier still name the erased products' IDs, so their boxes no longer show on Local (the user: no restore
+  needed).
 - Still to do: the migration again on a fresh staging copy of live with these builds; staging as left above has the
   old builds' result (8 extra products, the swapped Mizuno addresses).
 
