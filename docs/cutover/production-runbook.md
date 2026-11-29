@@ -10,8 +10,13 @@ watches the site.
 
 ## What you need
 
-- **The releases:** Affibloom **1.0.3** (`wp-content/plugins/affibloom/.local/affibloom-1.0.3.zip`)
-  and the migrator **1.0.0** (`.local/affibloom-lasso-migrator-1.0.0-add8193.zip`). The migrator and the boxes are
+- **The releases:** Affibloom **1.0.5** (`D:\wpplugins\affibloom-1.0.5.zip`, also
+  `wp-content/plugins/affibloom/.local/affibloom-1.0.5.zip`) and the migrator **1.0.1**
+  (`D:\wpplugins\affibloom-lasso-migrator-1.0.1.zip`, also `.local/affibloom-lasso-migrator-1.0.1-447604c.zip`). They carry
+  the two fixes of the staging migration of 2026-11-30 ([`staging-migration-2026-11-30.md`](staging-migration-2026-11-30.md)):
+  the migrator takes over a product Auto-Detect made from a record's link before the migration (issue A: without it,
+  8 extra products took Lasso's addresses and two Mizuno addresses were swapped), and the CPU check stops logging
+  open_basedir warnings (B). The migrator 1.0.1 needs Affibloom 1.0.5: **do not use the migrator 1.0.0**. The boxes are
   2026-11-26's, rehearsed on a copy of the live site that day ([`rehearsal-log.md`](rehearsal-log.md), third run); 1.0.2
   adds the editor fixes of 2026-11-27 and 2026-11-28 (the block named Affibloom, the Quick Detail's layout, its live title and image,
   + Add where WordPress isolates the editor's page, deviation 169, and the read-only fields' look). They
@@ -52,7 +57,7 @@ watches the site.
    ~200"). Let it run; it is rebuilt in step 4.
 4. Open three guides signed out (a private window): `best-colorful-volleyball-shoes`,
    `best-volleyball-training-equipment`, `best-basketball-shoes-for-volleyball`. **Expect:** Lasso's boxes (17, 13, 11),
-   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.3`, a second Font Awesome
+   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.5`, a second Font Awesome
    line, `noreferrer` dropped from links opening in a new tab.)
 
 ### 3. Migrate
@@ -60,18 +65,23 @@ watches the site.
 1. The migration page opens with a **dry run** (it can take a minute on this host). **Expect** about: 266 records,
    255 to create, 9 skipped (no link), 1 to retire, 1 to trash; settings 13 to import, display 11, fields 1, groups 2,
    tables 3, Amazon 226. The Content card: about 253 boxes in about 174 places, 0 blocked. Compare the records with the
-   inventory of "The day before" step 3: a product added since shows as one more.
+   inventory of "The day before" step 3: a product added since shows as one more. Products Auto-Detect made from the
+   posts' links since activation show as **To update** (staging 2026-11-30: 8, with "made by Affibloom from the same link
+   before the migration" in the report CSV): the migration takes them over; that is expected.
 2. Tick **I have a backup of this site's database** → **Run migration**. It runs family by family ("Display done: 2 of
    13" …) and reloads at the end (about a minute).
-3. **Expect after the reload:** Products "Already migrated" 257, "To create" 0, Skipped 9; every family "To import" 0;
+3. **Expect after the reload:** Products "Already migrated" 257 (staging 2026-11-30: 259), "To create" and "To update"
+   0, Skipped 9; every family "To import" 0;
    no error line in any card. A notice "N product links look broken" may appear: the first link checks ran.
 4. **Not today:** the `/recommends/adidas-dame-8-all-volleyball/` redirect (E13) waits for the client's approval.
 
 ### 4. Link index
 
-1. Settings → General → **Link Index**. If it still says "We're indexing your links in the background", wait until it
+1. Settings → General with `&support=1` added to the address
+   (`wp-admin/admin.php?page=affibloom-settings&tab=general&support=1`): the **Rebuild Database** button shows only
+   there. **Link Index**: if it still says "We're indexing your links in the background", wait until it
    shows the finished figures (a rebuild started now answers "A rebuild is already running.").
-2. Then **Rebuild** → Confirm. The run that started at activation found no products yet; this one ties the links to
+2. Then **Rebuild Database** → Confirm. The run that started at activation found no products yet; this one ties the links to
    them. **Expect** after a few minutes: about 200 completed of 200; on the Dashboard the Locations column filled
    (staging: 693 tied links in 49 posts, to 176 products).
 3. There is no "check links now" button: the link check ran on each product the migration saved, and runs every day at
@@ -86,7 +96,11 @@ watches the site.
 3. **Expect:** every figure on the card 0, "181 converted places" with a Revert button each, and the **Check** card
    "Nothing left: Nothing of Lasso is left in your content."
 4. Plugins → **deactivate Affibloom Lasso Migrator** (keep it installed: it is the way back).
-5. LiteSpeed Cache → Toolbox → **Purge All**, and the CDN (QUIC.cloud) if it is used.
+5. LiteSpeed Cache → Toolbox → **Purge All**, and the CDN (QUIC.cloud) if it is used. The live site serves its pages
+   with QUIC.cloud's UCSS only (seen 2026-11-30), which keeps few of the box's rules: the purge makes it build UCSS again
+   for each page. Look at three guides' boxes once their UCSS is back (the page's last line says "UCSS loaded"); if a
+   box looks unstyled, add `affibloom-` to LiteSpeed → Page Optimization → Tuning CSS → UCSS Selector Allowlist and
+   purge again.
 6. Not needed: a LiteSpeed JS-delay exclusion (Affibloom's click script bypasses it itself, Task 37D). The two broken
    button icons in Additional CSS (Full review, YouTube; deviation 71a) are broken on the live site today too and no box
    uses them: fix them later if wanted.
