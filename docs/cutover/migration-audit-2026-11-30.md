@@ -138,3 +138,29 @@ Builds: Affibloom 1.0.7 (`6df9435`), the migrator 1.0.5 (`f32fc7e`), in `D:\wppl
 analyse, unit 1,271; the migrator lint, analyse, unit 161; on Local the 9 ASIN-made products made again by 1.0.5 with
 1.0.7: Lasso's slugs and dates, switches off, `tag=vbvault-20`, a second run unchanged. Then Affibloom 1.0.8 (D5, the
 product page's 42% / 58% columns) and the migrator 1.0.6 (D6), installed on staging the same day.
+
+## Third run: a fresh staging copy, Affibloom 1.0.8 and the migrator 1.0.6 (2026-11-30, evening)
+
+The user's retest: staging deleted and made again from live in WPX (the copy first redirected to live's addresses for
+about a minute while WPX rewrote them; nobody signed in there), the safety snippet first, then the runbook as written,
+with no hand correction of any product. Live was only read (its public pages, a fresh snapshot of 148 pages).
+
+| Check | Result |
+|---|---|
+| Dry run | 268 records, 256 to create, 8 to take over, 0 skipped, 1 to retire, 3 to trash |
+| Run | 268 migrated, every family 0 to import, 155 click figures; index rebuilt; Convert 181 places, "Nothing left" |
+| Records | 264 published = 264; missing 0, duplicates 0, extra 0; dates and status equal |
+| Order, clicks | 254 of 264 in Lasso's position, 10 inside equal date-times; clicks 2,298 = 2,298, 0 differ |
+| Addresses | 265 of 265 equal (slug and Lasso's old slugs), no address Lasso never had (1.0.4) |
+| ASIN-made 9 | `tag=vbvault-20`, every switch off (1.0.3, 1.0.7); cloaking equal on all 264 (1.0.6) |
+| Fields | only the groups equal in effect (above); descriptions 68 style-only; Amazon prices 226 = 226 |
+| Locations | 237 equal, 27 higher (finding 5), 0 lower |
+| Pages | 148 against live's fresh snapshot: 250 boxes, 3,596 links, the same explained differences as the second run |
+| Redirects | 266 addresses where Lasso sends them, query strings kept encoded (1.0.8); 14771 to its Amazon product; not cached |
+| Other | the wizard stayed shut after the migrator's deactivation (1.0.7); a click: tagged link, beacon 204, GA event; editor 0 invalid blocks; no leak; product page 42% / 58% |
+
+**New finding (minor):** Convert stopped twice at 171 of 181 with the browser's raw `Unexpected token '<',
+"<!DOCTYPE "... is not valid JSON`: the server answered one request with an HTML page (on the third press it went
+on and finished). The place, "What is a Lucky Loser in Beach Volleyball?", converted correctly (52 blocks, 0 invalid,
+no Lasso stamp left). The runbook's "press Convert again" holds; the message should say so in words (a follow-up for
+the migrator's `migrate.js`).
