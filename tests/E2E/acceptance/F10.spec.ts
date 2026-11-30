@@ -34,15 +34,16 @@ test.describe( 'F10 Existing content', () => {
 			'--only=products'
 		);
 		const summary = report.match(
-			/products: 265 records: (\d+) to create, (\d+) to take over, 9 skipped, (\d+) to retire, (\d+) to trash, (\d+) already migrated, 0 errors \(263 published\)\./
+			/products: 265 records: (\d+) to create, (\d+) to take over, 0 skipped, (\d+) to retire, (\d+) to trash, (\d+) already migrated, 0 errors \(263 published\)\./
 		);
 		expect( summary ).not.toBeNull();
-		// Before the migration or after it, every record with a link is to be made or already made (256 = 265 - 9).
+		// Before the migration or after it, every record is to be made or already made: the 9 with no link are made from
+		// the ASIN in their slug (staging audit 2026-11-30).
 		expect(
 			( summary ?? [] )
 				.slice( 1, 6 )
 				.reduce( ( sum, n ) => sum + Number( n ), 0 )
-		).toBe( 256 );
+		).toBe( 265 );
 		expect( report ).toContain( 'Nothing was written.' );
 		const lines = report
 			.split( '\n' )
@@ -231,20 +232,20 @@ test.describe( 'F10 Existing content', () => {
 		expect( fingerprint() ).toBe( before );
 
 		expect( again ).toMatch(
-			/products: 265 records: 0 created, 0 taken over, 9 skipped, 0 retired, 0 in the trash, 256 unchanged \(0 adopted\), 0 errors \(263 published\)\./
+			/products: 265 records: 0 created, 0 taken over, 0 skipped, 0 retired, 0 in the trash, 265 unchanged \(0 adopted\), 0 errors \(263 published\)\./
 		);
-		// One product per record with a link, each with the record's ID and its dates.
+		// One product per record, each with the record's ID and its dates.
 		const mapped =
 			"FROM wp_postmeta m JOIN wp_posts a ON a.ID = m.post_id JOIN wp_posts l ON l.ID = m.meta_value WHERE m.meta_key = '_affibloom_lasso_id' AND l.post_type = 'lasso-urls'";
 		expect( sql( `SELECT COUNT(DISTINCT l.ID) ${ mapped }` ) ).toBe(
-			'256'
+			'265'
 		);
 		expect(
 			sql( `SELECT COUNT(*) ${ mapped } AND a.post_date <> l.post_date` )
 		).toBe( '0' );
 	} );
 
-	test( '@local AC8 a retired record is a retired product pointing at its target, a trashed one is in the trash, one with no link is nothing', () => {
+	test( '@local AC8 a retired record is a retired product pointing at its target, a trashed one is in the trash, one with no link is made from its ASIN', () => {
 		wp( 'affibloom-lasso', 'migrate', '--only=products' );
 		const product = ( lasso: number ) =>
 			sql(
@@ -261,7 +262,8 @@ test.describe( 'F10 Existing content', () => {
 		expect(
 			wp( 'post', 'get', product( 15113 ), '--field=post_status' )
 		).toBe( 'trash' );
-		expect( product( 14837 ) ).toBe( '' );
+		// Staging audit 2026-11-30: Lasso lists its records with no link, so each is a product made from the ASIN in its slug.
+		expect( wp( 'post', 'meta', 'get', product( 14837 ), '_affibloom_asin' ) ).toBe( 'B0F9HZL44V' );
 	} );
 
 	// Task 26B: a Lasso change reaches an untouched product; an edit on both sides is kept unless --force. The test
