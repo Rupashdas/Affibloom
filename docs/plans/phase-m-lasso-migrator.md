@@ -82,7 +82,7 @@ Decided 2026-11-12; reasons in `docs/decisions/task-6-decisions.md` in the plugi
 - Tasks 18S2 / 27A: `title_type` accepts `h2`-`h6`; anything else (the site's one use, "Best Lightweight") is ignored and logged, not turned into a badge (decision 7). (F31 N2 below asks to accept `h1` too.)
 - **Decided (the user, 2026-11-14), E1 (revised): start from zero.** No click figures are imported from Lasso; Task 26J is dropped.
 - **Decided (the user accepted the recommendation, 2026-11-14):** never copy the old PA-API key pair; copy Creators credentials if present, shown only as "set" (F10 N3, recommended: as stated).
-- **Decided (the user accepted the recommendation, 2026-11-14):** keep skipping the 9 records with no link and list them, or create them from the ASIN in their slug (F10 N4, recommended: skip and list).
+- **Decided (the user accepted the recommendation, 2026-11-14):** keep skipping the 9 records with no link and list them, or create them from the ASIN in their slug (F10 N4, recommended: skip and list). **Reversed 2026-11-30 (deviation 171): created from the ASIN in their slug.**
 - **Decided (the user accepted the recommendation, 2026-11-14):** reverse Task 6 decision 2 and import "Allow duplicate destinations" (`check_duplicate_link`) once F9 builds the control (F10 N5, recommended: reverse it).
 - **Decided (the user accepted the recommendation, 2026-11-14):** migrate stale Amazon values (name, image, price, Prime) as the products' own until C1 has credentials (F10 N6, recommended: as decided in deviation 18).
 - **Decided (the user accepted the recommendation, 2026-11-14):** `[lasso prompt]` prints Lasso's cached AI text, else nothing; `[affibloom]` offers no `prompt` (F31 N1, recommended: as stated; task 27F).

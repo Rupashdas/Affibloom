@@ -176,6 +176,7 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
 - 168. Dead settings and leftovers removed (the user, 2026-11-25): seven settings read by nothing or narrower than said, the brag override and CSS, the tour's commissions line, the migrator's WaitingStep (schema step 14).
 - 169. Task 23G changed (2026-11-27): the Quick Detail's + Add reaches the framed product page by message, because WordPress isolates the block editor's page (core 7.1 `Document-Isolation-Policy`).
 - 170. Task 24A changed (2026-11-28): Customize Display's fields take the control their values ask for (dropdowns, a number, addresses, a Compact toggle), in the block and in Elementor.
+- 171. Migration audit (2026-11-30): decision E1 and F10 N4 reversed at the user's word (Lasso's 30-day clicks and its 9 records with no link are migrated); tables counted in Locations; migrated dates kept.
 
 ## Deviations from the plan text (keep these in mind in later tasks)
 
@@ -3163,3 +3164,25 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
     shortened, since the control shows them (the theme one also listed six of the eight themes). Checks: unit 1,262
     (two new), lint, analyse, and in Brave the single box (Theme → Lab redraws the preview and stores `theme`) and a
     grid's panel (Columns, Compact, Limit).
+
+171. **Migration audit: every Lasso link, its clicks, tables in Locations and Lasso's order (2026-11-30, the user:
+    "Verify that all 264 links from the live site are correctly migrated", "Resolve click statistics discrepancies
+    wherever historical data is available", "Product ordering matches the live site", "Product locations and
+    location counts match").** Live and staging (a fresh copy of live, migrated with Affibloom 1.0.5 and the migrator
+    1.0.1) were compared record by record from staging's database, which holds Lasso's tables as live has them
+    (`docs/cutover/migration-audit-2026-11-30.md`). Changes:
+    - **F10 N4 reversed:** Lasso's Dashboard counts every published record (264 on live), so its 9 records with no link
+      (`amzn-<asin>`, made from Amazon and never given their link) become products with their title and that ASIN,
+      instead of being skipped (migrator `a4cb928`).
+    - **Decision E1 reversed:** a clicks family gives each published record's `lasso_url_details.clicks` (Lasso's
+      30-day figure, synced from its cloud; no history exists) to its product as one row dated the run's day (button
+      `import`); Affibloom's `import_clicks()` (`2a13d09`, migrator `a6ccd81`). GA still starts from zero.
+    - **Locations (36A, T10):** a comparison table display was indexed as a Single with no product, so tables'
+      Locations stayed 0 and their products' left the table out, where Lasso counts each product of a shown table;
+      now a Table row `table:<id>` counted for each product (`35c37dc`). Lasso's own index misses many of its box
+      blocks (e.g. none of the 11 in best-basketball-shoes-for-volleyball, last scanned 2026-09-06), so live's
+      Locations are lower than the real use for about 35 products; Affibloom's count is not lowered to match.
+    - **Order:** the Dashboard lists by date changed, as Lasso's; the slugs family's save stamped 242 products with the
+      migration's time. An address set through the API keeps the product's dates (`b952506`), and a product the
+      migration updates gets its record's dates (migrator `a4cb928`).
+    Builds: Affibloom 1.0.6, the migrator 1.0.2 (needs 1.0.6).

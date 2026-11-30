@@ -125,7 +125,7 @@ Everything **not** listed here was settled from Lasso's source and the project r
 | C5 | **Smart CSS Loading on by default and switched on by the migration** (F5 N2; F9 N5 not taken). |
 | C6 | **Build Lasso's GA controls in full** (ID, Click Tracking, Pageview, IP Anonymization, gtag.js loader) and import Lasso's values; C3C (the gtag.js loader) is built; the event names were revised, see the row "C3 N2 / C6 event names". |
 | C7 | **Unsaved-changes guard on every Settings tab** (9E). |
-| E1 | **Start from zero: no click figures imported** (Dashboard Clicks and GA); 26J dropped. (Revised the same day: the first answer was to import them.) |
+| E1 | **Start from zero: no click figures imported** (Dashboard Clicks and GA); 26J dropped. (Revised the same day: the first answer was to import them.) **Reversed 2026-11-30 (deviation 171):** Lasso's 30-day figures are imported as one dated row per product; GA still starts from zero. |
 | A3 | **Monetize at render time plus "Edit in post"** (O10). |
 | A2 | **Keep the `data-lasso-*` stamps**; F34 H3-H4 and Task 42 step 4 are dropped. |
 | E9 | **Amazon auto-import on**, run and reviewed on staging first. |

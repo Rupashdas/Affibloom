@@ -10,13 +10,15 @@ watches the site.
 
 ## What you need
 
-- **The releases:** Affibloom **1.0.5** (`D:\wpplugins\affibloom-1.0.5.zip`, also
-  `wp-content/plugins/affibloom/.local/affibloom-1.0.5.zip`) and the migrator **1.0.1**
-  (`D:\wpplugins\affibloom-lasso-migrator-1.0.1.zip`, also `.local/affibloom-lasso-migrator-1.0.1-68e2204.zip`). They carry
-  the two fixes of the staging migration of 2026-11-30 ([`staging-migration-2026-11-30.md`](staging-migration-2026-11-30.md)):
+- **The releases:** Affibloom **1.0.6** (`D:\wpplugins\affibloom-1.0.6.zip`, also
+  `wp-content/plugins/affibloom/.local/affibloom-1.0.6.zip`) and the migrator **1.0.2**
+  (`D:\wpplugins\affibloom-lasso-migrator-1.0.2.zip`, also in `.local/`). 1.0.6 and 1.0.2 carry the migration audit's
+  fixes ([`migration-audit-2026-11-30.md`](migration-audit-2026-11-30.md), deviation 171): every one of Lasso's links
+  (the 9 with no link are made from their ASIN), Lasso's 30-day clicks, comparison tables counted in Locations, and
+  Lasso's order kept. The migrator 1.0.2 needs Affibloom 1.0.6. Before them, 1.0.5 and 1.0.1 carried the two fixes of the staging migration of 2026-11-30 ([`staging-migration-2026-11-30.md`](staging-migration-2026-11-30.md)):
   the migrator takes over a product Auto-Detect made from a record's link before the migration (issue A: without it,
   8 extra products took Lasso's addresses and two Mizuno addresses were swapped), and the CPU check stops logging
-  open_basedir warnings (B). The migrator 1.0.1 needs Affibloom 1.0.5: **do not use the migrator 1.0.0**. The boxes are
+  open_basedir warnings (B). Do not use an older migrator. The boxes are
   2026-11-26's, rehearsed on a copy of the live site that day ([`rehearsal-log.md`](rehearsal-log.md), third run); 1.0.2
   adds the editor fixes of 2026-11-27 and 2026-11-28 (the block named Affibloom, the Quick Detail's layout, its live title and image,
   + Add where WordPress isolates the editor's page, deviation 169, and the read-only fields' look). They
@@ -57,21 +59,21 @@ watches the site.
    ~200"). Let it run; it is rebuilt in step 4.
 4. Open three guides signed out (a private window): `best-colorful-volleyball-shoes`,
    `best-volleyball-training-equipment`, `best-basketball-shoes-for-volleyball`. **Expect:** Lasso's boxes (17, 13, 11),
-   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.5`, a second Font Awesome
+   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.6`, a second Font Awesome
    line, `noreferrer` dropped from links opening in a new tab.)
 
 ### 3. Migrate
 
-1. The migration page opens with a **dry run** (it can take a minute on this host). **Expect** about: 266 records,
-   255 to create, 9 skipped (no link), 1 to retire, 1 to trash; settings 13 to import, display 11, fields 1, groups 2,
+1. The migration page opens with a **dry run** (it can take a minute on this host). **Expect** about: 268 records,
+   256 to create (with the 9 that have no link: "made from the ASIN … in its slug"), 0 skipped, 1 to retire, 3 to trash; settings 13 to import, display 11, fields 1, groups 2,
    tables 3, Amazon 226. The Content card: about 253 boxes in about 174 places, 0 blocked. Compare the records with the
    inventory of "The day before" step 3: a product added since shows as one more. Products Auto-Detect made from the
    posts' links since activation show as **To update** (staging 2026-11-30: 8, with "made by Affibloom from the same link
    before the migration" in the report CSV): the migration takes them over; that is expected.
 2. Tick **I have a backup of this site's database** → **Run migration**. It runs family by family ("Display done: 2 of
-   13" …) and reloads at the end (about a minute).
-3. **Expect after the reload:** Products "Already migrated" 257 (staging 2026-11-30: 259), "To create" and "To update"
-   0, Skipped 9; every family "To import" 0;
+   14" …) and reloads at the end (about a minute).
+3. **Expect after the reload:** Products "Already migrated" 268 (264 published, as Lasso's Dashboard counts them), "To
+   create" and "To update" 0, Skipped 0; every family "To import" 0, Clicks (last 30 days) about 155 figures;
    no error line in any card. A notice "N product links look broken" may appear: the first link checks ran.
 4. **Not today:** the `/recommends/adidas-dame-8-all-volleyball/` redirect (E13) waits for the client's approval.
 
