@@ -4,6 +4,20 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-11-30
+
+The fixes of the second staging run of 2026-11-30 (deviation 172).
+
+### Fixed
+
+- A product imported through the extension API from a bare ASIN is the default store's product link with the site's
+  tracking ID, as the add flow makes it; it had no tag (the migrator's 9 products made from an ASIN). A link is still
+  imported as given.
+- The setup wizard uses up its first visit even when a plugin declines it (`affibloom_setup_wanted`), so it no longer
+  opens by itself after the Lasso Migrator is deactivated, where its steps could overwrite the migrated settings.
+- A cloaked link's redirect tells LiteSpeed Cache not to keep it (`litespeed_control_set_nocache`): LiteSpeed cached
+  the 302 despite its `Cache-Control: no-store`, so a changed destination or a reader's query waited for a purge.
+
 ## [1.0.6] - 2026-11-30
 
 The fixes of the migration audit of 2026-11-30 (live and staging compared record by record).

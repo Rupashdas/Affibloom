@@ -79,6 +79,24 @@ final class ProductAccessTest extends TestCase {
 		self::assertSame( 0, $this->access->with_link( 'not a link' ) );
 	}
 
+	/**
+	 * Staging 2026-11-30, second run: a link is imported as given (Lasso's carry their tag), but a bare ASIN is no link
+	 * as given: it becomes the default store's product link tagged with the site's Tracking ID, as the add flow makes it;
+	 * the 9 records made from an ASIN had answered at an untagged Amazon link.
+	 */
+	public function test_a_bare_asin_is_imported_as_the_store_link_with_the_site_s_tracking_id(): void {
+		$settings = new InMemorySettingsRepository( array( 'tracking_id' => 'vbvault-20' ) );
+		$links    = new LinkNormaliser( new LinkResolver( new FakePageFetcher() ), $settings );
+		$access   = new ProductAccess( new ProductService( $this->products, new LinkResolver( new FakePageFetcher() ), $settings, new ProductInput( $links ), $links, InMemoryAmazonProducts::without_amazon() ), $this->products, static function (): void {} );
+
+		$made  = $access->import( array( 'name' => 'ASICS Gel-Rocket 12', 'url' => 'b0f9hzl44v' ), '', '' );
+		$given = $access->import( array( 'name' => 'Untagged', 'url' => 'https://www.amazon.com/dp/B0TEST0001' ), '', '' );
+
+		self::assertSame( 'https://www.amazon.com/dp/B0F9HZL44V?tag=vbvault-20', $this->products->get( $made )->url->value() );
+		self::assertSame( 'B0F9HZL44V', $this->products->get( $made )->asin );
+		self::assertSame( 'https://www.amazon.com/dp/B0TEST0001', $this->products->get( $given )->url->value(), 'A link is imported as given.' );
+	}
+
 	public function test_a_refused_field_names_itself(): void {
 		$this->expectException( InvalidArgumentException::class );
 		$this->expectExceptionMessage( 'url: invalid_url' );

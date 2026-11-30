@@ -4,7 +4,7 @@ Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,9 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.0.7 =
+* A product imported through the extension API from a bare ASIN gets the site's tracking ID, as a link added by hand does. The setup wizard no longer opens by itself after a migration plugin that declined it is deactivated. LiteSpeed Cache no longer keeps a cloaked link's redirect, so a changed destination applies at once.
 
 = 1.0.6 =
 * Comparison tables are counted where they are used: a table's Locations, and each of its products' Locations, include the places that show the table (rebuild the link index once to count the tables already in your posts). Setting a product's address through the extension API keeps its dates, so the Dashboard keeps its order. Extensions can import a product's 30-day click figure.

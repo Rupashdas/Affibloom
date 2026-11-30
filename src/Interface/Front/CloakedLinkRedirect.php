@@ -23,7 +23,8 @@ use Affibloom\Module;
 /**
  * F24 R15-R17, R21, R24, R25, D2-D5: `/<slug>/` (or `/<prefix>/<slug>/`) of a published or retired product answers 302
  * to its destination, before any template, with `X-Redirect-By: Affibloom`, `X-Robots-Tag: noindex, nofollow` when
- * the product has NoFollow or Link Cloaking on, and `Cache-Control: private, no-store, no-cache, must-revalidate`; an
+ * the product has NoFollow or Link Cloaking on, and `Cache-Control: private, no-store, no-cache, must-revalidate`
+ * (LiteSpeed Cache told so through its own API, which it reads instead); an
  * empty destination goes to the home page. Like Lasso's, it does not look at the cloaking flag (an Amazon product's
  * slug answers too). A retired product repointed to a published one answers with that one (the user, 2026-11-24;
  * deviation 165). A post or page with the slug wins; requests in the admin are never redirected. WordPress's
@@ -70,6 +71,9 @@ final class CloakedLinkRedirect implements Module {
 		$referer     = isset( $_SERVER['HTTP_REFERER'] ) ? sanitize_url( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '';
 		$destination = '' === $target['destination'] ? home_url( '/' ) : RedirectQuery::apply( $target['destination'], self::request(), $referer, site_url(), $this->networks );
 		do_action( 'affibloom_before_link_redirect', $target['product'], $referer );
+		// LiteSpeed Cache caches a 302 by its own header, not by Cache-Control below: its API keeps this one uncached, so a
+		// changed destination and the reader's query count at once (staging 2026-11-30: the second request was a hit).
+		do_action( 'litespeed_control_set_nocache', 'Affibloom cloaked link' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's own API hook.
 		// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- a product's destination is another site by design.
 		wp_redirect( $destination, 302, 'Affibloom' );
 		header( 'Cache-Control: private, no-store, no-cache, must-revalidate' );

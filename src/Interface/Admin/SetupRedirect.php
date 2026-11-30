@@ -41,7 +41,9 @@ final class SetupRedirect implements Module {
 		if ( wp_doing_ajax() || ! str_starts_with( $page, AdminMenu::SLUG ) || SetupScreen::SLUG === $page || ! current_user_can( Capabilities::SETTINGS ) ) {
 			return;
 		}
-		if ( ! (bool) apply_filters( 'affibloom_setup_wanted', true ) || ! $this->state->take_first_visit() ) {
+		// The first visit is used up even when another plugin says no, so the wizard does not open once that plugin is
+		// gone (staging 2026-11-30: after the migrator's deactivation, the next Affibloom page opened it).
+		if ( ! $this->state->take_first_visit() || ! (bool) apply_filters( 'affibloom_setup_wanted', true ) ) {
 			return;
 		}
 		wp_safe_redirect( admin_url( 'admin.php?page=' . SetupScreen::SLUG ) );

@@ -230,7 +230,9 @@ final class ProductService {
 	 * A product copied from another plugin's record (the extension API's import_product, Task 26A): the fields cleaned
 	 * by Save Changes' rules and stored as given. Unlike adding a link, nothing is requested, no other product is reused
 	 * (each record is its own product, F10 D1), the site's tag rule is not applied and nothing is fetched from Amazon:
-	 * the record brings its own values. An Amazon link makes an Amazon product with the link's ASIN and store.
+	 * the record brings its own values. An Amazon link makes an Amazon product with the link's ASIN and store. A bare
+	 * ASIN is no link as given: it becomes the default store's product link with the site's tag, as the add flow makes
+	 * it (staging 2026-11-30, second run: the migrator's 9 ASIN-made products had answered at an untagged link).
 	 *
 	 * @param array<string, mixed> $input Field => value, as Save sends them; `name` and `url` needed.
 	 * @throws ValidationFailed When a field is refused or the link is missing.
@@ -242,7 +244,11 @@ final class ProductService {
 		}
 
 		$amazon = AmazonUrl::from( $typed );
-		$draft  = Product::draft( (string) $changes['name'], $typed, $this->settings->get() );
+		if ( null !== $amazon && null !== AmazonUrl::from_bare_asin( is_string( $input['url'] ) ? $input['url'] : '', 'www.amazon.com' ) ) {
+			$typed  = $this->rules->tagged( $amazon, $this->settings->get() );
+			$amazon = AmazonUrl::from( $typed );
+		}
+		$draft = Product::draft( (string) $changes['name'], $typed, $this->settings->get() );
 		if ( null !== $amazon ) {
 			$asin  = $amazon->asin();
 			$draft = $draft->with(
