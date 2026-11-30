@@ -4,6 +4,19 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-11-30
+
+The fixes of the migration audit of 2026-11-30 (live and staging compared record by record).
+
+### Added
+
+- `Api::import_clicks()` and `Api::imported_clicks()`: an extension gives a product another plugin's clicks of the last 30 days as one row dated today (button `import`), which a second import replaces; the Dashboard's Clicks columns count it for the next 30 days.
+
+### Fixed
+
+- Comparison tables were indexed as single displays with no product, so a table's Locations stayed 0 and its products' Locations left the table out. A table display is now a Table row (`display_ref` `table:<id>`), counted once for each product in the table, as Lasso counts it, and listed on their Locations tab. Rebuild the link index once to count the tables already in posts.
+- Setting a product's address through the extension API stamped its date changed with now, so the Dashboard (newest changed first, as Lasso's) lost the migrated order; the product now keeps its dates.
+
 ## [1.0.5] - 2026-11-30
 
 Two fixes from the staging migration of 2026-11-30.

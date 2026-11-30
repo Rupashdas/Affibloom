@@ -4,7 +4,7 @@ Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,9 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.0.6 =
+* Comparison tables are counted where they are used: a table's Locations, and each of its products' Locations, include the places that show the table (rebuild the link index once to count the tables already in your posts). Setting a product's address through the extension API keeps its dates, so the Dashboard keeps its order. Extensions can import a product's 30-day click figure.
 
 = 1.0.5 =
 * The CPU check no longer logs a PHP warning on hosts whose open_basedir leaves out /proc. Extensions can find the product that has a given link (`product_with_link()`), so a migration takes over a product Auto-Detect made from a post's link instead of adding a second one.
