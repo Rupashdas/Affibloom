@@ -10,10 +10,10 @@ setting by setting and page by page. Details of each run: [`migration-audit-2026
 
 - **Migration accuracy:** every record, relationship, setting, statistic and link matches live, apart from the
   differences listed in D, each explained and either intentional or pre-existing on live.
-- **Issues discovered:** 15 (migration and plugin defects, across the three staging runs of the day).
-- **Fixed and reverified on staging:** 14; 1 partly (the banner of #15 for the other administrator).
+- **Issues discovered:** 16 (migration and plugin defects, across the three staging runs of the day).
+- **Fixed and reverified on staging:** 15; 1 partly (the banner of #15 for the other administrator).
 - **Unresolved:** 1 minor (#15 for user 2).
-- **Not verified:** 5 items (C, last table).
+- **Not verified:** 4 items (C, last table).
 
 ## B. Issues
 
@@ -32,8 +32,9 @@ setting by setting and page by page. Details of each run: [`migration-audit-2026
 | 11 | Cloaking-off records could not take Lasso updates | n/a | 27 records "changed on both sides" | Switch brought at import (migrator 1.0.6) | Cloaking equal 264/264 | Low |
 | 12 | Convert's raw error | n/a | `Unexpected token '<' …` | Plain "press Convert again" (migrator 1.0.7) | Faked 503, 504 and dropped connection on Local | Low |
 | 13 | Product page proportions (user request) | Lasso: form 5/12, preview 7/12 | 58/42 the other way | 42/58 (1.0.8) | Ratio 0.419 on staging | Low |
-| 14 | Amazon prices hidden after credentials | Lasso shows its cached price | "Update Amazon pricing daily" off (from Lasso): nothing asks Amazon | Switched on (staging), runbook step 8 | Hourly run due; **see C** | Medium |
+| 14 | Amazon prices hidden after credentials | Lasso shows its cached price | "Update Amazon pricing daily" off (from Lasso): nothing asks Amazon | Switched on (staging), runbook step 8 | With #16: prices filled in (below) | Medium |
 | 15 | Bulk-sync banner shown again | Dismissed by users 2 and 12 | Shown | Dismissed for user 12 | Gone after reload; user 2 must dismiss once | Cosmetic |
+| 16 | The hourly Amazon refresh never ran on MariaDB | n/a | Its due list ordered by an alias of `MIN()` in an expression; MariaDB (the host's) refuses it ("Reference 'updated' not supported"), so the list was empty and Amazon was never asked; MySQL (Local) accepts it | Ordered by the aggregate itself (Affibloom 1.0.9) | Staging: 31 due rows fetched = 31 counted; one run refreshed 30 products from the Creators API; "Active Ankle T2" shows $26.26 | High |
 
 ## C. Verification summary
 
@@ -59,7 +60,7 @@ setting by setting and page by page. Details of each run: [`migration-audit-2026
 | Click tracking | MATCH | Beacon 204, GA `affibloom_primary_click` |
 | Editor | MATCH | 0 invalid blocks in 4 converted guides |
 | Leaks (search, feed, sitemap, REST) | MATCH | None on staging (live exposes `lasso-urls` in REST) |
-| Amazon prices from the API | NOT VERIFIED (pending) | Hourly run due after 23:2x; see the note below |
+| Amazon prices from the API | FIXED (#16) | 31 products refreshed from the Creators API; the rest of the used products become due as their Lasso data turns 24 hours old, and the hourly run takes them |
 | Live's Lasso admin screens | NOT VERIFIED | Not opened (could start Lasso jobs on live); its data read from staging's copy instead |
 | Staging UCSS look | NOT VERIFIED | QUIC.cloud queue had not built it; runbook step 5.5 |
 | Tables on live | NOT VERIFIED | Only in a draft post, previewable on live's admin only |
@@ -86,6 +87,6 @@ setting by setting and page by page. Details of each run: [`migration-audit-2026
 
 1. Live was never modified: only its public pages were requested (HTTPS GET, LiteSpeed's `before_optm` view);
    its admin was not opened and nothing was sent to it.
-2. Every fix was made on staging (and in the plugins' code, released as Affibloom 1.0.8 and the migrator 1.0.7).
+2. Every fix was made on staging (and in the plugins' code, released as Affibloom 1.0.9 and the migrator 1.0.7).
 3. Every fix listed as fixed was reverified on staging after it was made.
 4. The remaining differences and the unverified items are listed above.

@@ -10,8 +10,9 @@ watches the site.
 
 ## What you need
 
-- **The releases:** Affibloom **1.0.8** (`D:\wpplugins\affibloom-1.0.8.zip`, also
-  `wp-content/plugins/affibloom/.local/affibloom-1.0.8.zip`) and the migrator **1.0.7**
+- **The releases:** Affibloom **1.0.9** (`D:\wpplugins\affibloom-1.0.9.zip`, also
+  `wp-content/plugins/affibloom/.local/affibloom-1.0.9.zip`; 1.0.9 lets the hourly Amazon refresh run on the host's
+  MariaDB, where it found nothing to do before) and the migrator **1.0.7**
   (`D:\wpplugins\affibloom-lasso-migrator-1.0.7.zip`, also in `.local/`). Affibloom 1.0.8 adds the product page's
   Lasso proportions (the preview in the wider column) and a cloaked redirect that keeps its destination's query as
   written (deviation 173); the migrator 1.0.6 brings Lasso's cloaking switch at import (audit D6), and 1.0.7 says
@@ -66,7 +67,7 @@ watches the site.
    ~200"). Let it run; it is rebuilt in step 4.
 4. Open three guides signed out (a private window): `best-colorful-volleyball-shoes`,
    `best-volleyball-training-equipment`, `best-basketball-shoes-for-volleyball`. **Expect:** Lasso's boxes (17, 13, 11),
-   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.8`, a second Font Awesome
+   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.9`, a second Font Awesome
    line, `noreferrer` dropped from links opening in a new tab.)
 
 ### 3. Migrate
@@ -140,7 +141,7 @@ They can edit again, now in Affibloom; send them the admin guide (`docs/admin-gu
 checked or refreshed until the client enters Creators API credentials (Settings → Amazon; the live Lasso has none).
 Then, in the same tab, turn on **Update Amazon pricing daily** and Save: it comes from Lasso switched off, and while it
 is off nothing asks Amazon, so the migrated prices stay hidden (decision E6 shows only Amazon data younger than 24
-hours). Its first run is an hour after it is switched on, then hourly, the products with Locations first (about one a
+hours). Its first run is an hour after it is switched on, then hourly, the products with Locations only (about one a
 second). A price then shows on the product page; in a box only where Show Price is on (off in the settings and on every
 product, as in Lasso). Staging, 2026-11-30: credentials validated and prices still hidden until this switch was on.
 
