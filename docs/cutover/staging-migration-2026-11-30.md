@@ -12,9 +12,55 @@ md5 `fb782b91…`, the same as `.local/affibloom-1.0.4.zip`) and **Affibloom Las
 
 ## Verdict
 
-**Not ready for production yet.** One Affibloom issue (A below) changes cloaked addresses and duplicates products, and
-it would happen on production in the same way, because it comes from the runbook's order of steps. Everything else passed. After
-A is fixed: new builds, a fresh staging copy from live, the same run again (about 30 minutes), then ready.
+**Second run (afternoon, Affibloom 1.0.5 and the migrator 1.0.1 on a new fresh copy of live): ready for production,
+on the user's approval.** Every check passed; what still differs from live is the accepted list in
+[Second run](#second-run-affibloom-105-and-the-migrator-101). Watch D (LiteSpeed UCSS) after the live purge, as the
+runbook now says.
+
+First run (morning, 1.0.4 and 1.0.0): not ready. One issue (A below) changed cloaked addresses and duplicated products,
+and it would have happened on production in the same way, because it comes from the runbook's order of steps.
+
+## Second run: Affibloom 1.0.5 and the migrator 1.0.1
+
+A new fresh copy of live (the user, afternoon of 2026-11-30); the same steps in wp-admin in Brave; the zips
+`affibloom-1.0.5.zip` (md5 `9e7caecf…`) and `affibloom-lasso-migrator-1.0.1.zip` (md5 `1240f7c1…`, `68e2204`).
+
+| Step | Result |
+|---|---|
+| Baseline | Staging equal to live on all 148 pages (250 Lasso boxes, 3,596 links) but `noindex` |
+| Safety | "Discourage search engines" on; snippet #19 "Staging only: no mail, no Lasso cloud" added and active |
+| Beside Lasso | 250 Lasso boxes and every `href` unchanged; the body class and `noreferrer` on 8 links, as expected |
+| The race | Before the migration, Auto-Detect had made **8 products** again from the posts' Impact and Rogue links |
+| Dry run | 268 records: **247 to create, 8 to update** (the 8 taken over), 9 skipped, 1 to retire, 3 to trash |
+| Migrate | No error; 259 already migrated, every family 0 to import; cloaked addresses 13 left (9 records with no link, 3 in Lasso's trash, the prefix note), **none "differs"** |
+| Products | **255 published, each tied to its own Lasso record, no duplicate** (morning: 263). Record 14801's product is #15161, one Auto-Detect made |
+| Link index | Rebuilt with `&support=1` (2,790 links) |
+| Convert | Lasso off; 181 places, 253 boxes, 180 posts' stamps, **4 links tied** (morning 19), 690 buttons, 32 CSS rules, 0 blocked; Check "Nothing of Lasso is left" |
+| Switch | Migrator off (installed), LiteSpeed Purge All. The host answered 503 for a few minutes after the purge, then normally |
+
+**Checks against live:**
+- **Boxes 250/250**, same order, every field equal but the 5 curly-quote titles (accepted, `docs/parity.md`).
+- **Links 3,596 on both**; `href` differs only for 2 products' Amazon long form (same ASIN and tag) and 1 doubled
+  `tag` now single (F4). **The Mizuno guides' links now equal live's** (morning: 6 printed as `-2`/`-3` addresses).
+  `rel`: `noreferrer` on 9 links and the home page's GenerateBlocks button (expected).
+- Text, headings, images, titles, descriptions, H1, schema: equal; **modified dates: 0 changed**.
+- **Cloaked addresses:** 241 of 254 exactly as Lasso's target, including both Wave Stealth Neo 2 addresses
+  (`…-shoe/` → `jR4ZQP`, `…-shoe-2/` → `3k03Oy`), Rogue and Cyclone; the other 13 are Amazon's long form or
+  `amzn.to`, all the same ASIN and `tag=vbvault-20` (E). The 9 records with no link: 404 (no article links to them).
+- Same-site links: 138 distinct paths, all answer but the 2 that are 404 on live too.
+- Editor: guides 4375, 4583, 3488: **0 invalid blocks**, no Lasso block.
+- Clicks: the beacon answered 204, GA got `affibloom_primary_click`; Dashboard Clicks (30 days) 1.
+- **PHP log: no new entry at all** (morning: 4 open_basedir warnings).
+- Dashboard: 255 products, 1 broken link (Adidas Dame 7, broken since Sep 8 in Lasso), 89 out of stock (Lasso's).
+
+**Staging as left:** Affibloom 1.0.5 active alone with the migrated data and converted content; the migrator 1.0.1
+and Lasso 370 installed and inactive; snippet #19 active; LiteSpeed and Mediavine active.
+
+**Still differs from live, accepted or not caused by the migration:** curly quotes in 5 titles; Amazon's long URL
+form for 12 cloaked addresses and 2 products' box links (same ASIN and tag); `noreferrer`; the 9 no-link addresses
+answer 404 instead of the home page; the two broken content links (`/under-armour-official-store-free-shipping-available/`,
+`/recommends/…`, E13), broken on live today too. **Risk to watch:** D, the boxes once LiteSpeed's UCSS is rebuilt
+on live after the purge (runbook step 5.5).
 
 ## What was done on staging
 
@@ -116,7 +162,7 @@ them); 12 Amazon cloaked addresses redirect to the long URL form of the same pro
 - Local as left: Affibloom 1.0.5, the migrator 1.0.1 and Lasso active; the new migration's products; the 471 posts
   converted earlier still name the erased products' IDs, so their boxes no longer show on Local (the user: no restore
   needed).
-- Still to do: the migration again on a fresh staging copy of live with these builds; staging as left above has the
+- Done the same afternoon: the migration again on a fresh staging copy of live with these builds (Second run, above); the first staging had the
   old builds' result (8 extra products, the swapped Mizuno addresses).
 
 ## Data kept for the comparison (not in git)
