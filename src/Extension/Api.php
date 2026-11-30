@@ -46,8 +46,9 @@ final class Api {
 	 * @param OpportunityAccess $opportunities What a helper may do with dismissed opportunities.
 	 * @param BlockAccess       $blocks     What a helper may do with the Product box block (Task LM2).
 	 * @param AiTextAccess      $ai_texts   What a helper may do with the AI text display's stored texts (Task LM5).
+	 * @param ClickAccess|null  $clicks     What a helper may do with imported click figures (staging audit 2026-11-30).
 	 */
-	public function __construct( private string $version, private AdminNavigation $navigation, private ExtensionScreen $pages, private ProductAccess $products, private SettingsAccess $settings, private DisplayAccess $display, private FieldAccess $fields, private GroupAccess $groups, private AmazonAccess $amazon, private ViewAccess $views, private VariantAccess $variants, private IssueAccess $issues, private TableAccess $tables, private OpportunityAccess $opportunities, private BlockAccess $blocks, private AiTextAccess $ai_texts ) {}
+	public function __construct( private string $version, private AdminNavigation $navigation, private ExtensionScreen $pages, private ProductAccess $products, private SettingsAccess $settings, private DisplayAccess $display, private FieldAccess $fields, private GroupAccess $groups, private AmazonAccess $amazon, private ViewAccess $views, private VariantAccess $variants, private IssueAccess $issues, private TableAccess $tables, private OpportunityAccess $opportunities, private BlockAccess $blocks, private AiTextAccess $ai_texts, private ?ClickAccess $clicks = null ) {}
 
 	/**
 	 * Affibloom's version, for a helper that needs a newer one.
@@ -363,6 +364,30 @@ final class Api {
 	 */
 	public function product_at_slug( string $slug ): int {
 		return $this->products->holder( $slug );
+	}
+
+	/**
+	 * A product's imported clicks; 0 when it has none (staging audit 2026-11-30).
+	 *
+	 * @param int $id The product.
+	 */
+	public function imported_clicks( int $id ): int {
+		return null === $this->clicks ? 0 : $this->clicks->imported( $id );
+	}
+
+	/**
+	 * Gives a product another plugin's clicks of the last 30 days as one row dated today, replacing any it was given
+	 * before; 0 removes them. The Dashboard's Clicks columns count them for the next 30 days (staging audit 2026-11-30).
+	 *
+	 * @param int $id     The product.
+	 * @param int $clicks The figure.
+	 * @throws \InvalidArgumentException When the figure is negative or there is no product, or clicks cannot be imported.
+	 */
+	public function import_clicks( int $id, int $clicks ): void {
+		if ( null === $this->clicks ) {
+			throw new \InvalidArgumentException( 'clicks: not available' );
+		}
+		$this->clicks->import( $id, $clicks );
 	}
 
 	/**

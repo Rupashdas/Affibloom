@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Infrastructure\WordPress;
 
 use Affibloom\Domain\Clicks\Button;
+use Affibloom\Domain\Clicks\ImportedClicks;
 use Affibloom\Domain\Clicks\ClickStore;
 
 /**
@@ -17,10 +18,13 @@ use Affibloom\Domain\Clicks\ClickStore;
  * location and button, holding that day's total. A click is one atomic upsert, so two readers clicking in the same
  * second are both counted (edge case 3). Rows older than 400 days go with the daily job (Task 33C).
  */
-final class TableClickStore implements ClickStore {
+final class TableClickStore implements ClickStore, ImportedClicks {
 
 	/** The table's name without the site's prefix. */
 	public const TABLE = 'affibloom_clicks';
+
+	/** The `button` of an imported figure's row: no reader's click is ever stored with it (Button::from_input()). */
+	public const IMPORTED = 'import';
 
 	/** Its definition, as dbDelta reads it (Infrastructure\Schema\Table). */
 	public const COLUMNS = 'day date NOT NULL,
@@ -120,6 +124,37 @@ KEY location_day (location_id,day)';
 		}
 
 		return $totals;
+	}
+
+	/**
+	 * The product's imported clicks; 0 when it has none.
+	 *
+	 * @param int $product_id The product.
+	 */
+	public function imported( int $product_id ): int {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, once per product while migrating.
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COALESCE(SUM(clicks), 0) FROM %i WHERE product_id = %d AND button = %s', $wpdb->prefix . self::TABLE, $product_id, self::IMPORTED ) );
+	}
+
+	/**
+	 * Replaces the product's imported clicks with one row dated this day (no post, no location); 0 removes them.
+	 *
+	 * @param int    $product_id The product.
+	 * @param int    $clicks     The figure.
+	 * @param string $day        The UTC day, "Y-m-d".
+	 */
+	public function import( int $product_id, int $clicks, string $day ): void {
+		global $wpdb;
+
+		$table = $wpdb->prefix . self::TABLE;
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, once per product while migrating.
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE product_id = %d AND button = %s', $table, $product_id, self::IMPORTED ) );
+		if ( $clicks > 0 ) {
+			$wpdb->query( $wpdb->prepare( 'INSERT INTO %i (day, product_id, post_id, location_id, button, clicks) VALUES (%s, %d, 0, 0, %s, %d)', $table, $day, $product_id, self::IMPORTED, $clicks ) );
+		}
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 	}
 
 	/**

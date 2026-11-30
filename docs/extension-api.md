@@ -56,6 +56,8 @@ plugin's header, so WordPress will not activate the helper without Affibloom.
 | `finish_tour(): void` | 26M | Ends the Dashboard's first-visit tour for every user, as its Skip does. |
 | `product_address( int $id ): ?array` | 26G (`retired` 2026-11-24) | A published or retired product's cloaked address `{ slug, old_slugs, cloak, retired }`, or null: a retired product's address still answers. |
 | `product_at_slug( string $slug ): int` | 26G | The product that answers at a slug, as its slug or an old one; 0 when none. |
+| `imported_clicks( int $id ): int` | 1.0.6 | A product's imported clicks (another plugin's 30-day figure); 0 when none. Since 1.0.6. |
+| `import_clicks( int $id, int $clicks ): void` | 1.0.6 | Gives a product another plugin's clicks of the last 30 days as one row dated today, replacing any given before; 0 removes them. The Dashboard's Clicks columns count it for the next 30 days. Since 1.0.6. |
 | `product_with_link( string $url ): int` | 1.0.5 | The published product whose Primary URL is this link (case and a trailing slash aside); 0 when none. Since 1.0.5. |
 | `set_product_address( int $id, string $slug, array $old_slugs, bool $cloak ): void` | 26G (retired 2026-11-24) | Sets a published or retired product's slug (a retired one stays retired), the old slugs that keep answering and its cloaking switch. A slug another product answers at, as its slug or an old one, is refused (`InvalidArgumentException`, "slug: taken (…)"). |
 | `product_variants( int $id ): ?array` | 26H | A published product's URL variants, each `{ name, key, kind }` (`permalink` or `amazon_tag`), or null. |
