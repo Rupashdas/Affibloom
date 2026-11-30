@@ -178,6 +178,7 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
 - 170. Task 24A changed (2026-11-28): Customize Display's fields take the control their values ask for (dropdowns, a number, addresses, a Compact toggle), in the block and in Elementor.
 - 171. Migration audit (2026-11-30): decision E1 and F10 N4 reversed at the user's word (Lasso's 30-day clicks and its 9 records with no link are migrated); tables counted in Locations; migrated dates kept.
 - 172. Second staging run (2026-11-30): the slugs family keeps Affibloom's own slug as an old slug only for the one-time import's products; the ASIN-made products' switches come in as Lasso reads them.
+- 173. F24 R22 changed (2026-11-30, audit D5): a cloaked redirect keeps the destination's query bytes and encodes the values it adds, where Lasso percent-decodes the rebuilt query.
 
 ## Deviations from the plan text (keep these in mind in later tasks)
 
@@ -3214,3 +3215,10 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
       pass_through_url_parameters), which can split an encoded inner link such as Walmart's `u=`; Lasso's boxes strip
       ’ and “ ” from titles (live "Men s"), Affibloom prints the stored names; live's boxes are partly unstyled today by
       QUIC.cloud UCSS (runbook step 5.5).
+
+173. **A cloaked redirect keeps the destination's query as written (2026-11-30, migration audit D5).** F24 R22 copied
+    Lasso's rebuild, `urldecode( http_build_query() )`: with any reader query, the destination's encoded values were
+    decoded (staging: Walmart's `u=https%3A%2F%2F...` became a bare link, a reader's `a=b%26c` a new parameter `c`).
+    `RedirectQuery` now keeps each `key=value` pair of the destination byte for byte and percent-encodes what it sets
+    (the reader's parameters, the `sid` sub-ID, the `{url}` page); Lasso's other rules are unchanged. Checked by
+    `RedirectQueryTest` and on Local (`?utm_source=x`, `?a=b%26c` on a Walmart destination).

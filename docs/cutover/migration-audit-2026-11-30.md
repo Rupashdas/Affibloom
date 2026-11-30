@@ -130,7 +130,7 @@ audit snippet (#20) and compared record by record with Lasso's tables:
 | D2 | The setup wizard opened on the first Affibloom page after the migrator was deactivated; its steps would overwrite the migrated settings | `SetupRedirect` | Fixed, 1.0.7 (unit test) |
 | D3 | LiteSpeed served cloaked-link 302s from its cache despite `no-store` (Lasso's too) | `CloakedLinkRedirect` | Fixed, 1.0.7: no cache header on staging after it |
 | D4 | 238 extra old addresses; the 9 ASIN-made products' switches | the migrator | Fixed, 1.0.3/1.0.4 (above) |
-| D5 | A reader's query string passes on and its rebuild decodes the destination's query (Lasso's rule; live too) | `RedirectQuery` | Left as Lasso has it; a follow-up |
+| D5 | A reader's query string passes on and its rebuild decodes the destination's query (Lasso's rule; live too) | `RedirectQuery` | Fixed after the audit: the destination's query keeps its bytes (deviation 173) |
 | D6 | The 27 records with cloaking off cannot take a later "Update from Lasso" without `--force` | the migrator's marks | Follow-up; not used at the cutover |
 | D7 | Two broken links in content (404 on live too) | posts | Content work |
 

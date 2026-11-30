@@ -4,6 +4,12 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+### Fixed
+
+- A cloaked link's redirect keeps the destination's own query as written when a reader arrives with a query string,
+  and encodes the reader's values (deviation 173): an encoded inner link, such as Walmart's `u=`, was decoded, and a
+  reader's `a=b%26c` became a new parameter.
+
 ## [1.0.7] - 2026-11-30
 
 The fixes of the second staging run of 2026-11-30 (deviation 172).

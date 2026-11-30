@@ -31,10 +31,25 @@ final class RedirectQueryTest extends TestCase {
 		);
 	}
 
-	public function test_url_placeholders_become_the_referring_page(): void {
-		self::assertSame( 'https://shop.test/p?ref=https://elsewhere.test/page', self::apply( 'https://shop.test/p?ref={url}', array() ) );
-		self::assertSame( 'https://shop.test/p?ref=https://elsewhere.test/page&x=1', self::apply( 'https://shop.test/p?ref={url_full}', array() ) );
-		self::assertSame( 'https://shop.test/p?ref=https://site.test', self::apply( 'https://shop.test/p?ref={url}', array(), '' ) );
+	public function test_url_placeholders_become_the_referring_page_encoded(): void {
+		self::assertSame( 'https://shop.test/p?ref=https%3A%2F%2Felsewhere.test%2Fpage', self::apply( 'https://shop.test/p?ref={url}', array() ) );
+		self::assertSame( 'https://shop.test/p?ref=https%3A%2F%2Felsewhere.test%2Fpage&x=1', self::apply( 'https://shop.test/p?ref={url_full}', array() ) );
+		self::assertSame( 'https://shop.test/p?ref=https%3A%2F%2Fsite.test', self::apply( 'https://shop.test/p?ref=%7Burl%7D', array(), '' ) );
+	}
+
+	public function test_the_destination_s_own_query_keeps_its_bytes_when_a_reader_adds_one(): void {
+		// Staging 2026-11-30: Lasso's urldecode() rebuild turned Walmart's encoded inner link into a bare one.
+		self::assertSame(
+			'https://goto.walmart.test/c/1?veh=aff&u=https%3A%2F%2Fwww.walmart.com%2Fip%2F1%3Fa%3D1%26b%3D2&sourceid=x+y&utm_source=ig#top',
+			self::apply( 'https://goto.walmart.test/c/1?veh=aff&u=https%3A%2F%2Fwww.walmart.com%2Fip%2F1%3Fa%3D1%26b%3D2&sourceid=x+y#top', array( 'utm_source' => 'ig' ) )
+		);
+	}
+
+	public function test_the_reader_s_values_are_encoded_and_utm_is_replaced_in_place(): void {
+		self::assertSame(
+			'https://shop.test/p?x=%2F&utm_source=yt%20live&a=b%26c',
+			self::apply( 'https://shop.test/p?x=%2F&utm_source=site&utm_source=again', array( 'utm_source' => 'yt live', 'a' => 'b&c', 'x' => 'kept-not' ) )
+		);
 	}
 
 	public function test_sid_from_another_site_becomes_the_network_s_sub_id(): void {
