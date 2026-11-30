@@ -4,6 +4,13 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-11-30
+
+### Changed
+
+- The product page's columns are Lasso's, 42% / 58%: the live preview takes the wider column (the user, 2026-11-30).
+  In the narrower form an Amazon product's Badge Text and Price boxes stay level when Price's head wraps.
+
 ### Fixed
 
 - A cloaked link's redirect keeps the destination's own query as written when a reader arrives with a query string,

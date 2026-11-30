@@ -10,9 +10,11 @@ watches the site.
 
 ## What you need
 
-- **The releases:** Affibloom **1.0.7** (`D:\wpplugins\affibloom-1.0.7.zip`, also
-  `wp-content/plugins/affibloom/.local/affibloom-1.0.7.zip`) and the migrator **1.0.5**
-  (`D:\wpplugins\affibloom-lasso-migrator-1.0.5.zip`, also in `.local/`). 1.0.6 and 1.0.2 carry the migration audit's
+- **The releases:** Affibloom **1.0.8** (`D:\wpplugins\affibloom-1.0.8.zip`, also
+  `wp-content/plugins/affibloom/.local/affibloom-1.0.8.zip`) and the migrator **1.0.6**
+  (`D:\wpplugins\affibloom-lasso-migrator-1.0.6.zip`, also in `.local/`). Affibloom 1.0.8 adds the product page's
+  Lasso proportions (the preview in the wider column) and a cloaked redirect that keeps its destination's query as
+  written (deviation 173); the migrator 1.0.6 brings Lasso's cloaking switch at import (audit D6). 1.0.6 and 1.0.2 carry the migration audit's
   fixes ([`migration-audit-2026-11-30.md`](migration-audit-2026-11-30.md), deviation 171): every one of Lasso's links
   (the 9 with no link are made from their ASIN), Lasso's 30-day clicks, comparison tables counted in Locations, and
   Lasso's order kept. Affibloom 1.0.7 and the migrator 1.0.3-1.0.5 carry the second staging run's (deviation 172): the
@@ -63,7 +65,7 @@ watches the site.
    ~200"). Let it run; it is rebuilt in step 4.
 4. Open three guides signed out (a private window): `best-colorful-volleyball-shoes`,
    `best-volleyball-training-equipment`, `best-basketball-shoes-for-volleyball`. **Expect:** Lasso's boxes (17, 13, 11),
-   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.7`, a second Font Awesome
+   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.8`, a second Font Awesome
    line, `noreferrer` dropped from links opening in a new tab.)
 
 ### 3. Migrate

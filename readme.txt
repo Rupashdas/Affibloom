@@ -4,7 +4,7 @@ Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 1.0.7
+Stable tag: 1.0.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,9 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.0.8 =
+* The product page gives the live preview the wider column, as Lasso's link page does. A cloaked link's redirect keeps the destination's own query as written when a reader arrives with a query string, and encodes the reader's values.
 
 = 1.0.7 =
 * A product imported through the extension API from a bare ASIN gets the site's tracking ID, as a link added by hand does. The setup wizard no longer opens by itself after a migration plugin that declined it is deactivated. LiteSpeed Cache no longer keeps a cloaked link's redirect, so a changed destination applies at once.

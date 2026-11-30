@@ -3201,7 +3201,8 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
       nofollow, disclosure, Prime on); they now come in as Lasso reads their empty meta, off (migrator 1.0.3).
     - Not changed: the products family's mark counts the slugs family's cloaking write as an edit in Affibloom, so the
       27 records with cloaking off cannot take a later "Update from Lasso" without `--force`; the cutover does not use
-      it (edits are frozen), so it is a follow-up. Amazon prices: all 226 migrated as Lasso cached them; decision E6
+      it (edits are frozen), so it is a follow-up (done the same day: the migrator 1.0.6 brings the switch at import).
+      Amazon prices: all 226 migrated as Lasso cached them; decision E6
       still hides them (box and product page) until the Amazon API refreshes them.
     - **Deep dive (the user: "find bug, edge cases, error"), Affibloom 1.0.7, the migrator 1.0.5 (needs 1.0.7):**
       the extension API's import made a bare ASIN an untagged store link (the 9 answered at
