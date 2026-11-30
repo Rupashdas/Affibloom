@@ -143,7 +143,10 @@ Then, in the same tab, turn on **Update Amazon pricing daily** and Save: it come
 is off nothing asks Amazon, so the migrated prices stay hidden (decision E6 shows only Amazon data younger than 24
 hours). Its first run is an hour after it is switched on, then hourly, the products with Locations only (about one a
 second). A price then shows on the product page; in a box only where Show Price is on (off in the settings and on every
-product, as in Lasso). Staging, 2026-11-30: credentials validated and prices still hidden until this switch was on.
+product, as in Lasso). A migrated product is due once Lasso's own data for it is 24 hours old, so every used product
+has its price within about a day. Staging, 2026-11-30: credentials validated and prices still hidden until this switch
+was on, and with it on until Affibloom 1.0.9 (the refresh found nothing due on MariaDB); with 1.0.9, the first run
+refreshed 30 products.
 
 ## Rollback
 
