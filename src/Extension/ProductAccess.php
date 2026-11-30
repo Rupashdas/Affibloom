@@ -33,10 +33,10 @@ final class ProductAccess {
 	/**
 	 * Builds the access.
 	 *
-	 * @param ProductService                     $service  The product page's rules.
-	 * @param ProductRepository                  $products The library.
-	 * @param Closure(int, string, string): void $dates    Writes a product's created and changed dates.
-	 * @param (Closure(int): (array{0: string, 1: string}|null))|null $stored Reads them back, null where nothing needs to.
+	 * @param ProductService                                          $service  The product page's rules.
+	 * @param ProductRepository                                       $products The library.
+	 * @param Closure(int, string, string): void                      $dates    Writes a product's created and changed dates.
+	 * @param (Closure(int): (array{0: string, 1: string}|null))|null $stored   Reads them back, null where nothing needs to.
 	 */
 	public function __construct( private ProductService $service, private ProductRepository $products, private Closure $dates, private ?Closure $stored = null ) {}
 
@@ -152,7 +152,7 @@ final class ProductAccess {
 			throw new InvalidArgumentException( esc_html( "No product $id." ) );
 		}
 		$dates = null === $this->stored ? null : ( $this->stored )( $id );
-		$slug = sanitize_title( $slug );
+		$slug  = sanitize_title( $slug );
 		if ( '' === $slug ) {
 			throw new InvalidArgumentException( 'slug: invalid' );
 		}

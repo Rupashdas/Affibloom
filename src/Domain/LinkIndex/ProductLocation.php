@@ -94,7 +94,7 @@ final class ProductLocation {
 			if ( is_array( $block ) && 'table' === ( $block['type'] ?? null ) && is_int( $block['tableId'] ?? null ) && $block['tableId'] > 0 ) {
 				return '[affibloom type="table" id="' . $block['tableId'] . '"]';
 			}
-			$text  = is_array( $block ) ? ShortcodeFormat::format(
+			$text = is_array( $block ) ? ShortcodeFormat::format(
 				is_string( $block['type'] ?? null ) ? $block['type'] : '',
 				is_int( $block['productId'] ?? null ) ? $block['productId'] : 0,
 				$this->group_slug,

@@ -325,8 +325,8 @@ KEY display_type (display_type)";
 		foreach ( ( $this->tables ?? new PostTypeTableRepository() )->containing( $product_id ) as $table ) {
 			$refs[] = 'table:' . (int) $table->id;
 		}
-		$where  = 'IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d';
-		$args   = array( $product_id );
+		$where = 'IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d';
+		$args  = array( $product_id );
 		if ( array() !== $refs ) {
 			$where = "( {$where} OR l.display_ref IN (" . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )';
 			$args  = array_merge( $args, $refs );
