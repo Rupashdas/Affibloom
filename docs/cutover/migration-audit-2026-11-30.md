@@ -89,7 +89,8 @@ audit snippet (#20) and compared record by record with Lasso's tables:
   (226 of 226 equal, e.g. $30.59 on the Amazon Data card). Decision E6 (2026-11-14) shows an Amazon price only from
   Amazon API data younger than 24 hours, so the product page's read-only Price field is empty, where Lasso's showed the
   cached one. No box shows it on either site: Show Price is off in the settings and on every Amazon product. Two
-  Walmart records show their store's cached price, as Lasso does.
+  Walmart records show their store's cached price, as Lasso does. **The user, 2026-11-30: "Keep it empty"** (E6
+  confirmed: the field stays empty until the Amazon API refreshes the price).
 - 68 descriptions: the same text and markup; only the inline colour styles Lasso drops when it prints.
 - Badges: 7 with `&` stored as `&amp;` (printed the same); 9802's badge is a broken fragment in Lasso's own data
   (`<span class=`), stored escaped, used in no box.
