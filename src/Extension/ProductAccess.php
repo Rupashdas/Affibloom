@@ -194,7 +194,7 @@ final class ProductAccess {
 	}
 
 	/**
-	 * Changes a published product's fields, as Save Changes does.
+	 * Changes a published product's fields, as Save Changes does, keeping its dates: an extension's change is no edit.
 	 *
 	 * @param int                  $id     The product.
 	 * @param array<string, mixed> $fields Field => value.
@@ -202,6 +202,7 @@ final class ProductAccess {
 	 *                                  published product.
 	 */
 	public function update( int $id, array $fields ): void {
+		$dates = null === $this->stored ? null : ( $this->stored )( $id );
 		try {
 			$this->service->update( $id, $fields );
 		} catch ( ValidationFailed $refused ) {
@@ -210,6 +211,10 @@ final class ProductAccess {
 			throw new InvalidArgumentException( esc_html( "No published product $id." ) );
 		} catch ( DuplicateLink ) {
 			throw new InvalidArgumentException( 'url: already_exists' );
+		}
+		// An extension's change is no editor's edit: the product keeps its dates (staging audit 2026-11-30).
+		if ( null !== $dates ) {
+			( $this->dates )( $id, $dates[0], $dates[1] );
 		}
 	}
 

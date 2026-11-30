@@ -126,6 +126,21 @@ final class ProductAccessTest extends TestCase {
 	}
 
 	/**
+	 * Staging audit 2026-11-30: a change of fields through the API keeps the product's dates too (on Local the
+	 * opportunities family's Detect Opportunities switch put two products at the Dashboard's top); a migration that
+	 * means a date sets it itself.
+	 */
+	public function test_changing_fields_keeps_the_product_s_dates(): void {
+		$one                  = $this->access->import( array( 'name' => 'One', 'url' => 'https://a.example/' ), '', '' );
+		$this->stored[ $one ] = array( '2024-01-02 03:04:05', '2025-06-07 08:09:10' );
+
+		$this->access->update( $one, array( 'is_opportunity' => false ) );
+
+		self::assertSame( array( '2024-01-02 03:04:05', '2025-06-07 08:09:10' ), $this->dates[ $one ] );
+		self::assertFalse( $this->access->fields( $one )['detect_opportunities'] );
+	}
+
+	/**
 	 * The cutover rehearsal's F2: a retired product's address still answers, so a helper reads and moves it like a
 	 * published one's, and the product stays retired.
 	 */
