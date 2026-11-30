@@ -1898,13 +1898,14 @@
 .affibloom-product-url:hover,
 .affibloom-product-url:focus { color: var(--affibloom-brand-700); text-decoration: underline; text-underline-offset: 3px; }
 /*
- * MD5: two columns, 58% / 42%. The left holds the form's cards (Lasso's left column, then its right one) and the Amazon
- * data; the right is sticky under the WordPress toolbar and the header (32 + 64 + 16px), scrolling inside itself when
- * the preview is taller than the room left above the save bar.
+ * MD5: two columns, 42% / 58%, Lasso's col-lg-5 and col-lg-7 (the user, 2026-11-30: the preview as wide as Lasso's).
+ * The left holds the form's cards (Lasso's left column, then its right one) and the Amazon data; the right, the live
+ * preview, is sticky under the WordPress toolbar and the header (32 + 64 + 16px), scrolling inside itself when the
+ * preview is taller than the room left above the save bar.
  */
 .affibloom-product__grid {
 	display: grid;
-	grid-template-columns: minmax(0, 58fr) minmax(0, 42fr);
+	grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
 	gap: 32px;
 	align-items: start;
 }
@@ -2298,6 +2299,11 @@
 .affibloom-price--rich .mce-edit-area iframe { display: block; }
 /* The price row may wrap to two lines; Badge Text's box then sits on the bottom line with Price's, as Lasso's rows do. */
 .affibloom-product__pair--boxes-aligned > .affibloom-field:not(.affibloom-price) { justify-content: space-between; }
+/* An Amazon product's price has a note under its box, so the pair shares its rows instead (head, box, note): when the
+ * form's column is narrow and Price's head wraps (Show Price under "Price ?"), Badge Text's box stays level with it. */
+.affibloom-product__pair--rows { grid-template-rows: auto auto auto; row-gap: 6px; }
+.affibloom-product__pair--rows > .affibloom-field { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; }
+.affibloom-product__pair--rows > .affibloom-field > .affibloom-field__head { align-self: start; }
 .affibloom-product__switches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
 
 /* 7j. Custom fields on the product page (Task 14C): Lasso's dashed box holding the rows, each row a white sub-card
@@ -3057,8 +3063,6 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 .affibloom-framed .affibloom-page__body { padding-bottom: 24px; }
 .affibloom-framed .affibloom-product__aside { top: 16px; max-height: calc(100vh - 32px); }
 .affibloom-framed .affibloom-admin .affibloom-toast { bottom: 24px; }
-/* In the dialog the preview is what the editor is judging, so it takes the wider column (42% / 58%, the page's ratio turned around). */
-.affibloom-framed .affibloom-product__grid { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); }
 
 /*
  * 14. A product's URL variants (F27, Task V1; docs/ui/design-system.md, "Variants table"): the list's card and table with

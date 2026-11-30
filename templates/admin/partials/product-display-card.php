@@ -125,7 +125,7 @@ endif;
 	</div>
 
 	<?php // Lasso's Badge Text and Price share a label row and an input row, so their boxes line up when Price's row wraps. ?>
-	<div class="affibloom-product__pair affibloom-product__pair--even<?php echo $is_amazon ? '' : ' affibloom-product__pair--boxes-aligned'; ?>">
+	<div class="affibloom-product__pair affibloom-product__pair--even<?php echo $is_amazon ? ' affibloom-product__pair--rows' : ' affibloom-product__pair--boxes-aligned'; ?>">
 		<?php
 		$this->render(
 			'admin/partials/field-text',

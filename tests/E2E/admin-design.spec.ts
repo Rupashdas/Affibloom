@@ -232,13 +232,13 @@ test( 'the product page has a sticky preview and a save bar', async ( { page } )
 	} );
 	expect( underline ).toEqual( { height: '3px', color: BRAND_600 } );
 
-	// Two columns, 58% / 42%: the form in Lasso's order in cards, the live preview in the sticky aside.
+	// Two columns, 42% / 58% as Lasso's: the form in Lasso's order in cards, the live preview in the wider sticky aside.
 	const main = page.locator( '.affibloom-product__main' );
 	const aside = page.locator( '.affibloom-product__aside' );
 	await expect( aside.locator( '[data-image-frame]' ) ).toHaveCount( 1 );
 	const [ mainBox, asideBox ] = [ await box( main ), await box( aside ) ];
 	expect( asideBox.x ).toBeGreaterThan( mainBox.x + mainBox.width );
-	expect( mainBox.width / ( mainBox.width + asideBox.width ) ).toBeCloseTo( 0.58, 1 );
+	expect( mainBox.width / ( mainBox.width + asideBox.width ) ).toBeCloseTo( 0.42, 1 );
 	expect( await css( aside, 'position' ) ).toBe( 'sticky' );
 	expect( ( await form.locator( '.affibloom-card__title' ).allInnerTexts() ).map( ( t ) => t.trim() ) ).toEqual( [
 		'Links & buttons',

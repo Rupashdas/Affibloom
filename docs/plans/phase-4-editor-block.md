@@ -318,6 +318,9 @@ fields that sat beside the preview), *Disclosure & link attributes*, *Amazon Dat
 Save Changes) is a bar stuck to the foot of the screen; while the form has unsaved changes it says "Unsaved changes".
 Every field, its order of reading, Save, Enter-to-save and the leave-guard work as before.
 
+*Note (2026-11-30, the user: "The live preview card width should be bigger like lasso"):* the columns are now 42% /
+58% as Lasso's (col-lg-5 form, col-lg-7 preview), the ratio the edit dialog already used; checked in Brave at 1280 px.
+
 **What this task creates, and who calls it:**
 
 | New | Called by |

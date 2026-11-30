@@ -2,8 +2,8 @@
 /**
  * Product page, Details tab: Lasso's link details page (url-details.php and dashboard/header.php) in Meadow's shell
  * (Task MD5, design system 0b.4). The head holds "‹ Dashboard", the image, the name, the link under it and Lasso's four
- * tabs; below, two columns, 58% / 42%: the form in cards that keep Lasso's reading order (its left column, then its
- * right one) and, in the sticky aside, the live preview. Lasso's footer (Delete This Link, Save Changes) is a bar stuck
+ * tabs; below, two columns, 42% / 58% as Lasso's (col-lg-5, col-lg-7): the form in cards that keep Lasso's reading
+ * order (its left column, then its right one) and, in the wider sticky aside, the live preview. Lasso's footer (Delete This Link, Save Changes) is a bar stuck
  * to the foot of the window. The arrangement of the fields is the one the user chose at gate 4 (F1 requirements, D1).
  *
  * Built in Task 14A: the head, the left card and the ways in. Placeholders until their tasks: the right card (14B),
