@@ -50,8 +50,10 @@ final class PostMetaDueAmazonData implements DueAmazonData {
 			return array();
 		}
 		[ $sql, $values ] = $this->query( $before, $used_only );
-		$sql             .= ' ORDER BY updated IS NOT NULL, updated ASC LIMIT %d';
-		$values[]         = $limit;
+		// The aggregate itself, not its alias: MariaDB (the live host's) refuses an alias of a group function inside an
+		// expression ("Reference 'updated' not supported"), so due() came back empty there and the refresh never ran.
+		$sql     .= ' ORDER BY MIN( ap.last_updated ) IS NOT NULL, MIN( ap.last_updated ) ASC LIMIT %d';
+		$values[] = $limit;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- prepared here; read once an hour.
 		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$values ), ARRAY_A );
 

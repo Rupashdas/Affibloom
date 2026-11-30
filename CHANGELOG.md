@@ -4,6 +4,16 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-01
+
+### Fixed
+
+- The hourly Amazon refresh ("Update Amazon pricing daily") refreshes on MariaDB, the live host's database: its due
+  list ordered by an alias of `MIN()` inside an expression, which MariaDB refuses ("Reference 'updated' not
+  supported"), so the list came back empty and no product was ever refreshed or showed an Amazon price. MySQL accepted
+  it, so Local never showed it (staging, 2026-11-30). An imported Lasso row becomes due 24 hours after Lasso's last
+  update, as before.
+
 ## [1.0.8] - 2026-11-30
 
 ### Changed
