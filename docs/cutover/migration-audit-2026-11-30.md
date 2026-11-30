@@ -57,7 +57,82 @@ link index and Auto-Detect run first (41 products made, 8 with a Lasso record's 
 
 Checks: Affibloom lint, analyse, unit 1,269; the migrator lint, analyse, unit 160.
 
-## Still to do
+## Second run: a fresh staging copy, Affibloom 1.0.6 and the migrator 1.0.2 (2026-11-30, afternoon)
 
-The same migration on a fresh staging copy of live with Affibloom 1.0.6 and the migrator 1.0.2, then the full
-comparison with live again: links 264 = 264, order, clicks, Locations (equal but for finding 5), every field.
+Staging deleted and made again from live in WPX; the snippet "Staging only: no mail, no Lasso cloud" first. Runbook
+steps 2-5: dry run 268 records, 256 to create, 8 to update (taken over), 0 skipped, 1 to retire, 3 to trash; the run
+268 migrated, every family 0 to import, 155 click figures; link index rebuilt; Lasso deactivated; Convert 181 places
+(it stopped once at 45 when the page was left, and went on with Convert), Check "Nothing left". Read back with the
+audit snippet (#20) and compared record by record with Lasso's tables:
+
+| Check | Result |
+|---|---|
+| Records → products | 268 → 268; 264 published = Lasso's Dashboard; missing 0, duplicates 0, extra 0; status 0 differ |
+| Dates and order | 0 dates differ; 254 of 264 in Lasso's position, the other 10 only inside equal date-times (Lasso's order leaves them open) |
+| Clicks (30 days) | 2,298 = 2,298; 0 products differ (155 rows, button `import`) |
+| Locations | 237 equal; 27 higher, never lower: the boxes Lasso's index misses (finding 5); tables now counted |
+| Custom fields | 6 products, values and visibility equal |
+| Addresses | slug and old slugs equal for all 265 records outside Lasso's trash (after the fix below) |
+
+**Found and fixed (deviation 172):**
+- **238 products answered at an address Lasso never had:** the slugs family kept the slug Affibloom gave a product
+  moments before as an old slug. Migrator 1.0.4 keeps that only for the one-time import's products; "Update from
+  Lasso" on staging removed the 236 left (the other 2 old slugs are Lasso's own, `lasso_old_slug`).
+- **The 9 ASIN-made products** came in with Affibloom's defaults (new window, nofollow, disclosure, Prime on); Lasso
+  reads their empty meta as off. Migrator 1.0.3. On staging they were corrected through Affibloom's extension API (a
+  one-shot snippet, #21, trashed): an update run cannot, because the slugs family's cloaking write counts as an edit in
+  Affibloom (follow-up in deviation 172). On Local the 9 were deleted and made again by 1.0.4: Lasso's slugs and dates,
+  every switch off, no old slug; a second run changed nothing.
+
+**Equal in effect (not changed):**
+- **Price** (the user's question on product 15419, Adidas Ligra 8): all 226 Amazon products hold Lasso's cached price
+  (226 of 226 equal, e.g. $30.59 on the Amazon Data card). Decision E6 (2026-11-14) shows an Amazon price only from
+  Amazon API data younger than 24 hours, so the product page's read-only Price field is empty, where Lasso's showed the
+  cached one. No box shows it on either site: Show Price is off in the settings and on every Amazon product. Two
+  Walmart records show their store's cached price, as Lasso does.
+- 68 descriptions: the same text and markup; only the inline colour styles Lasso drops when it prints.
+- Badges: 7 with `&` stored as `&amp;` (printed the same); 9802's badge is a broken fragment in Lasso's own data
+  (`<span class=`), stored escaped, used in no box.
+- 22 Amazon links keep the cached product URL (with `ref_`), which is what live prints and redirects to.
+- 4 names: `&#x27;` decoded to `'`, a double space made one (printed the same).
+- The trashed record 15113 keeps its own slug: a record in Lasso's trash answers nowhere.
+
+### Pages, links and redirects against live (second run, after Convert and LiteSpeed Purge All)
+
+- **148 pages** snapshotted on both sites (server HTML): 250 boxes on each (0 Lasso boxes left on staging), 3,596
+  article links, 0 errors. Every page differs only as expected (staging's noindex and canonical; Lasso's classes,
+  `data-lasso-*` and getlasso references replaced), plus: `noreferrer` dropped on 9 links (expected); 9 Amazon links
+  on 2 guides that live prints in Lasso's short `/dp/<asin>?tag=` form (same product and tag); one Amazon search link
+  where live repeats `&tag=vbvault-20`; 4 titles on 3 guides where live prints "Men s" and "Tachikara TB-18 The
+  Setter": Lasso strips ’ and “ ” from the stored names, which Affibloom prints as stored.
+- **267 cloaked addresses** (slugs and Lasso's old slugs, trash left out), redirect not followed: every one 302 to
+  the link Lasso sends it to; the retired 14771 to its Amazon product (deviation 165); the 9 ASIN-made products to
+  their tagged store link (after 1.0.7, below). Live's own cloaked addresses were not requested (a request could count
+  a click there).
+- **Internal links:** 138 distinct paths, 2 answer 404, both on live too: `/recommends/adidas-dame-8-all-volleyball/`
+  (E13) and a "Check Price On UA Website" button on best-high-top-volleyball-shoes that points at
+  `/under-armour-official-store-free-shipping-available/` (the record's slug ends `-2`): content to fix by hand.
+- **A reader's click** on best-colorful-volleyball-shoes: the Amazon link with `tag=vbvault-20`, a 204 click beacon and
+  GA's `affibloom_primary_click`; the Dashboard's Clicks went from 2,298 to 2,299.
+- **Editor:** two converted guides (511 and 654 blocks) open with 0 invalid blocks and no Lasso block.
+- **No leak:** no Affibloom product in search, feed, sitemap or the REST API (live exposes `lasso-urls` in REST).
+- **Look:** live serves QUIC.cloud UCSS today ("UCSS loaded"), which leaves Lasso's boxes partly unstyled (desktop:
+  a full-width image over a small button; phone: titles broken mid-word). Staging, purged, served the full stylesheet
+  ("UCSS in queue"), so its boxes show the designed layout; once UCSS is built for Affibloom's pages, runbook step 5.5
+  applies.
+
+### Deep dive: bugs and edge cases (the user, 2026-11-30)
+
+| # | Finding | Where | Status |
+|---|---|---|---|
+| D1 | The 9 ASIN-made products redirected to `amazon.com/dp/<asin>` with no `tag` (live sends them to the home page) | Affibloom import of a bare ASIN | Fixed, 1.0.7: tagged as the add flow does; staging's 9 corrected through the API (snippet #22, trashed) |
+| D2 | The setup wizard opened on the first Affibloom page after the migrator was deactivated; its steps would overwrite the migrated settings | `SetupRedirect` | Fixed, 1.0.7 (unit test) |
+| D3 | LiteSpeed served cloaked-link 302s from its cache despite `no-store` (Lasso's too) | `CloakedLinkRedirect` | Fixed, 1.0.7: no cache header on staging after it |
+| D4 | 238 extra old addresses; the 9 ASIN-made products' switches | the migrator | Fixed, 1.0.3/1.0.4 (above) |
+| D5 | A reader's query string passes on and its rebuild decodes the destination's query (Lasso's rule; live too) | `RedirectQuery` | Left as Lasso has it; a follow-up |
+| D6 | The 27 records with cloaking off cannot take a later "Update from Lasso" without `--force` | the migrator's marks | Follow-up; not used at the cutover |
+| D7 | Two broken links in content (404 on live too) | posts | Content work |
+
+Builds: Affibloom 1.0.7 (`6df9435`), the migrator 1.0.5 (`f32fc7e`), in `D:\wpplugins`. Checks: Affibloom lint,
+analyse, unit 1,271; the migrator lint, analyse, unit 161; on Local the 9 ASIN-made products made again by 1.0.5 with
+1.0.7: Lasso's slugs and dates, switches off, `tag=vbvault-20`, a second run unchanged.

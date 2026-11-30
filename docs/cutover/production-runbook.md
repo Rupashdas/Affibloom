@@ -10,12 +10,15 @@ watches the site.
 
 ## What you need
 
-- **The releases:** Affibloom **1.0.6** (`D:\wpplugins\affibloom-1.0.6.zip`, also
-  `wp-content/plugins/affibloom/.local/affibloom-1.0.6.zip`) and the migrator **1.0.2**
-  (`D:\wpplugins\affibloom-lasso-migrator-1.0.2.zip`, also in `.local/`). 1.0.6 and 1.0.2 carry the migration audit's
+- **The releases:** Affibloom **1.0.7** (`D:\wpplugins\affibloom-1.0.7.zip`, also
+  `wp-content/plugins/affibloom/.local/affibloom-1.0.7.zip`) and the migrator **1.0.5**
+  (`D:\wpplugins\affibloom-lasso-migrator-1.0.5.zip`, also in `.local/`). 1.0.6 and 1.0.2 carry the migration audit's
   fixes ([`migration-audit-2026-11-30.md`](migration-audit-2026-11-30.md), deviation 171): every one of Lasso's links
   (the 9 with no link are made from their ASIN), Lasso's 30-day clicks, comparison tables counted in Locations, and
-  Lasso's order kept. The migrator 1.0.2 needs Affibloom 1.0.6. Before them, 1.0.5 and 1.0.1 carried the two fixes of the staging migration of 2026-11-30 ([`staging-migration-2026-11-30.md`](staging-migration-2026-11-30.md)):
+  Lasso's order kept. Affibloom 1.0.7 and the migrator 1.0.3-1.0.5 carry the second staging run's (deviation 172): the
+  9 ASIN-made products tagged `vbvault-20` and with Lasso's switches (off); no old address a product got moments before
+  (238 products had answered at an address Lasso never had); the setup wizard stays shut after the migrator is
+  deactivated; LiteSpeed no longer caches a cloaked link's redirect. The migrator needs Affibloom 1.0.7. Before them, 1.0.5 and 1.0.1 carried the two fixes of the staging migration of 2026-11-30 ([`staging-migration-2026-11-30.md`](staging-migration-2026-11-30.md)):
   the migrator takes over a product Auto-Detect made from a record's link before the migration (issue A: without it,
   8 extra products took Lasso's addresses and two Mizuno addresses were swapped), and the CPU check stops logging
   open_basedir warnings (B). Do not use an older migrator. The boxes are
@@ -53,13 +56,14 @@ watches the site.
 
 1. Plugins → Add Plugin → Upload Plugin: the Affibloom zip → Install Now → **Activate**. Then the migrator's zip →
    Install Now → **Activate**.
-2. Opening Affibloom's own pages now leads to its setup wizard: **leave it**; the migration brings Lasso's settings.
-   Go straight to **Affibloom → Migrate from Lasso** (`wp-admin/admin.php?page=affibloom-lasso-migrator`).
+2. Go straight to **Affibloom → Migrate from Lasso** (`wp-admin/admin.php?page=affibloom-lasso-migrator`). The setup
+   wizard does not open (the migrator declines it, and from 1.0.7 that holds after the migrator is deactivated too); if
+   it ever shows, **leave it** without finishing: its steps would overwrite the settings the migration brings.
 3. Activation starts the link index in the background at once (Settings → General → Link Index shows "N completed of
    ~200"). Let it run; it is rebuilt in step 4.
 4. Open three guides signed out (a private window): `best-colorful-volleyball-shoes`,
    `best-volleyball-training-equipment`, `best-basketball-shoes-for-volleyball`. **Expect:** Lasso's boxes (17, 13, 11),
-   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.6`, a second Font Awesome
+   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.7`, a second Font Awesome
    line, `noreferrer` dropped from links opening in a new tab.)
 
 ### 3. Migrate

@@ -177,6 +177,7 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
 - 169. Task 23G changed (2026-11-27): the Quick Detail's + Add reaches the framed product page by message, because WordPress isolates the block editor's page (core 7.1 `Document-Isolation-Policy`).
 - 170. Task 24A changed (2026-11-28): Customize Display's fields take the control their values ask for (dropdowns, a number, addresses, a Compact toggle), in the block and in Elementor.
 - 171. Migration audit (2026-11-30): decision E1 and F10 N4 reversed at the user's word (Lasso's 30-day clicks and its 9 records with no link are migrated); tables counted in Locations; migrated dates kept.
+- 172. Second staging run (2026-11-30): the slugs family keeps Affibloom's own slug as an old slug only for the one-time import's products; the ASIN-made products' switches come in as Lasso reads them.
 
 ## Deviations from the plan text (keep these in mind in later tasks)
 
@@ -3186,3 +3187,30 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
       migration's time. An address set through the API keeps the product's dates (`b952506`), and a product the
       migration updates gets its record's dates (migrator `a4cb928`).
     Builds: Affibloom 1.0.6, the migrator 1.0.2 (needs 1.0.6).
+
+172. **Second staging run: no addresses Lasso never had, and the ASIN-made products' switches (2026-11-30, the
+    user: "We need to check other fields as well and identify which data are getting missed").** Staging, migrated
+    afresh with Affibloom 1.0.6 and the migrator 1.0.2, compared field by field with Lasso's tables:
+    - **F10 R4 / Task 26G narrowed:** the slugs family kept the slug Affibloom gave a product as an old slug "so it
+      keeps answering". That holds only for the one-time import's products (unmarked or adopted), whose addresses
+      existed before; a product the migration made got its slug moments earlier, so 238 products answered at an
+      address Lasso never had. Now such a product keeps Lasso's old slugs alone, and an update run removes the ones a
+      1.0.2 run kept (migrator 1.0.4).
+    - The 9 records made from their ASIN (deviation 171) took Affibloom's defaults for a new product (new window,
+      nofollow, disclosure, Prime on); they now come in as Lasso reads their empty meta, off (migrator 1.0.3).
+    - Not changed: the products family's mark counts the slugs family's cloaking write as an edit in Affibloom, so the
+      27 records with cloaking off cannot take a later "Update from Lasso" without `--force`; the cutover does not use
+      it (edits are frozen), so it is a follow-up. Amazon prices: all 226 migrated as Lasso cached them; decision E6
+      still hides them (box and product page) until the Amazon API refreshes them.
+    - **Deep dive (the user: "find bug, edge cases, error"), Affibloom 1.0.7, the migrator 1.0.5 (needs 1.0.7):**
+      the extension API's import made a bare ASIN an untagged store link (the 9 answered at
+      `amazon.com/dp/<asin>` with no `tag`; live sends them to the home page): it is tagged now, as the add flow does;
+      the setup wizard opened on the first Affibloom page after the migrator's deactivation (the filter that declined
+      it short-circuited before the first visit was used up), where its steps would overwrite the migrated settings;
+      LiteSpeed cached cloaked-link 302s despite `Cache-Control: no-store` (Lasso's too), so a changed destination
+      waited for a purge: the redirect now calls `litespeed_control_set_nocache`.
+    - Found and left as Lasso has them (live does the same): a reader's query string passes on to the destination, and
+      its rebuild percent-decodes the destination's own query (`urldecode( http_build_query() )`, Lasso's
+      pass_through_url_parameters), which can split an encoded inner link such as Walmart's `u=`; Lasso's boxes strip
+      ’ and “ ” from titles (live "Men s"), Affibloom prints the stored names; live's boxes are partly unstyled today by
+      QUIC.cloud UCSS (runbook step 5.5).
