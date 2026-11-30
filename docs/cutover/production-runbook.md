@@ -11,10 +11,11 @@ watches the site.
 ## What you need
 
 - **The releases:** Affibloom **1.0.8** (`D:\wpplugins\affibloom-1.0.8.zip`, also
-  `wp-content/plugins/affibloom/.local/affibloom-1.0.8.zip`) and the migrator **1.0.6**
-  (`D:\wpplugins\affibloom-lasso-migrator-1.0.6.zip`, also in `.local/`). Affibloom 1.0.8 adds the product page's
+  `wp-content/plugins/affibloom/.local/affibloom-1.0.8.zip`) and the migrator **1.0.7**
+  (`D:\wpplugins\affibloom-lasso-migrator-1.0.7.zip`, also in `.local/`). Affibloom 1.0.8 adds the product page's
   Lasso proportions (the preview in the wider column) and a cloaked redirect that keeps its destination's query as
-  written (deviation 173); the migrator 1.0.6 brings Lasso's cloaking switch at import (audit D6). 1.0.6 and 1.0.2 carry the migration audit's
+  written (deviation 173); the migrator 1.0.6 brings Lasso's cloaking switch at import (audit D6), and 1.0.7 says
+  "press Convert again" in words when the server answers a step with an error page. 1.0.6 and 1.0.2 carry the migration audit's
   fixes ([`migration-audit-2026-11-30.md`](migration-audit-2026-11-30.md), deviation 171): every one of Lasso's links
   (the 9 with no link are made from their ASIN), Lasso's 30-day clicks, comparison tables counted in Locations, and
   Lasso's order kept. Affibloom 1.0.7 and the migrator 1.0.3-1.0.5 carry the second staging run's (deviation 172): the
@@ -100,7 +101,8 @@ watches the site.
 1. Plugins → **deactivate Lasso** first (Lasso active would write its stamps back while the content changes).
 2. Affibloom → Migrate from Lasso → **Content** card. Tick **I have a database backup from today** → **Convert**.
    It goes one place per request: "Converted N of 181 places" (staging: 4 minutes the first time, 12 the second with
-   the server busy). If it stops with an error, press Convert again: it continues where it stopped.
+   the server busy). If it stops ("The conversion stopped. Press Convert again…"; staging's third run: twice at 171 of 181,
+   the server busy), press Convert again: it continues where it stopped.
 3. **Expect:** every figure on the card 0, "181 converted places" with a Revert button each, and the **Check** card
    "Nothing left: Nothing of Lasso is left in your content."
 4. Plugins → **deactivate Affibloom Lasso Migrator** (keep it installed: it is the way back).
