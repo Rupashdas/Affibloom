@@ -207,6 +207,19 @@ final class LinkIndexerTest extends TestCase {
 		self::assertNull( $resolve->reference( new DisplayCandidate( 'Grid', 'x', 0, '', '', 0, 'gone' ) ) );
 	}
 
+	/**
+	 * Staging audit 2026-11-30: a table display is the table's ("table:<id>" while it exists) and no product's, even when
+	 * a product has the table's ID, so its products are counted through the table.
+	 */
+	public function test_a_table_display_is_its_table_s_and_no_product_s(): void {
+		$id      = (int) $this->products->save( new Product( null, 'P', AffiliateUrl::from_string( 'https://shop.test/p' ), ProductType::Other, true, true, false, true ) )->id;
+		$resolve = new DisplayResolver( $this->products, new InMemoryGroupRepository(), new ProductResolver( $this->products ), static fn( int $table ): bool => 7 === $table || $id === $table );
+
+		self::assertSame( 0, $resolve->product( new DisplayCandidate( 'Table', 'x', 0, '', '', 0, '', null, $id ) ) );
+		self::assertSame( 'table:7', $resolve->reference( new DisplayCandidate( 'Table', 'x', 0, '', '', 0, '', null, 7 ) ) );
+		self::assertNull( $resolve->reference( new DisplayCandidate( 'Table', 'x', 0, '', '', 0, '', null, 8 ) ) );
+	}
+
 	public ?RebuildState $state = null;
 
 	public int $dispatched = 0;

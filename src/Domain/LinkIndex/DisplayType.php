@@ -34,10 +34,12 @@ final class DisplayType {
 		'grid'    => 'Grid',
 		'list'    => 'List',
 		'gallery' => 'Gallery',
+		'table'   => 'Table',
 	);
 
 	/**
-	 * A display's label: Button, Image, Grid, List or Gallery, else Single (R27: `link` and others are Single).
+	 * A display's label: Button, Image, Grid, List, Gallery or Table (Lasso's DISPLAY_TYPE_TABLE), else Single (R27:
+	 * `link` and others are Single).
 	 *
 	 * @param string $type The display's type ("" for the single box).
 	 */

@@ -27,6 +27,7 @@ final class DisplayCandidate {
 	 * @param int         $group_id     The group's term ID (the block), 0 when none.
 	 * @param string      $group_slug   The group's slug (the shortcode), '' when none.
 	 * @param string|null $label        A text link's label.
+	 * @param int         $table_id     The comparison table's ID, 0 when it is no table (staging audit 2026-11-30).
 	 */
 	public function __construct(
 		public readonly string $display_type,
@@ -37,5 +38,6 @@ final class DisplayCandidate {
 		public readonly int $group_id = 0,
 		public readonly string $group_slug = '',
 		public readonly ?string $label = null,
+		public readonly int $table_id = 0,
 	) {}
 }

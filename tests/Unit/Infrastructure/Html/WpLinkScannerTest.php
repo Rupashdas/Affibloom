@@ -111,6 +111,20 @@ final class WpLinkScannerTest extends TestCase {
 		self::assertSame( 'affibloom/product-box {"type":"image","productId":5,"groupId":0}', ( new WpLinkScanner() )->displays( $html )[0]->markup );
 	}
 
+	/**
+	 * Staging audit 2026-11-30: a comparison table, as a block or a shortcode, is a Table display naming its table, never
+	 * a product (its `id` is the table's), so its products can be counted (Lasso's map rows).
+	 */
+	public function test_a_table_block_or_shortcode_is_a_table_display_naming_its_table(): void {
+		$html = '<!-- wp:affibloom/product-box {"type":"table","tableId":15415} /-->'
+			. '<!-- wp:paragraph --><p>[affibloom type="table" id="15416"]</p><!-- /wp:paragraph -->';
+
+		$found = array_map( static fn( DisplayCandidate $d ): array => array( $d->display_type, $d->product_id, $d->table_id ), ( new WpLinkScanner() )->displays( $html ) );
+
+		self::assertSame( array( array( 'Table', 0, 15415 ), array( 'Table', 0, 15416 ) ), $found );
+		self::assertSame( 'affibloom/product-box {"type":"table","productId":0,"groupId":0,"tableId":15415}', ( new WpLinkScanner() )->displays( $html )[0]->markup );
+	}
+
 	public function test_sitestripe_images_and_iframes_are_links_only_with_the_setting_on(): void {
 		$html = '<p><img src="https://ws-na.amazon-adsystem.com/widgets/q?ASIN=B0F21TEST1&tag=t-20"></p><iframe src="https://ws-na.amazon-adsystem.com/widgets/q?asins=B0F21TEST1"></iframe><img src="https://example.com/x.jpg">';
 		$on   = new WpLinkScanner( new InMemorySettingsRepository( array( 'scan_sitestripe_in_post_content' => true ) ) );

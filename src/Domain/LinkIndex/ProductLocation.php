@@ -32,6 +32,9 @@ final class ProductLocation {
 	public const LIST    = 'list';
 	public const GALLERY = 'gallery';
 
+	/** A comparison table (Lasso's DISPLAY_TYPE_TABLE, a group display to its Type column). */
+	public const TABLE = 'table';
+
 	/** How the index writes a block display's "URL": the block's name, a space, its addressing attributes as JSON. */
 	private const BLOCK = 'affibloom/product-box ';
 
@@ -65,6 +68,7 @@ final class ProductLocation {
 			'Grid' => self::GRID,
 			'List' => self::LIST,
 			'Gallery' => self::GALLERY,
+			'Table' => self::TABLE,
 			default => self::SINGLE,
 		};
 	}
@@ -87,6 +91,9 @@ final class ProductLocation {
 		}
 		if ( str_starts_with( $this->url, self::BLOCK ) ) {
 			$block = json_decode( substr( $this->url, strlen( self::BLOCK ) ), true );
+			if ( is_array( $block ) && 'table' === ( $block['type'] ?? null ) && is_int( $block['tableId'] ?? null ) && $block['tableId'] > 0 ) {
+				return '[affibloom type="table" id="' . $block['tableId'] . '"]';
+			}
 			$text  = is_array( $block ) ? ShortcodeFormat::format(
 				is_string( $block['type'] ?? null ) ? $block['type'] : '',
 				is_int( $block['productId'] ?? null ) ? $block['productId'] : 0,

@@ -20,6 +20,7 @@ $place_types = array(
 	ProductLocation::GRID    => array( 'grid', __( 'This is a group of links display.', 'affibloom' ) ),
 	ProductLocation::LIST    => array( 'list', __( 'This is a group of links display.', 'affibloom' ) ),
 	ProductLocation::GALLERY => array( 'gallery', __( 'This is a group of links display.', 'affibloom' ) ),
+	ProductLocation::TABLE   => array( 'table', __( 'This is a group of links display.', 'affibloom' ) ),
 );
 $place_type  = $place_types[ $place->kind() ];
 ?>

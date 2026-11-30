@@ -17,6 +17,7 @@ use Affibloom\Domain\LinkIndex\LocationKey;
 use Affibloom\Domain\LinkIndex\LocationPage;
 use Affibloom\Domain\LinkIndex\ProductLocation;
 use Affibloom\Domain\Monetize\ShortLinkRepository;
+use Affibloom\Domain\Table\TableRepository;
 use RuntimeException;
 
 /**
@@ -29,6 +30,14 @@ final class TableLinkLocationRepository implements LinkLocationRepository {
 
 	/** The table's name without the site's prefix. */
 	public const TABLE = 'affibloom_link_locations';
+
+	/**
+	 * Builds the repository.
+	 *
+	 * @param TableRepository|null $tables The comparison tables, whose displays count for their products; the stored ones
+	 *                                     when null.
+	 */
+	public function __construct( private ?TableRepository $tables = null ) {}
 
 	/** Its definition, as dbDelta reads it (Infrastructure\Schema\Table). */
 	public const COLUMNS = "id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -218,8 +227,9 @@ KEY display_type (display_type)";
 	/**
 	 * How many places each product is used in (F12 L1, D20; the Dashboard's column, Task 36A; the export's
 	 * location_count, Task 31D): its rows, an editor's assignment first, plus the group displays (`display_ref`
-	 * "group:<term id>") whose group holds it, read from the group's members now (F21 D2). A display tied to the product
-	 * itself is not counted twice. Trashed hosts have no rows (F21 D6).
+	 * "group:<term id>") whose group holds it, read from the group's members now (F21 D2), plus the comparison table
+	 * displays ("table:<id>") whose table holds it, as Lasso's map rows count them (staging audit 2026-11-30). A display
+	 * tied to the product itself is not counted twice. Trashed hosts have no rows (F21 D6).
 	 *
 	 * @param list<int> $product_ids The products.
 	 * @return array<int, int> By product ID; a product used nowhere is left out.
@@ -257,8 +267,44 @@ KEY display_type (display_type)";
 		foreach ( is_array( $found ) ? $found : array() as $row ) {
 			$counts[ (int) $row['product'] ] = (int) $row['used'];
 		}
+		$wanted = array_flip( array_map( 'intval', $product_ids ) );
+		foreach ( $this->table_places() as $table => $places ) {
+			foreach ( array_unique( $this->table_members( $table ) ) as $member ) {
+				if ( isset( $wanted[ $member ] ) ) {
+					$counts[ $member ] = ( $counts[ $member ] ?? 0 ) + $places;
+				}
+			}
+		}
 
 		return $counts;
+	}
+
+	/**
+	 * How many places show each comparison table, by table ID.
+	 *
+	 * @return array<int, int>
+	 */
+	private function table_places(): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, once per list page.
+		$rows   = $wpdb->get_results( $wpdb->prepare( 'SELECT display_ref, COUNT(*) AS places FROM %i WHERE display_ref LIKE %s GROUP BY display_ref', $wpdb->prefix . self::TABLE, $wpdb->esc_like( 'table:' ) . '%' ), ARRAY_A );
+		$places = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$places[ (int) substr( (string) $row['display_ref'], 6 ) ] = (int) $row['places'];
+		}
+
+		return $places;
+	}
+
+	/**
+	 * A comparison table's products, none when it is gone.
+	 *
+	 * @param int $table The table.
+	 * @return list<int>
+	 */
+	private function table_members( int $table ): array {
+		return ( $this->tables ?? new PostTypeTableRepository() )->get( $table )?->product_ids() ?? array();
 	}
 
 	/**
@@ -276,6 +322,9 @@ KEY display_type (display_type)";
 
 		$groups = wp_get_object_terms( $product_id, GroupTaxonomy::NAME, array( 'fields' => 'ids' ) );
 		$refs   = is_array( $groups ) ? array_map( static fn( $id ): string => 'group:' . (int) $id, $groups ) : array();
+		foreach ( ( $this->tables ?? new PostTypeTableRepository() )->containing( $product_id ) as $table ) {
+			$refs[] = 'table:' . (int) $table->id;
+		}
 		$where  = 'IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d';
 		$args   = array( $product_id );
 		if ( array() !== $refs ) {

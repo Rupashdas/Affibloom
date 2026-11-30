@@ -979,7 +979,7 @@ final class Plugin {
 			new PostContentSource( $this->host_query(), $this->settings_repository(), self::builders() ),
 			new WpLinkScanner( $this->settings_repository() ),
 			$links,
-			new DisplayResolver( new PostTypeProductRepository(), new TermGroupRepository(), $links ),
+			new DisplayResolver( new PostTypeProductRepository(), new TermGroupRepository(), $links, static fn( int $table ): bool => null !== ( new PostTypeTableRepository() )->get( $table ) ),
 			new LinkClassifier( site_url() ),
 			new TableLinkLocationRepository(),
 			static function ( int $host, array $rows ): void {

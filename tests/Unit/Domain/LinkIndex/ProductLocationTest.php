@@ -21,6 +21,7 @@ final class ProductLocationTest extends TestCase {
 			'Grid'                   => ProductLocation::GRID,
 			'List'                   => ProductLocation::LIST,
 			'Gallery'                => ProductLocation::GALLERY,
+			'Table'                  => ProductLocation::TABLE,
 		);
 		foreach ( $kinds as $type => $kind ) {
 			self::assertSame( $kind, ( new ProductLocation( 1, $type, 'https://example.com' ) )->kind(), $type );
@@ -52,6 +53,10 @@ final class ProductLocationTest extends TestCase {
 		// A group block whose group is gone keeps its markup: there is no shortcode to show.
 		$gone = new ProductLocation( 1, 'Grid', 'affibloom/product-box {"type":"grid","productId":0,"groupId":9}', null, 'group:9' );
 		self::assertSame( 'affibloom/product-box {"type":"grid","productId":0,"groupId":9}', $gone->context() );
+		// Staging audit 2026-11-30: a table block reads as the table's shortcode.
+		$table = new ProductLocation( 1, 'Table', 'affibloom/product-box {"type":"table","productId":0,"groupId":0,"tableId":15415}', null, 'table:15415' );
+		self::assertSame( '[affibloom type="table" id="15415"]', $table->context() );
+		self::assertTrue( $table->is_display() );
 	}
 
 	public function test_pages_count_hosts_and_a_page_past_the_end_is_the_last(): void {

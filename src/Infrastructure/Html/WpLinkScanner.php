@@ -171,15 +171,18 @@ final class WpLinkScanner implements LinkScanner {
 			$attributes = ShortcodeAttributes::repaired( shortcode_parse_atts( trim( $shortcode[1] ) ) );
 			$address    = Address::of( $attributes );
 			$type       = strtolower( $attributes['type'] ?? '' );
-			$boxes[]    = new DisplayCandidate(
+			// A table's `id` is the table's, not a product's (staging audit 2026-11-30).
+			$table   = 'table' === $type ? $address->id : 0;
+			$boxes[] = new DisplayCandidate(
 				DisplayType::of_display( '' !== GroupAttributes::slug( $attributes ) && '' === $type ? 'grid' : $type ),
 				$shortcode[0],
-				$address->id,
+				0 === $table ? $address->id : 0,
 				$address->slug,
 				'' !== $address->amazon_url ? $address->amazon_url : $address->destination,
 				0,
 				GroupAttributes::slug( $attributes ),
-				'link' === $type ? ( $attributes['label'] ?? null ) : null
+				'link' === $type ? ( $attributes['label'] ?? null ) : null,
+				$table
 			);
 		}
 
@@ -247,6 +250,10 @@ final class WpLinkScanner implements LinkScanner {
 			'productId' => $id( 'productId' ),
 			'groupId'   => $id( 'groupId' ),
 		);
+		// A table names its table (staging audit 2026-11-30); the other displays keep the identity they had.
+		if ( 'table' === $type ) {
+			$named['tableId'] = $id( 'tableId' );
+		}
 
 		return new DisplayCandidate(
 			DisplayType::of_display( $type ),
@@ -254,7 +261,10 @@ final class WpLinkScanner implements LinkScanner {
 			$named['productId'],
 			'',
 			'',
-			$named['groupId']
+			$named['groupId'],
+			'',
+			null,
+			$named['tableId'] ?? 0
 		);
 	}
 
