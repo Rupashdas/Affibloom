@@ -41,4 +41,16 @@ final class WpPostDates {
 		);
 		clean_post_cache( $id );
 	}
+
+	/**
+	 * A post's created and changed dates in the site's time, or null when there is no such post.
+	 *
+	 * @param int $id The post.
+	 * @return array{0: string, 1: string}|null
+	 */
+	public function get( int $id ): ?array {
+		$post = get_post( $id );
+
+		return null === $post ? null : array( $post->post_date, $post->post_modified );
+	}
 }

@@ -26,6 +26,9 @@ final class ProductAccessTest extends TestCase {
 	/** Dates written, by product. @var array<int, array{0: string, 1: string}> */
 	private array $dates = array();
 
+	/** The dates WordPress holds for a product, as read back. @var array<int, array{0: string, 1: string}> */
+	private array $stored = array();
+
 	private ProductAccess $access;
 
 	protected function setUp(): void {
@@ -44,7 +47,8 @@ final class ProductAccessTest extends TestCase {
 			$this->products,
 			function ( int $id, string $created, string $modified ): void {
 				$this->dates[ $id ] = array( $created, $modified );
-			}
+			},
+			fn ( int $id ): ?array => $this->stored[ $id ] ?? null
 		);
 	}
 
@@ -103,6 +107,22 @@ final class ProductAccessTest extends TestCase {
 
 		$this->expectException( InvalidArgumentException::class );
 		$this->access->set_address( $two, 'two', array( 'old-one' ), true );
+	}
+
+	/**
+	 * Staging audit 2026-11-30: setting the address is no edit of the product, so it keeps its dates; on staging the
+	 * slugs family had stamped 242 products with the migration's time, and the Dashboard, which lists by date changed as
+	 * Lasso's does, lost Lasso's order.
+	 */
+	public function test_setting_an_address_keeps_the_product_s_dates(): void {
+		Functions\when( 'sanitize_title' )->alias( static fn ( string $title ): string => trim( (string) preg_replace( '/[^a-z0-9_]+/', '-', strtolower( $title ) ), '-' ) );
+		$one                  = $this->access->import( array( 'name' => 'One', 'url' => 'https://a.example/' ), '', '' );
+		$this->stored[ $one ] = array( '2024-01-02 03:04:05', '2025-06-07 08:09:10' );
+
+		$this->access->set_address( $one, 'amzn-one', array(), true );
+
+		self::assertSame( array( '2024-01-02 03:04:05', '2025-06-07 08:09:10' ), $this->dates[ $one ] );
+		self::assertSame( 'amzn-one', $this->access->address( $one )['slug'] );
 	}
 
 	/**

@@ -36,8 +36,9 @@ final class ProductAccess {
 	 * @param ProductService                     $service  The product page's rules.
 	 * @param ProductRepository                  $products The library.
 	 * @param Closure(int, string, string): void $dates    Writes a product's created and changed dates.
+	 * @param (Closure(int): (array{0: string, 1: string}|null))|null $stored Reads them back, null where nothing needs to.
 	 */
-	public function __construct( private ProductService $service, private ProductRepository $products, private Closure $dates ) {}
+	public function __construct( private ProductService $service, private ProductRepository $products, private Closure $dates, private ?Closure $stored = null ) {}
 
 	/**
 	 * What Save Changes would refuse.
@@ -136,7 +137,8 @@ final class ProductAccess {
 	 * Sets a published or retired product's slug, its old slugs and its cloaking switch (Task 26G); a retired product
 	 * stays retired (the cutover rehearsal's F2). Slugs are taken in WordPress's form (sanitize_title(): another
 	 * plugin's post slugs, underscores and full length kept); one another product answers at, as its slug or an old
-	 * one, is refused, so no address changes hands.
+	 * one, is refused, so no address changes hands. Setting the address is no edit: the product keeps its dates, so the
+	 * Dashboard, which lists by date changed as Lasso's does, keeps the record's order (staging audit 2026-11-30).
 	 *
 	 * @param int          $id        The product.
 	 * @param string       $slug      Its slug.
@@ -149,6 +151,7 @@ final class ProductAccess {
 		if ( null === $product ) {
 			throw new InvalidArgumentException( esc_html( "No product $id." ) );
 		}
+		$dates = null === $this->stored ? null : ( $this->stored )( $id );
 		$slug = sanitize_title( $slug );
 		if ( '' === $slug ) {
 			throw new InvalidArgumentException( 'slug: invalid' );
@@ -181,6 +184,9 @@ final class ProductAccess {
 					)
 				)
 			);
+		}
+		if ( null !== $dates ) {
+			( $this->dates )( $id, $dates[0], $dates[1] );
 		}
 		if ( $saved->slug !== $slug ) {
 			throw new InvalidArgumentException( esc_html( "slug: taken ($slug, saved as {$saved->slug})" ) );
