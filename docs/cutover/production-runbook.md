@@ -143,7 +143,8 @@ watches the site.
 2. Affibloom → Dashboard: **Clicks (30 days)** goes up by one (counting starts at zero today, decision E1).
 3. GA: the event is `affibloom_primary_click` (decision C6); if the client has GA4 DebugView, it shows there. No event
    named "Lasso …" is sent. The site's tags stay as they were (its own `G-K7T3M99G7Q`, and Lasso's GA setting
-   `371244810`, now Affibloom's).
+   `371244810`, now Affibloom's). Staging, 2026-12-02: GA4 Realtime received `affibloom_primary_click` on
+   `G-K7T3M99G7Q`; `371244810` is no measurement ID and receives nothing (audit D20).
 
 ### 8. Tell the editors
 

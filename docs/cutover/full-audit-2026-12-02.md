@@ -60,10 +60,29 @@ LiteSpeed purge: the server still held pages cached by the previous staging, wit
 18. **Home page, "Learn more about me…" (`/about/`):** live prints `rel="noopener noreferrer"` on a link that opens in
     the same tab; Affibloom drops `noreferrer` as on the other links (D8).
 19. **"N product links look broken"** shows on Affibloom's pages (an Affibloom addition, F11 D20).
+20. **GA Tracking ID `371244810`** (Settings → General), as in live's Lasso: not a measurement ID and no property the
+    user can see; it only loads an extra gtag.js. Click Tracking needs an ID (C3 R3), so the field cannot be emptied
+    without stopping click events. Left as live has it until the user decides; the tidy option: `G-K7T3M99G7Q` with
+    Pageview off (the header code already counts page views).
+
+## Google Analytics (with GA access, 2026-12-02)
+
+- **The site's tag:** `G-K7T3M99G7Q`, in the `<head>` of every page on live and staging (the site's header code:
+  `gtag/js?id=G-K7T3M99G7Q` and `gtag('config','G-K7T3M99G7Q')`). In GA it is the measurement ID of the web stream
+  "volleyballvault.com" (stream 3472054567) of property 312587692, account "Volleyball Vault" (226977444), receiving
+  data. Correct and in the right place.
+- **Lasso's GA setting, copied into Affibloom:** `371244810`. Live's Lasso and staging's Affibloom both load
+  `gtag/js?id=371244810` at the end of the body and configure it. It is not a measurement ID (those start `G-`), and
+  no property with that number is in any account the user's Google login sees (all result, Rupash das, Venturekite,
+  Volleyball Vault). Nothing is sent to it: the page's collect requests all go to `G-K7T3M99G7Q`. It only loads a
+  second copy of gtag.js (D20).
+- **Receipt:** one real reader on staging (Chromium, Google not blocked): `page_view` and `affibloom_primary_click`
+  sent to `G-K7T3M99G7Q`, both answered 204; GA4 Realtime then listed `affibloom_primary_click` 1 beside the page view
+  "Best Colorful Volleyball Shoes". Affibloom's events go with `gtag('event', …)` to every configured ID, so they reach
+  the site's property.
 
 ## Not verified
 
-- GA4's own receipt of the event (Brave blocks Google's request; GA4 Realtime shows it).
 - Staging's UCSS look (QUIC.cloud quota shared with live).
 
 ## Staging as left
