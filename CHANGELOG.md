@@ -17,10 +17,11 @@ What live's Lasso showed against staging (2026-12-01).
 
 - Link Opportunities matches a product whose link is a redirect by the site the link ends at, as Lasso does: a new
   link kept as a redirect (an Impact `sjv.io` link to `usa.mizuno.com`) takes its destination's domain, and a saved
-  product keeps its domain while its link is unchanged. Live listed 12 products with opportunities, staging 2.
+  product keeps its domain while its link is unchanged. Live's 9 Mizuno products with opportunities, staging 2.
 - An Amazon item the Creators API will not give (its error ItemNotAccessible) is no longer a broken link, as on
-  Lasso's ignore list: its product page still answers (12 such links on staging, two opened in stock). The hourly
-  refresh asks for it again a day later instead of every hour.
+  Lasso's ignore list: its product page still answers (7 of staging's 12 broken links). An item Amazon calls
+  invalid (InvalidParameterValue) stays broken: those pages are gone. The hourly refresh asks for an inaccessible item
+  again a day later instead of every hour.
 
 ## [1.0.9] - 2026-12-01
 

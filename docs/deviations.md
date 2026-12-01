@@ -3235,12 +3235,18 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
       is unchanged; the add flow gives a link kept as a redirect its destination's domain; the migrator's
       opportunities family copies `base_domain` where it differs (migrator 1.0.8, needs 1.0.10). Checked by unit tests
       (ProductServiceTest, ProductAccessTest, OpportunitiesStepTest) and on staging after a migrator run.
-    - **Broken links, live 1, staging 12.** All 12 are Amazon items the Creators API answers with its per-item error
-      ItemNotAccessible; Lasso with credentials reads that as NotFound too (its Creators client: empty items → NotFound),
-      and live shows 1 only because live's Lasso has no credentials. Two opened on amazon.com: in stock (Mikasa BV550C,
-      redirected to another ASIN) and live (Ultra Zoom). F11 R16 deviated at the user's word: `CatalogError::
-      NOT_ACCESSIBLE` (an ItemNotAccessible error naming the ASIN, or the only one for a one-item request) is a healthy
-      link in the link check, is not reported gone by the refreshes, and the hourly refresh touches its row so it is
-      asked again in 24 hours. Out of stock (live 89, staging 106) is Amazon's current data against Lasso's stale data:
-      no change.
+    - **Broken links, live 1, staging 12.** Amazon's raw answers (a read-only staging snippet, 2026-12-01): 7 are its
+      per-item error ItemNotAccessible, 5 are InvalidParameterValue ("The ItemIds … provided in the request is
+      invalid"). Lasso with credentials reads every empty answer as NotFound (its Creators client), and live shows 1
+      only because live's Lasso has no credentials. On amazon.com the ItemNotAccessible pages answer (Ultra Zoom, Nike
+      Zoom HyperAce 3 W, Nike knee pads), while 4 of the 5 InvalidParameterValue ones are "Page Not Found" and the
+      fifth (Mikasa BV550C) redirects to another ASIN: those are real alerts and stay broken. F11 R16 deviated at the
+      user's word for ItemNotAccessible only: `CatalogError::NOT_ACCESSIBLE` (the error naming the ASIN, or the only
+      one of a one-item request) is a healthy link in the link check, is not reported gone by the refreshes, and the
+      hourly refresh touches its row so it is asked again in 24 hours. Staging after Affibloom 1.0.10 and a link check
+      of the 12: 5 broken, the 5 InvalidParameterValue ones. Out of stock (live 89, staging 106) is Amazon's current
+      data against Lasso's stale data: no change.
+    - **Opportunities on staging after the migrator 1.0.8 run:** 9, the same 9 Mizuno products as live's tile. Live's
+      tile counts 3 more (Nike React Hyperset, UA Curry Flow 10, Nike Zoom HyperAce 2, all `amzn.to` links) that live's
+      own Opportunities screen does not list; F22 R71 keeps Amazon out of Link Opportunities, so they stay out.
 

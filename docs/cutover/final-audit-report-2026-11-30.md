@@ -10,10 +10,11 @@ setting by setting and page by page. Details of each run: [`migration-audit-2026
 
 - **Migration accuracy:** every record, relationship, setting, statistic and link matches live, apart from the
   differences listed in D, each explained and either intentional or pre-existing on live.
-- **Issues discovered:** 16 (migration and plugin defects, across the three staging runs of the day).
-- **Fixed and reverified on staging:** 15; 1 partly (the banner of #15 for the other administrator).
+- **Issues discovered:** 18 (migration and plugin defects, across the three staging runs and the check of live's
+  Lasso screens on 2026-12-01).
+- **Fixed and reverified on staging:** 17; 1 partly (the banner of #15 for the other administrator).
 - **Unresolved:** 1 minor (#15 for user 2).
-- **Not verified:** 4 items (C, last table).
+- **Not verified:** 2 items (C, last table).
 
 ## B. Issues
 
@@ -34,6 +35,8 @@ setting by setting and page by page. Details of each run: [`migration-audit-2026
 | 13 | Product page proportions (user request) | Lasso: form 5/12, preview 7/12 | 58/42 the other way | 42/58 (1.0.8) | Ratio 0.419 on staging | Low |
 | 14 | Amazon prices hidden after credentials | Lasso shows its cached price | "Update Amazon pricing daily" off (from Lasso): nothing asks Amazon | Switched on (staging), runbook step 8 | With #16: prices filled in (below) | Medium |
 | 15 | Bulk-sync banner shown again | Dismissed by users 2 and 12 | Shown | Dismissed for user 12 | Gone after reload; user 2 must dismiss once | Cosmetic |
+| 17 | Link Opportunities missed redirect links (2026-12-01) | 9 Mizuno products with opportunities: their `mizunousa.sjv.io` links are matched by Lasso's `base_domain`, `usa.mizuno.com` | 2 | Affibloom 1.0.10 keeps a product's domain and the add flow takes a redirect's destination; the migrator 1.0.8 copies Lasso's (deviation 174) | 7 domains copied; the same 9 products as live | Medium |
+| 18 | False broken links for Amazon (2026-12-01) | 1 (live's Lasso has no Amazon credentials, so it checks no Amazon link) | 12: 7 ItemNotAccessible (pages answer), 5 InvalidParameterValue | ItemNotAccessible is a healthy link (Affibloom 1.0.10, the user's decision, deviation 174) | 5 left, all InvalidParameterValue: 4 "Page Not Found" on amazon.com, 1 moved to another ASIN | Medium |
 | 16 | The hourly Amazon refresh never ran on MariaDB | n/a | Its due list ordered by an alias of `MIN()` in an expression; MariaDB (the host's) refuses it ("Reference 'updated' not supported"), so the list was empty and Amazon was never asked; MySQL (Local) accepts it | Ordered by the aggregate itself (Affibloom 1.0.9) | Staging: 31 due rows fetched = 31 counted; one run refreshed 30 products from the Creators API; "Active Ankle T2" shows $26.26 | High |
 
 ## C. Verification summary
@@ -61,10 +64,10 @@ setting by setting and page by page. Details of each run: [`migration-audit-2026
 | Editor | MATCH | 0 invalid blocks in 4 converted guides |
 | Leaks (search, feed, sitemap, REST) | MATCH | None on staging (live exposes `lasso-urls` in REST) |
 | Amazon prices from the API | FIXED (#16) | 31 products refreshed from the Creators API; the rest of the used products become due as their Lasso data turns 24 hours old, and the hourly run takes them |
-| Live's Lasso admin screens | NOT VERIFIED | Not opened (could start Lasso jobs on live); its data read from staging's copy instead |
-| Staging UCSS look | NOT VERIFIED | QUIC.cloud queue had not built it; runbook step 5.5 |
-| Tables on live | NOT VERIFIED | Only in a draft post, previewable on live's admin only |
-| GA4 receipt | NOT VERIFIED | GA stubbed in the test; event payload checked |
+| Live's Lasso admin screens | MATCH / FIXED (#17, #18) | Read only at the user's word (2026-12-01): Dashboard order and Locations equal; General settings equal value by value; Tables list equal; alert tiles explained by #17, #18 and D11, D12 |
+| Tables on live | MATCH | Draft "sweet new post" previewed on live: 2 tables, same columns and products; live's Lasso clips the cells' content and labels its first column "Product Name" over the images (Lasso's own fault); staging shows them whole |
+| GA4 receipt | NOT VERIFIED | Staging's click reached gtag (`affibloom_link_click` in the dataLayer, beside the site's own G-K7T3M99G7Q, as on live); Brave blocks Google's collect request, so Google's receipt was not seen: GA4 Realtime shows it |
+| Staging UCSS look | NOT VERIFIED | Staging shares live's QUIC.cloud account, whose Page Optimization quota is spent (0/2 a day, 163 queued); forcing it would spend live's quota. Runbook step 5 covers live |
 
 ## D. Remaining differences (not defects, or pre-existing on live)
 
@@ -82,11 +85,16 @@ setting by setting and page by page. Details of each run: [`migration-audit-2026
    dropped on 9 links.
 9. The Amazon price field on the product page stays empty until fresh API data (E6, the user: "Keep it empty").
 10. Scan post types: Lasso lists post and page; Affibloom always scans them and stores none.
+11. Live's Opportunities tile counts 3 more products (`amzn.to` links: Nike React Hyperset, UA Curry Flow 10, Nike Zoom
+    HyperAce 2) that live's own Opportunities screen does not list; Affibloom keeps Amazon out (F22 R71).
+12. Out of stock: live 89 (Lasso's stale data), staging 106 (Amazon's data of 2026-12-01).
+13. Staging sends its page views to the site's GA4 property (G-K7T3M99G7Q is in the header code it copied).
 
 ## E. Confirmation
 
-1. Live was never modified: only its public pages were requested (HTTPS GET, LiteSpeed's `before_optm` view);
-   its admin was not opened and nothing was sent to it.
-2. Every fix was made on staging (and in the plugins' code, released as Affibloom 1.0.9 and the migrator 1.0.7).
+1. Live was never modified: its public pages were requested (HTTPS GET, LiteSpeed's `before_optm` view) and, at the
+   user's word on 2026-12-01, its Lasso screens and a draft's preview were read; nothing was saved or sent there (one
+   Dashboard filter click, which only lists).
+2. Every fix was made on staging (and in the plugins' code, released as Affibloom 1.0.10 and the migrator 1.0.8).
 3. Every fix listed as fixed was reverified on staging after it was made.
 4. The remaining differences and the unverified items are listed above.
