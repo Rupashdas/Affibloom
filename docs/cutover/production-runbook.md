@@ -10,9 +10,13 @@ watches the site.
 
 ## What you need
 
-- **The releases:** Affibloom **1.0.10** (`D:\wpplugins\affibloom-1.0.10.zip`, also
-  `wp-content/plugins/affibloom/.local/affibloom-1.0.10.zip`) and the migrator **1.0.8**
-  (`D:\wpplugins\affibloom-lasso-migrator-1.0.8.zip`, also in `.local/`; it needs Affibloom 1.0.10). 1.0.10 and the
+- **The releases:** Affibloom **1.0.12** (`D:\wpplugins\affibloom-1.0.12.zip`, also
+  `wp-content/plugins/affibloom/.local/affibloom-1.0.12.zip`) and the migrator **1.0.10**
+  (`D:\wpplugins\affibloom-lasso-migrator-1.0.10.zip`, also in `.local/`; it needs Affibloom 1.0.12). They carry the
+  second full staging run's fixes ([`full-audit-2026-12-02.md`](full-audit-2026-12-02.md), deviation 175): a link index
+  whose background batch was lost picks up again on the next admin page load (1.0.11); Run migration and Convert try a
+  dropped step again by themselves (migrator 1.0.9); Lasso's dismissed SiteStripe notice and bulk sync banner stay
+  dismissed (1.0.12, migrator 1.0.10). 1.0.10 and the
   migrator 1.0.8 match Link Opportunities to the domain a redirect link ends at, copied from Lasso, and stop calling an
   Amazon item the API will not give (ItemNotAccessible) a broken link (deviation 174). 1.0.9 lets the hourly Amazon
   refresh run on the host's MariaDB, where it found nothing to do before. Affibloom 1.0.8 adds the product page's
@@ -69,7 +73,7 @@ watches the site.
    ~200"). Let it run; it is rebuilt in step 4.
 4. Open three guides signed out (a private window): `best-colorful-volleyball-shoes`,
    `best-volleyball-training-equipment`, `best-basketball-shoes-for-volleyball`. **Expect:** Lasso's boxes (17, 13, 11),
-   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.10`, a second Font Awesome
+   nothing changed to the eye. (Invisible and expected: a body class `affibloom-v1.0.12`, a second Font Awesome
    line, `noreferrer` dropped from links opening in a new tab.)
 
 ### 3. Migrate
@@ -92,7 +96,9 @@ watches the site.
 1. Settings → General with `&support=1` added to the address
    (`wp-admin/admin.php?page=affibloom-settings&tab=general&support=1`): the **Rebuild Database** button shows only
    there. **Link Index**: if it still says "We're indexing your links in the background", wait until it
-   shows the finished figures (a rebuild started now answers "A rebuild is already running.").
+   shows the finished figures (a rebuild started now answers "A rebuild is already running."). If it stays at
+   "0 completed" for a few minutes, reload the page: the load queues a batch that was lost (staging, 2026-12-02: the
+   first batch's request died while the migration's link checks ran; one reload, then 200 of 200 in 20 seconds).
 2. Then **Rebuild Database** → Confirm. The run that started at activation found no products yet; this one ties the links to
    them. **Expect** after a few minutes: about 200 completed of 200; on the Dashboard the Locations column filled
    (staging: 693 tied links in 49 posts, to 176 products).
@@ -105,7 +111,9 @@ watches the site.
 2. Affibloom → Migrate from Lasso → **Content** card. Tick **I have a database backup from today** → **Convert**.
    It goes one place per request: "Converted N of 181 places" (staging: 4 minutes the first time, 12 the second with
    the server busy). If it stops ("The conversion stopped. Press Convert again…"; staging's third run: twice at 171 of 181,
-   the server busy), press Convert again: it continues where it stopped.
+   the server busy), press Convert again: it continues where it stopped. From the migrator 1.0.9 the page first tries
+   again by itself ("The server did not answer. Trying again in N seconds…", after 5, 15 and 30 seconds); staging,
+   2026-12-02: 181 places in about 8 minutes.
 3. **Expect:** every figure on the card 0, "181 converted places" with a Revert button each, and the **Check** card
    "Nothing left: Nothing of Lasso is left in your content."
 4. Plugins → **deactivate Affibloom Lasso Migrator** (keep it installed: it is the way back).

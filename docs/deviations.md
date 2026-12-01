@@ -180,6 +180,7 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
 - 172. Second staging run (2026-11-30): the slugs family keeps Affibloom's own slug as an old slug only for the one-time import's products; the ASIN-made products' switches come in as Lasso reads them.
 - 173. F24 R22 changed (2026-11-30, audit D5): a cloaked redirect keeps the destination's query bytes and encodes the values it adds, where Lasso percent-decodes the rebuilt query.
 - 174. Live's Lasso screens against staging (the user, 2026-12-01): a product's opportunity domain is where its link ends (F22 D5, kept on save, copied by the migrator); an ItemNotAccessible Amazon item is not a broken link (F11 R16 deviated).
+- 175. Second full staging migration (2026-12-02): a lost link index chain restarts on an admin page load with WP-Cron on; Run migration and Convert retry a dropped step; the migrator keeps Lasso's dismissed SiteStripe notice and bulk sync banner.
 
 ## Deviations from the plan text (keep these in mind in later tasks)
 
@@ -3250,3 +3251,23 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
       tile counts 3 more (Nike React Hyperset, UA Curry Flow 10, Nike Zoom HyperAce 2, all `amzn.to` links) that live's
       own Opportunities screen does not list; F22 R71 keeps Amazon out of Link Opportunities, so they stay out.
 
+175. **Second full staging migration and audit (2026-12-02; the user: a fresh staging, "check all pages").** Staging was
+    made again from live, migrated by the runbook with Affibloom 1.0.10 and the migrator 1.0.8, and compared with live
+    page by page, screen by screen and record by record ([`cutover/full-audit-2026-12-02.md`](cutover/full-audit-2026-12-02.md)).
+    Three defects, fixed and checked on staging:
+    - **The link index stalled at 0 of 200 (Affibloom 1.0.11).** The cron request running the first batch died right
+      after activation (the migration's 264 link checks shared that cron run); the state stayed "running" with no batch
+      queued. `LinkIndexCron::catch_up()` restarted a lost chain only with `DISABLE_WP_CRON`, so on this host only the
+      daily pass would have, and Rebuild Database answered "A rebuild is already running". The catch-up now queues the
+      lost batch on an administrator's page load with WP-Cron on too (one batch is ever queued; the lock guards it).
+      Staging: one Settings page load, then 200 of 200 in 20 seconds.
+    - **Convert stopped at 171 of 181 (migrator 1.0.9).** A request the busy host dropped (no PHP error) ended the loop
+      until "Convert" was pressed again, as in two of the three earlier runs. Run migration and Convert now try a step
+      again after 5, 15 and 30 seconds when there is no usable answer, a 5xx or a 409 (each step continues where the
+      last stopped). Staging: a dropped request injected in the page, "Trying again in 5 seconds…", the conversion
+      finished.
+    - **Dismissed notices came back (Affibloom 1.0.12, migrator 1.0.10).** Live had `lasso_enable_auto_amazon_notification`
+      0 and users 2 and 12 had dismissed the bulk sync banner for the 3 `amzn.to` records (Lasso's md5 of
+      "9798,10010,10131"); Affibloom showed both. The extension API reads and sets both dismissals; the views family
+      copies the notice's and each user's banner dismissal where Lasso's md5 names the set Affibloom offers. Staging:
+      both gone, a second run "unchanged".

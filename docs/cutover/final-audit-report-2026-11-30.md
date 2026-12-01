@@ -6,6 +6,11 @@ a WPX copy of live made the same day, whose Lasso tables are live's. Staging was
 Lasso Migrator (1.0.6 for the run, 1.0.7 installed after) by the runbook as written, then audited record by record,
 setting by setting and page by page. Details of each run: [`migration-audit-2026-11-30.md`](migration-audit-2026-11-30.md).
 
+**Second full run, 2026-12-02:** staging made again from live and migrated by the runbook; every page (HTML and
+screenshots at 1280 and 375 px), redirect, record and the admin screens compared with live. Three more defects (#19
+link index stall, #20 Convert stopping, #21 dismissed notices shown again) were fixed in Affibloom 1.0.12 and the
+migrator 1.0.10, which replace the releases named below: [`full-audit-2026-12-02.md`](full-audit-2026-12-02.md).
+
 ## A. Overall status
 
 - **Migration accuracy:** every record, relationship, setting, statistic and link matches live, apart from the
