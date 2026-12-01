@@ -167,6 +167,23 @@ interface ProductRepository {
 	public function set_features( Product $product, array $features ): Product;
 
 	/**
+	 * Sets the base domain Link Opportunities matches a stored product by (F22 D5) alone, without making it the most
+	 * recently changed: Lasso's url_details.base_domain, the domain where the product's link ends, for a link stored
+	 * as a redirect (an `sjv.io` link that ends at `usa.mizuno.com`). save() keeps it while the link stays the same.
+	 *
+	 * @param int    $id     A stored product.
+	 * @param string $domain Its base domain.
+	 */
+	public function set_domain( int $id, string $domain ): void;
+
+	/**
+	 * The base domain a stored product is matched by (F22 D5); '' for none.
+	 *
+	 * @param int $id A stored product.
+	 */
+	public function domain( int $id ): string;
+
+	/**
 	 * Retires a product in favour of another (the repoint, Task 15C): it remembers which product it now points to, so
 	 * what draws it by its ID can draw that one instead (Lasso's lasso_repointed_to_lasso_id), and leaves the library
 	 * as retired (its own status, Lasso's lasso_delete; Task 17C), never emptied away like the trash. No post is touched.

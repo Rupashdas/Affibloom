@@ -179,6 +179,7 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
 - 171. Migration audit (2026-11-30): decision E1 and F10 N4 reversed at the user's word (Lasso's 30-day clicks and its 9 records with no link are migrated); tables counted in Locations; migrated dates kept.
 - 172. Second staging run (2026-11-30): the slugs family keeps Affibloom's own slug as an old slug only for the one-time import's products; the ASIN-made products' switches come in as Lasso reads them.
 - 173. F24 R22 changed (2026-11-30, audit D5): a cloaked redirect keeps the destination's query bytes and encodes the values it adds, where Lasso percent-decodes the rebuilt query.
+- 174. Live's Lasso screens against staging (the user, 2026-12-01): a product's opportunity domain is where its link ends (F22 D5, kept on save, copied by the migrator); an ItemNotAccessible Amazon item is not a broken link (F11 R16 deviated).
 
 ## Deviations from the plan text (keep these in mind in later tasks)
 
@@ -3223,3 +3224,23 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
     `RedirectQuery` now keeps each `key=value` pair of the destination byte for byte and percent-encodes what it sets
     (the reader's parameters, the `sid` sub-ID, the `{url}` page); Lasso's other rules are unchanged. Checked by
     `RedirectQueryTest` and on Local (`?utm_source=x`, `?a=b%26c` on a Walmart destination).
+
+174. **Live's Lasso screens against staging (2026-12-01; the user: "হ্যাঁ, দুটোই ঠিক করো", fix both).** Read only on
+    live's Lasso admin, two differences on the Dashboard's alert tiles:
+    - **Opportunities, live 12, staging 2.** Lasso's `base_domain` is the domain where a link ends
+      (`get_base_domain( $get_final_url )` in save_lasso_url), so 10 Mizuno products with `mizunousa.sjv.io` links are
+      matched to `usa.mizuno.com` links in content. F22 D5 stored the link's own host and planned to copy Lasso's value
+      at migration (Task 26), which the migrator never did. Now: `ProductRepository::set_domain()`/`domain()` and
+      `Api::set_product_domain()`/`product_domain()` (Affibloom 1.0.10); save() keeps the stored domain while the link
+      is unchanged; the add flow gives a link kept as a redirect its destination's domain; the migrator's
+      opportunities family copies `base_domain` where it differs (migrator 1.0.8, needs 1.0.10). Checked by unit tests
+      (ProductServiceTest, ProductAccessTest, OpportunitiesStepTest) and on staging after a migrator run.
+    - **Broken links, live 1, staging 12.** All 12 are Amazon items the Creators API answers with its per-item error
+      ItemNotAccessible; Lasso with credentials reads that as NotFound too (its Creators client: empty items → NotFound),
+      and live shows 1 only because live's Lasso has no credentials. Two opened on amazon.com: in stock (Mikasa BV550C,
+      redirected to another ASIN) and live (Ultra Zoom). F11 R16 deviated at the user's word: `CatalogError::
+      NOT_ACCESSIBLE` (an ItemNotAccessible error naming the ASIN, or the only one for a one-item request) is a healthy
+      link in the link check, is not reported gone by the refreshes, and the hourly refresh touches its row so it is
+      asked again in 24 hours. Out of stock (live 89, staging 106) is Amazon's current data against Lasso's stale data:
+      no change.
+

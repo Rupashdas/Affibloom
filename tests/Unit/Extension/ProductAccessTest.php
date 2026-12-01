@@ -68,6 +68,22 @@ final class ProductAccessTest extends TestCase {
 	}
 
 	/**
+	 * Live's Lasso, 2026-12-01: 10 Mizuno products with `mizunousa.sjv.io` links have Lasso's base_domain
+	 * `usa.mizuno.com`, where the links end, so its Link Opportunities matches them; the migrator copies it over.
+	 */
+	public function test_a_product_s_domain_is_set_in_lasso_s_form_and_an_empty_or_unknown_one_changes_nothing(): void {
+		$id = $this->access->import( array( 'name' => 'Neo 2', 'url' => 'https://mizunousa.sjv.io/3k03Oy' ), '', '' );
+
+		$this->access->set_domain( $id, ' WWW.usa.mizuno.com ' );
+		$this->access->set_domain( $id, '' );
+		$this->access->set_domain( 9999, 'example.com' );
+
+		self::assertSame( array( $id => 'usa.mizuno.com' ), $this->products->domains );
+		self::assertSame( 'usa.mizuno.com', $this->access->domain( $id ) );
+		self::assertSame( '', $this->access->domain( 9999 ) );
+	}
+
+	/**
 	 * Staging 2026-11-30, issue A: the migrator finds a product Affibloom made from a record's link, by the add flow's
 	 * key (case and a trailing slash aside); 0 for no such product or for what is not a link.
 	 */

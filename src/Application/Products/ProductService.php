@@ -15,6 +15,7 @@ use Affibloom\Domain\LinkIndex\LinkLocationRepository;
 use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Domain\Amazon\AmazonUrl;
 use Affibloom\Domain\InvalidField;
+use Affibloom\Domain\Opportunity\BaseDomain;
 use Affibloom\Domain\Product\ProductSlug;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\LinkKind;
@@ -587,7 +588,16 @@ final class ProductService {
 		}
 		if ( null === $amazon ) {
 			$revived = $this->revived( array( $typed, $url ), null );
-			return new AddedLink( $revived ?? $this->products->save( self::with_genius( Product::draft( $resolved->title, $url, $settings ), $typed ) ), false );
+			if ( null !== $revived ) {
+				return new AddedLink( $revived, false );
+			}
+			$saved = $this->products->save( self::with_genius( Product::draft( $resolved->title, $url, $settings ), $typed ) );
+			// Lasso's base_domain is where the link ends (save_lasso_url: get_base_domain( $get_final_url )), so a link kept
+			// as a redirect is matched to the links of its destination's site in Link Opportunities (F22 D5).
+			if ( $resolved->url !== $url->value() && '' !== BaseDomain::of_product( $resolved->url ) ) {
+				$this->products->set_domain( (int) $saved->id, BaseDomain::of_product( $resolved->url ) );
+			}
+			return new AddedLink( $saved, false );
 		}
 
 		$stored   = $this->rules->tagged( $amazon, $settings );

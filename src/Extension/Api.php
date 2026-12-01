@@ -324,6 +324,28 @@ final class Api {
 	}
 
 	/**
+	 * Sets the base domain Link Opportunities matches a product by (F22 D5), as another plugin stored it (Lasso's
+	 * url_details.base_domain: where a redirect link such as `sjv.io` ends). It stays while the product's link is the
+	 * same; nothing else of the product changes. Since 1.0.10.
+	 *
+	 * @param int    $id     The product.
+	 * @param string $domain The domain, "usa.mizuno.com"; an empty one changes nothing.
+	 */
+	public function set_product_domain( int $id, string $domain ): void {
+		$this->products->set_domain( $id, $domain );
+	}
+
+	/**
+	 * The base domain Link Opportunities matches a published product by ("usa.mizuno.com"); '' for none or no such
+	 * product. Since 1.0.10.
+	 *
+	 * @param int $id The product.
+	 */
+	public function product_domain( int $id ): string {
+		return $this->products->domain( $id );
+	}
+
+	/**
 	 * Retires a product, pointing at the product that took its place (0 for none), as a merge does (Task 26A).
 	 *
 	 * @param int $id The product.

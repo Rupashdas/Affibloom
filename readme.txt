@@ -4,7 +4,7 @@ Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 1.0.9
+Stable tag: 1.0.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,9 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.0.10 =
+* Link Opportunities matches a product whose link is a redirect (such as an affiliate network's short link) by the site the link ends at. An Amazon product that the Amazon API will not give, but whose page still answers, is no longer reported as a broken link.
 
 = 1.0.9 =
 * "Update Amazon pricing daily" refreshes Amazon data on MariaDB databases too: its list of due products used a query MariaDB refuses, so on those hosts no product was ever refreshed and Amazon prices did not show.

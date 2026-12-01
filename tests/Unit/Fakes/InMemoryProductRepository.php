@@ -174,6 +174,21 @@ final class InMemoryProductRepository implements ProductRepository {
 		return $product;
 	}
 
+	/**
+	 * The base domains set, by product ID.
+	 *
+	 * @var array<int, string>
+	 */
+	public array $domains = array();
+
+	public function set_domain( int $id, string $domain ): void {
+		$this->domains[ $id ] = $domain;
+	}
+
+	public function domain( int $id ): string {
+		return $this->domains[ $id ] ?? '';
+	}
+
 	/** Re-saving makes a product the most recently changed, as wp_update_post() does: it moves to the end of the list. */
 	public function rename( Product $product, string $name ): Product {
 		foreach ( $this->saved as $index => $saved ) {

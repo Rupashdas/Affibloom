@@ -14,6 +14,7 @@ use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Products\ValidationFailed;
 use Affibloom\Domain\InvalidField;
+use Affibloom\Domain\Opportunity\BaseDomain;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Interface\Rest\ProductResource;
@@ -69,6 +70,28 @@ final class ProductAccess {
 		}
 
 		return $id;
+	}
+
+	/**
+	 * Sets a product's base domain (F22 D5), Lasso's form ("usa.mizuno.com"); an empty one changes nothing.
+	 *
+	 * @param int    $id     The product.
+	 * @param string $domain The domain.
+	 */
+	public function set_domain( int $id, string $domain ): void {
+		$domain = BaseDomain::of( 'https://' . trim( $domain ) );
+		if ( '' !== $domain && null !== $this->products->get( $id ) ) {
+			$this->products->set_domain( $id, $domain );
+		}
+	}
+
+	/**
+	 * A published product's base domain (F22 D5); '' for none or no such product.
+	 *
+	 * @param int $id The product.
+	 */
+	public function domain( int $id ): string {
+		return null === $this->products->get( $id ) ? '' : $this->products->domain( $id );
 	}
 
 	/**

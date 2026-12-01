@@ -72,8 +72,8 @@ final class PostTypeProductRepository implements ProductRepository {
 			'meta_input'  => array(
 				'_affibloom_url'                  => $product->url->value(),
 				'_affibloom_url_key'              => $product->url->key(),
-				// The base domain Link Opportunities matches links by (F22 D5; Task O1).
-				'_affibloom_domain'               => BaseDomain::of_product( $product->url->value() ),
+				// The base domain Link Opportunities matches links by (F22 D5; Task O1), kept while the link is the same.
+				'_affibloom_domain'               => self::domain_of( $product ),
 				'_affibloom_type'                 => $product->type->value,
 				'_affibloom_new_tab'              => self::flag( $product->new_tab ),
 				'_affibloom_nofollow'             => self::flag( $product->nofollow ),
@@ -528,6 +528,43 @@ final class PostTypeProductRepository implements ProductRepository {
 		update_post_meta( (int) $product->id, '_affibloom_features', wp_slash( (string) wp_json_encode( $features ) ) );
 
 		return $product->with( array( 'features' => $features ) );
+	}
+
+	/**
+	 * Sets a stored product's base domain alone (post meta only), so it keeps its place in "most recently changed".
+	 *
+	 * @param int    $id     A stored product.
+	 * @param string $domain Its base domain.
+	 */
+	public function set_domain( int $id, string $domain ): void {
+		if ( $id > 0 && ProductPostType::NAME === get_post_type( $id ) ) {
+			update_post_meta( $id, '_affibloom_domain', strtolower( trim( $domain ) ) );
+		}
+	}
+
+	/**
+	 * The base domain a stored product is matched by; '' for none.
+	 *
+	 * @param int $id A stored product.
+	 */
+	public function domain( int $id ): string {
+		return $id > 0 ? (string) get_post_meta( $id, '_affibloom_domain', true ) : '';
+	}
+
+	/**
+	 * The base domain a product is stored with (F22 D5): the one it has while its link stays the same, as set_domain()
+	 * may have made it the domain the link ends at; else its link's own.
+	 *
+	 * @param Product $product A new product, or a stored one with its changes.
+	 */
+	private static function domain_of( Product $product ): string {
+		$own = BaseDomain::of_product( $product->url->value() );
+		if ( null === $product->id || $product->id < 1 ) {
+			return $own;
+		}
+		$stored = (string) get_post_meta( $product->id, '_affibloom_domain', true );
+
+		return '' !== $stored && (string) get_post_meta( $product->id, '_affibloom_url', true ) === $product->url->value() ? $stored : $own;
 	}
 
 	/**

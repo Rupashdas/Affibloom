@@ -276,6 +276,24 @@ final class ProductServiceTest extends TestCase {
 		self::assertSame( 'Knee Pads', $this->service()->create_from_url( 'https://shop.example/pads' )->product->name );
 	}
 
+	public function test_a_link_kept_as_a_redirect_is_matched_by_the_domain_it_ends_at(): void {
+		// Lasso's base_domain is the final URL's (save_lasso_url), so Link Opportunities matches usa.mizuno.com links to it.
+		$this->fetcher = new FakePageFetcher( array( 'https://mizunousa.sjv.io/3k03Oy' => new FetchedPage( 200, 'https://usa.mizuno.com/volleyball-wave-momentum-3', '<title>Wave Momentum 3</title>' ) ) );
+
+		$added = $this->service()->create_from_url( 'https://mizunousa.sjv.io/3k03Oy' )->product;
+
+		self::assertSame( 'https://mizunousa.sjv.io/3k03Oy', $added->url->value() );
+		self::assertSame( array( $added->id => 'usa.mizuno.com' ), $this->repo->domains );
+	}
+
+	public function test_a_link_that_does_not_redirect_keeps_its_own_domain(): void {
+		$this->fetcher = new FakePageFetcher( array( 'https://shop.example/pads' => new FetchedPage( 200, 'https://shop.example/pads', '<title>Knee Pads</title>' ) ) );
+
+		$this->service()->create_from_url( 'https://shop.example/pads' );
+
+		self::assertSame( array(), $this->repo->domains );
+	}
+
 	public function test_a_new_product_takes_the_stored_link_defaults(): void {
 		$added = $this->service( array( 'nofollow' => false, 'sponsored' => true ) )->create_from_url( 'https://www.example.com/d' );
 

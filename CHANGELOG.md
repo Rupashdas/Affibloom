@@ -4,6 +4,24 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-01
+
+What live's Lasso showed against staging (2026-12-01).
+
+### Added
+
+- `Api::set_product_domain()` and `Api::product_domain()`: the domain Link Opportunities matches a product by, as
+  another plugin stored it (Lasso's `base_domain`).
+
+### Fixed
+
+- Link Opportunities matches a product whose link is a redirect by the site the link ends at, as Lasso does: a new
+  link kept as a redirect (an Impact `sjv.io` link to `usa.mizuno.com`) takes its destination's domain, and a saved
+  product keeps its domain while its link is unchanged. Live listed 12 products with opportunities, staging 2.
+- An Amazon item the Creators API will not give (its error ItemNotAccessible) is no longer a broken link, as on
+  Lasso's ignore list: its product page still answers (12 such links on staging, two opened in stock). The hourly
+  refresh asks for it again a day later instead of every hour.
+
 ## [1.0.9] - 2026-12-01
 
 ### Fixed
