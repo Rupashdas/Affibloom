@@ -33,18 +33,18 @@ interface AmazonCatalog {
 	 * @param Credentials $credentials Configured credentials.
 	 * @param Asin        $asin        The item.
 	 * @param string      $country     The store's country code (Marketplace); an unknown one asks www.amazon.com.
-	 * @throws CatalogError AuthFailed, HttpError, ApiError or NotFound.
+	 * @throws CatalogError AuthFailed, HttpError, ApiError, ItemNotAccessible or NotFound.
 	 */
 	public function item( Credentials $credentials, Asin $asin, string $country ): CatalogItem;
 
 	/**
-	 * Up to ten items of one store in one request (C1Q6b; Amazon counts it once): the ones Amazon gave, by ASIN. An ASIN
-	 * Amazon could not give (not found, ItemNotAccessible) is left out.
+	 * Up to ten items of one store in one request (C1Q6b; Amazon counts it once): the ones Amazon gave, by ASIN, and
+	 * an ItemNotAccessible error for each it will not give. An ASIN not found is left out.
 	 *
 	 * @param Credentials $credentials Configured credentials.
 	 * @param list<Asin>  $asins       One to ten ASINs.
 	 * @param string      $country     The store's country code.
-	 * @return array<string, CatalogItem>
+	 * @return array<string, CatalogItem|CatalogError>
 	 * @throws CatalogError AuthFailed, HttpError, ApiError or Throttled for the whole request.
 	 */
 	public function items( Credentials $credentials, array $asins, string $country ): array;

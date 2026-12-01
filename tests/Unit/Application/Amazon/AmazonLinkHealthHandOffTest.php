@@ -2,7 +2,9 @@
 namespace Affibloom\Tests\Unit\Application\Amazon;
 
 use Affibloom\Application\Amazon\AmazonDataService;
+use Affibloom\Application\Amazon\CatalogError;
 use Affibloom\Application\Amazon\LinkHealth;
+use Affibloom\Domain\Amazon\AmazonProduct;
 use Affibloom\Domain\Amazon\CatalogItem;
 use Affibloom\Domain\Amazon\Credentials;
 use Affibloom\Tests\Unit\Domain\Amazon\CatalogItemTest;
@@ -48,6 +50,32 @@ final class AmazonLinkHealthHandOffTest extends TestCase {
 		}
 
 		self::assertSame( array( 'B0INSTOCK1 us in', 'B0OUTSTOCK us out', 'B0GONE0001 us gone' ), $this->told );
+	}
+
+	public function test_an_item_amazon_will_not_give_is_asked_again_in_a_day_and_not_reported_gone(): void {
+		$amazon                      = new FakeAmazonCatalog();
+		$amazon->items['B0HIDDEN01'] = new CatalogError( CatalogError::NOT_ACCESSIBLE, 'The ItemId B0HIDDEN01 is not accessible through the Creators API.' );
+		$test                        = $this;
+		$health                      = new class( $test ) implements LinkHealth {
+			public function __construct( private AmazonLinkHealthHandOffTest $test ) {}
+
+			public function found( string $asin, string $country, bool $in_stock ): void {
+				$this->test->tell( "{$asin} found" );
+			}
+
+			public function not_found( string $asin, string $country ): void {
+				$this->test->tell( "{$asin} gone" );
+			}
+		};
+		$rows                        = new InMemoryAmazonProducts();
+		$rows->save( new AmazonProduct( 'B0HIDDEN01', 'us', 'Ball', '$5.00', 'USD', 'https://www.amazon.com/dp/B0HIDDEN01', 'https://www.amazon.com/dp/B0HIDDEN01?tag=t-20', 'https://m.media-amazon.com/images/I/x.jpg', false, '', 0, '', array(), 'imported', '2026-11-29 10:00:00' ) );
+		$data = new AmazonDataService( new InMemoryCredentials( new Credentials( 'id', 'secret', 'tag-20', '3.1' ) ), $amazon, $rows, new InMemoryProductRepository(), $health );
+
+		$data->prefetch( array( array( 'asin' => 'B0HIDDEN01', 'country' => 'us' ) ) );
+		self::assertTrue( $data->refresh_row( 'B0HIDDEN01', 'us', 'https://www.amazon.com/dp/B0HIDDEN01' ) );
+
+		self::assertSame( array(), $this->told );
+		self::assertNotSame( '2026-11-29 10:00:00', $rows->find( 'B0HIDDEN01', 'us' )->last_updated, 'touched: not due for 24 hours' );
 	}
 
 	public function tell( string $what ): void {

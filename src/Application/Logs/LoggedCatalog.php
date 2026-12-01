@@ -63,12 +63,13 @@ final class LoggedCatalog implements AmazonCatalog {
 	 * @param Credentials $credentials Configured credentials.
 	 * @param list<Asin>  $asins       One to ten ASINs.
 	 * @param string      $country     The store's country code.
-	 * @return array<string, CatalogItem>
+	 * @return array<string, CatalogItem|CatalogError>
 	 */
 	public function items( Credentials $credentials, array $asins, string $country ): array {
 		$asked = implode( ', ', array_map( static fn( Asin $asin ): string => $asin->value, $asins ) );
 		$items = $this->logged( "items {$asked} ({$country})", fn() => $this->inner->items( $credentials, $asins, $country ) );
-		$this->log->write( LogType::Amazon, sprintf( 'Updated %d of %d (%s): %s.', count( $items ), count( $asins ), $country, $asked ) );
+		$given = count( array_filter( $items, static fn( $item ): bool => $item instanceof CatalogItem ) );
+		$this->log->write( LogType::Amazon, sprintf( 'Updated %d of %d (%s): %s.', $given, count( $asins ), $country, $asked ) );
 
 		return $items;
 	}

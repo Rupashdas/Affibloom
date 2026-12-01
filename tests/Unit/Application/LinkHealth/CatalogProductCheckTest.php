@@ -83,6 +83,12 @@ final class CatalogProductCheckTest extends TestCase {
 		$this->assertSame( 'not checked ', self::result( $this->check()->status( 'B0IN000001', 'us' ) ) );
 	}
 
+	public function test_an_item_amazon_will_not_give_is_not_a_broken_link(): void {
+		// Its page still answers (Mikasa BV550C on staging, 2026-12-01): Lasso's ignore list, the user's decision.
+		$this->catalog->item_error = CatalogError::NOT_ACCESSIBLE;
+		$this->assertSame( 'checked 200', self::result( $this->check()->status( 'B0IN000001', 'us' ) ) );
+	}
+
 	public function test_a_value_that_is_not_an_asin_is_404(): void {
 		$this->assertSame( 'checked 404', self::result( $this->check()->status( 'not an asin!', 'us' ) ) );
 	}

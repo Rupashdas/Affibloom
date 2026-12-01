@@ -104,8 +104,13 @@ final class CreatorsApiCatalogTest extends TestCase {
 		self::assertSame( 'Bearer stub-access-token, Version 2.2', $this->sent[1][1]['headers']['Authorization'] );
 	}
 
-	public function test_no_items_is_not_found(): void {
+	public function test_an_item_amazon_will_not_give_is_not_accessible_with_amazons_message(): void {
 		$this->answers = array( array( 200, self::fixture( 'token.json' ) ), array( 200, self::fixture( 'getItems-empty.json' ) ) );
+		$this->assertFailsWith( CatalogError::NOT_ACCESSIBLE, 'The ItemId B0STUBITEM is not accessible through the Creators API.' );
+	}
+
+	public function test_no_items_and_no_error_of_amazons_is_not_found(): void {
+		$this->answers = array( array( 200, self::fixture( 'token.json' ) ), array( 200, '{"itemsResult":{"items":[]}}' ) );
 		$this->assertFailsWith( CatalogError::NOT_FOUND, 'Product not found.' );
 	}
 
@@ -208,7 +213,7 @@ final class CreatorsApiCatalogTest extends TestCase {
 		}
 	}
 
-	public function test_items_asks_up_to_ten_asins_in_one_request_and_leaves_out_the_ones_amazon_could_not_give(): void {
+	public function test_items_asks_up_to_ten_asins_in_one_request_and_marks_the_ones_amazon_will_not_give(): void {
 		$ok   = json_decode( self::fixture( 'getItems-ok.json' ), true );
 		$item = $ok['itemsResult']['items'][0];
 		$body = array(
@@ -220,8 +225,11 @@ final class CreatorsApiCatalogTest extends TestCase {
 
 		$found = ( new CreatorsApiCatalog() )->items( self::credentials(), $asins, 'gb' );
 
-		self::assertSame( array( 'B0AAAAAAAA', 'B0BBBBBBBB' ), array_keys( $found ) );
+		// B0CCCCCCCC is named by Amazon's ItemNotAccessible error; B0DDDDDDDD, left out with no error, is not found.
+		self::assertSame( array( 'B0AAAAAAAA', 'B0BBBBBBBB', 'B0CCCCCCCC' ), array_keys( $found ) );
 		self::assertSame( 'Mikasa V200W Official Game Volleyball', $found['B0BBBBBBBB']->title );
+		self::assertInstanceOf( CatalogError::class, $found['B0CCCCCCCC'] );
+		self::assertSame( CatalogError::NOT_ACCESSIBLE, $found['B0CCCCCCCC']->kind );
 		self::assertSame( array( 'B0AAAAAAAA', 'B0BBBBBBBB', 'B0CCCCCCCC', 'B0DDDDDDDD' ), json_decode( $this->sent[1][1]['body'], true )['itemIds'] );
 		self::assertCount( 2, $this->sent, 'one token, one getItems' );
 	}

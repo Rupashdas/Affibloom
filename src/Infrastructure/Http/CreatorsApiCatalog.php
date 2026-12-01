@@ -135,16 +135,39 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 	 * @param Credentials $credentials Configured credentials.
 	 * @param Asin        $asin        The item.
 	 * @param string      $country     The store's country code.
-	 * @throws CatalogError AuthFailed (no token), HttpError (no answer), ApiError (an error answer), NotFound (no item).
+	 * @throws CatalogError AuthFailed (no token), HttpError (no answer), ApiError (an error answer), ItemNotAccessible
+	 *                      (Amazon's per-item error of that name), NotFound (no item).
 	 */
 	public function item( Credentials $credentials, Asin $asin, string $country ): CatalogItem {
 		$body  = $this->get_items_answer( $credentials, array( $asin ), $country );
 		$items = $body['itemsResult']['items'] ?? array();
 		if ( ! is_array( $items ) || ! isset( $items[0] ) || ! is_array( $items[0] ) ) {
-			throw new CatalogError( CatalogError::NOT_FOUND, 'Product not found.' );
+			throw self::missing( $body, $asin, true );
 		}
 
 		return CatalogItem::from_creators( $items[0] );
+	}
+
+	/**
+	 * Why an asked item is not in the answer: Amazon's per-item ItemNotAccessible error when one names the ASIN (its
+	 * message does: "The ItemId B0… is not accessible through the Creators API."), or the only such error of an answer
+	 * for this item alone; else not found.
+	 *
+	 * @param array<array-key, mixed> $body  The getItems answer.
+	 * @param Asin                    $asin  The item.
+	 * @param bool                    $alone Whether the item was the only one asked for.
+	 */
+	private static function missing( array $body, Asin $asin, bool $alone ): CatalogError {
+		$errors = is_array( $body['errors'] ?? null ) ? $body['errors'] : array();
+		foreach ( $errors as $error ) {
+			$code    = is_array( $error ) && is_string( $error['code'] ?? null ) ? $error['code'] : '';
+			$message = is_array( $error ) && is_string( $error['message'] ?? null ) ? $error['message'] : '';
+			if ( CatalogError::NOT_ACCESSIBLE === $code && ( $alone || false !== stripos( $message, $asin->value ) ) ) {
+				return new CatalogError( CatalogError::NOT_ACCESSIBLE, '' !== $message ? $message : 'Item not accessible.' );
+			}
+		}
+
+		return new CatalogError( CatalogError::NOT_FOUND, 'Product not found.' );
 	}
 
 	/**
@@ -251,13 +274,14 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 	}
 
 	/**
-	 * Up to ten items of one store in one getItems request (C1Q6b). Per-item errors in a 200 answer (ItemNotAccessible)
-	 * and ASINs Amazon leaves out are missing from the result; the request's own errors are thrown as item() throws them.
+	 * Up to ten items of one store in one getItems request (C1Q6b). An item Amazon will not give (its per-item error
+	 * ItemNotAccessible) is that error, as item() throws it; ASINs Amazon leaves out otherwise are missing from the
+	 * result; the request's own errors are thrown as item() throws them.
 	 *
 	 * @param Credentials $credentials Configured credentials.
 	 * @param list<Asin>  $asins       One to ten ASINs.
 	 * @param string      $country     The store's country code.
-	 * @return array<string, CatalogItem> By ASIN, upper case.
+	 * @return array<string, CatalogItem|CatalogError> By ASIN, upper case.
 	 * @throws CatalogError AuthFailed, HttpError, ApiError or Throttled.
 	 */
 	public function items( Credentials $credentials, array $asins, string $country ): array {
@@ -266,6 +290,15 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 		foreach ( is_array( $body['itemsResult']['items'] ?? null ) ? $body['itemsResult']['items'] : array() as $item ) {
 			if ( is_array( $item ) && is_string( $item['asin'] ?? null ) && '' !== $item['asin'] ) {
 				$found[ strtoupper( $item['asin'] ) ] = CatalogItem::from_creators( $item );
+			}
+		}
+		foreach ( $asins as $asin ) {
+			if ( ! isset( $found[ $asin->value ] ) ) {
+				$alone   = 1 === count( $asins );
+				$missing = self::missing( $body, $asin, $alone );
+				if ( CatalogError::NOT_ACCESSIBLE === $missing->kind ) {
+					$found[ $asin->value ] = $missing;
+				}
 			}
 		}
 

@@ -73,11 +73,15 @@ final class AmazonDataService {
 		try {
 			$item = $this->item_for( $credentials, $item_asin, $country );
 		} catch ( CatalogError $error ) {
-			if ( CatalogError::NOT_FOUND !== $error->kind ) {
+			if ( CatalogError::NOT_FOUND !== $error->kind && CatalogError::NOT_ACCESSIBLE !== $error->kind ) {
 				return false;
 			}
+			// Asked again in 24 hours, as Lasso's hourly run bumps an item Amazon did not give (Lite parity); only one
+			// it does not know is a broken link (an inaccessible one still has its page, the user, 2026-12-01).
 			$this->products->touch( $item_asin->value, $country, $now );
-			$this->health?->not_found( $item_asin->value, $country );
+			if ( CatalogError::NOT_FOUND === $error->kind ) {
+				$this->health?->not_found( $item_asin->value, $country );
+			}
 			return true;
 		}
 
@@ -93,9 +97,10 @@ final class AmazonDataService {
 	}
 
 	/**
-	 * Items fetched ahead (C1Q6b), by "ASIN|country": the item, or null when Amazon did not give it. Used once.
+	 * Items fetched ahead (C1Q6b), by "ASIN|country": the item, Amazon's ItemNotAccessible error for it, or null when
+	 * Amazon did not give it. Used once.
 	 *
-	 * @var array<string, CatalogItem|null>
+	 * @var array<string, CatalogItem|CatalogError|null>
 	 */
 	private array $prefetched = array();
 
@@ -156,6 +161,9 @@ final class AmazonDataService {
 		unset( $this->prefetched[ $key ] );
 		if ( null === $item ) {
 			throw new CatalogError( CatalogError::NOT_FOUND, 'Product not found.' );
+		}
+		if ( $item instanceof CatalogError ) {
+			throw $item;
 		}
 
 		return $item;

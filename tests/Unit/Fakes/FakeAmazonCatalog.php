@@ -29,9 +29,9 @@ final class FakeAmazonCatalog implements AmazonCatalog {
 	}
 
 	/**
-	 * The item set in $items for the ASIN, or NotFound.
+	 * The item set in $items for the ASIN (an error set there is thrown, as Amazon's ItemNotAccessible), or NotFound.
 	 *
-	 * @var array<string, CatalogItem>
+	 * @var array<string, CatalogItem|CatalogError>
 	 */
 	public array $items = array();
 
@@ -80,6 +80,9 @@ final class FakeAmazonCatalog implements AmazonCatalog {
 		}
 		if ( ! isset( $this->items[ $asin->value ] ) ) {
 			throw new CatalogError( CatalogError::NOT_FOUND, 'Product not found.' );
+		}
+		if ( $this->items[ $asin->value ] instanceof CatalogError ) {
+			throw $this->items[ $asin->value ];
 		}
 		return $this->items[ $asin->value ];
 	}

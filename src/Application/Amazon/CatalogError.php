@@ -25,6 +25,12 @@ final class CatalogError extends RuntimeException {
 	public const THROTTLED   = 'Throttled';
 
 	/**
+	 * Amazon knows the item but will not give it through the API (its per-item error ItemNotAccessible): the product
+	 * page still answers, so it is not a broken link (Lasso's ignore list, F11 R16; the user, 2026-12-01).
+	 */
+	public const NOT_ACCESSIBLE = 'ItemNotAccessible';
+
+	/**
 	 * Builds the error.
 	 *
 	 * @param string $kind   One of the constants.

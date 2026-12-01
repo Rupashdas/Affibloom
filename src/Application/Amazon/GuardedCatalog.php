@@ -91,7 +91,7 @@ final class GuardedCatalog implements AmazonCatalog {
 	 * @param Credentials $credentials Configured credentials.
 	 * @param list<Asin>  $asins       One to ten ASINs.
 	 * @param string      $country     The store's country code.
-	 * @return array<string, CatalogItem>
+	 * @return array<string, CatalogItem|CatalogError>
 	 * @throws CatalogError When throttled, or as the Creators API throws.
 	 */
 	public function items( Credentials $credentials, array $asins, string $country ): array {

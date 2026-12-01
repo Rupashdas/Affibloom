@@ -58,9 +58,11 @@ final class CatalogProductCheck implements AmazonProductCheck {
 			$item = $this->catalog->item( $this->credentials->get(), $item_asin, $country );
 		} catch ( CatalogError $error ) {
 			return match ( $error->kind ) {
-				CatalogError::NOT_FOUND => CheckResult::certain( IssueType::NOT_FOUND ),
-				CatalogError::API_ERROR => CheckResult::certain( IssueType::OK ),
-				default                 => CheckResult::not_executed(),
+				CatalogError::NOT_FOUND      => CheckResult::certain( IssueType::NOT_FOUND ),
+				// Lasso's ignore list: the item's page answers, Amazon only keeps it out of the API (the user, 2026-12-01).
+				CatalogError::API_ERROR,
+				CatalogError::NOT_ACCESSIBLE => CheckResult::certain( IssueType::OK ),
+				default                      => CheckResult::not_executed(),
 			};
 		}
 
