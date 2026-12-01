@@ -1,6 +1,9 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Cron;
 
+use Affibloom\Application\Products\BackgroundJob;
+use Affibloom\Domain\LinkIndex\RebuildState;
+use Affibloom\Domain\LinkIndex\RebuildStateRepository;
 use Affibloom\Interface\Cron\LinkIndexCron;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
@@ -22,5 +25,62 @@ final class LinkIndexCronTest extends TestCase {
 		$cron->catch_up();
 
 		self::assertTrue( true, 'returned before touching the queue' );
+	}
+
+	/**
+	 * Staging, 2026-12-02: the first batch's cron request died, leaving the rebuild "running" with no batch queued;
+	 * with WP-Cron on, nothing brought it back before the daily pass. An administrator's page load now does, once.
+	 */
+	public function test_a_lost_chain_gets_its_batch_back_with_wp_cron_on(): void {
+		self::assertFalse( defined( 'DISABLE_WP_CRON' ), 'WP-Cron is on in this test' );
+		Functions\when( 'current_user_can' )->justReturn( true );
+		$queued = false;
+		Functions\when( 'wp_next_scheduled' )->alias( static function () use ( &$queued ) {
+			return $queued ? time() : false;
+		} );
+		$job  = new class( $queued ) implements BackgroundJob {
+			public int $dispatched = 0;
+			/** @param bool $queued Whether a batch waits. */
+			public function __construct( private bool &$queued ) {}
+			public function dispatch( int $delay = 0 ): void {
+				++$this->dispatched;
+				$this->queued = true;
+			}
+		};
+		$cron = self::cron( new RebuildState( RebuildState::RUNNING, RebuildState::FULL, 0, 200, '2026-12-01 21:37:43' ), $job );
+
+		$cron->catch_up();
+		$cron->catch_up();
+
+		self::assertSame( 1, $job->dispatched, 'one batch queued, then the chain is whole' );
+
+		$idle = self::cron( new RebuildState(), $job );
+		$queued = false;
+		$idle->catch_up();
+		self::assertSame( 1, $job->dispatched, 'no rebuild running: nothing queued' );
+	}
+
+	/**
+	 * The module with only the parts the catch-up uses.
+	 *
+	 * @param RebuildState  $state The rebuild's state.
+	 * @param BackgroundJob $job   The batch's job.
+	 */
+	private static function cron( RebuildState $state, BackgroundJob $job ): LinkIndexCron {
+		$repo = new class( $state ) implements RebuildStateRepository {
+			public function __construct( private RebuildState $state ) {}
+			public function get(): RebuildState {
+				return $this->state;
+			}
+			public function save( RebuildState $state ): void {
+				$this->state = $state;
+			}
+		};
+		$class = new ReflectionClass( LinkIndexCron::class );
+		$cron  = $class->newInstanceWithoutConstructor();
+		$class->getProperty( 'state' )->setValue( $cron, $repo );
+		$class->getProperty( 'job' )->setValue( $cron, $job );
+
+		return $cron;
 	}
 }

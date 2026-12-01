@@ -4,6 +4,17 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.0.11] - 2026-12-02
+
+The second full staging migration and audit (2026-12-02).
+
+### Fixed
+
+- The link index's rebuild no longer stalls at "0 completed of 200" when the cron request running a batch stops
+  (staging: right after activation, while the migration's link checks shared the cron run). With WP-Cron on, only the
+  daily pass brought it back, and until then "Rebuild Database" answered "A rebuild is already running"; an
+  administrator's page load now queues the lost batch, as the link check's catch-up does.
+
 ## [1.0.10] - 2026-12-01
 
 What live's Lasso showed against staging (2026-12-01).

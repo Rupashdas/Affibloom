@@ -116,21 +116,24 @@ final class LinkIndexCron implements Module {
 	}
 
 	/**
-	 * Where WP-Cron is disabled, an admin page runs up to "Maximum cronjob at a time" (1-3) due batches itself (D12),
-	 * after restarting a broken chain. Only for a user with Affibloom's capability: admin_init also runs for a
-	 * visitor's admin-ajax.php and admin-post.php requests, which must not start work (Task 37A, finding S4).
+	 * An administrator's page load gives a rebuild that lost its chain its next batch, as the link check's catch-up does;
+	 * where WP-Cron is disabled, it then runs up to "Maximum cronjob at a time" (1-3) due batches itself (D12). Only for
+	 * a user with Affibloom's capability: admin_init also runs for a visitor's admin-ajax.php and admin-post.php
+	 * requests, which must not start work (Task 37A, finding S4).
 	 */
 	public function catch_up(): void {
 		if ( ! current_user_can( Capabilities::PRODUCTS ) ) {
 			return;
 		}
-		if ( ! defined( 'DISABLE_WP_CRON' ) || ! DISABLE_WP_CRON ) {
-			return;
-		}
-		// A running rebuild with no batch waiting lost its chain (a request that died mid-batch): it gets one back. Only
-		// one batch is ever queued, so this cannot start a second chain.
+		// A running rebuild with no batch waiting lost its chain (a cron request that died mid-batch: staging,
+		// 2026-12-02, right after activation, while the migration's 264 link checks shared that cron run): it gets one
+		// back, with WP-Cron on too, so it does not wait a day for the daily pass. Only one batch is ever queued, so this
+		// cannot start a second chain.
 		if ( $this->state->get()->running() && false === wp_next_scheduled( self::BATCH ) ) {
 			$this->job->dispatch();
+		}
+		if ( ! defined( 'DISABLE_WP_CRON' ) || ! DISABLE_WP_CRON ) {
+			return;
 		}
 		$limit = max( 1, min( 3, $this->settings->get()->int( 'manual_process_limit' ) ) );
 		for ( $run = 0; $run < $limit; $run++ ) {
