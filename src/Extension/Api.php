@@ -288,6 +288,47 @@ final class Api {
 	}
 
 	/**
+	 * The products the bulk Amazon sync banner offers, lowest ID first. Since 1.0.12.
+	 *
+	 * @return list<int>
+	 */
+	public function bulk_sync_pending(): array {
+		return $this->views->bulk_sync_pending();
+	}
+
+	/**
+	 * Whether the bulk Amazon sync banner is hidden for a user: nothing pending, or they dismissed this set. Since 1.0.12.
+	 *
+	 * @param int $user The user's ID.
+	 */
+	public function bulk_sync_dismissed( int $user ): bool {
+		return $this->views->bulk_sync_dismissed( $user );
+	}
+
+	/**
+	 * Hides the bulk Amazon sync banner for a user until the pending set changes, as its × does. Since 1.0.12.
+	 *
+	 * @param int $user The user's ID.
+	 */
+	public function dismiss_bulk_sync( int $user ): void {
+		$this->views->dismiss_bulk_sync( $user );
+	}
+
+	/**
+	 * Whether the "Migrating from Amazon SiteStripe?" notice was dismissed for the site. Since 1.0.12.
+	 */
+	public function sitestripe_notice_dismissed(): bool {
+		return $this->views->sitestripe_notice_dismissed();
+	}
+
+	/**
+	 * Dismisses the "Migrating from Amazon SiteStripe?" notice for the site, as its × does. Since 1.0.12.
+	 */
+	public function dismiss_sitestripe_notice(): void {
+		$this->views->dismiss_sitestripe_notice();
+	}
+
+	/**
 	 * A new published product copied from a record (Task 26A): the fields as check_product() takes them, stored with
 	 * Save Changes' rules but as given: no request, no other product reused, no tracking-ID rule, nothing fetched from
 	 * Amazon. An Amazon link makes an Amazon product.

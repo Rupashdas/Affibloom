@@ -54,6 +54,11 @@ plugin's header, so WordPress will not activate the helper without Affibloom.
 | `save_view( int $user, array $view ): void` | 26M | Saves a view in the shape `views()` gives, replacing the one with its ID; a filter value Affibloom does not know falls back to its default. Throws `InvalidArgumentException` when the name or the count (30) is refused. |
 | `tour_done(): bool` | 26M | Whether the Dashboard's first-visit tour was ended for every user. |
 | `finish_tour(): void` | 26M | Ends the Dashboard's first-visit tour for every user, as its Skip does. |
+| `bulk_sync_pending(): list<int>` | 1.0.12 | The products the bulk Amazon sync banner offers, lowest ID first. |
+| `bulk_sync_dismissed( int $user ): bool` | 1.0.12 | Whether that banner is hidden for a user: nothing pending, or they dismissed this set. |
+| `dismiss_bulk_sync( int $user ): void` | 1.0.12 | Hides the banner for a user until the pending set changes, as its × does. |
+| `sitestripe_notice_dismissed(): bool` | 1.0.12 | Whether the "Migrating from Amazon SiteStripe?" notice was dismissed for the site. |
+| `dismiss_sitestripe_notice(): void` | 1.0.12 | Dismisses that notice for the site, as its × does. |
 | `product_address( int $id ): ?array` | 26G (`retired` 2026-11-24) | A published or retired product's cloaked address `{ slug, old_slugs, cloak, retired }`, or null: a retired product's address still answers. |
 | `product_at_slug( string $slug ): int` | 26G | The product that answers at a slug, as its slug or an old one; 0 when none. |
 | `imported_clicks( int $id ): int` | 1.0.6 | A product's imported clicks (another plugin's 30-day figure); 0 when none. Since 1.0.6. |

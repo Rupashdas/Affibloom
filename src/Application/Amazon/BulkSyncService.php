@@ -84,6 +84,15 @@ final class BulkSyncService {
 	}
 
 	/**
+	 * The products the banner offers to sync, lowest ID first (the set a dismissal names).
+	 *
+	 * @return list<int>
+	 */
+	public function pending_ids(): array {
+		return $this->pending->ids();
+	}
+
+	/**
 	 * The banner for a person, or null when it is hidden (R41): nothing is pending, or they dismissed this pending set.
 	 *
 	 * @param int $user The person's user ID.

@@ -4,7 +4,7 @@ Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 1.0.11
+Stable tag: 1.0.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,9 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.0.12 =
+* The extension API reads and sets the dismissals of the bulk Amazon sync banner and the SiteStripe notice, so a migration plugin can keep closed what editors closed before.
 
 = 1.0.11 =
 * The link index's background rebuild picks up again on an administrator's next page load when the request running one of its batches stopped, instead of waiting for the daily pass.

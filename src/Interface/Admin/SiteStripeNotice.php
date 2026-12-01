@@ -45,7 +45,7 @@ final class SiteStripeNotice implements NoticeProvider {
 	 */
 	public function notices( string $page ): array {
 		unset( $page ); // On every Affibloom page, as Lasso's footer.
-		if ( ! current_user_can( Capabilities::SETTINGS ) || '0' === (string) get_option( self::OPTION, '1' ) || $this->settings->get()->bool( 'auto_monetize_amazon' ) ) {
+		if ( ! current_user_can( Capabilities::SETTINGS ) || self::dismissed() || $this->settings->get()->bool( 'auto_monetize_amazon' ) ) {
 			return array();
 		}
 
@@ -59,6 +59,13 @@ final class SiteStripeNotice implements NoticeProvider {
 				'/' . ProductsController::NAMESPACE . self::DISMISS_ROUTE
 			),
 		);
+	}
+
+	/**
+	 * Whether the notice was dismissed for the whole site.
+	 */
+	public static function dismissed(): bool {
+		return '0' === (string) get_option( self::OPTION, '1' );
 	}
 
 	/**

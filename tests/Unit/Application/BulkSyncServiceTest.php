@@ -5,6 +5,8 @@ use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Application\Amazon\BannerDismissals;
 use Affibloom\Application\Amazon\BulkSyncRefused;
 use Affibloom\Application\Amazon\BulkSyncService;
+use Affibloom\Application\Dashboard\SavedViewService;
+use Affibloom\Application\Shell\TourState;
 use Affibloom\Application\Products\BackgroundJob;
 use Affibloom\Application\Products\FetchedPage;
 use Affibloom\Application\Products\LinkNormaliser;
@@ -15,6 +17,9 @@ use Affibloom\Domain\Amazon\BulkSyncRunRepository;
 use Affibloom\Domain\Amazon\CatalogItem;
 use Affibloom\Domain\Amazon\Credentials;
 use Affibloom\Domain\Amazon\PendingAmazonSync;
+use Affibloom\Domain\Dashboard\SavedViewRepository;
+use Affibloom\Domain\Dashboard\SavedViews;
+use Affibloom\Extension\ViewAccess;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductType;
@@ -144,6 +149,36 @@ final class BulkSyncServiceTest extends TestCase {
 
 		$this->amazon_product( 'Amazon', 'B0AAAAAAA3' );
 		self::assertSame( 3, $service->banner( 7 )['pending'] ?? null, 'a new pending set shows it again' );
+	}
+
+	/**
+	 * Staging, 2026-12-02: the migrator matches a Lasso dismissal to the set the banner offers, through the extension
+	 * API, and dismisses it for that person.
+	 */
+	public function test_the_extension_api_reads_the_pending_set_and_dismisses_it_for_a_person(): void {
+		$service = $this->service( false );
+		$views   = new ViewAccess( new SavedViewService( new class() implements SavedViewRepository {
+			public function for_user( int $user ): SavedViews {
+				return new SavedViews();
+			}
+			public function save( int $user, SavedViews $views ): void {}
+		} ), new class() implements TourState {
+			public function done(): bool {
+				return false;
+			}
+			public function finish(): void {}
+		}, $service );
+		self::assertSame( array(), $views->bulk_sync_pending() );
+		self::assertTrue( $views->bulk_sync_dismissed( 7 ), 'nothing pending: hidden' );
+
+		$first  = $this->amazon_product( 'Amazon', 'B0AAAAAAA1' );
+		$second = $this->amazon_product( 'Amazon', 'B0AAAAAAA2' );
+		self::assertSame( array( $first, $second ), $views->bulk_sync_pending() );
+		self::assertFalse( $views->bulk_sync_dismissed( 7 ) );
+
+		$views->dismiss_bulk_sync( 7 );
+		self::assertTrue( $views->bulk_sync_dismissed( 7 ) );
+		self::assertFalse( $views->bulk_sync_dismissed( 12 ), 'per person' );
 	}
 
 	public function test_a_run_is_refused_without_credentials_with_nothing_pending_and_while_one_runs(): void {

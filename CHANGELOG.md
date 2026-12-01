@@ -4,6 +4,15 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.0.12] - 2026-12-02
+
+### Added
+
+- Extension API: `bulk_sync_pending()`, `bulk_sync_dismissed()`, `dismiss_bulk_sync()`, `sitestripe_notice_dismissed()`
+  and `dismiss_sitestripe_notice()`. After the staging migration of 2026-12-02 both the bulk Amazon sync banner and
+  "Migrating from Amazon SiteStripe?" showed again, though live's editors had closed Lasso's; the migrator 1.0.10
+  carries those dismissals through these methods.
+
 ## [1.0.11] - 2026-12-02
 
 The second full staging migration and audit (2026-12-02).
