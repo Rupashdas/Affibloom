@@ -117,7 +117,9 @@ watches the site.
 3. **Expect:** every figure on the card 0, "181 converted places" with a Revert button each, and the **Check** card
    "Nothing left: Nothing of Lasso is left in your content."
 4. Plugins → **deactivate Affibloom Lasso Migrator** (keep it installed: it is the way back).
-5. LiteSpeed Cache → Toolbox → **Purge All**, and the CDN (QUIC.cloud) if it is used. The live site serves its pages
+5. LiteSpeed Cache → Toolbox → **Purge All**, then **WPX dashboard → WPX XDN → volleyballvault.com → Empty Cache**
+   (the cutover of 2026-12-02: after LiteSpeed's purge alone, WPX's CDN still served 32 pages with Lasso's boxes to
+   some requests; after Empty Cache, 0). The CDN (QUIC.cloud) too if it is used. The live site serves its pages
    with QUIC.cloud's UCSS only (seen 2026-11-30), which keeps few of the box's rules: the purge makes it build UCSS again
    for each page. Look at three guides' boxes once their UCSS is back (the page's last line says "UCSS loaded"); if a
    box looks unstyled, add `affibloom-` to LiteSpeed → Page Optimization → Tuning CSS → UCSS Selector Allowlist and
@@ -177,14 +179,14 @@ attempt. Only if the content itself is wrong: restore the backup of "The day bef
 
 | Step | Time | Result |
 |---|---|---|
-| The day before: freeze, backup, baselines | | |
-| 1. Check | | |
-| 2. Install | | |
-| 3. Migrate | | |
-| 4. Link index | | |
-| 5. Convert, switch | | |
-| 6. Check | | |
-| 7. Clicks and events | | |
+| The day before: freeze, backup, baselines | 2026-12-02, before 07:00 | WPX personal full backup 2 Dec 2026 5:58 (1.43 GB, kept 24 hours); live's 148 pages snapshotted: equal to the morning's |
+| 1. Check | 2026-12-02 | Lasso 370, LiteSpeed Cache, Mediavine active; no Affibloom |
+| 2. Install | ~07:00 | Affibloom 1.0.12 and the migrator 1.0.10 active beside Lasso; all 148 pages: body class and `noreferrer` only, 250 Lasso boxes |
+| 3. Migrate | ~07:00 | Dry run as staging's (268 records: 264 to create, 1 to retire, 3 to trash); run: 268 migrated, 0 skipped, every family 0 to import, 0 error lines; the SiteStripe notice and users 2 and 12's banner "dismissed in both" |
+| 4. Link index | 07:02-07:05 | Finished by itself (2,790 links); Rebuild Database: 2,790 at 07:05 |
+| 5. Convert, switch | 07:06-07:15 | Lasso deactivated; Convert 181 of 181 in ~6 minutes, one dropped request taken by the automatic retry at 156; Check "Nothing left"; migrator deactivated; LiteSpeed Purge All; WPX XDN Empty Cache |
+| 6. Check | to 07:40 | 148 pages: 0 Lasso boxes, 250 Affibloom boxes, 3,596 links, every difference from Lasso the one staging showed; 273 cloaked addresses equal to staging's; editor: 253 Affibloom blocks, 0 invalid, 0 Lasso left; Dashboard 264 products, 1 broken, 89 out of stock, 9 opportunities; three guides "UCSS in queue" (full CSS) |
+| 7. Clicks and events | ~07:25 | One reader click: beacon sent, Clicks (30 days) 2,310 → 2,311; GA `page_view` and `affibloom_primary_click` to `G-K7T3M99G7Q`, 204 |
 | 8. Editors told | | |
 
 After the cutover: start [`monitoring.md`](monitoring.md) (Task 42).
