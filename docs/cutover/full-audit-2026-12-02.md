@@ -62,8 +62,8 @@ LiteSpeed purge: the server still held pages cached by the previous staging, wit
 19. **"N product links look broken"** shows on Affibloom's pages (an Affibloom addition, F11 D20).
 20. **GA Tracking ID `371244810`** (Settings → General), as in live's Lasso: not a measurement ID and no property the
     user can see; it only loads an extra gtag.js. Click Tracking needs an ID (C3 R3), so the field cannot be emptied
-    without stopping click events. Left as live has it until the user decides; the tidy option: `G-K7T3M99G7Q` with
-    Pageview off (the header code already counts page views).
+    without stopping click events. After the cutover the user chose the tidy option (2026-12-02): `G-K7T3M99G7Q` with Pageview off (the header code
+    already counts page views). Checked on live: no `371244810` left, one `page_view` per load, the click event sent.
 
 ## Google Analytics (with GA access, 2026-12-02)
 

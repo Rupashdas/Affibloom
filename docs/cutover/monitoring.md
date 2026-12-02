@@ -3,7 +3,7 @@
 Run by the user on the live site by hand (deviation 166); Claude reads and checks on request. Follows
 [`production-runbook.md`](production-runbook.md).
 
-**Cutover date:** _(write it here)_ — clicks and GA events start from zero on this date (decisions E1, C6): compare
+**Cutover date:** 2026-12-02 (Affibloom 1.0.12, migrator 1.0.10; [`production-runbook.md`](production-runbook.md) log) — clicks and GA events start from zero on this date (decisions E1, C6): compare
 with the Amazon Associates report from this date, not with Lasso's figures.
 
 ## 1. Daily for two weeks
@@ -21,6 +21,7 @@ Each day, one row. What to look at:
 
 | Day | Date | Clicks (Affibloom / Associates) | New broken links | PHP errors | Search Console | Speed (3 guides) | Notes |
 |---|---|---|---|---|---|---|---|
+| 0 | 2026-12-02 | 2,312 in 30 days (2 test clicks) / — | 1 open (9952), as Lasso's | — | — | Lighthouse desktop 96-100; mobile 73-80 (most phone runs fail with NO_NAVSTART; PSI's free quota spent) | Cutover day; GA ID set to G-K7T3M99G7Q, Pageview off |
 | 1 | | | | | | | |
 | 2 | | | | | | | |
 | 3 | | | | | | | |
