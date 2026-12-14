@@ -33,7 +33,7 @@ final class PlainUrlKey {
 		}
 
 		$key  = $url->key();
-		$host = strtolower( (string) parse_url( $key, PHP_URL_HOST ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$host = strtolower( (string) wp_parse_url( $key, PHP_URL_HOST ) );
 		foreach ( self::KEEP_QUERY as $kept ) {
 			if ( $host === $kept || str_ends_with( $host, '.' . $kept ) ) {
 				return $key;

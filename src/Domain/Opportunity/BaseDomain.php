@@ -22,7 +22,7 @@ final class BaseDomain {
 	 * @param string $url The URL.
 	 */
 	public static function of( string $url ): string {
-		$host = parse_url( trim( $url ), PHP_URL_HOST ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$host = wp_parse_url( trim( $url ), PHP_URL_HOST );
 		if ( ! is_string( $host ) || '' === $host ) {
 			return '';
 		}

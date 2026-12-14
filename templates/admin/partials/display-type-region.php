@@ -11,12 +11,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$attributes = 'class="affibloom-type-region" data-type-region="' . esc_attr( $view['region'] ) . '" data-display-type="' . esc_attr( $view['type'] ) . '"';
-// Markup from Affibloom's own templates, escaped where it is built.
-$inner = $this->fetch( $view['partial'], $view['data'] );
 ?>
 <?php if ( $view['live'] ) : ?>
-	<div <?php echo $attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>><?php echo $inner; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by its template. ?></div>
+	<div class="affibloom-type-region" data-type-region="<?php echo esc_attr( $view['region'] ); ?>" data-display-type="<?php echo esc_attr( $view['type'] ); ?>"><?php $this->render( $view['partial'], $view['data'] ); ?></div>
 <?php else : ?>
-	<template data-type-region="<?php echo esc_attr( $view['region'] ); ?>" data-display-type="<?php echo esc_attr( $view['type'] ); ?>"><div <?php echo $attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above. ?>><?php echo $inner; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by its template. ?></div></template>
+	<template data-type-region="<?php echo esc_attr( $view['region'] ); ?>" data-display-type="<?php echo esc_attr( $view['type'] ); ?>"><div class="affibloom-type-region" data-type-region="<?php echo esc_attr( $view['region'] ); ?>" data-display-type="<?php echo esc_attr( $view['type'] ); ?>"><?php $this->render( $view['partial'], $view['data'] ); ?></div></template>
 <?php endif; ?>

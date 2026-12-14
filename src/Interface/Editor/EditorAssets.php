@@ -97,7 +97,7 @@ final class EditorAssets implements Module {
 	 */
 	public function enqueue_for( string $handle ): void {
 		$this->styles();
-		wp_add_inline_script( $handle, $this->config(), 'before' );
+		wp_add_inline_script( $handle, 'window.affibloomEditor = ' . wp_json_encode( $this->config() ) . ';', 'before' );
 	}
 
 	/**
@@ -127,8 +127,10 @@ final class EditorAssets implements Module {
 	/**
 	 * `window.affibloomEditor`: the modal's address, the sidebar's fields (Task 24A) with the icon library and the icon
 	 * picker's words (24G), the Classic button's words (ED1) and the Elementor widget's (ED2).
+	 *
+	 * @return array<string, mixed>
 	 */
-	private function config(): string {
+	private function config(): array {
 		$config = array(
 			'modalScript' => add_query_arg( 'ver', $this->version, $this->plugin_url . 'assets/editor/display-modal.js' ),
 			'overrides'   => OverrideTexts::catalog(),
@@ -157,7 +159,7 @@ final class EditorAssets implements Module {
 			),
 		);
 
-		return 'window.affibloomEditor = ' . wp_json_encode( $config ) . ';';
+		return $config;
 	}
 
 	/**

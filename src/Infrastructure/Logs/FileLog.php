@@ -100,8 +100,12 @@ final class FileLog implements Logger, LogFiles {
 		$limit = gmdate( 'Y_m_d', $now - self::KEEP_DAYS * 86400 );
 		$gone  = 0;
 		foreach ( false === $files ? array() : $files as $file ) {
-			if ( 1 === preg_match( '/\/(\d{4}_\d{2}_\d{2})_[a-z_]+\.log\.php$/', $file, $day ) && $day[1] < $limit && unlink( $file ) ) {
-				++$gone;
+			if ( 1 === preg_match( '/\/(\d{4}_\d{2}_\d{2})_[a-z_]+\.log\.php$/', $file, $day ) && $day[1] < $limit ) {
+				wp_delete_file( $file );
+				clearstatcache( true, $file );
+				if ( ! file_exists( $file ) ) {
+					++$gone;
+				}
 			}
 		}
 
@@ -112,7 +116,7 @@ final class FileLog implements Logger, LogFiles {
 	 * Makes the folder and its guards when they are missing.
 	 */
 	private function ready(): bool {
-		if ( ! is_dir( $this->folder() ) && ! mkdir( $this->folder(), 0755, true ) && ! is_dir( $this->folder() ) ) {
+		if ( ! is_dir( $this->folder() ) && ! wp_mkdir_p( $this->folder() ) && ! is_dir( $this->folder() ) ) {
 			return false;
 		}
 		if ( ! is_file( $this->folder() . '/index.php' ) ) {

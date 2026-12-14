@@ -33,19 +33,18 @@ final class TermGroupRepository implements GroupRepository {
 	public function page( SearchTerm $term, int $page, int $per_page ): GroupPage {
 		global $wpdb;
 
-		// Names only: Lasso's `t.name LIKE` with the spaces as wildcards (R2).
-		$where = '';
-		$args  = array( GroupTaxonomy::NAME );
-		if ( ! $term->is_empty() ) {
-			$where  = 'AND t.name LIKE %s';
-			$args[] = $term->like( static fn( string $value ): string => $wpdb->esc_like( $value ) );
-		}
+		// Names only: Lasso's `t.name LIKE` with the spaces as wildcards (R2); '' matches every name.
+		$like = $term->is_empty() ? '' : $term->like( static fn( string $value ): string => $wpdb->esc_like( $value ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the count of members per group is a join WP_Term_Query cannot make (Lasso's get_groups_query does the same); $where holds only the fixed text above and its own %s, $wpdb->terms and its siblings are core table names, and the values go in as one array that the sniff cannot count.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the count of members per group is a join WP_Term_Query cannot make (Lasso's get_groups_query does the same).
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->terms} AS t INNER JOIN {$wpdb->term_taxonomy} AS tt ON t.term_id = tt.term_id AND tt.taxonomy = %s WHERE 1=1 {$where}",
-				$args
+				"SELECT COUNT(*) FROM %i AS t INNER JOIN %i AS tt ON t.term_id = tt.term_id AND tt.taxonomy = %s WHERE ( %s = '' OR t.name LIKE %s )",
+				$wpdb->terms,
+				$wpdb->term_taxonomy,
+				GroupTaxonomy::NAME,
+				$like,
+				$like
 			)
 		);
 
@@ -55,18 +54,27 @@ final class TermGroupRepository implements GroupRepository {
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT t.term_id, t.name, t.slug, tt.description, COUNT(p.ID) AS members
-				FROM {$wpdb->terms} AS t
-				INNER JOIN {$wpdb->term_taxonomy} AS tt ON t.term_id = tt.term_id AND tt.taxonomy = %s
-				LEFT JOIN {$wpdb->term_relationships} AS tr ON tt.term_taxonomy_id = tr.term_taxonomy_id
-				LEFT JOIN {$wpdb->posts} AS p ON tr.object_id = p.ID AND p.post_type = %s AND p.post_status = 'publish'
-				WHERE 1=1 {$where}
+				FROM %i AS t
+				INNER JOIN %i AS tt ON t.term_id = tt.term_id AND tt.taxonomy = %s
+				LEFT JOIN %i AS tr ON tt.term_taxonomy_id = tr.term_taxonomy_id
+				LEFT JOIN %i AS p ON tr.object_id = p.ID AND p.post_type = %s AND p.post_status = 'publish'
+				WHERE ( %s = '' OR t.name LIKE %s )
 				GROUP BY t.term_id, t.name, t.slug, tt.description
 				ORDER BY t.term_id DESC
 				LIMIT %d OFFSET %d",
-				array_merge( array( GroupTaxonomy::NAME, ProductPostType::NAME ), array_slice( $args, 1 ), array( $per_page, ( $page - 1 ) * $per_page ) )
+				$wpdb->terms,
+				$wpdb->term_taxonomy,
+				GroupTaxonomy::NAME,
+				$wpdb->term_relationships,
+				$wpdb->posts,
+				ProductPostType::NAME,
+				$like,
+				$like,
+				$per_page,
+				( $page - 1 ) * $per_page
 			)
 		);
-		// phpcs:enable
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$groups = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {

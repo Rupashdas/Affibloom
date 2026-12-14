@@ -40,7 +40,7 @@ final class TableScreen {
 	 * Before any output: a table that does not exist goes back to the list.
 	 */
 	public function guard(): void {
-		$id = isset( $_GET['id'] ) ? absint( wp_unslash( $_GET['id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which table to show, no action behind it.
+		$id = AdminRequest::int( 'id', 0 );
 		if ( 0 === $id ) {
 			return;
 		}

@@ -72,12 +72,12 @@ KEY last_checked_at (last_checked_at)";
 	public function rows( array $product_ids ): array {
 		global $wpdb;
 
-		$ids = implode( ',', array_map( 'intval', $product_ids ) );
-		if ( '' === $ids ) {
+		$ids = array_values( array_map( 'intval', $product_ids ) );
+		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Affibloom's own table; the IDs are integers.
-		$found = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE product_id IN ({$ids})", self::table() ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; one %d per ID.
+		$found = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE product_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', self::table(), ...$ids ), ARRAY_A );
 		$rows  = array();
 		foreach ( is_array( $found ) ? $found : array() as $row ) {
 			$rows[ (int) $row['product_id'] ] = self::issue( $row );
@@ -96,12 +96,12 @@ KEY last_checked_at (last_checked_at)";
 	public function published_after( array $product_ids, DateTimeImmutable $after ): array {
 		global $wpdb;
 
-		$ids = implode( ',', array_map( 'intval', $product_ids ) );
-		if ( '' === $ids ) {
+		$ids = array_values( array_map( 'intval', $product_ids ) );
+		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- the IDs are integers.
-		$found = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM %i WHERE ID IN ({$ids}) AND post_date_gmt > %s", $wpdb->posts, self::time( $after ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one %d per ID.
+		$found = $wpdb->get_col( $wpdb->prepare( 'SELECT ID FROM %i WHERE ID IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') AND post_date_gmt > %s', $wpdb->posts, ...array_merge( $ids, array( self::time( $after ) ) ) ) );
 
 		return self::ids( $found );
 	}
@@ -149,8 +149,23 @@ KEY last_checked_at (last_checked_at)";
 	public function due( bool $locations_only, bool $amazon ): array {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- covered() is prepared; once a day.
-		$ids = $wpdb->get_col( 'SELECT p.ID ' . self::covered( $locations_only, $amazon ) . ' ORDER BY i.product_id IS NULL, i.resolved ASC, i.last_checked_at ASC, p.ID ASC' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- once a day.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT p.ID FROM %i p
+				LEFT JOIN %i t ON t.post_id = p.ID AND t.meta_key = '_affibloom_type'
+				LEFT JOIN %i u ON u.post_id = p.ID AND u.meta_key = '_affibloom_url'
+				LEFT JOIN %i a ON a.post_id = p.ID AND a.meta_key = '_affibloom_asin'
+				LEFT JOIN %i c ON c.post_id = p.ID AND c.meta_key = '_affibloom_amazon_country'
+				LEFT JOIN %i i ON i.product_id = p.ID
+				WHERE p.post_type = %s AND p.post_status = 'publish'
+				AND ( ( COALESCE(t.meta_value, '') <> 'amazon' AND COALESCE(u.meta_value, '') NOT REGEXP %s )
+					OR ( %d = 1 AND t.meta_value = 'amazon' AND COALESCE(a.meta_value, '') <> '' ) )
+				AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i l WHERE l.product_id = p.ID ) )
+				ORDER BY i.product_id IS NULL, i.resolved ASC, i.last_checked_at ASC, p.ID ASC",
+				...self::covered( $locations_only, $amazon )
+			)
+		);
 
 		return self::ids( $ids );
 	}
@@ -166,8 +181,23 @@ KEY last_checked_at (last_checked_at)";
 	public function confirmations( DateTimeImmutable $checked_before, bool $locations_only, int $limit ): array {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- covered() is prepared.
-		$ids = $wpdb->get_col( 'SELECT p.ID ' . self::covered( $locations_only, false ) . $wpdb->prepare( ' AND i.failures > 0 AND i.last_checked_at <= %s ORDER BY i.last_checked_at ASC LIMIT %d', self::time( $checked_before ), $limit ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- read for each confirmation pass.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT p.ID FROM %i p
+				LEFT JOIN %i t ON t.post_id = p.ID AND t.meta_key = '_affibloom_type'
+				LEFT JOIN %i u ON u.post_id = p.ID AND u.meta_key = '_affibloom_url'
+				LEFT JOIN %i a ON a.post_id = p.ID AND a.meta_key = '_affibloom_asin'
+				LEFT JOIN %i c ON c.post_id = p.ID AND c.meta_key = '_affibloom_amazon_country'
+				LEFT JOIN %i i ON i.product_id = p.ID
+				WHERE p.post_type = %s AND p.post_status = 'publish'
+				AND ( ( COALESCE(t.meta_value, '') <> 'amazon' AND COALESCE(u.meta_value, '') NOT REGEXP %s )
+					OR ( %d = 1 AND t.meta_value = 'amazon' AND COALESCE(a.meta_value, '') <> '' ) )
+				AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i l WHERE l.product_id = p.ID ) )
+				AND i.failures > 0 AND i.last_checked_at <= %s ORDER BY i.last_checked_at ASC LIMIT %d",
+				...array_merge( self::covered( $locations_only, false ), array( self::time( $checked_before ), $limit ) )
+			)
+		);
 
 		return self::ids( $ids );
 	}
@@ -180,8 +210,23 @@ KEY last_checked_at (last_checked_at)";
 	public function next_confirmation( bool $locations_only ): ?DateTimeImmutable {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- covered() is prepared.
-		$time = $wpdb->get_var( 'SELECT MIN(i.last_checked_at) ' . self::covered( $locations_only, false ) . ' AND i.failures > 0' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- read for each confirmation pass.
+		$time = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT MIN(i.last_checked_at) FROM %i p
+				LEFT JOIN %i t ON t.post_id = p.ID AND t.meta_key = '_affibloom_type'
+				LEFT JOIN %i u ON u.post_id = p.ID AND u.meta_key = '_affibloom_url'
+				LEFT JOIN %i a ON a.post_id = p.ID AND a.meta_key = '_affibloom_asin'
+				LEFT JOIN %i c ON c.post_id = p.ID AND c.meta_key = '_affibloom_amazon_country'
+				LEFT JOIN %i i ON i.product_id = p.ID
+				WHERE p.post_type = %s AND p.post_status = 'publish'
+				AND ( ( COALESCE(t.meta_value, '') <> 'amazon' AND COALESCE(u.meta_value, '') NOT REGEXP %s )
+					OR ( %d = 1 AND t.meta_value = 'amazon' AND COALESCE(a.meta_value, '') <> '' ) )
+				AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i l WHERE l.product_id = p.ID ) )
+				AND i.failures > 0",
+				...self::covered( $locations_only, false )
+			)
+		);
 
 		return self::date( $time );
 	}
@@ -195,8 +240,25 @@ KEY last_checked_at (last_checked_at)";
 	public function destination( int $product_id, bool $amazon ): ?CheckTarget {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- covered() is prepared; read once per check.
-		$found = $wpdb->get_row( "SELECT p.ID, u.meta_value AS url, IF(t.meta_value = 'amazon', a.meta_value, '') AS asin, c.meta_value AS country " . self::covered( false, $amazon ) . $wpdb->prepare( ' AND p.ID = %d LIMIT 1', $product_id ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- read once per check.
+		$found = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT p.ID, u.meta_value AS url, IF(t.meta_value = 'amazon', a.meta_value, '') AS asin, c.meta_value AS country
+				FROM %i p
+				LEFT JOIN %i t ON t.post_id = p.ID AND t.meta_key = '_affibloom_type'
+				LEFT JOIN %i u ON u.post_id = p.ID AND u.meta_key = '_affibloom_url'
+				LEFT JOIN %i a ON a.post_id = p.ID AND a.meta_key = '_affibloom_asin'
+				LEFT JOIN %i c ON c.post_id = p.ID AND c.meta_key = '_affibloom_amazon_country'
+				LEFT JOIN %i i ON i.product_id = p.ID
+				WHERE p.post_type = %s AND p.post_status = 'publish'
+				AND ( ( COALESCE(t.meta_value, '') <> 'amazon' AND COALESCE(u.meta_value, '') NOT REGEXP %s )
+					OR ( %d = 1 AND t.meta_value = 'amazon' AND COALESCE(a.meta_value, '') <> '' ) )
+				AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i l WHERE l.product_id = p.ID ) )
+				AND p.ID = %d LIMIT 1",
+				...array_merge( self::covered( false, $amazon ), array( $product_id ) )
+			),
+			ARRAY_A
+		);
 		if ( ! is_array( $found ) ) {
 			return null;
 		}
@@ -249,25 +311,17 @@ KEY last_checked_at (last_checked_at)";
 	}
 
 	/**
-	 * The FROM and WHERE of the covered products, with each one's row (alias i), type (t), destination (u), ASIN (a) and
-	 * store (c).
+	 * The values for the placeholders of the covered products' FROM and WHERE, which each query above writes out in
+	 * full: each product's row (alias i), type (t), destination (u), ASIN (a) and store (c).
 	 *
 	 * @param bool $locations_only Only products with a row in the link index.
 	 * @param bool $amazon         Amazon products with an ASIN too.
+	 * @return list<string|int>
 	 */
-	private static function covered( bool $locations_only, bool $amazon ): string {
+	private static function covered( bool $locations_only, bool $amazon ): array {
 		global $wpdb;
 
-		$sql = $wpdb->prepare(
-			"FROM %i p
-			LEFT JOIN %i t ON t.post_id = p.ID AND t.meta_key = '_affibloom_type'
-			LEFT JOIN %i u ON u.post_id = p.ID AND u.meta_key = '_affibloom_url'
-			LEFT JOIN %i a ON a.post_id = p.ID AND a.meta_key = '_affibloom_asin'
-			LEFT JOIN %i c ON c.post_id = p.ID AND c.meta_key = '_affibloom_amazon_country'
-			LEFT JOIN %i i ON i.product_id = p.ID
-			WHERE p.post_type = %s AND p.post_status = 'publish'
-			AND ( ( COALESCE(t.meta_value, '') <> 'amazon' AND COALESCE(u.meta_value, '') NOT REGEXP %s )
-				OR ( %d = 1 AND t.meta_value = 'amazon' AND COALESCE(a.meta_value, '') <> '' ) )",
+		return array(
 			$wpdb->posts,
 			$wpdb->postmeta,
 			$wpdb->postmeta,
@@ -276,13 +330,10 @@ KEY last_checked_at (last_checked_at)";
 			self::table(),
 			ProductPostType::NAME,
 			self::AMAZON_DESTINATION,
-			$amazon ? 1 : 0
+			$amazon ? 1 : 0,
+			$locations_only ? 1 : 0,
+			$wpdb->prefix . TableLinkLocationRepository::TABLE,
 		);
-		if ( $locations_only ) {
-			$sql .= $wpdb->prepare( ' AND EXISTS (SELECT 1 FROM %i l WHERE l.product_id = p.ID)', $wpdb->prefix . TableLinkLocationRepository::TABLE );
-		}
-
-		return $sql;
 	}
 
 	/**

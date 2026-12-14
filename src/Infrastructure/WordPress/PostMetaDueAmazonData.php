@@ -29,10 +29,27 @@ final class PostMetaDueAmazonData implements DueAmazonData {
 	public function count( string $before, bool $used_only = false ): int {
 		global $wpdb;
 
-		[ $sql, $values ] = $this->query( $before, $used_only );
-		$sql              = 'SELECT COUNT(*) FROM ( ' . $sql . ' ) due';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- prepared here; read once an hour.
-		return (int) $wpdb->get_var( $wpdb->prepare( $sql, ...$values ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- read once an hour.
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM (
+					SELECT UPPER( a.meta_value ) AS asin, COALESCE( NULLIF( c.meta_value, '' ), %s ) AS country
+					FROM %i p
+					INNER JOIN %i t ON t.post_id = p.ID AND t.meta_key = '_affibloom_type' AND t.meta_value = 'amazon'
+					INNER JOIN %i a ON a.post_id = p.ID AND a.meta_key = '_affibloom_asin' AND a.meta_value <> ''
+					LEFT JOIN %i c ON c.post_id = p.ID AND c.meta_key = '_affibloom_amazon_country'
+					LEFT JOIN %i ap ON ap.asin = a.meta_value AND ap.country = COALESCE( NULLIF( c.meta_value, '' ), %s )
+					WHERE p.post_type = %s AND p.post_status = 'publish' AND ( ap.asin IS NULL OR ap.last_updated < %s )
+						AND ( %d = 0
+							OR EXISTS ( SELECT 1 FROM %i AS afl_t WHERE afl_t.assigned_product_id = p.ID )
+							OR EXISTS ( SELECT 1 FROM %i AS afl_u WHERE afl_u.product_id = p.ID AND afl_u.assigned_product_id = 0 )
+							OR EXISTS ( SELECT 1 FROM %i AS afl_g JOIN %i AS afl_tt ON afl_tt.taxonomy = %s AND afl_g.display_ref = CONCAT('group:', afl_tt.term_id)
+								JOIN %i AS afl_tr ON afl_tr.term_taxonomy_id = afl_tt.term_taxonomy_id WHERE afl_tr.object_id = p.ID ) )
+					GROUP BY UPPER( a.meta_value ), COALESCE( NULLIF( c.meta_value, '' ), %s )
+				) due",
+				...$this->values( $before, $used_only )
+			)
+		);
 	}
 
 	/**
@@ -49,13 +66,32 @@ final class PostMetaDueAmazonData implements DueAmazonData {
 		if ( $limit < 1 ) {
 			return array();
 		}
-		[ $sql, $values ] = $this->query( $before, $used_only );
 		// The aggregate itself, not its alias: MariaDB (the live host's) refuses an alias of a group function inside an
 		// expression ("Reference 'updated' not supported"), so due() came back empty there and the refresh never ran.
-		$sql     .= ' ORDER BY MIN( ap.last_updated ) IS NOT NULL, MIN( ap.last_updated ) ASC LIMIT %d';
-		$values[] = $limit;
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- prepared here; read once an hour.
-		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$values ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- read once an hour.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT UPPER( a.meta_value ) AS asin, COALESCE( NULLIF( c.meta_value, '' ), %s ) AS country,
+					MIN( u.meta_value ) AS link, MIN( ap.last_updated ) AS updated
+				FROM %i p
+				INNER JOIN %i t ON t.post_id = p.ID AND t.meta_key = '_affibloom_type' AND t.meta_value = 'amazon'
+				INNER JOIN %i a ON a.post_id = p.ID AND a.meta_key = '_affibloom_asin' AND a.meta_value <> ''
+				LEFT JOIN %i c ON c.post_id = p.ID AND c.meta_key = '_affibloom_amazon_country'
+				LEFT JOIN %i u ON u.post_id = p.ID AND u.meta_key = '_affibloom_url'
+				LEFT JOIN %i ap ON ap.asin = a.meta_value AND ap.country = COALESCE( NULLIF( c.meta_value, '' ), %s )
+				WHERE p.post_type = %s AND p.post_status = 'publish' AND ( ap.asin IS NULL OR ap.last_updated < %s )
+					AND ( %d = 0
+						OR EXISTS ( SELECT 1 FROM %i AS afl_t WHERE afl_t.assigned_product_id = p.ID )
+						OR EXISTS ( SELECT 1 FROM %i AS afl_u WHERE afl_u.product_id = p.ID AND afl_u.assigned_product_id = 0 )
+						OR EXISTS ( SELECT 1 FROM %i AS afl_g JOIN %i AS afl_tt ON afl_tt.taxonomy = %s AND afl_g.display_ref = CONCAT('group:', afl_tt.term_id)
+							JOIN %i AS afl_tr ON afl_tr.term_taxonomy_id = afl_tt.term_taxonomy_id WHERE afl_tr.object_id = p.ID ) )
+				GROUP BY UPPER( a.meta_value ), COALESCE( NULLIF( c.meta_value, '' ), %s )
+				ORDER BY MIN( ap.last_updated ) IS NOT NULL, MIN( ap.last_updated ) ASC
+				LIMIT %d",
+				...array_merge( $this->values( $before, $used_only, true ), array( $limit ) )
+			),
+			ARRAY_A
+		);
 
 		$due = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
@@ -70,38 +106,36 @@ final class PostMetaDueAmazonData implements DueAmazonData {
 	}
 
 	/**
-	 * The grouped query of due pairs and its values.
+	 * The values for the due query's placeholders, in their order.
 	 *
 	 * @param string $before    The cutoff.
 	 * @param bool   $used_only Only products used in content.
-	 * @return array{0: string, 1: list<string|int>}
+	 * @param bool   $with_link Whether the query joins the product's link (due() does, count() does not).
+	 * @return list<string|int>
 	 */
-	private function query( string $before, bool $used_only ): array {
+	private function values( string $before, bool $used_only, bool $with_link = false ): array {
 		global $wpdb;
 
-		// The condition is already prepared (its % are escaped for the prepare below).
-		$used = $used_only ? 'AND ' . str_replace( '%', '%%', TableLinkLocationRepository::used_sql( 'p.ID' ) ) : '';
-		$sql  = "SELECT UPPER( a.meta_value ) AS asin, COALESCE( NULLIF( c.meta_value, '' ), %s ) AS country,
-				MIN( u.meta_value ) AS link, MIN( ap.last_updated ) AS updated
-			FROM {$wpdb->posts} p
-			INNER JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = '_affibloom_type' AND t.meta_value = 'amazon'
-			INNER JOIN {$wpdb->postmeta} a ON a.post_id = p.ID AND a.meta_key = '_affibloom_asin' AND a.meta_value <> ''
-			LEFT JOIN {$wpdb->postmeta} c ON c.post_id = p.ID AND c.meta_key = '_affibloom_amazon_country'
-			LEFT JOIN {$wpdb->postmeta} u ON u.post_id = p.ID AND u.meta_key = '_affibloom_url'
-			LEFT JOIN %i ap ON ap.asin = a.meta_value AND ap.country = COALESCE( NULLIF( c.meta_value, '' ), %s )
-			WHERE p.post_type = %s AND p.post_status = 'publish' AND ( ap.asin IS NULL OR ap.last_updated < %s ) {$used}
-			GROUP BY UPPER( a.meta_value ), COALESCE( NULLIF( c.meta_value, '' ), %s )";
+		$index = $wpdb->prefix . TableLinkLocationRepository::TABLE;
+		$meta  = $with_link ? array( $wpdb->postmeta, $wpdb->postmeta, $wpdb->postmeta, $wpdb->postmeta ) : array( $wpdb->postmeta, $wpdb->postmeta, $wpdb->postmeta );
 
-		return array(
-			$sql,
+		return array_merge(
+			array( Marketplace::DEFAULT_COUNTRY, $wpdb->posts ),
+			$meta,
 			array(
-				Marketplace::DEFAULT_COUNTRY,
 				$wpdb->prefix . TableAmazonProductRepository::TABLE,
 				Marketplace::DEFAULT_COUNTRY,
 				ProductPostType::NAME,
 				$before,
+				$used_only ? 1 : 0,
+				$index,
+				$index,
+				$index,
+				$wpdb->term_taxonomy,
+				GroupTaxonomy::NAME,
+				$wpdb->term_relationships,
 				Marketplace::DEFAULT_COUNTRY,
-			),
+			)
 		);
 	}
 }

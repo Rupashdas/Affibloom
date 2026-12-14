@@ -166,27 +166,31 @@ KEY display_type (display_type)";
 	 * it, or a group display of one of its groups. Written for the indexes: product_id and assigned_product_id each,
 	 * in a test of their own (one test with "assigned OR (no assignment AND tied)" could use neither; Task 37B, P2).
 	 *
-	 * @param string $product The SQL expression of the product's ID (a column of the outer query).
+	 * @param string $alias  The outer query's table (or its alias) that holds the product's ID.
+	 * @param string $column That table's ID column.
 	 */
-	public static function used_sql( string $product ): string {
+	public static function used_sql( string $alias, string $column ): string {
 		global $wpdb;
 
 		$table = $wpdb->prefix . self::TABLE;
-
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $product is a column of the caller's query, never input.
-		$sql = $wpdb->prepare(
-			"( EXISTS ( SELECT 1 FROM %i AS afl_t WHERE afl_t.assigned_product_id = {$product} )
-				OR EXISTS ( SELECT 1 FROM %i AS afl_u WHERE afl_u.product_id = {$product} AND afl_u.assigned_product_id = 0 )
+		$sql   = $wpdb->prepare(
+			"( EXISTS ( SELECT 1 FROM %i AS afl_t WHERE afl_t.assigned_product_id = %i.%i )
+				OR EXISTS ( SELECT 1 FROM %i AS afl_u WHERE afl_u.product_id = %i.%i AND afl_u.assigned_product_id = 0 )
 				OR EXISTS ( SELECT 1 FROM %i AS afl_g JOIN %i AS afl_tt ON afl_tt.taxonomy = %s AND afl_g.display_ref = CONCAT('group:', afl_tt.term_id)
-					JOIN %i AS afl_tr ON afl_tr.term_taxonomy_id = afl_tt.term_taxonomy_id WHERE afl_tr.object_id = {$product} ) )",
+					JOIN %i AS afl_tr ON afl_tr.term_taxonomy_id = afl_tt.term_taxonomy_id WHERE afl_tr.object_id = %i.%i ) )",
 			$table,
+			$alias,
+			$column,
 			$table,
+			$alias,
+			$column,
 			$table,
 			$wpdb->term_taxonomy,
 			GroupTaxonomy::NAME,
-			$wpdb->term_relationships
+			$wpdb->term_relationships,
+			$alias,
+			$column
 		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		return $sql;
 	}
@@ -198,28 +202,32 @@ KEY display_type (display_type)";
 	 * could use neither and read every row once per product, ~1.7 s for 740 products against ~0.08 s (Task 37B,
 	 * finding P2). The two sets never overlap (an assigned row has an assignment).
 	 *
-	 * @param string $product The SQL expression of the product's ID (a column of the outer query).
+	 * @param string $alias  The outer query's table (or its alias) that holds the product's ID.
+	 * @param string $column That table's ID column.
 	 */
-	public static function count_sql( string $product ): string {
+	public static function count_sql( string $alias, string $column ): string {
 		global $wpdb;
 
 		$table = $wpdb->prefix . self::TABLE;
-
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $product is a column of the caller's query, never input.
-		$sql = $wpdb->prepare(
-			"( ( SELECT COUNT(*) FROM %i AS afc_t WHERE afc_t.assigned_product_id = {$product} )
-				+ ( SELECT COUNT(*) FROM %i AS afc_u WHERE afc_u.product_id = {$product} AND afc_u.assigned_product_id = 0 )
+		$sql   = $wpdb->prepare(
+			"( ( SELECT COUNT(*) FROM %i AS afc_t WHERE afc_t.assigned_product_id = %i.%i )
+				+ ( SELECT COUNT(*) FROM %i AS afc_u WHERE afc_u.product_id = %i.%i AND afc_u.assigned_product_id = 0 )
 				+ ( SELECT COUNT(*) FROM %i AS afc_g JOIN %i AS afc_tt ON afc_tt.taxonomy = %s AND afc_g.display_ref = CONCAT('group:', afc_tt.term_id)
 					JOIN %i AS afc_tr ON afc_tr.term_taxonomy_id = afc_tt.term_taxonomy_id
-					WHERE afc_tr.object_id = {$product} AND afc_tr.object_id <> IF(afc_g.assigned_product_id > 0, afc_g.assigned_product_id, afc_g.product_id) ) )",
+					WHERE afc_tr.object_id = %i.%i AND afc_tr.object_id <> IF(afc_g.assigned_product_id > 0, afc_g.assigned_product_id, afc_g.product_id) ) )",
 			$table,
+			$alias,
+			$column,
 			$table,
+			$alias,
+			$column,
 			$table,
 			$wpdb->term_taxonomy,
 			GroupTaxonomy::NAME,
-			$wpdb->term_relationships
+			$wpdb->term_relationships,
+			$alias,
+			$column
 		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		return $sql;
 	}
@@ -237,32 +245,34 @@ KEY display_type (display_type)";
 	public function counts_for( array $product_ids ): array {
 		global $wpdb;
 
-		$ids = implode( ',', array_map( 'intval', $product_ids ) );
-		if ( '' === $ids ) {
+		$ids = array_values( array_map( 'intval', $product_ids ) );
+		if ( array() === $ids ) {
 			return array();
 		}
 		$table = $wpdb->prefix . self::TABLE;
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Affibloom's own table, one query per list page; the IDs are integers.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one query per list page; one %d per ID.
 		$found = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT used.product, COUNT(*) AS used FROM (
+				'SELECT used.product, COUNT(*) AS used FROM (
 					SELECT IF(assigned_product_id > 0, assigned_product_id, product_id) AS product FROM %i
-					WHERE assigned_product_id IN ({$ids}) OR ( assigned_product_id = 0 AND product_id IN ({$ids}) )
+					WHERE assigned_product_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')
+						OR ( assigned_product_id = 0 AND product_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') )
 					UNION ALL
 					SELECT tr.object_id AS product FROM %i AS l
-					JOIN %i AS tt ON tt.taxonomy = %s AND l.display_ref = CONCAT('group:', tt.term_id)
+					JOIN %i AS tt ON tt.taxonomy = %s AND l.display_ref = CONCAT(\'group:\', tt.term_id)
 					JOIN %i AS tr ON tr.term_taxonomy_id = tt.term_taxonomy_id
-					WHERE tr.object_id IN ({$ids}) AND tr.object_id <> IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id)
-				) AS used GROUP BY used.product",
+					WHERE tr.object_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')
+						AND tr.object_id <> IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id)
+				) AS used GROUP BY used.product',
 				$table,
-				$table,
-				$wpdb->term_taxonomy,
-				GroupTaxonomy::NAME,
-				$wpdb->term_relationships
+				...$ids,
+				...$ids,
+				...array( $table, $wpdb->term_taxonomy, GroupTaxonomy::NAME, $wpdb->term_relationships ),
+				...$ids
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		$counts = array();
 		foreach ( is_array( $found ) ? $found : array() as $row ) {
 			$counts[ (int) $row['product'] ] = (int) $row['used'];
@@ -325,38 +335,56 @@ KEY display_type (display_type)";
 		foreach ( ( $this->tables ?? new PostTypeTableRepository() )->containing( $product_id ) as $table ) {
 			$refs[] = 'table:' . (int) $table->id;
 		}
-		$where = 'IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d';
-		$args  = array( $product_id );
-		if ( array() !== $refs ) {
-			$where = "( {$where} OR l.display_ref IN (" . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )';
-			$args  = array_merge( $args, $refs );
-		}
-		if ( '' !== $search ) {
-			$like   = '%' . $wpdb->esc_like( $search ) . '%';
-			$where .= ' AND ( p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )';
-			$args   = array_merge( $args, array( $like, $like, $like ) );
-		}
-		$from      = array( $wpdb->prefix . self::TABLE, $wpdb->posts );
-		$direction = 'asc' === $order ? 'ASC' : 'DESC';
+		// A display reference no row has, so the list below is never empty.
+		$refs   = array() === $refs ? array( 'none:0' ) : $refs;
+		$like   = '' === $search ? '' : '%' . $wpdb->esc_like( $search ) . '%';
+		$order  = 'asc' === $order ? 'asc' : 'desc';
+		$table  = $wpdb->prefix . self::TABLE;
+		$filter = array_merge( array( $product_id ), $refs, array( $like, $like, $like, $like ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, read for one admin screen; $where holds only placeholders and $direction is ASC or DESC.
-		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT l.host_id) FROM %i AS l JOIN %i AS p ON p.ID = l.host_id WHERE {$where}", ...$from, ...$args ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, read for one admin screen; one %s per display reference.
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(DISTINCT l.host_id) FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
+				WHERE ( IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d OR l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )
+					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )',
+				$table,
+				$wpdb->posts,
+				...$filter
+			)
+		);
 		$shell = new LocationPage( array(), $total, $page, $per_page );
 		$hosts = 0 === $total ? array() : $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT l.host_id, p.post_title, p.post_status, MAX(l.host_url) AS host_url FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
-				WHERE {$where} GROUP BY l.host_id, p.post_title, p.post_status ORDER BY p.post_title {$direction}, l.host_id {$direction} LIMIT %d OFFSET %d",
-				...array_merge( $from, $args, array( $per_page, $shell->offset() ) )
+				'SELECT l.host_id, p.post_title, p.post_status, MAX(l.host_url) AS host_url FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
+				WHERE ( IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d OR l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )
+					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )
+				GROUP BY l.host_id, p.post_title, p.post_status
+				ORDER BY CASE WHEN %s = \'asc\' THEN p.post_title END ASC, CASE WHEN %s = \'asc\' THEN l.host_id END ASC,
+					CASE WHEN %s = \'desc\' THEN p.post_title END DESC, CASE WHEN %s = \'desc\' THEN l.host_id END DESC
+				LIMIT %d OFFSET %d',
+				$table,
+				$wpdb->posts,
+				...array_merge( $filter, array( $order, $order, $order, $order, $per_page, $shell->offset() ) )
 			),
 			ARRAY_A
 		);
 		$hosts = is_array( $hosts ) ? $hosts : array();
-		$ids   = implode( ',', array_map( static fn( array $host ): int => (int) $host['host_id'], $hosts ) );
-		$rows  = '' === $ids ? array() : $wpdb->get_results(
-			$wpdb->prepare( "SELECT l.id, l.host_id, l.display_type, l.url, l.anchor_text, l.display_ref FROM %i AS l JOIN %i AS p ON p.ID = l.host_id WHERE {$where} AND l.host_id IN ({$ids}) ORDER BY l.id", ...$from, ...$args ),
+		$ids   = array_map( static fn( array $host ): int => (int) $host['host_id'], $hosts );
+		$rows  = array() === $ids ? array() : $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT l.id, l.host_id, l.display_type, l.url, l.anchor_text, l.display_ref FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
+				WHERE ( IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d OR l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )
+					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )
+					AND l.host_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')
+				ORDER BY l.id',
+				$table,
+				$wpdb->posts,
+				...array_merge( $filter, $ids )
+			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		$places = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {

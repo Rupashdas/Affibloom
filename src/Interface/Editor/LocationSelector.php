@@ -42,13 +42,14 @@ final class LocationSelector implements Module {
 	 * @param string $hook_suffix The admin page.
 	 */
 	public function enqueue( string $hook_suffix ): void {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- selects a link on screen; nothing is changed.
-		if ( 'post.php' !== $hook_suffix || ! isset( $_GET['affibloom_location'], $_GET['post'] ) ) {
+		if ( 'post.php' !== $hook_suffix || ! isset( $_GET['affibloom_location'], $_GET['affibloom_nonce'], $_GET['post'] ) ) {
 			return;
 		}
-		$row  = absint( wp_unslash( $_GET['affibloom_location'] ) );
-		$post = absint( wp_unslash( $_GET['post'] ) );
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$row = absint( wp_unslash( $_GET['affibloom_location'] ) );
+		if ( ! wp_verify_nonce( sanitize_key( wp_unslash( $_GET['affibloom_nonce'] ) ), 'affibloom_location_' . $row ) ) {
+			return;
+		}
+		$post  = absint( wp_unslash( $_GET['post'] ) );
 		$place = $this->rows->find( $row );
 		if ( null === $place || $place->host_id !== $post || 'content' !== $place->source || ! current_user_can( 'edit_post', $post ) ) {
 			return;

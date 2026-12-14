@@ -104,18 +104,37 @@ final class CloakedLinkRedirect implements Module {
 	}
 
 	/**
-	 * The request's parameters: the first value of each, as Lasso flattens them (R22).
+	 * The reader's query parameters, to pass on to the destination: the first value of each, as Lasso flattens them
+	 * (R22). They are read from the address the reader asked for, never acted on here, and each is validated: a name of
+	 * letters, digits, `_`, `-`, `.`, `[` and `]` only, a value of plain text, at most 50 of them.
 	 *
 	 * @return array<string, string>
 	 */
 	private static function request(): array {
+		$uri   = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$query = (string) wp_parse_url( $uri, PHP_URL_QUERY );
+		if ( '' === $query ) {
+			return array();
+		}
+		$found = array();
+		wp_parse_str( $query, $found );
+
 		$params = array();
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a reader's link parameters, passed on, never acted on.
-		foreach ( wp_unslash( $_GET ) as $key => $value ) {
+		foreach ( $found as $key => $value ) {
+			$key = (string) $key;
+			if ( 1 !== preg_match( '/^[A-Za-z0-9_.\[\]-]{1,100}$/', $key ) ) {
+				continue;
+			}
 			while ( is_array( $value ) ) {
 				$value = reset( $value );
 			}
-			$params[ (string) $key ] = sanitize_text_field( (string) $value );
+			if ( ! is_scalar( $value ) ) {
+				continue;
+			}
+			$params[ $key ] = sanitize_text_field( (string) $value );
+			if ( count( $params ) >= 50 ) {
+				break;
+			}
 		}
 
 		return $params;

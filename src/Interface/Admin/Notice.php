@@ -83,6 +83,6 @@ final class Notice {
 	 * The notice code in the query, or ''.
 	 */
 	private function code(): string {
-		return isset( $_GET['affibloom_notice'] ) ? sanitize_key( wp_unslash( $_GET['affibloom_notice'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+		return AdminRequest::key( 'affibloom_notice', '' );
 	}
 }

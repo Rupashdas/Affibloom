@@ -28,12 +28,27 @@ final class IndexPostsUsingAffibloom implements PostsUsingAffibloom {
 		global $wpdb;
 
 		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
-		$uses  = 'product_id > 0 OR assigned_product_id > 0 OR display_ref LIKE %s OR display_ref LIKE %s';
-		$refs  = array( $wpdb->esc_like( 'group:' ) . '%', $wpdb->esc_like( 'table:' ) . '%' );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, the Settings page only; $uses is the fixed rule above, its patterns placeholders.
-		$ids   = $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT host_id FROM %i WHERE {$uses} ORDER BY host_id DESC LIMIT %d", $table, ...array_merge( $refs, array( max( 1, $limit ) ) ) ) );
-		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT host_id) FROM %i WHERE {$uses}", $table, ...$refs ) );
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		$group = $wpdb->esc_like( 'group:' ) . '%';
+		$used  = $wpdb->esc_like( 'table:' ) . '%';
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, the Settings page only.
+		$ids   = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT DISTINCT host_id FROM %i WHERE product_id > 0 OR assigned_product_id > 0 OR display_ref LIKE %s OR display_ref LIKE %s ORDER BY host_id DESC LIMIT %d',
+				$table,
+				$group,
+				$used,
+				max( 1, $limit )
+			)
+		);
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(DISTINCT host_id) FROM %i WHERE product_id > 0 OR assigned_product_id > 0 OR display_ref LIKE %s OR display_ref LIKE %s',
+				$table,
+				$group,
+				$used
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		return array(
 			'ids'   => array_map( 'intval', $ids ),

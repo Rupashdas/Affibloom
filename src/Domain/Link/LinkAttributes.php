@@ -92,7 +92,7 @@ final class LinkAttributes {
 	private function attributes( string $href, bool $new_tab, string $rel ): array {
 		$name = $this->name;
 		if ( '' === trim( $name ) ) {
-			$host = (string) parse_url( $href, PHP_URL_HOST ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+			$host = (string) wp_parse_url( $href, PHP_URL_HOST );
 			$name = ucfirst( explode( '.', str_replace( 'www.', '', $host ) )[0] );
 		}
 

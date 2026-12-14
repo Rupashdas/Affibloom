@@ -41,8 +41,7 @@ final class AdminAssets implements Module {
 	 * @param string $classes The body's classes.
 	 */
 	public function framed( string $classes ): string {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a display switch for a screen the capability already guards.
-		if ( isset( $_GET['page'], $_GET['affibloom_frame'] ) && ProductScreen::SLUG === $_GET['page'] ) {
+		if ( AdminRequest::has( 'affibloom_frame' ) && ProductScreen::SLUG === AdminRequest::key( 'page' ) ) {
 			$classes .= ' affibloom-framed';
 		}
 
@@ -106,7 +105,7 @@ final class AdminAssets implements Module {
 		}
 
 		// Each settings tab's own controls.
-		$tab     = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- chooses what to load only.
+		$tab     = AdminRequest::key( 'tab', '' );
 		$scripts = array(
 			'display' => 'display-settings',
 			'amazon'  => 'amazon-settings',

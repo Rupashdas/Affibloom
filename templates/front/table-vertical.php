@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 $vertical_count  = count( $table->rows );
 $vertical_scroll = $vertical_count > 4;
-$vertical_style  = $vertical_scroll ? '' : ' style="width: ' . esc_attr( (string) round( 100 / max( 1, $vertical_count ), 2 ) ) . '%"';
+$vertical_width  = $vertical_scroll ? '' : (string) round( 100 / max( 1, $vertical_count ), 2 );
 $vertical_badged = array() !== array_filter( array_column( $table->rows, 'badge' ), static fn( string $badge ): bool => '' !== $badge );
 $vertical_lines  = count( $table->rows[0]['cells'] ?? array() );
 ?>
@@ -25,7 +25,7 @@ $vertical_lines  = count( $table->rows[0]['cells'] ?? array() );
 				<tr>
 					<?php $vertical_after_badge = false; ?>
 					<?php foreach ( $table->rows as $row ) : ?>
-						<td class="text-center field field-group-detail"<?php echo $vertical_style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from an escaped number. ?>>
+						<td class="text-center field field-group-detail"<?php if ( '' !== $vertical_width ) : ?> style="width: <?php echo esc_attr( $vertical_width ); ?>%"<?php endif; ?>>
 							<div class="cell<?php echo '' !== $row['badge'] ? ' has-badge-text' : ''; ?><?php echo $vertical_after_badge ? ' no-border-left' : ''; ?>">
 								<?php if ( 0 === $vertical_line ) : ?>
 									<div class="badge-text-wrapper">

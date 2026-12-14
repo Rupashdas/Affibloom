@@ -84,7 +84,7 @@ final class LinkNormaliser {
 	 */
 	private function kept_original( AffiliateUrl $url, Settings $settings ): bool {
 		foreach ( $settings->list( 'keep_original_domains' ) as $line ) {
-			$host = strtolower( (string) parse_url( 'https://' . preg_replace( '#^https?://#i', '', (string) $line ), PHP_URL_HOST ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Application code does not call WordPress.
+			$host = strtolower( (string) wp_parse_url( 'https://' . preg_replace( '#^https?://#i', '', (string) $line ), PHP_URL_HOST ) );
 			if ( '' !== $host && ( str_starts_with( $host, 'www.' ) ? substr( $host, 4 ) : $host ) === $url->host() ) {
 				return true;
 			}

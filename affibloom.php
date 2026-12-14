@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Affibloom
  * Description:       An affiliate product library: product boxes, buttons, grids, lists and comparison tables, with link checks and click counts.
- * Version:           1.0.12
- * Requires at least: 7.1
+ * Version:           1.0.13
+ * Requires at least: 7.1.4
  * Requires PHP:      8.3
  * Author:            Defer Studio
  * Author URI:        https://profiles.wordpress.org/deferstudio/
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AFFIBLOOM_VERSION', '1.0.12' );
+define( 'AFFIBLOOM_VERSION', '1.0.13' );
 define( 'AFFIBLOOM_FILE', __FILE__ );
 
 /**

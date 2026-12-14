@@ -104,7 +104,7 @@ final class NetworkRegistry {
 	 * @param string $url The link.
 	 */
 	private static function is_post_affiliate_pro( string $url ): bool {
-		$parts = parse_url( $url ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) ) {
 			return false;
 		}
@@ -126,7 +126,7 @@ final class NetworkRegistry {
 	public static function base_domain( string $url, bool $subdomains = true ): string {
 		$url  = trim( $url );
 		$url  = 1 === preg_match( '#^[a-z][a-z0-9+.-]*://#i', $url ) ? $url : 'https://' . ltrim( $url, '/' );
-		$host = parse_url( $url, PHP_URL_HOST ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$host = wp_parse_url( $url, PHP_URL_HOST );
 		$host = is_string( $host ) ? trim( str_replace( 'www.', '', $host ) ) : '';
 		if ( ! $subdomains ) {
 			$labels = explode( '.', $host );

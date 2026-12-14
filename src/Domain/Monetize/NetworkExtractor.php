@@ -89,7 +89,7 @@ final class NetworkExtractor {
 	 * @return array<mixed>
 	 */
 	private static function query( string $url ): array {
-		$query = parse_url( str_replace( '&amp;', '&', $url ), PHP_URL_QUERY ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$query = wp_parse_url( str_replace( '&amp;', '&', $url ), PHP_URL_QUERY );
 		$found = array();
 		parse_str( is_string( $query ) ? $query : '', $found );
 

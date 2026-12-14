@@ -66,7 +66,7 @@ final class FieldScreen {
 	 * a missing group goes to the Groups list. No ID is the new-field form.
 	 */
 	public function guard(): void {
-		$id = isset( $_GET['id'] ) ? absint( wp_unslash( $_GET['id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which page to show, no action behind it.
+		$id = AdminRequest::int( 'id', 0 );
 		if ( 0 === $id ) {
 			return;
 		}
@@ -82,10 +82,8 @@ final class FieldScreen {
 	 * Prints the page. WordPress has already checked the capability (Capabilities::PRODUCTS, in AdminMenu).
 	 */
 	public function render(): void {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- which tab and page to show, no action behind it.
-		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
-		$page = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$tab  = AdminRequest::key( 'tab', '' );
+		$page = max( 1, AdminRequest::int( 'paged', 1 ) );
 
 		$this->template->render(
 			'admin/field',

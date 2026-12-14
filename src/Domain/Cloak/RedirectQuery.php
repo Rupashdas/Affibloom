@@ -33,7 +33,7 @@ final class RedirectQuery {
 	 * @param NetworkSubIds         $networks    The known networks' sub-ID parameters.
 	 */
 	public static function apply( string $destination, array $request, string $referer, string $site_url, NetworkSubIds $networks ): string {
-		$parts = parse_url( $destination ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$parts = wp_parse_url( $destination );
 		if ( ! is_array( $parts ) || ! isset( $parts['scheme'], $parts['host'] ) ) {
 			return $destination;
 		}
@@ -77,7 +77,7 @@ final class RedirectQuery {
 			}
 		}
 		if ( $full ) {
-			foreach ( self::pairs( (string) parse_url( $from, PHP_URL_QUERY ) ) as $pair ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+			foreach ( self::pairs( (string) wp_parse_url( $from, PHP_URL_QUERY ) ) as $pair ) {
 				$pairs = self::set( $pairs, $pair['key'], $pair['value'], $pair['raw'] );
 			}
 		}
@@ -149,7 +149,7 @@ final class RedirectQuery {
 	 * @param string $url An address.
 	 */
 	private static function host( string $url ): string {
-		$host = strtolower( (string) parse_url( $url, PHP_URL_HOST ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
 
 		return str_replace( 'www.', '', $host );
 	}

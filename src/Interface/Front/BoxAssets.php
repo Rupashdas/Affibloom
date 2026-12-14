@@ -121,13 +121,13 @@ final class BoxAssets implements Module {
 	public function enqueue(): void {
 		if ( $this->needed() ) {
 			$this->enqueue_box();
-			wp_add_inline_style( self::STYLE, $this->head_css() );
+			wp_add_inline_style( self::STYLE, wp_strip_all_tags( $this->head_css() ) );
 			$this->head_printed = true;
 		}
 
 		wp_register_script( self::CONFIG_JS, false, array(), $this->version, false );
 		wp_enqueue_script( self::CONFIG_JS );
-		wp_add_inline_script( self::CONFIG_JS, self::font_awesome_config( $this->settings->get()->bool( 'fontawesome_svg' ) ) );
+		wp_add_inline_script( self::CONFIG_JS, 'window.FontAwesomeConfig = ' . wp_json_encode( array( 'autoReplaceSvg' => $this->settings->get()->bool( 'fontawesome_svg' ) ) ) . ';' );
 	}
 
 	/**
@@ -155,7 +155,7 @@ final class BoxAssets implements Module {
 
 		$this->enqueue_box();
 		if ( ! $this->head_printed ) {
-			wp_add_inline_style( self::STYLE, $this->head_css() );
+			wp_add_inline_style( self::STYLE, wp_strip_all_tags( $this->head_css() ) );
 		}
 		add_filter( 'jetpack_photon_skip_for_url', array( $this, 'photon_skip' ), 1000, 2 );
 	}
@@ -166,7 +166,7 @@ final class BoxAssets implements Module {
 	 */
 	public function enqueue_for_editor(): void {
 		$this->enqueue_box();
-		wp_add_inline_style( self::STYLE, $this->head_css() );
+		wp_add_inline_style( self::STYLE, wp_strip_all_tags( $this->head_css() ) );
 	}
 
 	/**
@@ -205,9 +205,12 @@ final class BoxAssets implements Module {
 		$display = $this->display->current();
 		$amp     = (string) file_get_contents( $this->dir . 'assets/front/box-amp.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file of the plugin's own.
 
-		echo DisplayPresentation::root( $display->config( DisplayType::single() ), $display->columns(), false ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSS from validated settings.
-			. CustomCss::clean( $this->settings->get()->string( 'custom_css' ) ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cleaned: no `<`.
-			. str_replace( "url('images/", "url('" . $this->url . 'assets/front/images/', $amp ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the plugin's own CSS.
+		$css = DisplayPresentation::root( $display->config( DisplayType::single() ), $display->columns(), false )
+			. CustomCss::clean( $this->settings->get()->string( 'custom_css' ) )
+			. str_replace( "url('images/", "url('" . esc_url_raw( $this->url . 'assets/front/images/' ), $amp );
+
+		// CSS, printed inside AMP's own style element: no tag can be in it.
+		echo wp_strip_all_tags( $css ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_strip_all_tags() removes every tag; CSS has no other context to escape for.
 	}
 
 	/**

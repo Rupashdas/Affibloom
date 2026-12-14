@@ -11,14 +11,14 @@ It works on its own, with no outside service apart from the optional Amazon Crea
 
 ## Requirements
 
-WordPress 7.1 or later, PHP 8.3 or later.
+WordPress 7.1.4 or later, PHP 8.3 or later.
 
 ## Install
 
 From a release: Plugins → Add New → Upload Plugin, choose `affibloom.zip`, activate. On a new site the setup wizard
 opens on the first Affibloom page.
 
-From this repository (development):
+From this repository (development), <https://github.com/Rupashdas/Affibloom>:
 
 ```bash
 composer install

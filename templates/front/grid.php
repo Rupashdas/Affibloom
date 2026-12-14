@@ -6,7 +6,7 @@
  *
  * @package Affibloom
  * @var \Affibloom\Application\Box\GridView $grid
- * @var \Closure(\Affibloom\Application\Box\BoxView): string $card Prints one card.
+ * @var \Closure(\Affibloom\Application\Box\BoxView): void $card Prints one card.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -21,7 +21,7 @@ $grid_class = null === $grid->per_row ? 'affibloom-grid-row' : 'affibloom-grid-r
 			<div class="<?php echo esc_attr( $grid_class ); ?>">
 				<?php
 				foreach ( $grid_row as $grid_card ) {
-					echo $card( $grid_card ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the box templates escape every value.
+					$card( $grid_card );
 				}
 				?>
 			</div>

@@ -153,7 +153,7 @@ final class ProductScreen {
 	 * treated the same, since Lasso fills its page only for a published record (F1 requirements, edge case 1).
 	 */
 	public function guard(): void {
-		$id            = isset( $_GET['id'] ) ? absint( wp_unslash( $_GET['id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which page to show, no action behind it.
+		$id            = AdminRequest::int( 'id', 0 );
 		$this->product = $this->products->get( $id );
 		if ( null === $this->product ) {
 			wp_safe_redirect( admin_url( 'admin.php?page=' . AdminMenu::SLUG ) );
@@ -215,16 +215,15 @@ final class ProductScreen {
 		$used        = $this->counts->of( array( $id ) )[ $id ] ?? 0;
 		// The Opportunities tab's badge on every tab: Link Opportunities' rows for the product (F22 R34; Task O5).
 		$found = $this->opportunities->links( new OpportunityQuery( '', '', '', 1, $id ) )->total;
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- which tab and list to show, no action behind it.
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+		$tab = AdminRequest::key( 'tab', '' );
 		// F22 R34-R36 (Task O5): Opportunities is a tab of this page (`&tab=opportunities`), Link Opportunities' list for
 		// the product, redrawn in place through GET /opportunities/links?product=&context=product.
 		if ( 'opportunities' === $tab ) {
 			$query = new OpportunityQuery(
-				isset( $_GET['s'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ) : '',
-				isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : '',
-				isset( $_GET['order'] ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : '',
-				isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1,
+				trim( AdminRequest::text( 's' ) ),
+				AdminRequest::key( 'orderby', '' ),
+				AdminRequest::key( 'order', '' ),
+				max( 1, AdminRequest::int( 'paged', 1 ) ),
 				$id
 			);
 			$this->template->render(
@@ -242,9 +241,9 @@ final class ProductScreen {
 		}
 		// F12 D22 (Task 36B): Locations is a tab of this page (`&tab=locations`), its list redrawn in place.
 		if ( 'locations' === $tab ) {
-			$term      = isset( $_GET['s'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ) : '';
-			$order     = isset( $_GET['order'] ) && in_array( $_GET['order'], array( 'asc', 'desc' ), true ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : '';
-			$paged     = isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1;
+			$term      = trim( AdminRequest::text( 's' ) );
+			$order     = AdminRequest::one_of( 'order', array( 'asc', 'desc' ) );
+			$paged     = AdminRequest::int( 'paged', 1 );
 			$locations = $this->locations->page( $id, $term, $order, $paged );
 			$this->template->render(
 				'admin/product-locations',
@@ -261,7 +260,6 @@ final class ProductScreen {
 			);
 			return;
 		}
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		// F27 D3: Variants is a tab of this page (`&tab=variants`).
 		if ( 'variants' === $tab ) {
 			$kind = VariantKind::of( $this->product );
@@ -304,7 +302,7 @@ final class ProductScreen {
 				'button_text'  => $palette->value( 'primary_button_text' ),
 				'button_text2' => $palette->value( 'secondary_button_text' ),
 				// Lasso's "add" redirect for a link the site already has (url-details.php 2597-2600).
-				'duplicate'    => isset( $_GET['is_duplicate'] ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
+				'duplicate'    => AdminRequest::has( 'is_duplicate' ),
 				'choices'      => $this->icons,
 				// The right card (Task 14B). "Default (<theme>)" names the Single type's theme, as Lasso's select does.
 				'theme'        => $single->theme()->name(),

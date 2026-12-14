@@ -983,9 +983,9 @@ final class PostTypeProductRepository implements ProductRepository {
 		}
 		$direction = ListOrder::ASC === $order->direction ? 'ASC' : 'DESC';
 		$value     = match ( $order->column ) {
-			ListOrder::LOCATIONS         => TableLinkLocationRepository::count_sql( "{$wpdb->posts}.ID" ),
-			ListOrder::OPPORTUNITY_COUNT => TableOpportunityRepository::count_sql( "{$wpdb->posts}.ID" ),
-			default                      => TableClickStore::total_sql( "{$wpdb->posts}.ID", ClickReport::since( time() ) ),
+			ListOrder::LOCATIONS         => TableLinkLocationRepository::count_sql( $wpdb->posts, 'ID' ),
+			ListOrder::OPPORTUNITY_COUNT => TableOpportunityRepository::count_sql( $wpdb->posts, 'ID' ),
+			default                      => TableClickStore::total_sql( $wpdb->posts, 'ID', ClickReport::since( time() ) ),
 		};
 
 		return "{$value} {$direction}, {$wpdb->posts}.ID DESC";
@@ -1005,7 +1005,7 @@ final class PostTypeProductRepository implements ProductRepository {
 		if ( ! $placement instanceof Placement || Placement::Any === $placement ) {
 			return $where;
 		}
-		$used = TableLinkLocationRepository::used_sql( "{$wpdb->posts}.ID" );
+		$used = TableLinkLocationRepository::used_sql( $wpdb->posts, 'ID' );
 
 		return $where . ( Placement::InContent === $placement ? " AND {$used}" : " AND NOT {$used}" );
 	}

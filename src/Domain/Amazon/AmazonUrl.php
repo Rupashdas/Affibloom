@@ -102,7 +102,7 @@ final class AmazonUrl {
 	 * with the catalogue's title once the client's credentials exist.
 	 */
 	public function starting_name(): string {
-		$path = (string) parse_url( $this->url->value(), PHP_URL_PATH ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$path = (string) wp_parse_url( $this->url->value(), PHP_URL_PATH );
 		if ( '' !== $this->asin() && 1 === preg_match( '#^/([^/]+)/dp/#', $path, $match ) ) {
 			$words = rawurldecode( str_replace( array( '+', '-' ), ' ', $match[1] ) );
 			$words = trim( (string) preg_replace( '/\s+/', ' ', $words ) );
@@ -219,7 +219,7 @@ final class AmazonUrl {
 			return '';
 		}
 
-		$path = rtrim( (string) parse_url( $this->url->value(), PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$path = rtrim( (string) wp_parse_url( $this->url->value(), PHP_URL_PATH ), '/' );
 		if ( ! str_ends_with( $path, '/s' ) && ! str_contains( $path, '/s/' ) ) {
 			return '';
 		}
@@ -338,7 +338,7 @@ final class AmazonUrl {
 	 * @return array<array-key, mixed>
 	 */
 	private static function query_of( string $link ): array {
-		$query = (string) parse_url( str_replace( '&amp;', '&', $link ), PHP_URL_QUERY ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$query = (string) wp_parse_url( str_replace( '&amp;', '&', $link ), PHP_URL_QUERY );
 		parse_str( $query, $values );
 		return $values;
 	}

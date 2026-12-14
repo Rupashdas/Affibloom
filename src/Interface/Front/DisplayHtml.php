@@ -37,11 +37,13 @@ final class DisplayHtml {
 	 * @param GridView $grid The grid.
 	 */
 	public function grid( GridView $grid ): string { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- the included template reads $grid.
-		$card = fn( BoxView $view ): string => $this->boxes->render( $view );
+		$card = function ( BoxView $view ): void {
+			$this->boxes->print( $view );
+		};
 
 		ob_start();
 		try {
-			include $this->templates . '/grid.php';
+			include $this->templates . 'grid.php';
 		} finally {
 			$html = (string) ob_get_clean();
 		}
@@ -62,7 +64,7 @@ final class DisplayHtml {
 
 		ob_start();
 		try {
-			include $this->templates . '/list.php';
+			include $this->templates . 'list.php';
 		} finally {
 			$html = (string) ob_get_clean();
 		}
@@ -80,7 +82,7 @@ final class DisplayHtml {
 
 		ob_start();
 		try {
-			include $this->templates . '/table.php';
+			include $this->templates . 'table.php';
 		} finally {
 			$html = (string) ob_get_clean();
 		}
@@ -98,7 +100,7 @@ final class DisplayHtml {
 
 		ob_start();
 		try {
-			include $this->templates . '/ai-text.php';
+			include $this->templates . 'ai-text.php';
 		} finally {
 			$html = (string) ob_get_clean();
 		}

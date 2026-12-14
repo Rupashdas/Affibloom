@@ -56,14 +56,14 @@ KEY location_day (location_id,day)';
 	/**
 	 * A product's clicks from a day on as an SQL value (the Clicks sort, Task 13K; F19 R6 `IFNULL(clicks, 0)`).
 	 *
-	 * @param string $product The SQL expression of the product's ID (a column of the outer query).
-	 * @param string $day     The first UTC day counted, "Y-m-d".
+	 * @param string $alias  The outer query's table (or its alias) that holds the product's ID.
+	 * @param string $column That table's ID column.
+	 * @param string $day    The first UTC day counted, "Y-m-d".
 	 */
-	public static function total_sql( string $product, string $day ): string {
+	public static function total_sql( string $alias, string $column, string $day ): string {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $product is a column of the caller's query, never input.
-		return $wpdb->prepare( "( SELECT COALESCE(SUM(afk.clicks), 0) FROM %i AS afk WHERE afk.product_id = {$product} AND afk.day >= %s )", $wpdb->prefix . self::TABLE, $day );
+		return $wpdb->prepare( '( SELECT COALESCE(SUM(afk.clicks), 0) FROM %i AS afk WHERE afk.product_id = %i.%i AND afk.day >= %s )', $wpdb->prefix . self::TABLE, $alias, $column, $day );
 	}
 
 	/**
@@ -76,12 +76,12 @@ KEY location_day (location_id,day)';
 	public function totals_since( string $day, array $product_ids ): array {
 		global $wpdb;
 
-		$ids = implode( ',', array_map( 'intval', $product_ids ) );
-		if ( '' === $ids ) {
+		$ids = array_values( array_map( 'intval', $product_ids ) );
+		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Affibloom's own table, one query per list page; the IDs are integers.
-		$found  = $wpdb->get_results( $wpdb->prepare( "SELECT product_id, SUM(clicks) AS clicks FROM %i WHERE day >= %s AND product_id IN ({$ids}) GROUP BY product_id", $wpdb->prefix . self::TABLE, $day ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one query per list page; one %d per ID.
+		$found  = $wpdb->get_results( $wpdb->prepare( 'SELECT product_id, SUM(clicks) AS clicks FROM %i WHERE day >= %s AND product_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') GROUP BY product_id', $wpdb->prefix . self::TABLE, $day, ...$ids ), ARRAY_A );
 		$totals = array();
 		foreach ( is_array( $found ) ? $found : array() as $row ) {
 			$totals[ (int) $row['product_id'] ] = (int) $row['clicks'];
@@ -112,12 +112,12 @@ KEY location_day (location_id,day)';
 	public function by_location( string $day, array $location_ids ): array {
 		global $wpdb;
 
-		$ids = implode( ',', array_filter( array_map( 'intval', $location_ids ) ) );
-		if ( '' === $ids ) {
+		$ids = array_values( array_filter( array_map( 'intval', $location_ids ) ) );
+		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Affibloom's own table, one query per tab page; the IDs are integers.
-		$found  = $wpdb->get_results( $wpdb->prepare( "SELECT location_id, SUM(clicks) AS clicks FROM %i WHERE day >= %s AND location_id IN ({$ids}) GROUP BY location_id", $wpdb->prefix . self::TABLE, $day ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one query per tab page; one %d per ID.
+		$found  = $wpdb->get_results( $wpdb->prepare( 'SELECT location_id, SUM(clicks) AS clicks FROM %i WHERE day >= %s AND location_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') GROUP BY location_id', $wpdb->prefix . self::TABLE, $day, ...$ids ), ARRAY_A );
 		$totals = array();
 		foreach ( is_array( $found ) ? $found : array() as $row ) {
 			$totals[ (int) $row['location_id'] ] = (int) $row['clicks'];

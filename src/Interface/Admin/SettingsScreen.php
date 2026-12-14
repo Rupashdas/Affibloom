@@ -58,7 +58,7 @@ final class SettingsScreen {
 	 */
 	public function render(): void {
 		$tabs = $this->settings->tabs();
-		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'general'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- chooses what to display only.
+		$tab  = AdminRequest::key( 'tab', 'general' );
 		if ( ! in_array( $tab, $tabs, true ) ) {
 			$tab = 'general';
 		}
@@ -79,7 +79,7 @@ final class SettingsScreen {
 				'failed'     => $this->notice->failed(),
 				'api'        => 'amazon' === $tab ? self::api_card( $this->credentials ) : array(),
 				// The support view of General (`&support=1`, Task 9L; Lasso's `&support`), which only shows more fields.
-				'support'    => isset( $_GET['support'] ), // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- chooses what to display only.
+				'support'    => AdminRequest::has( 'support' ),
 				'post_types' => 'general' === $tab ? $this->choices->post_types() : array(),
 				'fields'     => 'general' === $tab ? $this->choices->custom_fields() : array(),
 				'has_acf'    => 'general' === $tab && $this->choices->has_acf(),

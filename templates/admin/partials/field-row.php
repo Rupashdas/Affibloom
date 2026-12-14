@@ -24,7 +24,7 @@ $value_id = 'affibloom-field-' . $field->id;
 $help_id  = $value_id . '-help';
 $fixed    = FieldType::Rating === $field->type && 1 === $field->id;
 $error_id = $value_id . '-error';
-$describe = '' !== $field->description ? ' aria-describedby="' . esc_attr( $help_id ) . '"' : '';
+$describe = '' !== $field->description ? $help_id : '';
 /* translators: %s: a field's name. */
 $remove_label = sprintf( __( 'Remove %s', 'affibloom' ), $field->name );
 // Lasso's Hyperlink and Image fields hold a web address, its Number field a number (F26 R3), so the box asks for one.
@@ -100,14 +100,14 @@ $value_type = match ( $field->type ) {
 	<div class="affibloom-field-row__value">
 		<?php if ( FieldType::Rating === $field->type ) : ?>
 			<input type="number" class="affibloom-input affibloom-input--rating" id="<?php echo esc_attr( $value_id ); ?>" data-field-value
-				value="<?php echo esc_attr( $row->value ); ?>" min="1" max="5" step="0.1" placeholder="3.5"<?php echo $describe; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr() above. ?>>
+				value="<?php echo esc_attr( $row->value ); ?>" min="1" max="5" step="0.1" placeholder="3.5"<?php if ( '' !== $describe ) : ?> aria-describedby="<?php echo esc_attr( $describe ); ?>"<?php endif; ?>>
 			<span class="affibloom-stars" style="--rating: <?php echo esc_attr( is_numeric( $row->value ) ? $row->value : '0' ); ?>;" aria-hidden="true" data-field-stars></span>
 		<?php elseif ( $field->type->is_multiline() ) : ?>
 			<textarea class="affibloom-input affibloom-input--area" id="<?php echo esc_attr( $value_id ); ?>" rows="3" data-field-value
-				placeholder="<?php echo esc_attr( $field->description ); ?>"<?php echo $describe; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr() above. ?>><?php echo esc_textarea( $row->value ); ?></textarea>
+				placeholder="<?php echo esc_attr( $field->description ); ?>"<?php if ( '' !== $describe ) : ?> aria-describedby="<?php echo esc_attr( $describe ); ?>"<?php endif; ?>><?php echo esc_textarea( $row->value ); ?></textarea>
 		<?php else : ?>
 			<input type="<?php echo esc_attr( $value_type ); ?>" class="affibloom-input" id="<?php echo esc_attr( $value_id ); ?>" data-field-value
-				value="<?php echo esc_attr( $row->value ); ?>" placeholder="<?php echo esc_attr( $field->description ); ?>"<?php echo $describe; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr() above. ?>>
+				value="<?php echo esc_attr( $row->value ); ?>" placeholder="<?php echo esc_attr( $field->description ); ?>"<?php if ( '' !== $describe ) : ?> aria-describedby="<?php echo esc_attr( $describe ); ?>"<?php endif; ?>>
 		<?php endif; ?>
 	</div>
 	<p class="affibloom-field__error" id="<?php echo esc_attr( $error_id ); ?>" data-field-value-error hidden></p>

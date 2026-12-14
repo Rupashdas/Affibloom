@@ -38,7 +38,7 @@ final class AiTextService {
 		}
 		$text = $this->texts->find( AiText::key( $prompt, $format ) );
 
-		return null === $text || '' === trim( strip_tags( $text ) ) ? null : $text; // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- the Application layer stays free of WordPress; only the test of emptiness.
+		return null === $text || '' === wp_strip_all_tags( $text ) ? null : $text;
 	}
 
 	/**
@@ -50,7 +50,7 @@ final class AiTextService {
 	 * @param string $text   The text, as Lasso cached it.
 	 */
 	public function store( string $prompt, string $format, string $text ): void {
-		if ( '' !== trim( $prompt ) && '' !== trim( strip_tags( $text ) ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- as find().
+		if ( '' !== trim( $prompt ) && '' !== wp_strip_all_tags( $text ) ) {
 			$this->texts->save( AiText::key( $prompt, $format ), $text );
 		}
 	}

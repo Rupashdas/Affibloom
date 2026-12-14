@@ -38,10 +38,8 @@ final class GroupsScreen {
 	 * Prints the page. WordPress has already checked the capability (Capabilities::PRODUCTS, in AdminMenu).
 	 */
 	public function render(): void {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- a read-only list, with no action behind it.
-		$page  = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
-		$typed = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$page  = max( 1, AdminRequest::int( 'paged', 1 ) );
+		$typed = AdminRequest::text( 's' );
 
 		$term = SearchTerm::from_input( $typed );
 

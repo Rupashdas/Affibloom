@@ -12,7 +12,7 @@ namespace Affibloom\Infrastructure\WordPress;
 use Affibloom\Application\Shell\UpdateSource;
 
 /**
- * WordPress's list of plugin updates (the update_plugins transient, through get_plugin_updates()), for Affibloom.
+ * WordPress's list of plugin updates (the update_plugins transient, as get_plugin_updates() reads it), for Affibloom.
  */
 final class PluginUpdates implements UpdateSource {
 
@@ -30,11 +30,10 @@ final class PluginUpdates implements UpdateSource {
 		if ( ! current_user_can( 'update_plugins' ) ) {
 			return false;
 		}
-		if ( ! function_exists( 'get_plugin_updates' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/update.php';
-		}
+		// The list get_plugin_updates() reads, read here so no admin file has to be loaded.
+		$updates = get_site_transient( 'update_plugins' );
 
-		return isset( get_plugin_updates()[ $this->plugin ] );
+		return is_object( $updates ) && isset( $updates->response ) && is_array( $updates->response ) && isset( $updates->response[ $this->plugin ] );
 	}
 
 	/**

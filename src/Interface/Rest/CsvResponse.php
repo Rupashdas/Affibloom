@@ -9,15 +9,14 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Rest;
 
-use WP_Error;
 use WP_HTTP_Response;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * A CSV download through the REST API (F11 D18, F22 D19): the rows written by fputcsv() into a memory buffer, sent as
- * the file itself rather than JSON, with its name in Content-Disposition and the number of rows below the header in
+ * A CSV download through the REST API (F11 D18, F22 D19): the rows written into a string by row(), sent as the file
+ * itself rather than JSON, with its name in Content-Disposition and the number of rows below the header in
  * `X-Affibloom-Exported` (for "Exported N …"). Taken out of the Dashboard's export on its second use (Task O9).
  */
 final class CsvResponse {
@@ -31,19 +30,13 @@ final class CsvResponse {
 	 * @param iterable<list<string>> $rows     The header row first, then the data.
 	 * @param string                 $filename The file's name.
 	 */
-	public static function of( iterable $rows, string $filename ): WP_REST_Response|WP_Error {
-		$stream = fopen( 'php://temp', 'w+' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen -- an in-memory buffer, not a file.
-		if ( false === $stream ) {
-			return new WP_Error( 'affibloom_export_stream', __( 'Could not open export stream.', 'affibloom' ), array( 'status' => 500 ) );
-		}
+	public static function of( iterable $rows, string $filename ): WP_REST_Response {
 		$count = -1;
+		$csv   = '';
 		foreach ( $rows as $row ) {
-			fputcsv( $stream, $row, ',', '"', '' );
+			$csv .= self::row( $row );
 			++$count;
 		}
-		rewind( $stream );
-		$csv = (string) stream_get_contents( $stream );
-		fclose( $stream ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- the buffer above.
 
 		$response = new WP_REST_Response( $csv );
 		$response->header( 'Content-Type', 'text/csv; charset=utf-8' );
@@ -70,8 +63,27 @@ final class CsvResponse {
 		if ( $served || 200 !== $result->get_status() || ! str_starts_with( $type, 'text/csv' ) ) {
 			return (bool) $served;
 		}
-		echo $result->get_data(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a CSV file, its cells written by fputcsv() and guarded against formulas.
+		// The body is the CSV file itself, not HTML: escaping it would corrupt the download. Its cells are built by
+		// row() below, which quotes every separator, and by CsvRow, which guards them against spreadsheet formulas.
+		echo $result->get_data(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a CSV file body; see above.
 
 		return true;
+	}
+
+	/**
+	 * One CSV row, as RFC 4180 and as PHP's own fputcsv() writes it: a cell holding a comma, a double quote, a space,
+	 * a tab or a line break is wrapped in double quotes and its own quotes doubled; every row ends in a newline. Kept
+	 * here, rather than fputcsv() over a stream, so the file needs no stream handle. CsvRow guards the cells against
+	 * spreadsheet formulas before they reach this.
+	 *
+	 * @param list<string> $row The cells.
+	 */
+	private static function row( array $row ): string {
+		$cells = array();
+		foreach ( $row as $cell ) {
+			$cells[] = 1 === preg_match( '/[",\t\r\n ]/', $cell ) ? '"' . str_replace( '"', '""', $cell ) . '"' : $cell;
+		}
+
+		return implode( ',', $cells ) . "\n";
 	}
 }

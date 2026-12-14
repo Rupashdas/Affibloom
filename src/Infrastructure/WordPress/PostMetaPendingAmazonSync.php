@@ -30,38 +30,41 @@ final class PostMetaPendingAmazonSync implements PendingAmazonSync {
 	public function ids( int $limit = 0 ): array {
 		global $wpdb;
 
-		$sql    = "SELECT DISTINCT p.ID FROM {$wpdb->posts} p
-			INNER JOIN {$wpdb->postmeta} t ON t.post_id = p.ID AND t.meta_key = '_affibloom_type' AND t.meta_value = 'amazon'
-			LEFT JOIN {$wpdb->postmeta} a ON a.post_id = p.ID AND a.meta_key = '_affibloom_asin'
-			LEFT JOIN {$wpdb->postmeta} c ON c.post_id = p.ID AND c.meta_key = '_affibloom_amazon_country'
-			LEFT JOIN {$wpdb->postmeta} u ON u.post_id = p.ID AND u.meta_key = '_affibloom_url'
-			LEFT JOIN %i ap ON ap.asin = a.meta_value AND ap.country = COALESCE( NULLIF( c.meta_value, '' ), %s )
-			WHERE p.post_type = %s AND p.post_status = 'publish'
-				AND (
-					( a.meta_value <> '' AND ( ap.asin IS NULL OR ap.name = '' ) )
-					OR ( ( a.meta_value IS NULL OR a.meta_value = '' ) AND (
-						u.meta_value LIKE %s OR u.meta_value LIKE %s OR u.meta_value LIKE %s
-						OR u.meta_value LIKE %s OR u.meta_value LIKE %s
-					) )
-				)
-			ORDER BY p.ID ASC";
-		$values = array(
-			$wpdb->prefix . TableAmazonProductRepository::TABLE,
-			Marketplace::DEFAULT_COUNTRY,
-			ProductPostType::NAME,
-			'%amzn.to%',
-			'%amzn.com%',
-			'%amazon.%/dp/%',
-			'%amazon.%/gp/product/%',
-			'%amazon.%/ASIN/%',
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the set changes with every add and sync.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT DISTINCT p.ID FROM %i p
+				INNER JOIN %i t ON t.post_id = p.ID AND t.meta_key = '_affibloom_type' AND t.meta_value = 'amazon'
+				LEFT JOIN %i a ON a.post_id = p.ID AND a.meta_key = '_affibloom_asin'
+				LEFT JOIN %i c ON c.post_id = p.ID AND c.meta_key = '_affibloom_amazon_country'
+				LEFT JOIN %i u ON u.post_id = p.ID AND u.meta_key = '_affibloom_url'
+				LEFT JOIN %i ap ON ap.asin = a.meta_value AND ap.country = COALESCE( NULLIF( c.meta_value, '' ), %s )
+				WHERE p.post_type = %s AND p.post_status = 'publish'
+					AND (
+						( a.meta_value <> '' AND ( ap.asin IS NULL OR ap.name = '' ) )
+						OR ( ( a.meta_value IS NULL OR a.meta_value = '' ) AND (
+							u.meta_value LIKE %s OR u.meta_value LIKE %s OR u.meta_value LIKE %s
+							OR u.meta_value LIKE %s OR u.meta_value LIKE %s
+						) )
+					)
+				ORDER BY p.ID ASC
+				LIMIT %d",
+				$wpdb->posts,
+				$wpdb->postmeta,
+				$wpdb->postmeta,
+				$wpdb->postmeta,
+				$wpdb->postmeta,
+				$wpdb->prefix . TableAmazonProductRepository::TABLE,
+				Marketplace::DEFAULT_COUNTRY,
+				ProductPostType::NAME,
+				'%amzn.to%',
+				'%amzn.com%',
+				'%amazon.%/dp/%',
+				'%amazon.%/gp/product/%',
+				'%amazon.%/ASIN/%',
+				$limit > 0 ? $limit : PHP_INT_MAX
+			)
 		);
-		if ( $limit > 0 ) {
-			$sql     .= ' LIMIT %d';
-			$values[] = $limit;
-		}
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared -- prepared here; the set changes with every add and sync.
-		$ids = $wpdb->get_col( $wpdb->prepare( $sql, ...$values ) );
 
 		return array_map( 'intval', $ids );
 	}

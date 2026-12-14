@@ -46,7 +46,7 @@ final class SiteStripe {
 		if ( ! self::is( $src ) ) {
 			return null;
 		}
-		parse_str( (string) parse_url( str_replace( '&amp;', '&', $src ), PHP_URL_QUERY ), $query ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		parse_str( (string) wp_parse_url( str_replace( '&amp;', '&', $src ), PHP_URL_QUERY ), $query );
 		$value = static fn( string ...$names ): string => (string) ( array_values( array_filter( array_map( static fn( string $name ): string => is_string( $query[ $name ] ?? null ) ? trim( $query[ $name ] ) : '', $names ) ) )[0] ?? '' );
 
 		$asin = $value( 'asins', 'asin', 'ASIN' );

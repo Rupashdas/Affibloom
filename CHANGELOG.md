@@ -4,6 +4,35 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.0.13] - 2026-12-14
+
+The WordPress.org plugin review of 2026-12-07 (R affibloom/deferstudio/28Nov26/T2 7Dec26/4.4).
+
+### Fixed
+
+- Every query behind the link-opportunity screens is a single prepared statement. `TableOpportunityRepository`'s
+  `content()`, `export_count()` and `export_posts()` now each hold their SQL as one literal string inside
+  `$wpdb->prepare()`, with table and column names passed as `%i` and the search, filters and sort as placeholders;
+  `export_from()`, `content_hosts()` and `content_order()` are gone, replaced by the private `content_args()` and
+  `content_sort()`.
+- `PostTypeProductRepository::column_orderby()` called `TableOpportunityRepository::count_sql()` with one argument
+  where it takes two, so sorting the Dashboard by Opportunities raised an `ArgumentCountError`.
+- `?reseteducation` and the Opportunities "Edit in post" link now carry a nonce, and the cloaked-link redirect
+  validates every query key before passing it on.
+
+### Changed
+
+- Admin screens read their view parameters through the new `Interface\Admin\AdminRequest`, which checks the user's
+  capability first, then validates and sanitises each value where it is read.
+- Which plugins are active, and which have updates, is read from WordPress's own option and transient rather than by
+  loading core files; cron jobs and the plugin folder come from `wp_get_ready_cron_jobs()` and `plugin_dir_path()`.
+- `wp_parse_url()`, `wp_strip_all_tags()`, `wp_mkdir_p()` and `wp_delete_file()` replace their plain PHP equivalents.
+- `CsvResponse` encodes its rows without a stream handle. The output is byte-identical to the old `fputcsv()` call.
+- `Requires at least` is now 7.1.4, the version Affibloom's own runtime check has always demanded; before this the
+  plugin would install on 7.1.0-7.1.3 and then quietly refuse to start.
+- Readme: "Source code" names every built file, the source it is built from and this repository; "External services"
+  gives each service its own terms-of-service and privacy-policy lines and documents the links written into pages.
+
 ## [1.0.12] - 2026-12-02
 
 ### Added

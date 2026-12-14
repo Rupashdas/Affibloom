@@ -73,19 +73,17 @@ final class DashboardScreen {
 	 * Prints the page. WordPress has already checked the capability (Capabilities::PRODUCTS, in AdminMenu).
 	 */
 	public function render(): void {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- a read-only list, with no action behind it.
-		$asked = isset( $_GET['per_page'] ) ? absint( wp_unslash( $_GET['per_page'] ) ) : 0;
-		$page  = isset( $_GET['paged'] ) ? max( 1, absint( wp_unslash( $_GET['paged'] ) ) ) : 1;
-		$typed = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-		$kind  = isset( $_GET['link_type'] ) ? sanitize_key( wp_unslash( $_GET['link_type'] ) ) : '';
-		$group = isset( $_GET['group'] ) ? (int) sanitize_text_field( wp_unslash( $_GET['group'] ) ) : 0;
-		$one   = isset( $_GET['post_id'] ) ? absint( wp_unslash( $_GET['post_id'] ) ) : 0;
-		$sort  = isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : '';
-		$dir   = isset( $_GET['order'] ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : '';
-		$tab   = isset( $_GET['filter'] ) ? sanitize_key( wp_unslash( $_GET['filter'] ) ) : '';
-		$place = isset( $_GET['placements'] ) ? sanitize_key( wp_unslash( $_GET['placements'] ) ) : '';
-		$in    = isset( $_GET['comparison_table'] ) ? sanitize_key( wp_unslash( $_GET['comparison_table'] ) ) : '';
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		$asked = AdminRequest::int( 'per_page', 0 );
+		$page  = max( 1, AdminRequest::int( 'paged', 1 ) );
+		$typed = AdminRequest::text( 's' );
+		$kind  = AdminRequest::key( 'link_type', '' );
+		$group = (int) AdminRequest::text( 'group' );
+		$one   = AdminRequest::int( 'post_id', 0 );
+		$sort  = AdminRequest::key( 'orderby', '' );
+		$dir   = AdminRequest::key( 'order', '' );
+		$tab   = AdminRequest::key( 'filter', '' );
+		$place = AdminRequest::key( 'placements', '' );
+		$in    = AdminRequest::key( 'comparison_table', '' );
 
 		$per_page  = $this->per_page->choose( $asked );
 		$term      = SearchTerm::from_input( $typed );

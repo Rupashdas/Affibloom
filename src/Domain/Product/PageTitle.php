@@ -36,8 +36,7 @@ final class PageTitle {
 			return '';
 		}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- Domain code does not call WordPress; a <title> holds no script or style for wp_strip_all_tags() to remove.
-		$title = html_entity_decode( strip_tags( $match[1] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$title = html_entity_decode( wp_strip_all_tags( $match[1] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$title = trim( str_replace( '–', '-', (string) preg_replace( '/[\s\x{00A0}]+/u', ' ', $title ) ) );
 
 		return mb_strlen( $title ) > self::MAX_LENGTH ? mb_substr( $title, 0, self::MAX_LENGTH - 3 ) . '...' : $title;

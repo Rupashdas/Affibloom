@@ -9,6 +9,9 @@
 defined( 'ABSPATH' ) || exit;
 
 foreach ( $attributes as $attribute_name => $attribute_value ) {
-	$attribute_value = in_array( $attribute_name, array( 'href', 'src' ), true ) ? esc_url( $attribute_value ) : esc_attr( $attribute_value );
-	echo ' ' . esc_attr( $attribute_name ) . '="' . $attribute_value . '"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped on the line above.
+	if ( in_array( $attribute_name, array( 'href', 'src' ), true ) ) {
+		echo ' ' . esc_attr( $attribute_name ) . '="' . esc_url( $attribute_value ) . '"';
+	} else {
+		echo ' ' . esc_attr( $attribute_name ) . '="' . esc_attr( $attribute_value ) . '"';
+	}
 }

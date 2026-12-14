@@ -104,7 +104,13 @@ final class SchemaMarkup implements Module {
 		// leave as unicode escapes, so no value can close the tag; slashes keep their backslash, as JSON allows.
 		$json = wp_json_encode( $schema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 
-		echo PHP_EOL . '<script type="application/ld+json" class="affibloom-schema-markup-output">' . $json . '</script>' . PHP_EOL; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON, with every character that could leave it escaped above.
+		wp_print_inline_script_tag(
+			(string) $json,
+			array(
+				'type'  => 'application/ld+json',
+				'class' => 'affibloom-schema-markup-output',
+			)
+		);
 	}
 
 	/**

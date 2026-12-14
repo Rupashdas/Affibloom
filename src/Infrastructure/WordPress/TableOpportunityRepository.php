@@ -36,13 +36,6 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	 */
 	private static ?array $with_opportunities = null;
 
-	/** Each sortable column's SQL (R10; an allow-list, so no input reaches ORDER BY). */
-	private const SORT = array(
-		'url'        => 'l.url',
-		'post_title' => 'h.post_title',
-		'suggestion' => 'p.post_title',
-	);
-
 	/**
 	 * One page of Link Opportunities.
 	 *
@@ -51,47 +44,54 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function links( OpportunityQuery $query ): OpportunityPage {
 		global $wpdb;
 
-		$where = self::rule();
-		$args  = self::excluded();
-		$words = $query->words();
-		if ( array() !== $words ) {
-			// Lasso's search: the words in order, anything between them (R7, R9).
-			$like   = self::like( $words );
-			$where .= ' AND ( l.url LIKE %s OR l.domain LIKE %s )';
-			$args[] = $like;
-			$args[] = $like;
-		}
-		if ( $query->product > 0 ) {
-			$where .= ' AND p.ID = %d';
-			$args[] = $query->product;
-		}
-		$from  = $wpdb->prepare(
-			"FROM %i AS l
-			JOIN %i AS h ON h.ID = l.host_id
-			JOIN %i AS dm ON dm.meta_key = '_affibloom_domain' AND dm.meta_value = l.domain
-			JOIN %i AS p ON p.ID = dm.post_id AND p.post_type = %s AND p.post_status = 'publish'
-			LEFT JOIN %i AS dop ON dop.post_id = p.ID AND dop.meta_key = '_affibloom_detect_opportunities'",
-			$wpdb->prefix . TableLinkLocationRepository::TABLE,
-			$wpdb->posts,
-			$wpdb->postmeta,
-			$wpdb->posts,
-			ProductPostType::NAME,
-			$wpdb->postmeta
+		$words  = $query->words();
+		$like   = array() === $words ? '' : self::like( $words );
+		$values = array_merge(
+			array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->postmeta, $wpdb->posts, ProductPostType::NAME, $wpdb->postmeta ),
+			self::excluded(),
+			array( $like, $like, $like, $query->product, $query->product )
 		);
-		$order = '' === $query->orderby ? 'l.id ASC, p.ID ASC' : self::SORT[ $query->orderby ] . ( 'desc' === $query->order ? ' DESC' : ' ASC' ) . ', l.id ASC, p.ID ASC';
+		// The sort (R10): a column and its direction from OpportunityQuery's allow-list, '' for the index's order.
+		$sort = '' === $query->orderby ? '' : $query->orderby . '_' . ( 'desc' === $query->order ? 'desc' : 'asc' );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; $from is prepared, $where holds only placeholders, $order is from the allow-list.
-		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) {$from} WHERE {$where}", ...$args ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; one %s per excluded domain.
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i AS l
+				JOIN %i AS h ON h.ID = l.host_id
+				JOIN %i AS dm ON dm.meta_key = \'_affibloom_domain\' AND dm.meta_value = l.domain
+				JOIN %i AS p ON p.ID = dm.post_id AND p.post_type = %s AND p.post_status = \'publish\'
+				LEFT JOIN %i AS dop ON dop.post_id = p.ID AND dop.meta_key = \'_affibloom_detect_opportunities\'
+				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
+					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
+					AND ( %s = \'\' OR l.url LIKE %s OR l.domain LIKE %s )
+					AND ( %d = 0 OR p.ID = %d )',
+				...$values
+			)
+		);
 		$shell = new OpportunityPage( array(), $total, $query->page );
 		$rows  = 0 === $total ? array() : $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT l.id, IF( l.use_original = 1, l.original_url, l.url ) AS url, l.domain, l.display_type, l.anchor_text, l.display_ref, l.host_id, l.host_url, h.post_title AS host_title, p.ID AS product_id, p.post_title AS product_name
-				{$from} WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d",
-				...array_merge( $args, array( OpportunityPage::PER_PAGE, $shell->offset() ) )
+				'SELECT l.id, IF( l.use_original = 1, l.original_url, l.url ) AS url, l.domain, l.display_type, l.anchor_text, l.display_ref, l.host_id, l.host_url, h.post_title AS host_title, p.ID AS product_id, p.post_title AS product_name
+				FROM %i AS l
+				JOIN %i AS h ON h.ID = l.host_id
+				JOIN %i AS dm ON dm.meta_key = \'_affibloom_domain\' AND dm.meta_value = l.domain
+				JOIN %i AS p ON p.ID = dm.post_id AND p.post_type = %s AND p.post_status = \'publish\'
+				LEFT JOIN %i AS dop ON dop.post_id = p.ID AND dop.meta_key = \'_affibloom_detect_opportunities\'
+				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
+					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
+					AND ( %s = \'\' OR l.url LIKE %s OR l.domain LIKE %s )
+					AND ( %d = 0 OR p.ID = %d )
+				ORDER BY CASE WHEN %s = \'url_asc\' THEN l.url END ASC, CASE WHEN %s = \'url_desc\' THEN l.url END DESC,
+					CASE WHEN %s = \'post_title_asc\' THEN h.post_title END ASC, CASE WHEN %s = \'post_title_desc\' THEN h.post_title END DESC,
+					CASE WHEN %s = \'suggestion_asc\' THEN p.post_title END ASC, CASE WHEN %s = \'suggestion_desc\' THEN p.post_title END DESC,
+					l.id ASC, p.ID ASC
+				LIMIT %d OFFSET %d',
+				...array_merge( $values, array_fill( 0, 6, $sort ), array( OpportunityPage::PER_PAGE, $shell->offset() ) )
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		$items = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
@@ -124,16 +124,17 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		if ( array() === $ids ) {
 			return array();
 		}
-		$count = $hosts ? 'COUNT(DISTINCT l.host_id)' : 'COUNT(*)';
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one page of products; the rule and the ID list hold only placeholders.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one page of products; one placeholder per product and excluded domain.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT dm.post_id AS product, {$count} AS found FROM %i AS l
+				'SELECT dm.post_id AS product, COUNT(*) AS found_rows, COUNT(DISTINCT l.host_id) AS found_hosts FROM %i AS l
 				JOIN %i AS h ON h.ID = l.host_id
-				JOIN %i AS dm ON dm.meta_key = '_affibloom_domain' AND dm.meta_value = l.domain
-					AND dm.post_id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ")
-				LEFT JOIN %i AS dop ON dop.post_id = dm.post_id AND dop.meta_key = '_affibloom_detect_opportunities'
-				WHERE " . self::rule() . ' GROUP BY dm.post_id',
+				JOIN %i AS dm ON dm.meta_key = \'_affibloom_domain\' AND dm.meta_value = l.domain
+					AND dm.post_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')
+				LEFT JOIN %i AS dop ON dop.post_id = dm.post_id AND dop.meta_key = \'_affibloom_detect_opportunities\'
+				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
+					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
+				GROUP BY dm.post_id',
 				$wpdb->prefix . TableLinkLocationRepository::TABLE,
 				$wpdb->posts,
 				$wpdb->postmeta,
@@ -141,11 +142,11 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		$counts = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
-			$counts[ (int) $row['product'] ] = (int) $row['found'];
+			$counts[ (int) $row['product'] ] = (int) ( $hosts ? $row['found_hosts'] : $row['found_rows'] );
 		}
 
 		return $counts;
@@ -154,14 +155,27 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	/**
 	 * A product's Link Opportunities as an SQL value, for the Dashboard's Opportunities sort (F22 R50-R52, D13; Task
 	 * O8): the posts with an opportunity for the product in the column given, 0 for none. The product's own status is
-	 * the outer query's (the Dashboard lists published products). The counts are made once for every product
-	 * (self::per_product_sql()) and looked up per row: a count made per row scanned the index's untied links once per
-	 * product, ~0.9 s for 740 products against ~0.3 s (Task 37B, finding P3).
+	 * the outer query's (the Dashboard lists published products). The counts are made once for every product (D4's
+	 * rule grouped by product, as a derived table) and looked up per row: a count made per row scanned the index's
+	 * untied links once per product, ~0.9 s for 740 products against ~0.3 s (Task 37B, finding P3).
 	 *
-	 * @param string $id_column The product ID column of the outer query, e.g. "wp_posts.ID".
+	 * @param string $alias  The outer query's table (or its alias) that holds the product's ID.
+	 * @param string $column That table's ID column.
 	 */
-	public static function count_sql( string $id_column ): string {
-		return 'COALESCE( ( SELECT afo.posts FROM ' . self::per_product_sql() . " AS afo WHERE afo.product = {$id_column} ), 0 )";
+	public static function count_sql( string $alias, string $column ): string {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one %s per excluded domain.
+		return (string) $wpdb->prepare(
+			'COALESCE( ( SELECT afo.posts FROM ( SELECT dm.post_id AS product, COUNT(DISTINCT l.host_id) AS posts FROM %i AS l
+					JOIN %i AS h ON h.ID = l.host_id
+					JOIN %i AS dm ON dm.meta_key = \'_affibloom_domain\' AND dm.meta_value = l.domain
+					LEFT JOIN %i AS dop ON dop.post_id = dm.post_id AND dop.meta_key = \'_affibloom_detect_opportunities\'
+					WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
+					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
+					GROUP BY dm.post_id ) AS afo WHERE afo.product = %i.%i ), 0 )',
+			...array_merge( self::per_product_values(), array( $alias, $column ) )
+		);
 	}
 
 	/**
@@ -176,45 +190,39 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		if ( null === self::$with_opportunities ) {
 			global $wpdb;
 
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Affibloom's own table; per_product_sql() is prepared; kept for the request.
-			self::$with_opportunities = array_map( 'intval', $wpdb->get_col( 'SELECT afo.product FROM ' . self::per_product_sql() . ' AS afo' ) );
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; kept for the request; one %s per excluded domain.
+			self::$with_opportunities = array_map(
+				'intval',
+				$wpdb->get_col(
+					$wpdb->prepare(
+						'SELECT afo.product FROM ( SELECT dm.post_id AS product, COUNT(DISTINCT l.host_id) AS posts FROM %i AS l
+					JOIN %i AS h ON h.ID = l.host_id
+					JOIN %i AS dm ON dm.meta_key = \'_affibloom_domain\' AND dm.meta_value = l.domain
+					LEFT JOIN %i AS dop ON dop.post_id = dm.post_id AND dop.meta_key = \'_affibloom_detect_opportunities\'
+					WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
+					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
+					GROUP BY dm.post_id ) AS afo',
+						...self::per_product_values()
+					)
+				)
+			);
 		}
 
 		return self::$with_opportunities;
 	}
 
 	/**
-	 * D4's rule grouped by product: each product with an opportunity and the number of posts it has one in, as a
-	 * derived table (`product`, `posts`).
+	 * The values of D4's rule grouped by product (the derived table `product`, `posts` written out above), in order.
+	 *
+	 * @return list<string>
 	 */
-	private static function per_product_sql(): string {
+	private static function per_product_values(): array {
 		global $wpdb;
 
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the rule holds only placeholders.
-		$sql = (string) $wpdb->prepare(
-			"( SELECT dm.post_id AS product, COUNT(DISTINCT l.host_id) AS posts FROM %i AS l
-			JOIN %i AS h ON h.ID = l.host_id
-			JOIN %i AS dm ON dm.meta_key = '_affibloom_domain' AND dm.meta_value = l.domain
-			LEFT JOIN %i AS dop ON dop.post_id = dm.post_id AND dop.meta_key = '_affibloom_detect_opportunities'
-			WHERE " . self::rule() . ' GROUP BY dm.post_id )',
-			$wpdb->prefix . TableLinkLocationRepository::TABLE,
-			$wpdb->posts,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			...self::excluded()
+		return array_merge(
+			array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->postmeta, $wpdb->postmeta ),
+			self::excluded()
 		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
-
-		return $sql;
-	}
-
-	/**
-	 * D4's rule for an index row (l) and its product's Detect Opportunities (dop): untied, not dismissed, with a
-	 * domain that is neither this site's nor one of Amazon's; placeholders for self::excluded().
-	 */
-	private static function rule(): string {
-		return "l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> ''
-			AND l.domain NOT IN (" . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ") AND COALESCE(dop.meta_value, '1') <> '0'";
 	}
 
 	/**
@@ -236,29 +244,43 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function domains( OpportunityQuery $query ): OpportunityPage {
 		global $wpdb;
 
+		// A search holding "Opportunities" lists External Text and Image-only rows per domain, tied or not (R18, D16).
 		$quirk  = str_contains( $query->search, 'Opportunities' );
-		$where  = $quirk
-			? "l.link_type = 'external' AND l.display_type IN ('Text', 'Image-only anchor text')"
-			: "l.product_id = 0 AND l.assigned_product_id = 0 AND l.display_type = 'Text'";
-		$where .= " AND l.domain IS NOT NULL AND l.domain <> '' AND l.domain <> %s";
-		$args   = array( BaseDomain::of( home_url() ) );
 		$words  = $quirk ? array() : $query->words();
-		if ( array() !== $words ) {
-			$where .= ' AND l.domain LIKE %s';
-			$args[] = self::like( $words );
-		}
-		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
-		$order = match ( $query->orderby ) {
-			'domain' => 'l.domain ' . strtoupper( $query->order ),
-			'count'  => 'links ' . strtoupper( $query->order ) . ', l.domain ASC',
-			default  => 'links DESC, l.domain ASC',
+		$like   = array() === $words ? '' : self::like( $words );
+		$values = array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $quirk ? 1 : 0, $quirk ? 1 : 0, BaseDomain::of( home_url() ), $like, $like );
+		$sort   = match ( $query->orderby ) {
+			'domain', 'count' => $query->orderby . '_' . ( 'desc' === $query->order ? 'desc' : 'asc' ),
+			default           => '',
 		};
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; $where holds only placeholders, $order is from the allow-list.
-		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT l.domain) FROM %i AS l WHERE {$where}", $table, ...$args ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; one %s per domain in the names' list.
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(DISTINCT l.domain) FROM %i AS l
+				WHERE ( ( %d = 1 AND l.link_type = 'external' AND l.display_type IN ('Text', 'Image-only anchor text') )
+						OR ( %d = 0 AND l.product_id = 0 AND l.assigned_product_id = 0 AND l.display_type = 'Text' ) )
+					AND l.domain IS NOT NULL AND l.domain <> '' AND l.domain <> %s
+					AND ( %s = '' OR l.domain LIKE %s )",
+				...$values
+			)
+		);
 		$shell = new OpportunityPage( array(), $total, $query->page );
 		$rows  = 0 === $total ? array() : $wpdb->get_results(
-			$wpdb->prepare( "SELECT l.domain, COUNT(*) AS links FROM %i AS l WHERE {$where} GROUP BY l.domain ORDER BY {$order} LIMIT %d OFFSET %d", $table, ...array_merge( $args, array( OpportunityPage::PER_PAGE, $shell->offset() ) ) ),
+			$wpdb->prepare(
+				"SELECT l.domain, COUNT(*) AS links FROM %i AS l
+				WHERE ( ( %d = 1 AND l.link_type = 'external' AND l.display_type IN ('Text', 'Image-only anchor text') )
+						OR ( %d = 0 AND l.product_id = 0 AND l.assigned_product_id = 0 AND l.display_type = 'Text' ) )
+					AND l.domain IS NOT NULL AND l.domain <> '' AND l.domain <> %s
+					AND ( %s = '' OR l.domain LIKE %s )
+				GROUP BY l.domain
+				ORDER BY CASE WHEN %s = 'domain_asc' THEN l.domain END ASC, CASE WHEN %s = 'domain_desc' THEN l.domain END DESC,
+					CASE WHEN %s = 'count_asc' THEN COUNT(*) END ASC, CASE WHEN %s = 'count_desc' THEN COUNT(*) END DESC,
+					CASE WHEN %s = '' THEN COUNT(*) END DESC,
+					l.domain ASC
+				LIMIT %d OFFSET %d",
+				...array_merge( $values, array_fill( 0, 5, $sort ), array( OpportunityPage::PER_PAGE, $shell->offset() ) )
+			),
 			ARRAY_A
 		);
 		$rows  = is_array( $rows ) ? $rows : array();
@@ -283,7 +305,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				$names[ (string) $named['domain'] ] = (string) $named['name'];
 			}
 		}
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		$items = array();
 		foreach ( $rows as $row ) {
@@ -304,21 +326,38 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function domain_links( string $domain, OpportunityQuery $query ): OpportunityPage {
 		global $wpdb;
 
-		$where = 'l.product_id = 0 AND l.assigned_product_id = 0 AND l.domain = %s';
-		$args  = array( $domain );
-		$words = $query->words();
-		if ( array() !== $words ) {
-			$where .= ' AND ( h.post_title LIKE %s OR l.anchor_text LIKE %s )';
-			$args[] = self::like( $words );
-			$args[] = self::like( $words );
-		}
-		$order = match ( $query->orderby ) {
-			'url'        => 'l.url ' . strtoupper( $query->order ) . ', l.id ASC',
-			'post_title' => 'h.post_title ' . strtoupper( $query->order ) . ', l.id ASC',
-			default      => 'l.id ASC',
-		};
+		$words  = $query->words();
+		$like   = array() === $words ? '' : self::like( $words );
+		$values = array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->posts, $domain, $like, $like, $like );
+		$sort   = '' === $query->orderby ? '' : $query->orderby . '_' . ( 'desc' === $query->order ? 'desc' : 'asc' );
 
-		return $this->detected( $where, $args, $order, $query->page );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one screen.
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM %i AS l JOIN %i AS h ON h.ID = l.host_id LEFT JOIN %i AS ap ON ap.ID = l.assigned_product_id
+				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.domain = %s
+					AND ( %s = '' OR h.post_title LIKE %s OR l.anchor_text LIKE %s )",
+				...$values
+			)
+		);
+		$shell = new OpportunityPage( array(), $total, $query->page );
+		$rows  = 0 === $total ? array() : $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT l.id, IF( l.use_original = 1, l.original_url, l.url ) AS url, l.domain, l.display_type, l.anchor_text, l.display_ref, l.host_id, l.host_url, h.post_title AS host_title, ( l.product_id > 0 OR l.assigned_product_id > 0 ) AS tied, ( l.product_id > 0 AND l.assigned_product_id = 0 AND l.original_url <> l.url ) AS restorable, l.assigned_product_id AS assigned, ap.post_title AS assigned_name
+				FROM %i AS l JOIN %i AS h ON h.ID = l.host_id LEFT JOIN %i AS ap ON ap.ID = l.assigned_product_id
+				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.domain = %s
+					AND ( %s = '' OR h.post_title LIKE %s OR l.anchor_text LIKE %s )
+				ORDER BY CASE WHEN %s = 'url_asc' THEN l.url END ASC, CASE WHEN %s = 'url_desc' THEN l.url END DESC,
+					CASE WHEN %s = 'post_title_asc' THEN h.post_title END ASC, CASE WHEN %s = 'post_title_desc' THEN h.post_title END DESC,
+					l.id ASC
+				LIMIT %d OFFSET %d",
+				...array_merge( $values, array_fill( 0, 4, $sort ), array( OpportunityPage::PER_PAGE, $shell->offset() ) )
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		return self::detected( $rows, $total, $shell );
 	}
 
 	/**
@@ -330,20 +369,39 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	 * @param OpportunityQuery $query The search and page.
 	 */
 	public function post_links( int $post, OpportunityQuery $query ): OpportunityPage {
-		$where = "h.post_status = 'publish' AND l.display_type IN ('Text', 'Image-only anchor text')";
-		$args  = array();
-		if ( $post > 0 ) {
-			$where .= ' AND l.host_id = %d';
-			$args[] = $post;
-		}
-		$words = $query->words();
-		if ( array() !== $words ) {
-			$where .= ' AND ( l.url LIKE %s OR l.anchor_text LIKE %s )';
-			$args[] = self::like( $words );
-			$args[] = self::like( $words );
-		}
+		global $wpdb;
 
-		return $this->detected( $where, $args, 'l.link_type DESC, l.id ASC', $query->page );
+		$words  = $query->words();
+		$like   = array() === $words ? '' : self::like( $words );
+		$values = array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->posts, $post, $post, $like, $like, $like );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one screen.
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM %i AS l JOIN %i AS h ON h.ID = l.host_id LEFT JOIN %i AS ap ON ap.ID = l.assigned_product_id
+				WHERE h.post_status = 'publish' AND l.display_type IN ('Text', 'Image-only anchor text')
+					AND ( %d = 0 OR l.host_id = %d )
+					AND ( %s = '' OR l.url LIKE %s OR l.anchor_text LIKE %s )",
+				...$values
+			)
+		);
+		$shell = new OpportunityPage( array(), $total, $query->page );
+		$rows  = 0 === $total ? array() : $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT l.id, IF( l.use_original = 1, l.original_url, l.url ) AS url, l.domain, l.display_type, l.anchor_text, l.display_ref, l.host_id, l.host_url, h.post_title AS host_title, ( l.product_id > 0 OR l.assigned_product_id > 0 ) AS tied, ( l.product_id > 0 AND l.assigned_product_id = 0 AND l.original_url <> l.url ) AS restorable, l.assigned_product_id AS assigned, ap.post_title AS assigned_name
+				FROM %i AS l JOIN %i AS h ON h.ID = l.host_id LEFT JOIN %i AS ap ON ap.ID = l.assigned_product_id
+				WHERE h.post_status = 'publish' AND l.display_type IN ('Text', 'Image-only anchor text')
+					AND ( %d = 0 OR l.host_id = %d )
+					AND ( %s = '' OR l.url LIKE %s OR l.anchor_text LIKE %s )
+				ORDER BY l.link_type DESC, l.id ASC
+				LIMIT %d OFFSET %d",
+				...array_merge( $values, array( OpportunityPage::PER_PAGE, $shell->offset() ) )
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		return self::detected( $rows, $total, $shell );
 	}
 
 	/**
@@ -359,14 +417,64 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function content( OpportunityQuery $query, ContentFilter $filter, string $since ): OpportunityPage {
 		global $wpdb;
 
-		[ $group, $args ] = $this->content_hosts( $query, $filter, $since, $filter->min_clicks > 0 );
-		$order            = self::content_order( $query, '' );
+		$args = self::content_args( $query, $filter, $since, $filter->min_clicks > 0 );
+		$sort = self::content_sort( $query );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; the parts are prepared, $group holds only placeholders, $order is from the allow-list.
-		$total = (int) $wpdb->get_var( array() === $args ? "SELECT COUNT(*) FROM ( {$group} ) AS hosts" : $wpdb->prepare( "SELECT COUNT(*) FROM ( {$group} ) AS hosts", ...$args ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; the values are spread, so the sniff cannot count them.
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM (
+					SELECT l.host_id, h.post_title, h.post_modified, MAX(l.host_url) AS host_url, COUNT(*) AS links,
+						SUM(l.product_id > 0 OR l.assigned_product_id > 0) AS monetized,
+						( SELECT COALESCE(SUM(c.clicks), 0) FROM %i AS c
+							WHERE %d = 1 AND c.day >= %s AND c.product_id IN (
+								SELECT IF(t.assigned_product_id > 0, t.assigned_product_id, t.product_id) FROM %i AS t
+								WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) ) AS clicks
+					FROM %i AS l
+					JOIN %i AS h ON h.ID = l.host_id
+					WHERE h.post_status = 'publish'
+						AND ( %s = '' OR h.post_type = %s )
+						AND ( %s = '' OR h.post_title LIKE %s )
+						AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i AS ctr
+							JOIN %i AS ctt ON ctt.term_taxonomy_id = ctr.term_taxonomy_id AND ctt.taxonomy = 'category' AND ctt.term_id = %d
+							WHERE ctr.object_id = h.ID ) )
+					GROUP BY l.host_id, h.post_title, h.post_modified
+					HAVING ( %d = 0 OR links > monetized ) AND ( %d = 0 OR clicks >= %d )
+				) AS hosts",
+				...$args
+			)
+		);
 		$shell = new OpportunityPage( array(), $total, $query->page );
-		$rows  = 0 === $total ? array() : $wpdb->get_results( $wpdb->prepare( "{$group} ORDER BY {$order}, l.host_id DESC LIMIT %d OFFSET %d", ...array_merge( $args, array( OpportunityPage::PER_PAGE, $shell->offset() ) ) ), ARRAY_A );
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		$rows  = 0 === $total ? array() : $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT l.host_id, h.post_title, h.post_modified, MAX(l.host_url) AS host_url, COUNT(*) AS links,
+					SUM(l.product_id > 0 OR l.assigned_product_id > 0) AS monetized,
+					( SELECT COALESCE(SUM(c.clicks), 0) FROM %i AS c
+						WHERE %d = 1 AND c.day >= %s AND c.product_id IN (
+							SELECT IF(t.assigned_product_id > 0, t.assigned_product_id, t.product_id) FROM %i AS t
+							WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) ) AS clicks
+				FROM %i AS l
+				JOIN %i AS h ON h.ID = l.host_id
+				WHERE h.post_status = 'publish'
+					AND ( %s = '' OR h.post_type = %s )
+					AND ( %s = '' OR h.post_title LIKE %s )
+					AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i AS ctr
+						JOIN %i AS ctt ON ctt.term_taxonomy_id = ctr.term_taxonomy_id AND ctt.taxonomy = 'category' AND ctt.term_id = %d
+						WHERE ctr.object_id = h.ID ) )
+				GROUP BY l.host_id, h.post_title, h.post_modified
+				HAVING ( %d = 0 OR links > monetized ) AND ( %d = 0 OR clicks >= %d )
+				ORDER BY CASE WHEN %s = 'post_modified_asc' THEN h.post_modified END ASC, CASE WHEN %s = 'post_modified_desc' THEN h.post_modified END DESC,
+					CASE WHEN %s = 'detection_title_asc' THEN h.post_title END ASC, CASE WHEN %s = 'detection_title_desc' THEN h.post_title END DESC,
+					CASE WHEN %s = 'detection_slug_asc' THEN MAX(l.host_url) END ASC, CASE WHEN %s = 'detection_slug_desc' THEN MAX(l.host_url) END DESC,
+					CASE WHEN %s = 'count_asc' THEN COUNT(*) END ASC, CASE WHEN %s = 'count_desc' THEN COUNT(*) END DESC,
+					CASE WHEN %s = '' THEN h.post_modified END DESC,
+					l.host_id DESC
+				LIMIT %d OFFSET %d",
+				...array_merge( $args, array_fill( 0, 9, $sort ), array( OpportunityPage::PER_PAGE, $shell->offset() ) )
+			),
+			ARRAY_A
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		$items = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
@@ -386,10 +494,34 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function export_count( OpportunityQuery $query, ContentFilter $filter, string $since ): int {
 		global $wpdb;
 
-		[ $from, $where, $args ] = $this->export_from( $query, $filter, $since );
+		$args = self::content_args( $query, $filter, $since, $filter->min_clicks > 0 );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Affibloom's own table; $from is built from prepared parts and placeholders.
-		return (int) $wpdb->get_var( array() === $args ? "SELECT COUNT(*) {$from} WHERE {$where}" : $wpdb->prepare( "SELECT COUNT(*) {$from} WHERE {$where}", ...$args ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; the values are spread, so the sniff cannot count them.
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM (
+					SELECT l.host_id, h.post_title, h.post_modified, MAX(l.host_url) AS host_url, COUNT(*) AS links,
+						SUM(l.product_id > 0 OR l.assigned_product_id > 0) AS monetized,
+						( SELECT COALESCE(SUM(c.clicks), 0) FROM %i AS c
+							WHERE %d = 1 AND c.day >= %s AND c.product_id IN (
+								SELECT IF(t.assigned_product_id > 0, t.assigned_product_id, t.product_id) FROM %i AS t
+								WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) ) AS clicks
+					FROM %i AS l
+					JOIN %i AS h ON h.ID = l.host_id
+					WHERE h.post_status = 'publish'
+						AND ( %s = '' OR h.post_type = %s )
+						AND ( %s = '' OR h.post_title LIKE %s )
+						AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i AS ctr
+							JOIN %i AS ctt ON ctt.term_taxonomy_id = ctr.term_taxonomy_id AND ctt.taxonomy = 'category' AND ctt.term_id = %d
+							WHERE ctr.object_id = h.ID ) )
+					GROUP BY l.host_id, h.post_title, h.post_modified
+					HAVING ( %d = 0 OR links > monetized ) AND ( %d = 0 OR clicks >= %d )
+				) AS hosts
+				JOIN %i AS l ON l.host_id = hosts.host_id
+				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.display_type IN ('Text', 'Image-only anchor text')",
+				...array_merge( $args, array( $wpdb->prefix . TableLinkLocationRepository::TABLE ) )
+			)
+		);
 	}
 
 	/**
@@ -404,13 +536,42 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function export_posts( OpportunityQuery $query, ContentFilter $filter, string $since ): array {
 		global $wpdb;
 
-		[ $group, $args ] = $this->content_hosts( $query, $filter, $since, true );
-		$order            = self::content_order( $query, 'hosts.' );
-		$sql              = "SELECT hosts.host_id, hosts.post_title, hosts.host_url, h.post_type, hosts.post_modified, hosts.clicks, hosts.links - hosts.monetized AS unmonetized
-			FROM ( {$group} ) AS hosts" . $wpdb->prepare( ' JOIN %i AS h ON h.ID = hosts.host_id', $wpdb->posts ) . " ORDER BY {$order}, hosts.host_id DESC";
+		$args = self::content_args( $query, $filter, $since, true );
+		$sort = self::content_sort( $query );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Affibloom's own table; $sql is built from prepared parts and placeholders, $order from the allow-list.
-		$rows = $wpdb->get_results( array() === $args ? $sql : $wpdb->prepare( $sql, ...$args ), ARRAY_A );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; the values are spread, so the sniff cannot count them.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT hosts.host_id, hosts.post_title, hosts.host_url, h.post_type, hosts.post_modified, hosts.clicks, hosts.links - hosts.monetized AS unmonetized
+				FROM (
+					SELECT l.host_id, h.post_title, h.post_modified, MAX(l.host_url) AS host_url, COUNT(*) AS links,
+						SUM(l.product_id > 0 OR l.assigned_product_id > 0) AS monetized,
+						( SELECT COALESCE(SUM(c.clicks), 0) FROM %i AS c
+							WHERE %d = 1 AND c.day >= %s AND c.product_id IN (
+								SELECT IF(t.assigned_product_id > 0, t.assigned_product_id, t.product_id) FROM %i AS t
+								WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) ) AS clicks
+					FROM %i AS l
+					JOIN %i AS h ON h.ID = l.host_id
+					WHERE h.post_status = 'publish'
+						AND ( %s = '' OR h.post_type = %s )
+						AND ( %s = '' OR h.post_title LIKE %s )
+						AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i AS ctr
+							JOIN %i AS ctt ON ctt.term_taxonomy_id = ctr.term_taxonomy_id AND ctt.taxonomy = 'category' AND ctt.term_id = %d
+							WHERE ctr.object_id = h.ID ) )
+					GROUP BY l.host_id, h.post_title, h.post_modified
+					HAVING ( %d = 0 OR links > monetized ) AND ( %d = 0 OR clicks >= %d )
+				) AS hosts
+				JOIN %i AS h ON h.ID = hosts.host_id
+				ORDER BY CASE WHEN %s = 'post_modified_asc' THEN hosts.post_modified END ASC, CASE WHEN %s = 'post_modified_desc' THEN hosts.post_modified END DESC,
+					CASE WHEN %s = 'detection_title_asc' THEN hosts.post_title END ASC, CASE WHEN %s = 'detection_title_desc' THEN hosts.post_title END DESC,
+					CASE WHEN %s = 'detection_slug_asc' THEN hosts.host_url END ASC, CASE WHEN %s = 'detection_slug_desc' THEN hosts.host_url END DESC,
+					CASE WHEN %s = 'count_asc' THEN hosts.links END ASC, CASE WHEN %s = 'count_desc' THEN hosts.links END DESC,
+					CASE WHEN %s = '' THEN hosts.post_modified END DESC,
+					hosts.host_id DESC",
+				...array_merge( $args, array( $wpdb->posts ), array_fill( 0, 9, $sort ) )
+			),
+			ARRAY_A
+		);
 
 		return self::strings( $rows );
 	}
@@ -527,127 +688,68 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	}
 
 	/**
-	 * The export count's FROM and WHERE (R58): the Content list's posts (hosts), their untied Text and Image-only rows
-	 * (l), and the post (h).
-	 *
-	 * @param OpportunityQuery $query  The search and sort.
-	 * @param ContentFilter    $filter The filter bar.
-	 * @param string           $since  The first day of the clicks counted.
-	 * @return array{0: string, 1: string, 2: list<string|int>} The FROM, the WHERE (placeholders only), and their values.
-	 */
-	private function export_from( OpportunityQuery $query, ContentFilter $filter, string $since ): array {
-		global $wpdb;
-
-		[ $group, $args ] = $this->content_hosts( $query, $filter, $since, $filter->min_clicks > 0 );
-		$from             = "FROM ( {$group} ) AS hosts"
-			. $wpdb->prepare( ' JOIN %i AS l ON l.host_id = hosts.host_id', $wpdb->prefix . TableLinkLocationRepository::TABLE );
-		$where            = "l.product_id = 0 AND l.assigned_product_id = 0 AND l.display_type IN ('Text', 'Image-only anchor text')";
-
-		return array( $from, $where, $args );
-	}
-
-	/**
-	 * Content Opportunities' posts as one grouped query (R24-R26): published posts with their link count, monetized
-	 * count and, when asked, their tied products' clicks in the 30 days (D17); the search, Post type, Category,
-	 * Show and Min link clicks applied. Shared by the list and the CSV (Task O9).
+	 * The values of Content Opportunities' grouped query (R24-R26), in the order its placeholders are written: the
+	 * clicks table and whether to count them (D17), the link index, the posts table, the Post type, the search, the
+	 * Category, Show and Min link clicks. A filter left at its default passes its neutral value ('' or 0), which the
+	 * query's `( %s = '' OR ... )` and `( %d = 0 OR ... )` tests pass over, so the SQL itself never changes. Shared by
+	 * the list and the CSV (Task O9), each of which writes that query out in full.
 	 *
 	 * @param OpportunityQuery $query  The search.
 	 * @param ContentFilter    $filter The filter bar.
 	 * @param string           $since  The first day of the clicks counted.
 	 * @param bool             $clicks Count the clicks (the Min link clicks filter, or the CSV's column).
-	 * @return array{0: string, 1: list<string|int>} The SQL, placeholders only, and its values.
+	 * @return list<string|int>
 	 */
-	private function content_hosts( OpportunityQuery $query, ContentFilter $filter, string $since, bool $clicks ): array {
+	private static function content_args( OpportunityQuery $query, ContentFilter $filter, string $since, bool $clicks ): array {
 		global $wpdb;
 
-		$table  = $wpdb->prefix . TableLinkLocationRepository::TABLE;
-		$join   = '';
-		$where  = "h.post_status = 'publish'";
-		$args   = array();
-		$having = array();
-		if ( '' !== $filter->post_type ) {
-			$where .= ' AND h.post_type = %s';
-			$args[] = $filter->post_type;
-		}
-		if ( $filter->category > 0 ) {
-			$join = $wpdb->prepare( " JOIN %i AS ctr ON ctr.object_id = h.ID JOIN %i AS ctt ON ctt.term_taxonomy_id = ctr.term_taxonomy_id AND ctt.taxonomy = 'category' AND ctt.term_id = %d", $wpdb->term_relationships, $wpdb->term_taxonomy, $filter->category );
-		}
+		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
 		$words = $query->words();
-		if ( array() !== $words ) {
-			$where .= ' AND h.post_title LIKE %s';
-			$args[] = self::like( $words );
-		}
-		if ( ContentFilter::UNMONETIZED === $filter->show ) {
-			$having[] = 'links > monetized';
-		}
-		$sum = '0';
-		if ( $clicks ) {
-			// The tied products' clicks in the 30 days, each product once (Lasso sums url_details.clicks; D17).
-			$sum = $wpdb->prepare(
-				'( SELECT COALESCE(SUM(c.clicks), 0) FROM %i AS c WHERE c.day >= %s AND c.product_id IN ( SELECT IF(t.assigned_product_id > 0, t.assigned_product_id, t.product_id) FROM %i AS t WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) )',
-				$wpdb->prefix . TableClickStore::TABLE,
-				$since,
-				$table
-			);
-		}
-		if ( $filter->min_clicks > 0 ) {
-			$having[] = $wpdb->prepare( 'clicks >= %d', $filter->min_clicks );
-		}
-		$having = array() === $having ? '' : ' HAVING ' . implode( ' AND ', $having );
-		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- $sum and $join are prepared above (table names, a date, an ID: no %).
-		$select = $wpdb->prepare(
-			"SELECT l.host_id, h.post_title, h.post_modified, MAX(l.host_url) AS host_url, COUNT(*) AS links,
-				SUM(l.product_id > 0 OR l.assigned_product_id > 0) AS monetized, {$sum} AS clicks
-			FROM %i AS l JOIN %i AS h ON h.ID = l.host_id{$join}",
-			$table,
-			$wpdb->posts
-		);
-		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$like  = array() === $words ? '' : self::like( $words );
 
-		return array( "{$select} WHERE {$where} GROUP BY l.host_id, h.post_title, h.post_modified{$having}", $args );
+		return array(
+			$wpdb->prefix . TableClickStore::TABLE,
+			$clicks ? 1 : 0,
+			$since,
+			$table,
+			$table,
+			$wpdb->posts,
+			$filter->post_type,
+			$filter->post_type,
+			$like,
+			$like,
+			$filter->category,
+			$wpdb->term_relationships,
+			$wpdb->term_taxonomy,
+			$filter->category,
+			ContentFilter::UNMONETIZED === $filter->show ? 1 : 0,
+			$filter->min_clicks,
+			$filter->min_clicks,
+		);
 	}
 
 	/**
-	 * Content's ORDER BY (R26): its four sortable columns, newest first by default; an allow-list, so no input reaches
+	 * Content's sort as one token (R26): the column and its direction from OpportunityQuery's allow-list, '' for the
+	 * default (newest first). The query's ORDER BY compares this token against each column's name, so no input reaches
 	 * the SQL.
 	 *
 	 * @param OpportunityQuery $query The sort.
-	 * @param string           $alias '' inside the grouped query, 'hosts.' outside it.
 	 */
-	private static function content_order( OpportunityQuery $query, string $alias ): string {
-		$direction = 'asc' === $query->order ? 'ASC' : 'DESC';
-		$inner     = '' === $alias;
-
+	private static function content_sort( OpportunityQuery $query ): string {
 		return match ( $query->orderby ) {
-			'post_modified'   => ( $inner ? 'h.' : $alias ) . 'post_modified ' . $direction,
-			'detection_title' => ( $inner ? 'h.' : $alias ) . 'post_title ' . $direction,
-			'detection_slug'  => $alias . 'host_url ' . $direction,
-			'count'           => $alias . 'links ' . $direction,
-			default           => ( $inner ? 'h.' : $alias ) . 'post_modified DESC',
+			'post_modified', 'detection_title', 'detection_slug', 'count' => $query->orderby . '_' . ( 'asc' === $query->order ? 'asc' : 'desc' ),
+			default => '',
 		};
 	}
 
 	/**
-	 * A page of untied links with their posts, for Detected Links and a post's links.
+	 * A page of links with their posts, for Detected Links and a post's links, from its rows.
 	 *
-	 * @param string           $where The condition, placeholders only.
-	 * @param list<string|int> $args  Its values.
-	 * @param string           $order The ORDER BY, from an allow-list.
-	 * @param int              $page  The page.
+	 * @param mixed           $rows  What get_results() gave.
+	 * @param int             $total The number of links in every page.
+	 * @param OpportunityPage $shell The page asked for, without its links.
 	 */
-	private function detected( string $where, array $args, string $order, int $page ): OpportunityPage {
-		global $wpdb;
-
-		$from = $wpdb->prepare( 'FROM %i AS l JOIN %i AS h ON h.ID = l.host_id LEFT JOIN %i AS ap ON ap.ID = l.assigned_product_id', $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->posts );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; $from is prepared, $where holds only placeholders, $order is from an allow-list.
-		$total = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) {$from} WHERE {$where}", ...$args ) );
-		$shell = new OpportunityPage( array(), $total, $page );
-		$rows  = 0 === $total ? array() : $wpdb->get_results(
-			$wpdb->prepare( "SELECT l.id, IF( l.use_original = 1, l.original_url, l.url ) AS url, l.domain, l.display_type, l.anchor_text, l.display_ref, l.host_id, l.host_url, h.post_title AS host_title, ( l.product_id > 0 OR l.assigned_product_id > 0 ) AS tied, ( l.product_id > 0 AND l.assigned_product_id = 0 AND l.original_url <> l.url ) AS restorable, l.assigned_product_id AS assigned, ap.post_title AS assigned_name {$from} WHERE {$where} ORDER BY {$order} LIMIT %d OFFSET %d", ...array_merge( $args, array( OpportunityPage::PER_PAGE, $shell->offset() ) ) ),
-			ARRAY_A
-		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
-
+	private static function detected( mixed $rows, int $total, OpportunityPage $shell ): OpportunityPage {
 		$items = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
 			$items[] = new DetectedLink( self::place( $row ), (int) $row['host_id'], (string) $row['host_title'], (string) $row['host_url'], '1' === (string) $row['tied'], (string) $row['domain'], (int) $row['assigned'], (string) $row['assigned_name'], '1' === (string) $row['restorable'] );

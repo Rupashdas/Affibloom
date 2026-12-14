@@ -64,8 +64,7 @@ final class CsvRow {
 	 */
 	public static function text( string $html ): string {
 		$text = html_entity_decode( $html, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.strip_tags_strip_tags -- the domain has no WordPress calls; script and style bodies go first, as wp_strip_all_tags() does.
-		$text = strip_tags( (string) preg_replace( '@<(script|style)[^>]*?>.*?</\1>@si', '', $text ) );
+		$text = wp_strip_all_tags( $text );
 
 		return trim( (string) preg_replace( '/\s+/u', ' ', $text ) );
 	}

@@ -20,12 +20,12 @@ use Affibloom\Domain\Product\ProductType;
 
 $table_field = $cell->field;
 $table_value = $cell->value;
-$table_label = $cell->label ? '<div class="field-name"><strong>' . esc_html( $table_field->name ) . ':</strong></div>' : '';
+$table_label = $cell->label ? $table_field->name : '';
 $table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str_replace( "\r", '', $table_value ) ) ), static fn( string $line ): bool => '' !== $line ) );
 ?>
 <?php if ( FieldType::Rating === $table_field->type ) : ?>
 	<?php $table_rating = is_numeric( trim( $table_value ) ) ? trim( $table_value ) : '3.5'; ?>
-	<?php echo $table_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the name is escaped above. ?>
+	<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
 	<div data-tooltip="<?php echo esc_attr( $table_field->name ); ?>">
 		<div class="affibloom-stars" style="--rating: <?php echo esc_attr( $table_rating ); ?>">
 			<span class="affibloom-stars-value"><?php echo esc_html( number_format( (float) $table_rating, 1, '.', '' ) ); ?></span>
@@ -47,7 +47,7 @@ $table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str
 			<?php $attributes = $cell->box->link; ?>
 			<div class="img-container">
 				<a<?php require __DIR__ . '/attributes.php'; ?>>
-					<img class="affibloom-image-no-lazy" src="<?php echo esc_url( '' !== $table_value ? $table_value : $cell->box->image_src ); ?>" <?php echo \Affibloom\Interface\Front\ImageLoading::attribute(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- one of three fixed attributes. ?> alt="<?php echo esc_attr( $cell->box->name ); ?>"/>
+					<img class="affibloom-image-no-lazy" src="<?php echo esc_url( '' !== $table_value ? $table_value : $cell->box->image_src ); ?>" <?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::name() ); ?>="<?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::value() ); ?>" alt="<?php echo esc_attr( $cell->box->name ); ?>"/>
 				</a>
 			</div>
 		<?php elseif ( FieldType::Button === $table_field->type ) : ?>
@@ -77,7 +77,7 @@ $table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str
 			</div>
 		<?php elseif ( in_array( $table_field->id, array( 2, 3 ), true ) ) : ?>
 			<div class="affibloom-fields-<?php echo esc_attr( sanitize_title( $table_field->name ) ); ?> affibloom-fields-<?php echo esc_attr( (string) $table_field->id ); ?>">
-				<?php echo $table_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the name is escaped above. ?>
+				<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
 				<?php if ( array() !== $table_lines ) : ?>
 					<ul>
 						<?php foreach ( $table_lines as $table_line ) : ?>
@@ -93,7 +93,7 @@ $table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str
 		<?php elseif ( FieldType::Editor === $table_field->type ) : ?>
 			<div class="description-content">
 				<div class="affibloom-fields-single">
-					<?php echo $table_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the name is escaped above. ?>
+					<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
 					<div class="field-value">
 						<span><?php echo wp_kses_post( $table_value ); ?></span>
 					</div>
@@ -102,7 +102,7 @@ $table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str
 		<?php elseif ( FieldType::BulletedList === $table_field->type || FieldType::NumberedList === $table_field->type ) : ?>
 			<?php $table_tag = FieldType::BulletedList === $table_field->type ? 'ul' : 'ol'; ?>
 			<div class="affibloom-fields-<?php echo esc_attr( sanitize_title( $table_field->name ) ); ?> affibloom-fields-<?php echo esc_attr( (string) $table_field->id ); ?>">
-				<?php echo $table_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the name is escaped above. ?>
+				<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
 				<?php if ( array() !== $table_lines ) : ?>
 					<<?php echo tag_escape( $table_tag ); ?> class="list">
 						<?php foreach ( $table_lines as $table_line ) : ?>
@@ -113,7 +113,7 @@ $table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str
 			</div>
 		<?php elseif ( FieldType::CopyClipboard === $table_field->type ) : ?>
 			<div class="affibloom-fields-single affibloom-field-copy-clipboard">
-				<?php echo $table_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the name is escaped above. ?>
+				<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
 				<div class="field-value">
 					<?php if ( '' !== $table_value ) : ?>
 						<span class="affibloom-copy-clipboard-value"><?php echo esc_html( $table_value ); ?></span><button type="button" class="affibloom-copy-clipboard-btn" aria-label="<?php esc_attr_e( 'Copy to clipboard', 'affibloom' ); ?>" data-copy-value="<?php echo esc_attr( $table_value ); ?>"><svg class="affibloom-copy-clipboard-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
@@ -122,7 +122,9 @@ $table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str
 			</div>
 		<?php elseif ( FieldType::Label === $table_field->type ) : ?>
 			<?php
-			echo $table_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the name is escaped above.
+			if ( '' !== $table_label ) {
+				echo '<div class="field-name"><strong>' . esc_html( $table_label ) . ':</strong></div>';
+			}
 			$table_amazon = ProductType::Amazon === $cell->product->type && '' !== $cell->product->asin;
 			$table_price  = $table_amazon ? $cell->product->price : $table_value;
 			$table_price  = '' === trim( wp_strip_all_tags( $table_price ) ) ? __( 'N/A', 'affibloom' ) : $table_price;
@@ -138,7 +140,7 @@ $table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str
 			$table_class = 0 === strcasecmp( trim( $table_value ), 'Yes' ) ? 'green' : ( 0 === strcasecmp( trim( $table_value ), 'No' ) ? 'red' : '' );
 			?>
 			<div class="affibloom-fields-single">
-				<?php echo $table_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the name is escaped above. ?>
+				<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
 				<div class="field-value">
 					<span class="<?php echo esc_attr( $table_class ); ?>"><?php echo nl2br( wp_kses_post( $table_value ) ); ?></span>
 				</div>

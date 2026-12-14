@@ -107,14 +107,14 @@ final class AdminMenu implements Module {
 			. '<rect width="32" height="32" fill="#000" mask="url(#a)"/></svg>';
 		$mask   = 'url("data:image/svg+xml,' . rawurlencode( $flower ) . '") no-repeat center / 20px 20px';
 		$css    = '#adminmenu #toplevel_page_' . self::SLUG . ' .wp-menu-image::before{content:"";display:block;width:20px;height:20px;margin:7px auto 0;padding:0;line-height:1;background-color:currentColor;-webkit-mask:' . $mask . ';mask:' . $mask . ';}';
-		wp_add_inline_style( 'admin-menu', $css );
+		wp_add_inline_style( 'admin-menu', wp_strip_all_tags( $css ) );
 	}
 
 	/**
 	 * The admin page being shown, '' outside one (`?page=`, which WordPress also reads to pick the page).
 	 */
 	public static function requested_page(): string {
-		return isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which page is shown, no action behind it.
+		return AdminRequest::key( 'page', '' );
 	}
 
 	/**

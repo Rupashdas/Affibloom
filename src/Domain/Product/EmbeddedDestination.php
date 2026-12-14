@@ -28,7 +28,7 @@ final class EmbeddedDestination {
 			return null;
 		}
 
-		$host = strtolower( (string) parse_url( $link, PHP_URL_HOST ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$host = strtolower( (string) wp_parse_url( $link, PHP_URL_HOST ) );
 		$host = str_starts_with( $host, 'www.' ) ? substr( $host, 4 ) : $host;
 
 		$found = match ( true ) {
@@ -102,7 +102,7 @@ final class EmbeddedDestination {
 	 */
 	private static function prf_destination( string $link ): string {
 		$found = '';
-		foreach ( explode( '/', (string) parse_url( $link, PHP_URL_PATH ) ) as $segment ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		foreach ( explode( '/', (string) wp_parse_url( $link, PHP_URL_PATH ) ) as $segment ) {
 			if ( str_contains( $segment, 'destination:' ) ) {
 				$candidate = urldecode( str_replace( 'destination:', '', $segment ) );
 				$found     = self::is_link( $candidate ) ? $candidate : $found;
@@ -119,7 +119,7 @@ final class EmbeddedDestination {
 	 */
 	private static function query( string $link ): array {
 		$arguments = array();
-		parse_str( (string) parse_url( $link, PHP_URL_QUERY ), $arguments ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		parse_str( (string) wp_parse_url( $link, PHP_URL_QUERY ), $arguments );
 		return $arguments;
 	}
 }

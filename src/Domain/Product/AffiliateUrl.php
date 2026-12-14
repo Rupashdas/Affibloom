@@ -82,7 +82,7 @@ final class AffiliateUrl {
 			throw new InvalidField( $field, 'empty' );
 		}
 
-		$parts  = parse_url( $url ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$parts  = wp_parse_url( $url );
 		$scheme = strtolower( (string) ( $parts['scheme'] ?? '' ) );
 		$host   = (string) ( $parts['host'] ?? '' );
 		// Lasso turns a host containing ".html" into a relative path ("/example.html"), which is not a link.
@@ -183,7 +183,7 @@ final class AffiliateUrl {
 	 * Lower-case host without a leading "www.". Public on its second use: AmazonUrl reads the store from it.
 	 */
 	public function host(): string {
-		$host = strtolower( (string) parse_url( $this->value, PHP_URL_HOST ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$host = strtolower( (string) wp_parse_url( $this->value, PHP_URL_HOST ) );
 		return str_starts_with( $host, 'www.' ) ? substr( $host, 4 ) : $host;
 	}
 }

@@ -26,7 +26,7 @@ final class AffiliatePlatform {
 	 * @param string $url The link as written.
 	 */
 	public static function of( string $url ): ?string {
-		$host = strtolower( (string) parse_url( $url, PHP_URL_HOST ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Domain code does not call WordPress.
+		$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
 		$host = str_starts_with( $host, 'www.' ) ? substr( $host, 4 ) : $host;
 
 		return match ( true ) {

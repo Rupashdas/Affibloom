@@ -49,7 +49,7 @@ final class IconStyles implements Module {
 		}
 		wp_register_style( self::HANDLE, false, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- inline only, no file.
 		wp_enqueue_style( self::HANDLE );
-		wp_add_inline_style( self::HANDLE, $css );
+		wp_add_inline_style( self::HANDLE, wp_strip_all_tags( $css ) );
 	}
 
 	/**
@@ -73,9 +73,14 @@ final class IconStyles implements Module {
 
 		$css = '';
 		foreach ( $added as $icon ) {
-			$css .= 'span.' . $icon->css_class . '{content:url("' . $icon->url . '");object-fit:contain;width:21px;height:21px;'
+			$class = sanitize_html_class( $icon->css_class );
+			$url   = str_replace( array( '"', '\\', ')' ), array( '%22', '%5C', '%29' ), esc_url_raw( $icon->url ) );
+			if ( '' === $class || '' === $url ) {
+				continue;
+			}
+			$css .= 'span.' . $class . '{content:url("' . $url . '");object-fit:contain;width:21px;height:21px;'
 				. "margin-right:3px;position:relative;top:2px}\n";
-			$css .= '@media (max-width:768px){span.' . $icon->css_class . "{width:15px;height:15px}}\n";
+			$css .= '@media (max-width:768px){span.' . $class . "{width:15px;height:15px}}\n";
 		}
 
 		return $css;

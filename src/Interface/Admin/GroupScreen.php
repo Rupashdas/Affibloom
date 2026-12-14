@@ -65,7 +65,7 @@ final class GroupScreen {
 	 * as a missing product goes to the Dashboard (analysis, request paths). No ID is the new-group form.
 	 */
 	public function guard(): void {
-		$id = isset( $_GET['id'] ) ? absint( wp_unslash( $_GET['id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which page to show, no action behind it.
+		$id = AdminRequest::int( 'id', 0 );
 		if ( 0 === $id ) {
 			return;
 		}
@@ -81,7 +81,7 @@ final class GroupScreen {
 	 * Prints the page. WordPress has already checked the capability (Capabilities::PRODUCTS, in AdminMenu).
 	 */
 	public function render(): void {
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- which tab to show.
+		$tab = AdminRequest::key( 'tab', '' );
 
 		$this->template->render(
 			'admin/group',

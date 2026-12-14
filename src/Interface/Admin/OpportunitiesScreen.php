@@ -87,7 +87,13 @@ final class OpportunitiesScreen {
 	public static function edit_in_post_url( int $host_id, int $row ): string {
 		$edit = (string) get_edit_post_link( $host_id, 'raw' );
 
-		return '' === $edit ? '' : add_query_arg( 'affibloom_location', $row, $edit );
+		return '' === $edit ? '' : add_query_arg(
+			array(
+				'affibloom_location' => $row,
+				'affibloom_nonce'    => wp_create_nonce( 'affibloom_location_' . $row ),
+			),
+			$edit
+		);
 	}
 
 	/**
@@ -140,29 +146,27 @@ final class OpportunitiesScreen {
 	 * Prints the page. WordPress has already checked the capability (Capabilities::PRODUCTS, D20).
 	 */
 	public function render(): void {
-		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- a read-only list, with no action behind it.
-		// F38 R35 (Task ON5): Lasso's `?reseteducation` brings the closed intro boxes back; a display preference only.
-		if ( isset( $_GET['reseteducation'] ) ) {
+		// F38 R35 (Task ON5): Lasso's `?reseteducation` brings the closed intro boxes back; a change, so only with a nonce.
+		if ( AdminRequest::has( 'reseteducation' ) && check_admin_referer( 'affibloom_reseteducation' ) ) {
 			$this->intros->reset();
 		}
-		$tab    = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : OpportunityQuery::LINKS;
-		$domain = isset( $_GET['domain'] ) ? strtolower( sanitize_text_field( wp_unslash( $_GET['domain'] ) ) ) : '';
-		$post   = isset( $_GET['post'] ) ? absint( wp_unslash( $_GET['post'] ) ) : 0;
+		$tab    = AdminRequest::key( 'tab', OpportunityQuery::LINKS );
+		$domain = strtolower( AdminRequest::text( 'domain' ) );
+		$post   = AdminRequest::int( 'post', 0 );
 		$query  = self::query(
 			$tab,
-			isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '',
-			isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : '',
-			isset( $_GET['order'] ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : '',
-			isset( $_GET['paged'] ) ? absint( wp_unslash( $_GET['paged'] ) ) : 1,
-			isset( $_GET['product'] ) ? absint( wp_unslash( $_GET['product'] ) ) : 0
+			AdminRequest::text( 's' ),
+			AdminRequest::key( 'orderby', '' ),
+			AdminRequest::key( 'order', '' ),
+			AdminRequest::int( 'paged', 1 ),
+			AdminRequest::int( 'product', 0 )
 		);
 		$filter = self::filter(
-			isset( $_GET['show'] ) ? sanitize_key( wp_unslash( $_GET['show'] ) ) : '',
-			isset( $_GET['content_type'] ) ? sanitize_key( wp_unslash( $_GET['content_type'] ) ) : '',
-			isset( $_GET['category'] ) ? absint( wp_unslash( $_GET['category'] ) ) : 0,
-			isset( $_GET['min_clicks'] ) ? absint( wp_unslash( $_GET['min_clicks'] ) ) : 0
+			AdminRequest::key( 'show', '' ),
+			AdminRequest::key( 'content_type', '' ),
+			AdminRequest::int( 'category', 0 ),
+			AdminRequest::int( 'min_clicks', 0 )
 		);
-		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 		// Lasso's Detected Links without a domain searches example.com (R22).
 		if ( OpportunityQuery::DOMAIN_LINKS === $query->kind && '' === $domain ) {
 			$domain = 'example.com';

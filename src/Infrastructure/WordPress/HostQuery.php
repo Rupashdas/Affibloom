@@ -75,13 +75,23 @@ final class HostQuery implements Hosts {
 		global $wpdb;
 
 		$types_list = $this->types();
-		$types      = implode( ', ', array_fill( 0, count( $types_list ), '%s' ) );
-		$statuses   = implode( ', ', array_fill( 0, count( self::STATUSES ), '%s' ) );
-
+		if ( array() === $types_list ) {
+			return array();
+		}
 		$since = '' === $gmt ? '0000-00-00 00:00:00' : $gmt;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one list of IDs per rebuild; the placeholders are built above.
-		$ids = $wpdb->get_col( $wpdb->prepare( "SELECT ID FROM {$wpdb->posts} WHERE post_type IN ( {$types} ) AND post_status IN ( {$statuses} ) AND post_modified_gmt >= %s ORDER BY ID", ...$types_list, ...self::STATUSES, ...array( $since ) ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one list of IDs per rebuild; one %s per type and status.
+		$ids = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT ID FROM %i WHERE post_type IN (' . implode( ', ', array_fill( 0, count( $types_list ), '%s' ) ) . ')'
+				. ' AND post_status IN (' . implode( ', ', array_fill( 0, count( self::STATUSES ), '%s' ) ) . ')'
+				. ' AND post_modified_gmt >= %s ORDER BY ID',
+				$wpdb->posts,
+				...$types_list,
+				...self::STATUSES,
+				...array( $since )
+			)
+		);
 
 		return array_map( 'intval', $ids );
 	}

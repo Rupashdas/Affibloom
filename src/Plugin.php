@@ -611,7 +611,7 @@ final class Plugin {
 		$data     = $this->amazon_data();
 		// A post's tied links, read once per request for both render-time filters (Tasks 35H, 35J).
 		$rendered   = new RenderedLinks( new TableLinkLocationRepository(), new PostTypeProductRepository() );
-		$cloaked    = new CloakedLinkRedirect( new CloakResolver( new PostTypeProductRepository(), new TableVariantRepository() ), $this->settings_repository(), new WpPostSlugGuard(), new FileNetworkSubIds( dirname( $this->file ) . '/data/network-subids.php' ) );
+		$cloaked    = new CloakedLinkRedirect( new CloakResolver( new PostTypeProductRepository(), new TableVariantRepository() ), $this->settings_repository(), new WpPostSlugGuard(), new FileNetworkSubIds( plugin_dir_path( $this->file ) . 'data/network-subids.php' ) );
 		$products   = new ProductService( new PostTypeProductRepository(), $resolver, $this->settings_repository(), new ProductInput( $links ), $links, $data, new TableLinkLocationRepository(), $cloaked->product_at( ... ), new WpCronProductLinkChecks( LinkCheckCron::PRODUCT ) );
 		$variants   = new VariantService( new TableVariantRepository(), new WpSlugTaken( new PostTypeProductRepository() ) );
 		$bulk       = new BulkAddService( $products, new OptionBulkRunRepository(), new WpCronBackgroundJob( BulkAddCron::HOOK ) );
@@ -627,7 +627,7 @@ final class Plugin {
 		$search     = new AmazonSearchService( $data, $catalog, $this->settings_repository(), new TransientSearchResults() );
 		$upgrader   = self::upgrader();
 		$click_js   = new ClickScript( plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $this->settings_repository() );
-		$box_assets = new BoxAssets( dirname( $this->file ) . '/', plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $display, $this->settings_repository(), new BoxDetector(), $click_js );
+		$box_assets = new BoxAssets( plugin_dir_path( $this->file ), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $display, $this->settings_repository(), new BoxDetector(), $click_js );
 		// The display modal's assets: the block editor's, the Classic editor's and Elementor's (ED2) share them.
 		$editor_assets = new EditorAssets( plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $this->template(), $box_assets, $choices->listing( ... ) );
 
@@ -636,8 +636,8 @@ final class Plugin {
 
 		$public_links = new PublicLinks( $this->settings_repository() );
 		$box_builder  = new BoxBuilder( plugin_dir_url( $this->file ) . 'assets/front/images/no-thumbnail.webp', static fn( string $url ): int => url_to_postid( $url ), null, $public_links->for( ... ), new TableVariantRepository() );
-		$box_html     = new BoxHtml( dirname( $this->file ) . '/templates/front', $box_assets );
-		$display_html = new DisplayHtml( dirname( $this->file ) . '/templates/front', $box_html, $box_assets );
+		$box_html     = new BoxHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_assets );
+		$display_html = new DisplayHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_html, $box_assets );
 		// The block draws its Button and Image displays through the shortcode (Task 23C).
 		$renderer  = new ShortcodeRenderer( new PostTypeProductRepository(), new RepointResolver( new PostTypeProductRepository() ), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $groups, $this->table_service() );
 		$shortcode = new AffibloomShortcode(
@@ -652,7 +652,7 @@ final class Plugin {
 			new GroupTaxonomy(),
 			new ProductBoxBlock(
 				// Built by `npm run build` (wp-scripts, Task 23A): block.json with the editor script and style.
-				dirname( $this->file ) . '/build/product-box',
+				plugin_dir_path( $this->file ) . 'build/product-box',
 				new RepointResolver( new PostTypeProductRepository() ),
 				$display,
 				$this->settings_repository(),
@@ -736,7 +736,7 @@ final class Plugin {
 			new AutoDetectCron( $this->affiliate_detector( $products ), new OptionLock( 'affibloom_auto_detect_lock', 5 * 60 ), $this->settings_repository() ),
 			// F35 R24, R25, D11 (Task AM1): products for the Amazon links in posts, every five minutes while on.
 			new AmazonImportCron( new AmazonImport( new TableLinkLocationRepository(), $products, new PostTypeProductRepository(), new AmazonShortLinks( new TableAmazonShortLinkRepository(), new LinkResolver( new WpPageFetcher() ) ), new TrackingIdLearning( $this->settings_repository() ) ), new AmazonImportSchedule(), new OptionLock( 'affibloom_amazon_import_lock', 5 * 60 ), $this->settings_repository() ),
-			new ElementorWidget( dirname( $this->file ) . '/', plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $editor_assets, $box_assets ),
+			new ElementorWidget( plugin_dir_path( $this->file ), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $editor_assets, $box_assets ),
 			new EditorController( new PostTypeProductRepository(), new TableAmazonProductRepository(), $fields, $groups ),
 			new AmazonController( $amazon, $data, $this->bulk_sync(), $search ),
 			new SettingsRestController( new LinkDefaultsService( new PostTypeProductRepository() ), $settings, $display, $amazon, $genius, $this->template() ),
@@ -888,7 +888,7 @@ final class Plugin {
 	 */
 	private function networks(): NetworkRegistry {
 		if ( null === $this->networks ) {
-			$this->networks = NetworkRegistry::from_array( require dirname( __DIR__ ) . '/resources/networks.php' );
+			$this->networks = NetworkRegistry::from_array( require plugin_dir_path( $this->file ) . 'resources/networks.php' );
 		}
 
 		return $this->networks;
@@ -1017,7 +1017,7 @@ final class Plugin {
 	 * The template renderer for templates/.
 	 */
 	private function template(): Template {
-		$this->template ??= new Template( dirname( $this->file ) . '/templates', $this->navigation(), $this->notice_board() );
+		$this->template ??= new Template( plugin_dir_path( $this->file ) . 'templates', $this->navigation(), $this->notice_board() );
 		return $this->template;
 	}
 

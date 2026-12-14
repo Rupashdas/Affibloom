@@ -400,7 +400,7 @@ final class SettingsService {
 		$domains = array();
 		foreach ( (array) preg_split( '/\R/', $raw, -1, PREG_SPLIT_NO_EMPTY ) as $line ) {
 			$line = trim( (string) preg_replace( '#^https?://#i', '', trim( (string) $line ) ) );
-			$host = '' === $line ? null : parse_url( 'https://' . $line, PHP_URL_HOST ); // phpcs:ignore WordPress.WP.AlternativeFunctions.parse_url_parse_url -- Application code does not call WordPress.
+			$host = '' === $line ? null : wp_parse_url( 'https://' . $line, PHP_URL_HOST );
 			if ( is_string( $host ) && str_contains( $host, '.' ) ) {
 				$domains[] = $line;
 			}
