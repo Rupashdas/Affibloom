@@ -54,7 +54,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		// The sort (R10): a column and its direction from OpportunityQuery's allow-list, '' for the index's order.
 		$sort = '' === $query->orderby ? '' : $query->orderby . '_' . ( 'desc' === $query->order ? 'desc' : 'asc' );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; one %s per excluded domain.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one screen.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT COUNT(*) FROM %i AS l
@@ -91,7 +91,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$items = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
@@ -124,7 +124,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one page of products; one placeholder per product and excluded domain.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one page of products; one placeholder per product and excluded domain.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT dm.post_id AS product, COUNT(*) AS found_rows, COUNT(DISTINCT l.host_id) AS found_hosts FROM %i AS l
@@ -142,7 +142,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$counts = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
@@ -165,7 +165,6 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public static function count_sql( string $alias, string $column ): string {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one %s per excluded domain.
 		return (string) $wpdb->prepare(
 			'COALESCE( ( SELECT afo.posts FROM ( SELECT dm.post_id AS product, COUNT(DISTINCT l.host_id) AS posts FROM %i AS l
 					JOIN %i AS h ON h.ID = l.host_id
@@ -194,7 +193,6 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				'intval',
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table; kept for the request.
 				$wpdb->get_col(
-					// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one %s per excluded domain, spread so the sniff cannot count them.
 					$wpdb->prepare(
 						'SELECT afo.product FROM ( SELECT dm.post_id AS product, COUNT(DISTINCT l.host_id) AS posts FROM %i AS l
 					JOIN %i AS h ON h.ID = l.host_id
@@ -257,7 +255,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			default           => '',
 		};
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; one %s per domain in the names' list.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one screen.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(DISTINCT l.domain) FROM %i AS l
@@ -318,7 +316,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				$names[ (string) $named['domain'] ] = (string) $named['name'];
 			}
 		}
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$items = array();
 		foreach ( $rows as $row ) {
@@ -452,7 +450,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		$counted     = $filter->min_clicks > 0 ? 1 : 0;
 		$sort        = self::content_sort( $query );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; the values are spread, so the sniff cannot count them.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one screen.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM (
@@ -553,7 +551,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$items = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
@@ -580,7 +578,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		$unmonetized = ContentFilter::UNMONETIZED === $filter->show ? 1 : 0;
 		$counted     = $filter->min_clicks > 0 ? 1 : 0;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; the values are spread, so the sniff cannot count them.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, counted once per export.
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM (
@@ -646,7 +644,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		$unmonetized = ContentFilter::UNMONETIZED === $filter->show ? 1 : 0;
 		$sort        = self::content_sort( $query );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; the values are spread, so the sniff cannot count them.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read once per export.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT hosts.host_id, hosts.post_title, hosts.host_url, h.post_type, hosts.post_modified, hosts.clicks, hosts.links - hosts.monetized AS unmonetized
@@ -737,7 +735,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
 		return self::strings( $rows );
 	}
@@ -802,7 +800,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
 		$names = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {

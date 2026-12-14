@@ -102,7 +102,7 @@ KEY last_checked_at (last_checked_at)";
 		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one %d per ID.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one screen.
 		$found = $wpdb->get_col( $wpdb->prepare( 'SELECT ID FROM %i WHERE ID IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') AND post_date_gmt > %s', $wpdb->posts, ...array_merge( $ids, array( self::time( $after ) ) ) ) );
 
 		return self::ids( $found );

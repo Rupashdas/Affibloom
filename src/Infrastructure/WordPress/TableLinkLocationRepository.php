@@ -251,7 +251,7 @@ KEY display_type (display_type)";
 			return array();
 		}
 		$table = $wpdb->prefix . self::TABLE;
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one query per list page; one %d per ID.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one query per list page.
 		$found = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT used.product, COUNT(*) AS used FROM (
@@ -273,7 +273,7 @@ KEY display_type (display_type)";
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$counts = array();
 		foreach ( is_array( $found ) ? $found : array() as $row ) {
 			$counts[ (int) $row['product'] ] = (int) $row['used'];
