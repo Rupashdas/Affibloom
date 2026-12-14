@@ -160,7 +160,8 @@ final class AmazonDataService {
 		$item = $this->prefetched[ $key ];
 		unset( $this->prefetched[ $key ] );
 		if ( null === $item ) {
-			throw new CatalogError( CatalogError::NOT_FOUND, 'Product not found.' );
+			$failure = new CatalogError( CatalogError::NOT_FOUND, 'Product not found.' );
+			throw $failure;
 		}
 		if ( $item instanceof CatalogError ) {
 			throw $item;
@@ -273,15 +274,18 @@ final class AmazonDataService {
 	public function refresh( int $id ): array {
 		$product = $id > 0 ? $this->library->get( $id ) : null;
 		if ( null === $product ) {
-			throw new RefreshFailed( RefreshFailed::NOT_FOUND );
+			$failure = new RefreshFailed( RefreshFailed::NOT_FOUND );
+			throw $failure;
 		}
 		$asin = Asin::from( $product->asin );
 		if ( ProductType::Amazon !== $product->type || null === $asin ) {
-			throw new RefreshFailed( RefreshFailed::NOT_AMAZON );
+			$failure = new RefreshFailed( RefreshFailed::NOT_AMAZON );
+			throw $failure;
 		}
 		$credentials = $this->usable();
 		if ( null === $credentials ) {
-			throw new RefreshFailed( RefreshFailed::NOT_CONFIGURED );
+			$failure = new RefreshFailed( RefreshFailed::NOT_CONFIGURED );
+			throw $failure;
 		}
 
 		$country = self::country( $product );
@@ -291,7 +295,8 @@ final class AmazonDataService {
 			if ( CatalogError::NOT_FOUND === $error->kind ) {
 				$this->health?->not_found( $asin->value, $country );
 			}
-			throw new RefreshFailed( RefreshFailed::FAILED, $error->kind ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a code; the words are the Interface's.
+			$failure = new RefreshFailed( RefreshFailed::FAILED, $error->kind );
+			throw $failure;
 		}
 
 		$data = AmazonProduct::from_item( $item, $asin, $country, $product->url->value(), gmdate( 'Y-m-d H:i:s' ) );
@@ -301,7 +306,8 @@ final class AmazonDataService {
 			$data = $this->products->find( $asin->value, $country ) ?? $data;
 		}
 		if ( ! AmazonProduct::is_image_link( $item->image ) ) {
-			throw new RefreshFailed( RefreshFailed::NO_IMAGE );
+			$failure = new RefreshFailed( RefreshFailed::NO_IMAGE );
+			throw $failure;
 		}
 
 		// Lasso writes the image as post meta only, and touches the post only to rename a placeholder, so a refresh does

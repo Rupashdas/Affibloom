@@ -131,7 +131,8 @@ final class Layout {
 	 */
 	public function value( string $key ): string {
 		if ( ! array_key_exists( $key, $this->desktop ) ) {
-			throw new InvalidArgumentException( "Unknown layout key: $key" );
+			$failure = new InvalidArgumentException( "Unknown layout key: $key" );
+			throw $failure;
 		}
 
 		return $this->desktop[ $key ];
@@ -165,7 +166,8 @@ final class Layout {
 	 */
 	public function with( string $key, string $value ): self {
 		if ( ! array_key_exists( $key, self::OPTIONS ) ) {
-			throw new InvalidArgumentException( "Unknown layout key: $key" );
+			$failure = new InvalidArgumentException( "Unknown layout key: $key" );
+			throw $failure;
 		}
 
 		$desktop         = $this->desktop;

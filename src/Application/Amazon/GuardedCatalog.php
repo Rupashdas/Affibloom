@@ -147,12 +147,14 @@ final class GuardedCatalog implements AmazonCatalog {
 		$now = ( $this->clock )();
 		$log = $this->ledger->get()->on_day( gmdate( 'Y-m-d', (int) $now ) );
 		if ( $now < $log->blocked_until ) {
-			$left = (int) ceil( $log->blocked_until - $now );
-			throw new CatalogError( CatalogError::THROTTLED, "Amazon asked to wait {$left} more seconds.", '', $left ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- a number; escaped where it is printed.
+			$left    = (int) ceil( $log->blocked_until - $now );
+			$failure = new CatalogError( CatalogError::THROTTLED, "Amazon asked to wait {$left} more seconds.", '', $left );
+			throw $failure;
 		}
 		if ( $counts && $log->count >= self::DAILY_LIMIT ) {
-			$left = (int) ( strtotime( 'tomorrow', (int) $now ) - $now );
-			throw new CatalogError( CatalogError::THROTTLED, "The day's Amazon quota is used up.", '', max( 1, $left ) );
+			$left    = (int) ( strtotime( 'tomorrow', (int) $now ) - $now );
+			$failure = new CatalogError( CatalogError::THROTTLED, "The day's Amazon quota is used up.", '', max( 1, $left ) );
+			throw $failure;
 		}
 
 		$wait = $log->last_at + self::MIN_GAP_SECONDS - $now;

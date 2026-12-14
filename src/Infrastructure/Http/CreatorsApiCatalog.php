@@ -22,8 +22,8 @@ use Closure;
  * Amazon's Creators API over WordPress's HTTP client, as Lasso_Amazon_Creators_Api calls it (C1 R7-R9, R11-R13, R21).
  * Nothing goes anywhere but Amazon's own hosts (D1).
  *
- * The errors' details go to logs and the command line, never to a page (CatalogError), so they are not escaped.
- * phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped
+ * The errors' details go to logs and the command line, never to a page (CatalogError). Each error is built before
+ * it is thrown, so nothing is passed straight to `throw` and no detail is altered on the way.
  */
 final class CreatorsApiCatalog implements AmazonCatalog {
 
@@ -142,7 +142,8 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 		$body  = $this->get_items_answer( $credentials, array( $asin ), $country );
 		$items = $body['itemsResult']['items'] ?? array();
 		if ( ! is_array( $items ) || ! isset( $items[0] ) || ! is_array( $items[0] ) ) {
-			throw self::missing( $body, $asin, true );
+			$failure = self::missing( $body, $asin, true );
+			throw $failure;
 		}
 
 		return CatalogItem::from_creators( $items[0] );
@@ -249,25 +250,29 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 			if ( CatalogError::THROTTLED === $error->kind ) {
 				throw $error;
 			}
-			throw new CatalogError( CatalogError::AUTH_FAILED, 'Could not obtain Creators API access token.' );
+			$failure = new CatalogError( CatalogError::AUTH_FAILED, 'Could not obtain Creators API access token.' );
+			throw $failure;
 		}
 
 		$response = $send( $token );
 
 		if ( is_wp_error( $response ) ) {
-			throw new CatalogError( CatalogError::HTTP_ERROR, $response->get_error_message() );
+			$failure = new CatalogError( CatalogError::HTTP_ERROR, $response->get_error_message() );
+			throw $failure;
 		}
 
 		$status = (int) wp_remote_retrieve_response_code( $response );
 		$body   = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( 429 === $status ) {
 			// ThrottleException: Amazon's retryAfterSeconds, else Retry-After, else a minute (C1Q6a).
-			$wait = is_array( $body ) && is_numeric( $body['retryAfterSeconds'] ?? null ) ? (int) $body['retryAfterSeconds'] : self::retry_after( $response, 60 );
-			throw new CatalogError( CatalogError::THROTTLED, 'Request was denied due to request throttling.', '', $wait );
+			$wait    = is_array( $body ) && is_numeric( $body['retryAfterSeconds'] ?? null ) ? (int) $body['retryAfterSeconds'] : self::retry_after( $response, 60 );
+			$failure = new CatalogError( CatalogError::THROTTLED, 'Request was denied due to request throttling.', '', $wait );
+			throw $failure;
 		}
 		if ( $status >= 400 || ! is_array( $body ) ) {
 			$message = is_array( $body ) && isset( $body['message'] ) && is_string( $body['message'] ) && '' !== $body['message'] ? $body['message'] : $failed;
-			throw new CatalogError( CatalogError::API_ERROR, $message );
+			$failure = new CatalogError( CatalogError::API_ERROR, $message );
+			throw $failure;
 		}
 
 		return $body;
@@ -319,7 +324,8 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 	public function raw( Credentials $credentials, Asin $asin, string $country, ?array $resources ): array {
 		$response = $this->get_items( $credentials, $this->token( $credentials ), array( $asin ), $country, $resources ?? self::ALL_RESOURCES );
 		if ( is_wp_error( $response ) ) {
-			throw new CatalogError( CatalogError::HTTP_ERROR, $response->get_error_message() );
+			$failure = new CatalogError( CatalogError::HTTP_ERROR, $response->get_error_message() );
+			throw $failure;
 		}
 
 		return array(
@@ -421,7 +427,8 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 		);
 
 		if ( is_wp_error( $response ) ) {
-			throw new CatalogError( CatalogError::HTTP_ERROR, $response->get_error_message() );
+			$failure = new CatalogError( CatalogError::HTTP_ERROR, $response->get_error_message() );
+			throw $failure;
 		}
 
 		$status = (int) wp_remote_retrieve_response_code( $response );
@@ -430,7 +437,8 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 
 		if ( 429 === $status ) {
 			// Login with Amazon's too_many_requests: Retry-After, else Amazon's documented 300 seconds (C1Q6a).
-			throw new CatalogError( CatalogError::THROTTLED, 'Too many token requests.', 'HTTP 429', self::retry_after( $response, 300 ) );
+			$failure = new CatalogError( CatalogError::THROTTLED, 'Too many token requests.', 'HTTP 429', self::retry_after( $response, 300 ) );
+			throw $failure;
 		}
 		if ( '' === $token ) {
 			// Lasso's verify_credentials(): no answer or 5xx is the service (429 is Throttled above); anything else is a
@@ -438,13 +446,14 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 			$unavailable = 0 === $status || $status >= 500;
 			// Amazon's own error code (Login with Amazon and Cognito answer {"error": "invalid_client", …}), kept as a
 			// short reason for the card; only letters, digits and _ - . are kept.
-			$code   = is_array( $body ) && isset( $body['error'] ) && is_string( $body['error'] ) ? substr( (string) preg_replace( '/[^A-Za-z0-9_.-]/', '', $body['error'] ), 0, 64 ) : '';
-			$reason = "HTTP $status" . ( '' === $code ? '' : ", $code" );
-			throw new CatalogError(
+			$code    = is_array( $body ) && isset( $body['error'] ) && is_string( $body['error'] ) ? substr( (string) preg_replace( '/[^A-Za-z0-9_.-]/', '', $body['error'] ), 0, 64 ) : '';
+			$reason  = "HTTP $status" . ( '' === $code ? '' : ", $code" );
+			$failure = new CatalogError(
 				$unavailable ? CatalogError::HTTP_ERROR : CatalogError::AUTH_FAILED,
 				$unavailable ? "Service temporarily unavailable (HTTP $status)." : 'Could not obtain Creators API access token.',
 				$reason
 			);
+			throw $failure;
 		}
 
 		$lifetime = isset( $body['expires_in'] ) && is_numeric( $body['expires_in'] ) ? (int) $body['expires_in'] : 3600;

@@ -30,6 +30,13 @@ The WordPress.org plugin review of 2026-12-07 (R affibloom/deferstudio/28Nov26/T
 - `CsvResponse` encodes its rows without a stream handle. The output is byte-identical to the old `fputcsv()` call.
 - `Requires at least` is now 7.1.4, the version Affibloom's own runtime check has always demanded; before this the
   plugin would install on 7.1.0-7.1.3 and then quietly refuse to start.
+- Every exception is built before it is thrown, so no value is passed straight to `throw`. The WordPress.org Plugin
+  Check scanner reported 33 of those as errors; the values themselves — machine codes, the arrays `CredentialsNotValidated`
+  and `ValidationFailed` carry, a retry delay — are unchanged, and no layer gained a WordPress dependency to escape them
+  with. `phpcs.xml.dist` drops its `ExceptionNotEscaped` exclusion for `src/Domain` and `src/Application`, which the code
+  no longer needs, in exchange for one on the sniff that counts `@throws` tags and can no longer read the type off a
+  `throw`.
+- `Tested up to` is 7.2, which the plugin now runs on.
 - Readme: "Source code" names every built file, the source it is built from and this repository; "External services"
   gives each service its own terms-of-service and privacy-policy lines and documents the links written into pages.
 

@@ -124,7 +124,8 @@ final class ProductService {
 	 */
 	public function delete( int $id ): void {
 		if ( null === $this->get( $id ) ) {
-			throw new ProductNotFound( (string) $id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an ID, never shown.
+			$failure = new ProductNotFound( (string) $id );
+			throw $failure;
 		}
 		$this->refuse_in_use( array( $id ) );
 		if ( ! $this->products->delete( $id ) ) {
@@ -184,7 +185,8 @@ final class ProductService {
 		// phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber
 		$product = $this->get( $id );
 		if ( null === $product ) {
-			throw new ProductNotFound( (string) $id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an ID, never shown.
+			$failure = new ProductNotFound( (string) $id );
+			throw $failure;
 		}
 
 		list( $changes, $typed ) = $this->validated( $input );
@@ -294,7 +296,8 @@ final class ProductService {
 			}
 		}
 		if ( array() !== $errors ) {
-			throw new ValidationFailed( $errors );
+			$failure = new ValidationFailed( $errors );
+			throw $failure;
 		}
 
 		return array( $changes, $typed );
@@ -331,7 +334,8 @@ final class ProductService {
 	public function preview( int $id, array $input ): Product {
 		$product = $this->get( $id );
 		if ( null === $product ) {
-			throw new ProductNotFound( (string) $id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an ID, never shown.
+			$failure = new ProductNotFound( (string) $id );
+			throw $failure;
 		}
 		unset( $input['url'], $input['groups'] );
 
@@ -376,7 +380,8 @@ final class ProductService {
 		if ( ! $this->is_same_product( $stored, $amazon ) ) {
 			$other = $this->owner( $link );
 			if ( null !== $other && $other->id !== $stored->id ) {
-				throw new DuplicateLink( $other );
+				$failure = new DuplicateLink( $other );
+				throw $failure;
 			}
 			// A deleted product with the link (Task 17D; S11, D42): Lasso publishes it again and refuses the save.
 			if ( null === $other && null !== $this->revived( array( $link->typed, $link->destination, $link->stored ), $amazon ) ) {

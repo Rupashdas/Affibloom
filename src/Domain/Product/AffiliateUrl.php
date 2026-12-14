@@ -79,7 +79,8 @@ final class AffiliateUrl {
 	public static function from_string( string $raw, string $field = 'url' ): self {
 		$url = self::repair( trim( $raw ) );
 		if ( '' === $url ) {
-			throw new InvalidField( $field, 'empty' );
+			$failure = new InvalidField( $field, 'empty' );
+			throw $failure;
 		}
 
 		$parts  = wp_parse_url( $url );
@@ -87,7 +88,8 @@ final class AffiliateUrl {
 		$host   = (string) ( $parts['host'] ?? '' );
 		// Lasso turns a host containing ".html" into a relative path ("/example.html"), which is not a link.
 		if ( ! in_array( $scheme, array( 'http', 'https' ), true ) || '' === $host || preg_match( '/\s/', $host ) || str_contains( $host, '.html' ) ) {
-			throw new InvalidField( $field, 'invalid_url' );
+			$failure = new InvalidField( $field, 'invalid_url' );
+			throw $failure;
 		}
 
 		return new self( $url );

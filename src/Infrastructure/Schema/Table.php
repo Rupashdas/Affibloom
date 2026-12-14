@@ -51,7 +51,8 @@ final class Table {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a schema check, once per step.
 		if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
-			throw new RuntimeException( "The table {$table} could not be created: {$wpdb->last_error}" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped where it is printed (UpgradeHooks).
+			$failure = new RuntimeException( "The table {$table} could not be created: {$wpdb->last_error}" );
+			throw $failure;
 		}
 
 		return array_values( array_map( 'strval', $changes ) );

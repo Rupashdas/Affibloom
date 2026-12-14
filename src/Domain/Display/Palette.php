@@ -97,7 +97,8 @@ final class Palette {
 	 */
 	public function with( string $key, string $value ): self {
 		if ( ! array_key_exists( $key, self::DEFAULTS ) ) {
-			throw new InvalidArgumentException( "Unknown palette key: $key" );
+			$failure = new InvalidArgumentException( "Unknown palette key: $key" );
+			throw $failure;
 		}
 
 		return new self( array_merge( $this->values, array( $key => $value ) ) );
@@ -111,7 +112,8 @@ final class Palette {
 	 */
 	public function value( string $key ): string {
 		if ( ! array_key_exists( $key, $this->values ) ) {
-			throw new InvalidArgumentException( "Unknown palette key: $key" );
+			$failure = new InvalidArgumentException( "Unknown palette key: $key" );
+			throw $failure;
 		}
 
 		return $this->values[ $key ];

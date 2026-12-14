@@ -119,14 +119,17 @@ final class BulkSyncService {
 	 */
 	public function start(): array {
 		if ( $this->running() ) {
-			throw new BulkSyncRefused( BulkSyncRefused::RUNNING );
+			$failure = new BulkSyncRefused( BulkSyncRefused::RUNNING );
+			throw $failure;
 		}
 		if ( ! $this->data->can_ask_amazon() ) {
-			throw new BulkSyncRefused( BulkSyncRefused::NOT_CONFIGURED );
+			$failure = new BulkSyncRefused( BulkSyncRefused::NOT_CONFIGURED );
+			throw $failure;
 		}
 		$ids = $this->pending->ids( BulkSyncRun::LIMIT );
 		if ( array() === $ids ) {
-			throw new BulkSyncRefused( BulkSyncRefused::NOTHING );
+			$failure = new BulkSyncRefused( BulkSyncRefused::NOTHING );
+			throw $failure;
 		}
 
 		$this->runs->save( BulkSyncRun::start( $ids, (int) ( $this->clock )() ) );

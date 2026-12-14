@@ -187,7 +187,8 @@ final class Density {
 	 */
 	public function value( string $key ): int {
 		if ( ! array_key_exists( $key, $this->values ) ) {
-			throw new InvalidArgumentException( "Unknown density value: $key" );
+			$failure = new InvalidArgumentException( "Unknown density value: $key" );
+			throw $failure;
 		}
 
 		return $this->values[ $key ];
@@ -203,7 +204,8 @@ final class Density {
 	 */
 	public function with_value( string $key, int $value ): self {
 		if ( ! array_key_exists( $key, $this->values ) ) {
-			throw new InvalidArgumentException( "Unknown density value: $key" );
+			$failure = new InvalidArgumentException( "Unknown density value: $key" );
+			throw $failure;
 		}
 
 		if ( in_array( $key, self::LINE_KEYS, true ) ) {

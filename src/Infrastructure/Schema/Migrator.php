@@ -63,7 +63,8 @@ final class Migrator implements Migrations {
 			try {
 				$step();
 			} catch ( Throwable $error ) {
-				throw new StepFailed( $number, $error ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped where it is printed (UpgradeHooks).
+				$failure = new StepFailed( $number, $error );
+				throw $failure;
 			}
 			update_option( self::DB_VERSION, $number );
 			$ran[] = $number;

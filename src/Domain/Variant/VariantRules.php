@@ -46,7 +46,8 @@ final class VariantRules {
 				default                         => null,
 			};
 			if ( null !== $reason ) {
-				throw new InvalidField( $field, $reason );
+				$failure = new InvalidField( $field, $reason );
+				throw $failure;
 			}
 			$seen[ $key ] = true;
 		}

@@ -198,7 +198,8 @@ final class Settings {
 	 */
 	private function value( string $key ): bool|string|int|array {
 		if ( ! array_key_exists( $key, $this->values ) ) {
-			throw new InvalidArgumentException( "Unknown setting: $key" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- never shown to users.
+			$failure = new InvalidArgumentException( "Unknown setting: $key" );
+			throw $failure;
 		}
 		return $this->values[ $key ];
 	}

@@ -190,10 +190,11 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		if ( null === self::$with_opportunities ) {
 			global $wpdb;
 
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; kept for the request; one %s per excluded domain.
 			self::$with_opportunities = array_map(
 				'intval',
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table; kept for the request.
 				$wpdb->get_col(
+					// phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one %s per excluded domain, spread so the sniff cannot count them.
 					$wpdb->prepare(
 						'SELECT afo.product FROM ( SELECT dm.post_id AS product, COUNT(DISTINCT l.host_id) AS posts FROM %i AS l
 					JOIN %i AS h ON h.ID = l.host_id

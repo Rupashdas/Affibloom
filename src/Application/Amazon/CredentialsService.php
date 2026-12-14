@@ -89,7 +89,8 @@ final class CredentialsService {
 
 		$missing = $typed->missing();
 		if ( array() !== $missing ) {
-			throw new CredentialsNotValidated( CredentialsNotValidated::MISSING, $missing );
+			$failure = new CredentialsNotValidated( CredentialsNotValidated::MISSING, $missing );
+			throw $failure;
 		}
 
 		$this->check( $typed );
@@ -146,10 +147,12 @@ final class CredentialsService {
 			$this->catalog->verify( $credentials );
 		} catch ( CatalogError $error ) {
 			if ( $error->unavailable() ) {
-				throw new CredentialsNotValidated( CredentialsNotValidated::UNAVAILABLE );
+				$failure = new CredentialsNotValidated( CredentialsNotValidated::UNAVAILABLE );
+				throw $failure;
 			}
 			$this->credentials->refuse( $credentials, new Refusal( '' !== $error->reason ? $error->reason : $error->getMessage(), gmdate( 'Y-m-d H:i:s' ) ) );
-			throw new CredentialsNotValidated( CredentialsNotValidated::REJECTED );
+			$failure = new CredentialsNotValidated( CredentialsNotValidated::REJECTED );
+			throw $failure;
 		}
 	}
 

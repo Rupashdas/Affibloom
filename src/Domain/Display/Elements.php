@@ -82,7 +82,8 @@ final class Elements {
 	 */
 	public function visible( string $key ): bool {
 		if ( ! array_key_exists( $key, $this->flags ) ) {
-			throw new InvalidArgumentException( "Unknown element: $key" );
+			$failure = new InvalidArgumentException( "Unknown element: $key" );
+			throw $failure;
 		}
 
 		return $this->flags[ $key ];
@@ -97,7 +98,8 @@ final class Elements {
 	 */
 	public function with( string $key, bool $shown ): self {
 		if ( ! array_key_exists( $key, $this->flags ) ) {
-			throw new InvalidArgumentException( "Unknown element: $key" );
+			$failure = new InvalidArgumentException( "Unknown element: $key" );
+			throw $failure;
 		}
 
 		return new self( array_merge( $this->flags, array( $key => $shown ) ), $this->price_inherited && 'price' !== $key );

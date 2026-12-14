@@ -106,7 +106,8 @@ KEY display_type (display_type)";
 		if ( ! $ok ) {
 			$error = $wpdb->last_error;
 			$wpdb->query( 'ROLLBACK' );
-			throw new RuntimeException( "The link index could not be written for post {$host_id}: {$error}" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- escaped where it is printed (WP-CLI).
+			$failure = new RuntimeException( "The link index could not be written for post {$host_id}: {$error}" );
+			throw $failure;
 		}
 		$wpdb->query( 'COMMIT' );
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching

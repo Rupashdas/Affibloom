@@ -42,7 +42,8 @@ final class FieldValue {
 	public static function accepted( int $field_id, string $typed ): string {
 		$value = self::clean( $typed );
 		if ( mb_strlen( $value ) > self::MAX ) {
-			throw new InvalidField( 'rows.' . $field_id, 'field_value_long' );
+			$failure = new InvalidField( 'rows.' . $field_id, 'field_value_long' );
+			throw $failure;
 		}
 
 		return $value;

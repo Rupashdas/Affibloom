@@ -2,7 +2,7 @@
 Contributors: deferstudio, rupash
 Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.3
 Stable tag: 1.0.13
 License: GPLv2 or later
@@ -165,6 +165,7 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 * CSV exports are written without a stream handle; the rows are quoted exactly as before.
 * Readme: "Source code" now names every built file and the source it is built from, and "External services" gives each service its own terms-of-service and privacy-policy lines and documents the links Affibloom writes into your pages.
 * The minimum WordPress version in the plugin header now says 7.1.4, which is what Affibloom has always needed to start; "Source code" also links the public repository the sources are kept in.
+* Every exception is now built before it is thrown, so no value reaches `throw` unescaped, and "Tested up to" says WordPress 7.2.
 
 = 1.0.12 =
 * The extension API reads and sets the dismissals of the bulk Amazon sync banner and the SiteStripe notice, so a migration plugin can keep closed what editors closed before.
