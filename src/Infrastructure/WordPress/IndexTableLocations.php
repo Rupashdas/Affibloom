@@ -30,18 +30,18 @@ final class IndexTableLocations implements TableLocations {
 		if ( array() === $refs ) {
 			return array();
 		}
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one page of tables; the list holds only placeholders.
+		// One array, in the order the placeholders come: the two tables, then a %s per reference.
+		$args = array_merge( array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts ), $refs );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Affibloom's own table, one page of tables; the list holds only placeholders.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT l.display_ref, COUNT(*) AS places FROM %i AS l JOIN %i AS h ON h.ID = l.host_id
 				WHERE l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') GROUP BY l.display_ref',
-				$wpdb->prefix . TableLinkLocationRepository::TABLE,
-				$wpdb->posts,
-				...$refs
+				$args
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
 
 		$counts = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {

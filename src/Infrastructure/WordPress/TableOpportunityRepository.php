@@ -246,11 +246,13 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		global $wpdb;
 
 		// A search holding "Opportunities" lists External Text and Image-only rows per domain, tied or not (R18, D16).
-		$quirk  = str_contains( $query->search, 'Opportunities' );
-		$words  = $quirk ? array() : $query->words();
-		$like   = array() === $words ? '' : self::like( $words );
-		$values = array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $quirk ? 1 : 0, $quirk ? 1 : 0, BaseDomain::of( home_url() ), $like, $like );
-		$sort   = match ( $query->orderby ) {
+		$quirk = str_contains( $query->search, 'Opportunities' );
+		$words = $quirk ? array() : $query->words();
+		$like  = array() === $words ? '' : self::like( $words );
+		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
+		$text  = $quirk ? 1 : 0;
+		$home  = BaseDomain::of( home_url() );
+		$sort  = match ( $query->orderby ) {
 			'domain', 'count' => $query->orderby . '_' . ( 'desc' === $query->order ? 'desc' : 'asc' ),
 			default           => '',
 		};
@@ -263,7 +265,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 						OR ( %d = 0 AND l.product_id = 0 AND l.assigned_product_id = 0 AND l.display_type = 'Text' ) )
 					AND l.domain IS NOT NULL AND l.domain <> '' AND l.domain <> %s
 					AND ( %s = '' OR l.domain LIKE %s )",
-				...$values
+				array( $table, $text, $text, $home, $like, $like )
 			)
 		);
 		$shell = new OpportunityPage( array(), $total, $query->page );
@@ -280,7 +282,21 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					CASE WHEN %s = '' THEN COUNT(*) END DESC,
 					l.domain ASC
 				LIMIT %d OFFSET %d",
-				...array_merge( $values, array_fill( 0, 5, $sort ), array( OpportunityPage::PER_PAGE, $shell->offset() ) )
+				array(
+					$table,
+					$text,
+					$text,
+					$home,
+					$like,
+					$like,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					OpportunityPage::PER_PAGE,
+					$shell->offset(),
+				)
 			),
 			ARRAY_A
 		);
@@ -294,11 +310,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			$found   = $wpdb->get_results(
 				$wpdb->prepare(
 					'SELECT m.meta_value AS domain, MIN(p.post_title) AS name FROM %i AS m JOIN %i AS p ON p.ID = m.post_id AND p.post_type = %s WHERE m.meta_key = %s AND m.meta_value IN (' . implode( ',', array_fill( 0, count( $domains ), '%s' ) ) . ') GROUP BY m.meta_value',
-					$wpdb->postmeta,
-					$wpdb->posts,
-					ProductPostType::NAME,
-					'_affibloom_domain',
-					...$domains
+					array_merge( array( $wpdb->postmeta, $wpdb->posts, ProductPostType::NAME, '_affibloom_domain' ), $domains )
 				),
 				ARRAY_A
 			);
@@ -327,10 +339,10 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function domain_links( string $domain, OpportunityQuery $query ): OpportunityPage {
 		global $wpdb;
 
-		$words  = $query->words();
-		$like   = array() === $words ? '' : self::like( $words );
-		$values = array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->posts, $domain, $like, $like, $like );
-		$sort   = '' === $query->orderby ? '' : $query->orderby . '_' . ( 'desc' === $query->order ? 'desc' : 'asc' );
+		$words = $query->words();
+		$like  = array() === $words ? '' : self::like( $words );
+		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
+		$sort  = '' === $query->orderby ? '' : $query->orderby . '_' . ( 'desc' === $query->order ? 'desc' : 'asc' );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one screen.
 		$total = (int) $wpdb->get_var(
@@ -338,7 +350,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				"SELECT COUNT(*) FROM %i AS l JOIN %i AS h ON h.ID = l.host_id LEFT JOIN %i AS ap ON ap.ID = l.assigned_product_id
 				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.domain = %s
 					AND ( %s = '' OR h.post_title LIKE %s OR l.anchor_text LIKE %s )",
-				...$values
+				array( $table, $wpdb->posts, $wpdb->posts, $domain, $like, $like, $like )
 			)
 		);
 		$shell = new OpportunityPage( array(), $total, $query->page );
@@ -352,7 +364,21 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					CASE WHEN %s = 'post_title_asc' THEN h.post_title END ASC, CASE WHEN %s = 'post_title_desc' THEN h.post_title END DESC,
 					l.id ASC
 				LIMIT %d OFFSET %d",
-				...array_merge( $values, array_fill( 0, 4, $sort ), array( OpportunityPage::PER_PAGE, $shell->offset() ) )
+				array(
+					$table,
+					$wpdb->posts,
+					$wpdb->posts,
+					$domain,
+					$like,
+					$like,
+					$like,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					OpportunityPage::PER_PAGE,
+					$shell->offset(),
+				)
 			),
 			ARRAY_A
 		);
@@ -372,9 +398,9 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function post_links( int $post, OpportunityQuery $query ): OpportunityPage {
 		global $wpdb;
 
-		$words  = $query->words();
-		$like   = array() === $words ? '' : self::like( $words );
-		$values = array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->posts, $post, $post, $like, $like, $like );
+		$words = $query->words();
+		$like  = array() === $words ? '' : self::like( $words );
+		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one screen.
 		$total = (int) $wpdb->get_var(
@@ -383,7 +409,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				WHERE h.post_status = 'publish' AND l.display_type IN ('Text', 'Image-only anchor text')
 					AND ( %d = 0 OR l.host_id = %d )
 					AND ( %s = '' OR l.url LIKE %s OR l.anchor_text LIKE %s )",
-				...$values
+				array( $table, $wpdb->posts, $wpdb->posts, $post, $post, $like, $like, $like )
 			)
 		);
 		$shell = new OpportunityPage( array(), $total, $query->page );
@@ -396,7 +422,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					AND ( %s = '' OR l.url LIKE %s OR l.anchor_text LIKE %s )
 				ORDER BY l.link_type DESC, l.id ASC
 				LIMIT %d OFFSET %d",
-				...array_merge( $values, array( OpportunityPage::PER_PAGE, $shell->offset() ) )
+				array( $table, $wpdb->posts, $wpdb->posts, $post, $post, $like, $like, $like, OpportunityPage::PER_PAGE, $shell->offset() )
 			),
 			ARRAY_A
 		);
@@ -418,8 +444,13 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function content( OpportunityQuery $query, ContentFilter $filter, string $since ): OpportunityPage {
 		global $wpdb;
 
-		$args = self::content_args( $query, $filter, $since, $filter->min_clicks > 0 );
-		$sort = self::content_sort( $query );
+		$words       = $query->words();
+		$like        = array() === $words ? '' : self::like( $words );
+		$clicks      = $wpdb->prefix . TableClickStore::TABLE;
+		$table       = $wpdb->prefix . TableLinkLocationRepository::TABLE;
+		$unmonetized = ContentFilter::UNMONETIZED === $filter->show ? 1 : 0;
+		$counted     = $filter->min_clicks > 0 ? 1 : 0;
+		$sort        = self::content_sort( $query );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one screen; the values are spread, so the sniff cannot count them.
 		$total = (int) $wpdb->get_var(
@@ -442,7 +473,25 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					GROUP BY l.host_id, h.post_title, h.post_modified
 					HAVING ( %d = 0 OR links > monetized ) AND ( %d = 0 OR clicks >= %d )
 				) AS hosts",
-				...$args
+				array(
+					$clicks,
+					$counted,
+					$since,
+					$table,
+					$table,
+					$wpdb->posts,
+					$filter->post_type,
+					$filter->post_type,
+					$like,
+					$like,
+					$filter->category,
+					$wpdb->term_relationships,
+					$wpdb->term_taxonomy,
+					$filter->category,
+					$unmonetized,
+					$filter->min_clicks,
+					$filter->min_clicks,
+				)
 			)
 		);
 		$shell = new OpportunityPage( array(), $total, $query->page );
@@ -471,7 +520,36 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					CASE WHEN %s = '' THEN h.post_modified END DESC,
 					l.host_id DESC
 				LIMIT %d OFFSET %d",
-				...array_merge( $args, array_fill( 0, 9, $sort ), array( OpportunityPage::PER_PAGE, $shell->offset() ) )
+				array(
+					$clicks,
+					$counted,
+					$since,
+					$table,
+					$table,
+					$wpdb->posts,
+					$filter->post_type,
+					$filter->post_type,
+					$like,
+					$like,
+					$filter->category,
+					$wpdb->term_relationships,
+					$wpdb->term_taxonomy,
+					$filter->category,
+					$unmonetized,
+					$filter->min_clicks,
+					$filter->min_clicks,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					OpportunityPage::PER_PAGE,
+					$shell->offset(),
+				)
 			),
 			ARRAY_A
 		);
@@ -495,7 +573,12 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function export_count( OpportunityQuery $query, ContentFilter $filter, string $since ): int {
 		global $wpdb;
 
-		$args = self::content_args( $query, $filter, $since, $filter->min_clicks > 0 );
+		$words       = $query->words();
+		$like        = array() === $words ? '' : self::like( $words );
+		$clicks      = $wpdb->prefix . TableClickStore::TABLE;
+		$table       = $wpdb->prefix . TableLinkLocationRepository::TABLE;
+		$unmonetized = ContentFilter::UNMONETIZED === $filter->show ? 1 : 0;
+		$counted     = $filter->min_clicks > 0 ? 1 : 0;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; the values are spread, so the sniff cannot count them.
 		return (int) $wpdb->get_var(
@@ -520,7 +603,26 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				) AS hosts
 				JOIN %i AS l ON l.host_id = hosts.host_id
 				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.display_type IN ('Text', 'Image-only anchor text')",
-				...array_merge( $args, array( $wpdb->prefix . TableLinkLocationRepository::TABLE ) )
+				array(
+					$clicks,
+					$counted,
+					$since,
+					$table,
+					$table,
+					$wpdb->posts,
+					$filter->post_type,
+					$filter->post_type,
+					$like,
+					$like,
+					$filter->category,
+					$wpdb->term_relationships,
+					$wpdb->term_taxonomy,
+					$filter->category,
+					$unmonetized,
+					$filter->min_clicks,
+					$filter->min_clicks,
+					$table,
+				)
 			)
 		);
 	}
@@ -537,8 +639,12 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function export_posts( OpportunityQuery $query, ContentFilter $filter, string $since ): array {
 		global $wpdb;
 
-		$args = self::content_args( $query, $filter, $since, true );
-		$sort = self::content_sort( $query );
+		$words       = $query->words();
+		$like        = array() === $words ? '' : self::like( $words );
+		$clicks      = $wpdb->prefix . TableClickStore::TABLE;
+		$table       = $wpdb->prefix . TableLinkLocationRepository::TABLE;
+		$unmonetized = ContentFilter::UNMONETIZED === $filter->show ? 1 : 0;
+		$sort        = self::content_sort( $query );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; the values are spread, so the sniff cannot count them.
 		$rows = $wpdb->get_results(
@@ -569,7 +675,35 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					CASE WHEN %s = 'count_asc' THEN hosts.links END ASC, CASE WHEN %s = 'count_desc' THEN hosts.links END DESC,
 					CASE WHEN %s = '' THEN hosts.post_modified END DESC,
 					hosts.host_id DESC",
-				...array_merge( $args, array( $wpdb->posts ), array_fill( 0, 9, $sort ) )
+				array(
+					$clicks,
+					1,
+					$since,
+					$table,
+					$table,
+					$wpdb->posts,
+					$filter->post_type,
+					$filter->post_type,
+					$like,
+					$like,
+					$filter->category,
+					$wpdb->term_relationships,
+					$wpdb->term_taxonomy,
+					$filter->category,
+					$unmonetized,
+					$filter->min_clicks,
+					$filter->min_clicks,
+					$wpdb->posts,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+					$sort,
+				)
 			),
 			ARRAY_A
 		);
@@ -590,15 +724,16 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; the ID list holds only placeholders.
+		// One array, in the order the placeholders come: the table, then a %d per host ID.
+		$args = array_merge( array( $wpdb->prefix . TableLinkLocationRepository::TABLE ), $ids );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Affibloom's own table; the ID list holds only placeholders.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT l.id, l.host_id, l.anchor_text, IF( l.use_original = 1, l.original_url, l.url ) AS url, l.domain, l.link_type, l.display_type, l.source, l.occurrence FROM %i AS l
 				WHERE l.host_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ") AND l.product_id = 0 AND l.assigned_product_id = 0
 					AND l.display_type IN ('Text', 'Image-only anchor text')
 				ORDER BY l.host_id, l.id",
-				$wpdb->prefix . TableLinkLocationRepository::TABLE,
-				...$ids
+				$args
 			),
 			ARRAY_A
 		);
@@ -654,17 +789,16 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- WordPress's term tables; the ID list holds only placeholders.
+		// One array, in the order the placeholders come: the three term tables, then a %d per post ID.
+		$args = array_merge( array( $wpdb->term_relationships, $wpdb->term_taxonomy, $wpdb->terms ), $ids );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- WordPress's term tables; the ID list holds only placeholders.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT tr.object_id, GROUP_CONCAT(DISTINCT t.name ORDER BY t.name SEPARATOR ', ') AS names FROM %i AS tr
 				JOIN %i AS tt ON tt.term_taxonomy_id = tr.term_taxonomy_id AND tt.taxonomy = 'category'
 				JOIN %i AS t ON t.term_id = tt.term_id
 				WHERE tr.object_id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') GROUP BY tr.object_id',
-				$wpdb->term_relationships,
-				$wpdb->term_taxonomy,
-				$wpdb->terms,
-				...$ids
+				$args
 			),
 			ARRAY_A
 		);
@@ -686,47 +820,6 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	 */
 	private static function strings( mixed $rows ): array {
 		return array_values( array_map( static fn( array $row ): array => array_map( 'strval', $row ), is_array( $rows ) ? $rows : array() ) );
-	}
-
-	/**
-	 * The values of Content Opportunities' grouped query (R24-R26), in the order its placeholders are written: the
-	 * clicks table and whether to count them (D17), the link index, the posts table, the Post type, the search, the
-	 * Category, Show and Min link clicks. A filter left at its default passes its neutral value ('' or 0), which the
-	 * query's `( %s = '' OR ... )` and `( %d = 0 OR ... )` tests pass over, so the SQL itself never changes. Shared by
-	 * the list and the CSV (Task O9), each of which writes that query out in full.
-	 *
-	 * @param OpportunityQuery $query  The search.
-	 * @param ContentFilter    $filter The filter bar.
-	 * @param string           $since  The first day of the clicks counted.
-	 * @param bool             $clicks Count the clicks (the Min link clicks filter, or the CSV's column).
-	 * @return list<string|int>
-	 */
-	private static function content_args( OpportunityQuery $query, ContentFilter $filter, string $since, bool $clicks ): array {
-		global $wpdb;
-
-		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
-		$words = $query->words();
-		$like  = array() === $words ? '' : self::like( $words );
-
-		return array(
-			$wpdb->prefix . TableClickStore::TABLE,
-			$clicks ? 1 : 0,
-			$since,
-			$table,
-			$table,
-			$wpdb->posts,
-			$filter->post_type,
-			$filter->post_type,
-			$like,
-			$like,
-			$filter->category,
-			$wpdb->term_relationships,
-			$wpdb->term_taxonomy,
-			$filter->category,
-			ContentFilter::UNMONETIZED === $filter->show ? 1 : 0,
-			$filter->min_clicks,
-			$filter->min_clicks,
-		);
 	}
 
 	/**

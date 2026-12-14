@@ -29,6 +29,8 @@ final class PostMetaDueAmazonData implements DueAmazonData {
 	public function count( string $before, bool $used_only = false ): int {
 		global $wpdb;
 
+		$index = $wpdb->prefix . TableLinkLocationRepository::TABLE;
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- read once an hour.
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
@@ -47,7 +49,25 @@ final class PostMetaDueAmazonData implements DueAmazonData {
 								JOIN %i AS afl_tr ON afl_tr.term_taxonomy_id = afl_tt.term_taxonomy_id WHERE afl_tr.object_id = p.ID ) )
 					GROUP BY UPPER( a.meta_value ), COALESCE( NULLIF( c.meta_value, '' ), %s )
 				) due",
-				...$this->values( $before, $used_only )
+				array(
+					Marketplace::DEFAULT_COUNTRY,
+					$wpdb->posts,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->prefix . TableAmazonProductRepository::TABLE,
+					Marketplace::DEFAULT_COUNTRY,
+					ProductPostType::NAME,
+					$before,
+					$used_only ? 1 : 0,
+					$index,
+					$index,
+					$index,
+					$wpdb->term_taxonomy,
+					GroupTaxonomy::NAME,
+					$wpdb->term_relationships,
+					Marketplace::DEFAULT_COUNTRY,
+				)
 			)
 		);
 	}
@@ -66,6 +86,8 @@ final class PostMetaDueAmazonData implements DueAmazonData {
 		if ( $limit < 1 ) {
 			return array();
 		}
+		$index = $wpdb->prefix . TableLinkLocationRepository::TABLE;
+
 		// The aggregate itself, not its alias: MariaDB (the live host's) refuses an alias of a group function inside an
 		// expression ("Reference 'updated' not supported"), so due() came back empty there and the refresh never ran.
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- read once an hour.
@@ -88,7 +110,27 @@ final class PostMetaDueAmazonData implements DueAmazonData {
 				GROUP BY UPPER( a.meta_value ), COALESCE( NULLIF( c.meta_value, '' ), %s )
 				ORDER BY MIN( ap.last_updated ) IS NOT NULL, MIN( ap.last_updated ) ASC
 				LIMIT %d",
-				...array_merge( $this->values( $before, $used_only, true ), array( $limit ) )
+				array(
+					Marketplace::DEFAULT_COUNTRY,
+					$wpdb->posts,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->prefix . TableAmazonProductRepository::TABLE,
+					Marketplace::DEFAULT_COUNTRY,
+					ProductPostType::NAME,
+					$before,
+					$used_only ? 1 : 0,
+					$index,
+					$index,
+					$index,
+					$wpdb->term_taxonomy,
+					GroupTaxonomy::NAME,
+					$wpdb->term_relationships,
+					Marketplace::DEFAULT_COUNTRY,
+					$limit,
+				)
 			),
 			ARRAY_A
 		);
@@ -103,39 +145,5 @@ final class PostMetaDueAmazonData implements DueAmazonData {
 		}
 
 		return $due;
-	}
-
-	/**
-	 * The values for the due query's placeholders, in their order.
-	 *
-	 * @param string $before    The cutoff.
-	 * @param bool   $used_only Only products used in content.
-	 * @param bool   $with_link Whether the query joins the product's link (due() does, count() does not).
-	 * @return list<string|int>
-	 */
-	private function values( string $before, bool $used_only, bool $with_link = false ): array {
-		global $wpdb;
-
-		$index = $wpdb->prefix . TableLinkLocationRepository::TABLE;
-		$meta  = $with_link ? array( $wpdb->postmeta, $wpdb->postmeta, $wpdb->postmeta, $wpdb->postmeta ) : array( $wpdb->postmeta, $wpdb->postmeta, $wpdb->postmeta );
-
-		return array_merge(
-			array( Marketplace::DEFAULT_COUNTRY, $wpdb->posts ),
-			$meta,
-			array(
-				$wpdb->prefix . TableAmazonProductRepository::TABLE,
-				Marketplace::DEFAULT_COUNTRY,
-				ProductPostType::NAME,
-				$before,
-				$used_only ? 1 : 0,
-				$index,
-				$index,
-				$index,
-				$wpdb->term_taxonomy,
-				GroupTaxonomy::NAME,
-				$wpdb->term_relationships,
-				Marketplace::DEFAULT_COUNTRY,
-			)
-		);
 	}
 }

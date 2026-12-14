@@ -166,6 +166,7 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 * Readme: "Source code" now names every built file and the source it is built from, and "External services" gives each service its own terms-of-service and privacy-policy lines and documents the links Affibloom writes into your pages.
 * The minimum WordPress version in the plugin header now says 7.1.4, which is what Affibloom has always needed to start; "Source code" also links the public repository the sources are kept in.
 * Every exception is now built before it is thrown, so no value reaches `throw` unescaped, and "Tested up to" says WordPress 7.2.
+* Each prepared query now hands its values to `$wpdb->prepare()` in one list, so every placeholder can be counted against its value. The queries themselves are unchanged.
 
 = 1.0.12 =
 * The extension API reads and sets the dismissals of the bulk Amazon sync banner and the SiteStripe notice, so a migration plugin can keep closed what editors closed before.

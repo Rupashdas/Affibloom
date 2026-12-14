@@ -36,6 +36,14 @@ The WordPress.org plugin review of 2026-12-07 (R affibloom/deferstudio/28Nov26/T
   with. `phpcs.xml.dist` drops its `ExceptionNotEscaped` exclusion for `src/Domain` and `src/Application`, which the code
   no longer needs, in exchange for one on the sniff that counts `@throws` tags and can no longer read the type off a
   `throw`.
+- Every prepared query hands its values to `$wpdb->prepare()` as one list, so WPCS can count each placeholder
+  against its value: a spread or a helper's return told it nothing, and 28 queries were reported as having the wrong
+  number of replacements. Where the `IN (...)` list is built with `implode()`/`array_fill()` the values go in one
+  array, which is all that sniff asks for; the rest now write their values out beside the query they belong to, so
+  `content_args()`, `covered()` and `PostMetaDueAmazonData::values()` are gone. Each query's text is untouched: the
+  113 statements the plugin sends on a seeded site are byte-for-byte what they were. One is left reported --
+  `(asin, country) IN ((%s, %s), ...)`, a row-value list WPCS does not model, and a flat list would need
+  CONCAT(asin, country), which that index could not serve.
 - `Tested up to` is 7.2, which the plugin now runs on.
 - Readme: "Source code" names every built file, the source it is built from and this repository; "External services"
   gives each service its own terms-of-service and privacy-policy lines and documents the links written into pages.

@@ -76,8 +76,10 @@ KEY last_checked_at (last_checked_at)";
 		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; one %d per ID.
-		$found = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE product_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', self::table(), ...$ids ), ARRAY_A );
+		// One array, in the order the placeholders come: the table, then a %d per ID.
+		$args = array_merge( array( self::table() ), $ids );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table.
+		$found = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i WHERE product_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', $args ), ARRAY_A );
 		$rows  = array();
 		foreach ( is_array( $found ) ? $found : array() as $row ) {
 			$rows[ (int) $row['product_id'] ] = self::issue( $row );
@@ -164,7 +166,19 @@ KEY last_checked_at (last_checked_at)";
 					OR ( %d = 1 AND t.meta_value = 'amazon' AND COALESCE(a.meta_value, '') <> '' ) )
 				AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i l WHERE l.product_id = p.ID ) )
 				ORDER BY i.product_id IS NULL, i.resolved ASC, i.last_checked_at ASC, p.ID ASC",
-				...self::covered( $locations_only, $amazon )
+				array(
+					$wpdb->posts,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					self::table(),
+					ProductPostType::NAME,
+					self::AMAZON_DESTINATION,
+					$amazon ? 1 : 0,
+					$locations_only ? 1 : 0,
+					$wpdb->prefix . TableLinkLocationRepository::TABLE,
+				)
 			)
 		);
 
@@ -196,7 +210,21 @@ KEY last_checked_at (last_checked_at)";
 					OR ( %d = 1 AND t.meta_value = 'amazon' AND COALESCE(a.meta_value, '') <> '' ) )
 				AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i l WHERE l.product_id = p.ID ) )
 				AND i.failures > 0 AND i.last_checked_at <= %s ORDER BY i.last_checked_at ASC LIMIT %d",
-				...array_merge( self::covered( $locations_only, false ), array( self::time( $checked_before ), $limit ) )
+				array(
+					$wpdb->posts,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					self::table(),
+					ProductPostType::NAME,
+					self::AMAZON_DESTINATION,
+					0,
+					$locations_only ? 1 : 0,
+					$wpdb->prefix . TableLinkLocationRepository::TABLE,
+					self::time( $checked_before ),
+					$limit,
+				)
 			)
 		);
 
@@ -225,7 +253,19 @@ KEY last_checked_at (last_checked_at)";
 					OR ( %d = 1 AND t.meta_value = 'amazon' AND COALESCE(a.meta_value, '') <> '' ) )
 				AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i l WHERE l.product_id = p.ID ) )
 				AND i.failures > 0",
-				...self::covered( $locations_only, false )
+				array(
+					$wpdb->posts,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					self::table(),
+					ProductPostType::NAME,
+					self::AMAZON_DESTINATION,
+					0,
+					$locations_only ? 1 : 0,
+					$wpdb->prefix . TableLinkLocationRepository::TABLE,
+				)
 			)
 		);
 
@@ -256,7 +296,20 @@ KEY last_checked_at (last_checked_at)";
 					OR ( %d = 1 AND t.meta_value = 'amazon' AND COALESCE(a.meta_value, '') <> '' ) )
 				AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i l WHERE l.product_id = p.ID ) )
 				AND p.ID = %d LIMIT 1",
-				...array_merge( self::covered( false, $amazon ), array( $product_id ) )
+				array(
+					$wpdb->posts,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					$wpdb->postmeta,
+					self::table(),
+					ProductPostType::NAME,
+					self::AMAZON_DESTINATION,
+					$amazon ? 1 : 0,
+					0,
+					$wpdb->prefix . TableLinkLocationRepository::TABLE,
+					$product_id,
+				)
 			),
 			ARRAY_A
 		);
@@ -309,32 +362,6 @@ KEY last_checked_at (last_checked_at)";
 		$deleted = $wpdb->query( $wpdb->prepare( 'DELETE i FROM %i i LEFT JOIN %i p ON p.ID = i.product_id AND p.post_type = %s WHERE p.ID IS NULL', self::table(), $wpdb->posts, ProductPostType::NAME ) );
 
 		return (int) $deleted;
-	}
-
-	/**
-	 * The values for the placeholders of the covered products' FROM and WHERE, which each query above writes out in
-	 * full: each product's row (alias i), type (t), destination (u), ASIN (a) and store (c).
-	 *
-	 * @param bool $locations_only Only products with a row in the link index.
-	 * @param bool $amazon         Amazon products with an ASIN too.
-	 * @return list<string|int>
-	 */
-	private static function covered( bool $locations_only, bool $amazon ): array {
-		global $wpdb;
-
-		return array(
-			$wpdb->posts,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			$wpdb->postmeta,
-			self::table(),
-			ProductPostType::NAME,
-			self::AMAZON_DESTINATION,
-			$amazon ? 1 : 0,
-			$locations_only ? 1 : 0,
-			$wpdb->prefix . TableLinkLocationRepository::TABLE,
-		);
 	}
 
 	/**

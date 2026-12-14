@@ -337,21 +337,21 @@ KEY display_type (display_type)";
 			$refs[] = 'table:' . (int) $table->id;
 		}
 		// A display reference no row has, so the list below is never empty.
-		$refs   = array() === $refs ? array( 'none:0' ) : $refs;
-		$like   = '' === $search ? '' : '%' . $wpdb->esc_like( $search ) . '%';
-		$order  = 'asc' === $order ? 'asc' : 'desc';
-		$table  = $wpdb->prefix . self::TABLE;
-		$filter = array_merge( array( $product_id ), $refs, array( $like, $like, $like, $like ) );
+		$refs  = array() === $refs ? array( 'none:0' ) : $refs;
+		$like  = '' === $search ? '' : '%' . $wpdb->esc_like( $search ) . '%';
+		$order = 'asc' === $order ? 'asc' : 'desc';
+		$table = $wpdb->prefix . self::TABLE;
+		// Each query takes one array, in the order its placeholders come: the two tables first, then the filter -- the
+		// product, a %s per display reference, and the four search terms -- and last whatever that query adds.
+		$filter = array_merge( array( $table, $wpdb->posts, $product_id ), $refs, array( $like, $like, $like, $like ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, read for one admin screen; one %s per display reference.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one admin screen.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT COUNT(DISTINCT l.host_id) FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
 				WHERE ( IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d OR l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )
 					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )',
-				$table,
-				$wpdb->posts,
-				...$filter
+				$filter
 			)
 		);
 		$shell = new LocationPage( array(), $total, $page, $per_page );
@@ -364,9 +364,7 @@ KEY display_type (display_type)";
 				ORDER BY CASE WHEN %s = \'asc\' THEN p.post_title END ASC, CASE WHEN %s = \'asc\' THEN l.host_id END ASC,
 					CASE WHEN %s = \'desc\' THEN p.post_title END DESC, CASE WHEN %s = \'desc\' THEN l.host_id END DESC
 				LIMIT %d OFFSET %d',
-				$table,
-				$wpdb->posts,
-				...array_merge( $filter, array( $order, $order, $order, $order, $per_page, $shell->offset() ) )
+				array_merge( $filter, array( $order, $order, $order, $order, $per_page, $shell->offset() ) )
 			),
 			ARRAY_A
 		);
@@ -379,13 +377,11 @@ KEY display_type (display_type)";
 					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )
 					AND l.host_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')
 				ORDER BY l.id',
-				$table,
-				$wpdb->posts,
-				...array_merge( $filter, $ids )
+				array_merge( $filter, $ids )
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$places = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {

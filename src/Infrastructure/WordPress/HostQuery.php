@@ -80,16 +80,16 @@ final class HostQuery implements Hosts {
 		}
 		$since = '' === $gmt ? '0000-00-00 00:00:00' : $gmt;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- one list of IDs per rebuild; one %s per type and status.
+		// One array, in the order the placeholders come: the table, a %s per type, a %s per status, then the time.
+		$args = array_merge( array( $wpdb->posts ), $types_list, self::STATUSES, array( $since ) );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one list of IDs per rebuild.
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
 				'SELECT ID FROM %i WHERE post_type IN (' . implode( ', ', array_fill( 0, count( $types_list ), '%s' ) ) . ')'
 				. ' AND post_status IN (' . implode( ', ', array_fill( 0, count( self::STATUSES ), '%s' ) ) . ')'
 				. ' AND post_modified_gmt >= %s ORDER BY ID',
-				$wpdb->posts,
-				...$types_list,
-				...self::STATUSES,
-				...array( $since )
+				$args
 			)
 		);
 

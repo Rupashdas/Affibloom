@@ -95,9 +95,12 @@ PRIMARY KEY  (asin,country)";
 			array_push( $values, $pair[0], $pair[1] );
 			self::$read[ $key ] = null;
 		}
+		// The key is (asin, country), so the list is a row-value one: `IN ((%s, %s), (%s, %s), ...)`. WPCS models only a
+		// flat `IN (%s, %s)` -- analyse_implode() demands the filled value be exactly '%s' -- so it cannot count this one.
+		// A flat list would have to be CONCAT(asin, country), which the (asin, country) index could not serve.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; the list holds only placeholders, one pair per key.
 		$rows = $wpdb->get_results(
-			$wpdb->prepare( 'SELECT * FROM %i WHERE (asin, country) IN (' . implode( ', ', array_fill( 0, count( $wanted ), '(%s, %s)' ) ) . ')', ...$values ),
+			$wpdb->prepare( 'SELECT * FROM %i WHERE (asin, country) IN (' . implode( ', ', array_fill( 0, count( $wanted ), '(%s, %s)' ) ) . ')', $values ),
 			ARRAY_A
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber

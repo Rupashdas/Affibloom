@@ -80,8 +80,10 @@ KEY location_day (location_id,day)';
 		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one query per list page; one %d per ID.
-		$found  = $wpdb->get_results( $wpdb->prepare( 'SELECT product_id, SUM(clicks) AS clicks FROM %i WHERE day >= %s AND product_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') GROUP BY product_id', $wpdb->prefix . self::TABLE, $day, ...$ids ), ARRAY_A );
+		// One array, in the order the placeholders come: the table, the day, then a %d per ID.
+		$args = array_merge( array( $wpdb->prefix . self::TABLE, $day ), $ids );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one query per list page.
+		$found  = $wpdb->get_results( $wpdb->prepare( 'SELECT product_id, SUM(clicks) AS clicks FROM %i WHERE day >= %s AND product_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') GROUP BY product_id', $args ), ARRAY_A );
 		$totals = array();
 		foreach ( is_array( $found ) ? $found : array() as $row ) {
 			$totals[ (int) $row['product_id'] ] = (int) $row['clicks'];
@@ -116,8 +118,10 @@ KEY location_day (location_id,day)';
 		if ( array() === $ids ) {
 			return array();
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one query per tab page; one %d per ID.
-		$found  = $wpdb->get_results( $wpdb->prepare( 'SELECT location_id, SUM(clicks) AS clicks FROM %i WHERE day >= %s AND location_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') GROUP BY location_id', $wpdb->prefix . self::TABLE, $day, ...$ids ), ARRAY_A );
+		// One array, in the order the placeholders come: the table, the day, then a %d per ID.
+		$args = array_merge( array( $wpdb->prefix . self::TABLE, $day ), $ids );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one query per tab page.
+		$found  = $wpdb->get_results( $wpdb->prepare( 'SELECT location_id, SUM(clicks) AS clicks FROM %i WHERE day >= %s AND location_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') GROUP BY location_id', $args ), ARRAY_A );
 		$totals = array();
 		foreach ( is_array( $found ) ? $found : array() as $row ) {
 			$totals[ (int) $row['location_id'] ] = (int) $row['clicks'];
