@@ -13,10 +13,10 @@ defined( 'ABSPATH' ) || exit;
 use Affibloom\Domain\Opportunity\OpportunityQuery;
 use Affibloom\Interface\Admin\OpportunitiesScreen;
 
-$query       = $view['query'];
-$product     = $view['product'];
-$list_domain = $view['domain'];
-$intros      = array(
+$affibloom_query       = $view['query'];
+$affibloom_product     = $view['product'];
+$affibloom_list_domain = $view['domain'];
+$affibloom_intros      = array(
 	'links'   => array(
 		__( 'Turn Any Existing Link Into a Product Link', 'affibloom' ),
 		__( 'These are all of your external links that point to the same domain as an existing product you created. Choose to monetize the link with a product or dismiss the Suggestion.', 'affibloom' ),
@@ -31,21 +31,21 @@ $intros      = array(
 	),
 );
 // Each list: its title, its way back, its REST route, the arguments every request carries, and its partial.
-$lists = array(
+$affibloom_lists = array(
 	OpportunityQuery::LINKS        => array(
 		/* translators: %s: product name. */
-		null === $product ? __( 'Link Opportunities', 'affibloom' ) : sprintf( __( 'Link › %s', 'affibloom' ), $product->name ),
-		null === $product ? null : array( OpportunitiesScreen::url( new OpportunityQuery() ), __( 'Link Opportunities', 'affibloom' ) ),
+		null === $affibloom_product ? __( 'Link Opportunities', 'affibloom' ) : sprintf( __( 'Link › %s', 'affibloom' ), $affibloom_product->name ),
+		null === $affibloom_product ? null : array( OpportunitiesScreen::url( new OpportunityQuery() ), __( 'Link Opportunities', 'affibloom' ) ),
 		'/affibloom/v1/opportunities/links',
-		$query->product > 0 ? array( 'product' => $query->product ) : array(),
+		$affibloom_query->product > 0 ? array( 'product' => $affibloom_query->product ) : array(),
 		'admin/partials/opportunity-links-list',
 	),
 	OpportunityQuery::DOMAINS      => array( __( 'Domain Opportunities', 'affibloom' ), null, '/affibloom/v1/opportunities/domains', array(), 'admin/partials/opportunity-domains-list' ),
 	OpportunityQuery::DOMAIN_LINKS => array(
 		/* translators: %s: a domain. */
-		sprintf( __( 'Detected Links › %s', 'affibloom' ), $list_domain ),
+		sprintf( __( 'Detected Links › %s', 'affibloom' ), $affibloom_list_domain ),
 		array( OpportunitiesScreen::url( new OpportunityQuery( '', '', '', 1, 0, OpportunityQuery::DOMAINS ) ), __( 'Domain Opportunities', 'affibloom' ) ),
-		'/affibloom/v1/opportunities/domains/' . rawurlencode( $list_domain ) . '/links',
+		'/affibloom/v1/opportunities/domains/' . rawurlencode( $affibloom_list_domain ) . '/links',
 		array(),
 		'admin/partials/opportunity-domain-links-list',
 	),
@@ -59,23 +59,23 @@ $lists = array(
 		'admin/partials/opportunity-post-links-list',
 	),
 );
-[ $page_title, $list_back, $list_path, $list_args, $partial ] = $lists[ $query->kind ];
+[ $affibloom_page_title, $affibloom_list_back, $affibloom_list_path, $affibloom_list_args, $affibloom_partial ] = $affibloom_lists[ $affibloom_query->kind ];
 
-$head = array(
-	'title'        => $page_title,
+$affibloom_head = array(
+	'title'        => $affibloom_page_title,
 	'actions'      => 'admin/partials/opportunities-actions',
 	'actions_args' => array(
-		'query'  => $query,
-		'domain' => $list_domain,
+		'query'  => $affibloom_query,
+		'domain' => $affibloom_list_domain,
 		'post'   => $view['post'],
 	),
 	'below'        => 'admin/partials/section-tabs',
 	'below_args'   => $view['tabs'],
 );
-if ( null !== $list_back ) {
-	$head['back'] = array(
-		'url'   => $list_back[0],
-		'label' => $list_back[1],
+if ( null !== $affibloom_list_back ) {
+	$affibloom_head['back'] = array(
+		'url'   => $affibloom_list_back[0],
+		'label' => $affibloom_list_back[1],
 	);
 }
 ?>
@@ -89,17 +89,17 @@ if ( null !== $list_back ) {
 				'admin/partials/opportunity-intro',
 				array(
 					'box'   => $view['intro'],
-					'title' => $intros[ $view['intro'] ][0],
-					'text'  => $intros[ $view['intro'] ][1],
+					'title' => $affibloom_intros[ $view['intro'] ][0],
+					'text'  => $affibloom_intros[ $view['intro'] ][1],
 				)
 			);
 		}
-		$this->render( 'admin/partials/page-head', $head );
+		$this->render( 'admin/partials/page-head', $affibloom_head );
 		?>
 
 		<div class="affibloom-page__body">
 			<?php
-			if ( OpportunityQuery::CONTENT === $query->kind ) {
+			if ( OpportunityQuery::CONTENT === $affibloom_query->kind ) {
 				$this->render(
 					'admin/partials/opportunity-content-filters',
 					array(
@@ -109,16 +109,16 @@ if ( null !== $list_back ) {
 				);
 			}
 			?>
-			<div id="affibloom-opportunities-list" class="affibloom-list" data-list-path="<?php echo esc_attr( $list_path ); ?>"
-				data-list-args="<?php echo esc_attr( (string) wp_json_encode( array() === $list_args ? (object) array() : $list_args ) ); ?>">
+			<div id="affibloom-opportunities-list" class="affibloom-list" data-list-path="<?php echo esc_attr( $affibloom_list_path ); ?>"
+				data-list-args="<?php echo esc_attr( (string) wp_json_encode( array() === $affibloom_list_args ? (object) array() : $affibloom_list_args ) ); ?>">
 				<?php
 				$this->render(
-					$partial,
+					$affibloom_partial,
 					array(
 						'list'   => $view['list'],
-						'query'  => $query,
-						'domain' => $list_domain,
-						'url'    => OpportunitiesScreen::url( $query, 1, $list_domain, $view['filter'], $view['post'] ),
+						'query'  => $affibloom_query,
+						'domain' => $affibloom_list_domain,
+						'url'    => OpportunitiesScreen::url( $affibloom_query, 1, $affibloom_list_domain, $view['filter'], $view['post'] ),
 					)
 				);
 				?>

@@ -14,11 +14,11 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Interface\Admin\GroupScreen;
 
-$group       = $view['group'];
-$is_new      = null === $group;
-$current_tab = $view['tab'];
-$heading     = $is_new ? __( 'Add a New Group', 'affibloom' ) : $group->name;
-$gid         = $is_new ? 0 : $group->id;
+$affibloom_group       = $view['group'];
+$affibloom_is_new      = null === $affibloom_group;
+$affibloom_current_tab = $view['tab'];
+$affibloom_heading     = $affibloom_is_new ? __( 'Add a New Group', 'affibloom' ) : $affibloom_group->name;
+$affibloom_gid         = $affibloom_is_new ? 0 : $affibloom_group->id;
 ?>
 <div class="wrap affibloom-admin">
 	<?php $this->render( 'admin/partials/header' ); ?>
@@ -26,40 +26,40 @@ $gid         = $is_new ? 0 : $group->id;
 	<div class="affibloom-page">
 		<?php
 		// An existing group has its tabs (Links <n> and Details) and its actions; "Add a New Group" has the title only.
-		$group_head = array(
-			'title'    => $heading,
+		$affibloom_group_head = array(
+			'title'    => $affibloom_heading,
 			'title_id' => 'affibloom-group-title',
 		);
-		if ( ! $is_new ) {
-			$group_head['tabs']         = array(
+		if ( ! $affibloom_is_new ) {
+			$affibloom_group_head['tabs']         = array(
 				'label' => __( 'Group sections', 'affibloom' ),
 				'items' => array(
 					array(
 						/* translators: %s: how many products are in the group. */
-						'label'   => sprintf( __( 'Links %s', 'affibloom' ), number_format_i18n( $group->count ) ),
-						'url'     => GroupScreen::url( $gid, 'links' ),
-						'current' => 'links' === $current_tab,
+						'label'   => sprintf( __( 'Links %s', 'affibloom' ), number_format_i18n( $affibloom_group->count ) ),
+						'url'     => GroupScreen::url( $affibloom_gid, 'links' ),
+						'current' => 'links' === $affibloom_current_tab,
 					),
 					array(
 						'label'   => __( 'Details', 'affibloom' ),
-						'url'     => GroupScreen::url( $gid, 'details' ),
-						'current' => 'details' === $current_tab,
+						'url'     => GroupScreen::url( $affibloom_gid, 'details' ),
+						'current' => 'details' === $affibloom_current_tab,
 					),
 				),
 			);
-			$group_head['actions']      = 'admin/partials/group-head-actions';
-			$group_head['actions_args'] = array(
-				'tab'       => $current_tab,
-				'shortcode' => \Affibloom\Interface\ShortcodeText::group( $group->slug ),
+			$affibloom_group_head['actions']      = 'admin/partials/group-head-actions';
+			$affibloom_group_head['actions_args'] = array(
+				'tab'       => $affibloom_current_tab,
+				'shortcode' => \Affibloom\Interface\ShortcodeText::group( $affibloom_group->slug ),
 			);
 		}
-		$this->render( 'admin/partials/page-head', $group_head );
+		$this->render( 'admin/partials/page-head', $affibloom_group_head );
 		?>
 
 		<div class="affibloom-page__body affibloom-group">
-			<?php if ( $is_new || 'details' === $current_tab ) : ?>
+			<?php if ( $affibloom_is_new || 'details' === $affibloom_current_tab ) : ?>
 				<?php // Save Changes, or Enter in the name, sends the form through groups.js (POST /groups, PATCH /groups/{id}). ?>
-				<form id="affibloom-group-form" class="affibloom-card" novalidate data-group-id="<?php echo esc_attr( (string) $gid ); ?>"
+				<form id="affibloom-group-form" class="affibloom-card" novalidate data-group-id="<?php echo esc_attr( (string) $affibloom_gid ); ?>"
 					data-name-required="<?php esc_attr_e( 'Name is required.', 'affibloom' ); ?>"
 					data-saving-title="<?php esc_attr_e( 'Updating Group', 'affibloom' ); ?>"
 					data-saving-text="<?php esc_attr_e( 'Saving your changes now.', 'affibloom' ); ?>"
@@ -69,17 +69,17 @@ $gid         = $is_new ? 0 : $group->id;
 							<div class="affibloom-field__head">
 								<label class="affibloom-label" for="affibloom-group-name"><?php esc_html_e( 'Name', 'affibloom' ); ?></label>
 							</div>
-							<input type="text" class="affibloom-input" id="affibloom-group-name" name="name" value="<?php echo esc_attr( $is_new ? '' : $group->name ); ?>"
+							<input type="text" class="affibloom-input" id="affibloom-group-name" name="name" value="<?php echo esc_attr( $affibloom_is_new ? '' : $affibloom_group->name ); ?>"
 								placeholder="<?php esc_attr_e( 'Group Name Goes Here', 'affibloom' ); ?>">
 						</div>
 
-						<?php if ( ! $is_new ) : ?>
+						<?php if ( ! $affibloom_is_new ) : ?>
 							<?php // Lasso shows the slug once the group exists, and never lets it change (R6). ?>
 							<div class="affibloom-field">
 								<div class="affibloom-field__head">
 									<label class="affibloom-label" for="affibloom-group-slug"><?php esc_html_e( 'Slug', 'affibloom' ); ?></label>
 								</div>
-								<input type="text" class="affibloom-input" id="affibloom-group-slug" value="<?php echo esc_attr( $group->slug ); ?>" readonly>
+								<input type="text" class="affibloom-input" id="affibloom-group-slug" value="<?php echo esc_attr( $affibloom_group->slug ); ?>" readonly>
 							</div>
 						<?php endif; ?>
 
@@ -87,7 +87,7 @@ $gid         = $is_new ? 0 : $group->id;
 							<div class="affibloom-field__head">
 								<label class="affibloom-label" for="affibloom-group-description"><?php esc_html_e( 'Description', 'affibloom' ); ?></label>
 							</div>
-							<textarea class="affibloom-input affibloom-input--area" id="affibloom-group-description" name="description" rows="4"><?php echo esc_textarea( $is_new ? '' : $group->description ); ?></textarea>
+							<textarea class="affibloom-input affibloom-input--area" id="affibloom-group-description" name="description" rows="4"><?php echo esc_textarea( $affibloom_is_new ? '' : $affibloom_group->description ); ?></textarea>
 						</div>
 					</div>
 
@@ -98,17 +98,17 @@ $gid         = $is_new ? 0 : $group->id;
 			<?php else : ?>
 				<?php
 				/* translators: %s: how many links are selected (one). */
-				$selected_one = _n( '%s link selected', '%s links selected', 1, 'affibloom' );
+				$affibloom_selected_one = _n( '%s link selected', '%s links selected', 1, 'affibloom' );
 				/* translators: %s: how many links are selected (several). */
-				$selected_many = _n( '%s link selected', '%s links selected', 2, 'affibloom' );
+				$affibloom_selected_many = _n( '%s link selected', '%s links selected', 2, 'affibloom' );
 				?>
-				<div id="affibloom-members" class="affibloom-members" data-group-id="<?php echo esc_attr( (string) $gid ); ?>"
+				<div id="affibloom-members" class="affibloom-members" data-group-id="<?php echo esc_attr( (string) $affibloom_gid ); ?>"
 					data-failed-text="<?php esc_attr_e( 'Could not remove links from this group.', 'affibloom' ); ?>"
 					data-order-failed-text="<?php esc_attr_e( 'Could not save the order. Please try again.', 'affibloom' ); ?>"
 					data-empty-text="<?php esc_attr_e( 'No links in this group yet.', 'affibloom' ); ?>">
 					<div class="affibloom-selection" hidden>
 						<strong class="affibloom-selection__count" aria-live="polite"
-							data-one="<?php echo esc_attr( $selected_one ); ?>" data-many="<?php echo esc_attr( $selected_many ); ?>"></strong>
+							data-one="<?php echo esc_attr( $affibloom_selected_one ); ?>" data-many="<?php echo esc_attr( $affibloom_selected_many ); ?>"></strong>
 						<button type="button" class="affibloom-button affibloom-button--small affibloom-button--secondary" data-select-all><?php esc_html_e( 'Select All', 'affibloom' ); ?></button>
 						<button type="button" class="affibloom-button affibloom-button--small affibloom-button--secondary" data-clear-selection><?php esc_html_e( 'Clear Selection', 'affibloom' ); ?></button>
 						<button type="button" class="affibloom-button affibloom-button--small affibloom-button--danger" data-affibloom-open="affibloom-members-remove-many" aria-haspopup="dialog">
@@ -120,8 +120,8 @@ $gid         = $is_new ? 0 : $group->id;
 					<div class="affibloom-card affibloom-card--table">
 						<p class="affibloom-members__empty" data-members-empty <?php echo array() === $view['members'] ? '' : 'hidden'; ?>><?php esc_html_e( 'No links in this group yet.', 'affibloom' ); ?></p>
 						<ul class="affibloom-members__list" data-members aria-label="<?php esc_attr_e( 'Links in this group, in display order', 'affibloom' ); ?>">
-							<?php foreach ( $view['members'] as $product ) : ?>
-								<?php $this->render( 'admin/partials/group-member-row', array( 'product' => $product ) ); ?>
+							<?php foreach ( $view['members'] as $affibloom_product ) : ?>
+								<?php $this->render( 'admin/partials/group-member-row', array( 'product' => $affibloom_product ) ); ?>
 							<?php endforeach; ?>
 						</ul>
 					</div>
@@ -129,10 +129,10 @@ $gid         = $is_new ? 0 : $group->id;
 				</div>
 			<?php endif; ?>
 
-			<?php if ( ! $is_new ) : ?>
+			<?php if ( ! $affibloom_is_new ) : ?>
 				<div class="affibloom-group__footer">
 					<button type="button" class="affibloom-link-button affibloom-link-button--danger" id="affibloom-group-delete" data-group-delete
-						data-group-id="<?php echo esc_attr( (string) $gid ); ?>" data-members="<?php echo esc_attr( (string) $group->count ); ?>">
+						data-group-id="<?php echo esc_attr( (string) $affibloom_gid ); ?>" data-members="<?php echo esc_attr( (string) $affibloom_group->count ); ?>">
 						<?php $this->render( 'admin/partials/icon', array( 'name' => 'trash' ) ); ?>
 						<span><?php esc_html_e( 'Delete This Group', 'affibloom' ); ?></span>
 					</button>
@@ -142,7 +142,7 @@ $gid         = $is_new ? 0 : $group->id;
 	</div>
 
 	<?php $this->render( 'admin/partials/save-modal' ); ?>
-	<?php if ( ! $is_new ) : ?>
+	<?php if ( ! $affibloom_is_new ) : ?>
 		<?php
 		// Lasso's two answers to Delete This Group (R8): the question, or "Hold Up" when the group has links.
 		$this->render(
@@ -154,7 +154,7 @@ $gid         = $is_new ? 0 : $group->id;
 			)
 		);
 		$this->render( 'admin/partials/group-holdup-modal' );
-		if ( 'links' === $current_tab ) {
+		if ( 'links' === $affibloom_current_tab ) {
 			$this->render(
 				'admin/partials/delete-modal',
 				array(
@@ -177,7 +177,7 @@ $gid         = $is_new ? 0 : $group->id;
 					'busy_label'    => __( 'Removing…', 'affibloom' ),
 				)
 			);
-			$this->render( 'admin/partials/add-to-group-modal', array( 'group' => $gid ) );
+			$this->render( 'admin/partials/add-to-group-modal', array( 'group' => $affibloom_gid ) );
 		}
 		?>
 	<?php endif; ?>

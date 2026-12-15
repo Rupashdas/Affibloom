@@ -18,32 +18,32 @@ use Affibloom\Domain\Product\LinkKind;
 use Affibloom\Domain\Product\Placement;
 use Affibloom\Domain\Product\TableFilter;
 
-$link_types = array(
+$affibloom_link_types = array(
 	LinkKind::All->value       => __( 'All types', 'affibloom' ),
 	LinkKind::Amazon->value    => __( 'Amazon', 'affibloom' ),
 	LinkKind::NonAmazon->value => __( 'Non-Amazon', 'affibloom' ),
 );
-$placements = array(
+$affibloom_placements = array(
 	Placement::Any->value          => __( 'Any placement', 'affibloom' ),
 	Placement::InContent->value    => __( 'In content', 'affibloom' ),
 	Placement::NotInContent->value => __( 'Not in content', 'affibloom' ),
 );
-$placement  = $view['placement'] ?? Placement::Any;
-$in_tables  = $view['tables'] ?? TableFilter::Any;
-$table_list = array(
+$affibloom_placement  = $view['placement'] ?? Placement::Any;
+$affibloom_in_tables  = $view['tables'] ?? TableFilter::Any;
+$affibloom_table_list = array(
 	TableFilter::Any->value        => __( 'Any', 'affibloom' ),
 	TableFilter::InTable->value    => __( 'In a comparison table', 'affibloom' ),
 	TableFilter::NotInTable->value => __( 'Not in any table', 'affibloom' ),
 );
-$active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 === $view['group'] ? 0 : 1 ) + ( Placement::Any === $placement ? 0 : 1 ) + ( TableFilter::Any === $in_tables ? 0 : 1 );
+$affibloom_active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 === $view['group'] ? 0 : 1 ) + ( Placement::Any === $affibloom_placement ? 0 : 1 ) + ( TableFilter::Any === $affibloom_in_tables ? 0 : 1 );
 ?>
 <div class="affibloom-filters">
 	<button type="button" class="affibloom-button affibloom-button--small affibloom-button--secondary affibloom-filters__toggle"
 		aria-expanded="false" aria-controls="affibloom-filters-panel">
 		<?php $this->render( 'admin/partials/icon', array( 'name' => 'filter' ) ); ?>
 		<span><?php esc_html_e( 'Filters', 'affibloom' ); ?></span>
-		<span class="affibloom-filters__count" <?php echo 0 === $active ? 'hidden' : ''; ?>
-			aria-label="<?php esc_attr_e( 'Active filters', 'affibloom' ); ?>"><?php echo esc_html( (string) $active ); ?></span>
+		<span class="affibloom-filters__count" <?php echo 0 === $affibloom_active ? 'hidden' : ''; ?>
+			aria-label="<?php esc_attr_e( 'Active filters', 'affibloom' ); ?>"><?php echo esc_html( (string) $affibloom_active ); ?></span>
 	</button>
 
 	<?php // Lasso's saved-view messages (view-js.php 1383-1476; Task 13J, F19 D14), shown by dashboard.js. ?>
@@ -81,8 +81,8 @@ $active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 === $view['
 				<select id="affibloom-filter-group" class="affibloom-select" name="group">
 					<option value="0" <?php selected( 0, $view['group'] ); ?>><?php esc_html_e( 'All groups', 'affibloom' ); ?></option>
 					<option value="-1" <?php selected( -1, $view['group'] ); ?>><?php esc_html_e( 'Not in Groups', 'affibloom' ); ?></option>
-					<?php foreach ( $view['group_list'] as $choice ) : ?>
-						<option value="<?php echo esc_attr( (string) $choice->id ); ?>" <?php selected( $choice->id, $view['group'] ); ?>><?php echo esc_html( wp_specialchars_decode( $choice->name, ENT_QUOTES ) ); ?></option>
+					<?php foreach ( $view['group_list'] as $affibloom_choice ) : ?>
+						<option value="<?php echo esc_attr( (string) $affibloom_choice->id ); ?>" <?php selected( $affibloom_choice->id, $view['group'] ); ?>><?php echo esc_html( wp_specialchars_decode( $affibloom_choice->name, ENT_QUOTES ) ); ?></option>
 					<?php endforeach; ?>
 				</select>
 			</div>
@@ -90,8 +90,8 @@ $active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 === $view['
 			<div class="affibloom-filters__field">
 				<label class="affibloom-filters__label" for="affibloom-filter-link-type"><?php esc_html_e( 'Link type', 'affibloom' ); ?></label>
 				<select id="affibloom-filter-link-type" class="affibloom-select" name="link_type">
-					<?php foreach ( $link_types as $value => $label ) : ?>
-						<option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( (string) $value, $view['link_kind']->value ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php foreach ( $affibloom_link_types as $affibloom_value => $affibloom_label ) : ?>
+						<option value="<?php echo esc_attr( (string) $affibloom_value ); ?>" <?php selected( (string) $affibloom_value, $view['link_kind']->value ); ?>><?php echo esc_html( $affibloom_label ); ?></option>
 					<?php endforeach; ?>
 				</select>
 			</div>
@@ -99,8 +99,8 @@ $active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 === $view['
 			<div class="affibloom-filters__field">
 				<label class="affibloom-filters__label" for="affibloom-filter-placements"><?php esc_html_e( 'Placements', 'affibloom' ); ?></label>
 				<select id="affibloom-filter-placements" class="affibloom-select" name="placements">
-					<?php foreach ( $placements as $value => $label ) : ?>
-						<option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( (string) $value, $placement->value ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php foreach ( $affibloom_placements as $affibloom_value => $affibloom_label ) : ?>
+						<option value="<?php echo esc_attr( (string) $affibloom_value ); ?>" <?php selected( (string) $affibloom_value, $affibloom_placement->value ); ?>><?php echo esc_html( $affibloom_label ); ?></option>
 					<?php endforeach; ?>
 				</select>
 			</div>
@@ -108,8 +108,8 @@ $active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 === $view['
 			<div class="affibloom-filters__field">
 				<label class="affibloom-filters__label" for="affibloom-filter-table"><?php esc_html_e( 'Comparison table', 'affibloom' ); ?></label>
 				<select id="affibloom-filter-table" class="affibloom-select" name="comparison_table">
-					<?php foreach ( $table_list as $value => $label ) : ?>
-						<option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( (string) $value, $in_tables->value ); ?>><?php echo esc_html( $label ); ?></option>
+					<?php foreach ( $affibloom_table_list as $affibloom_value => $affibloom_label ) : ?>
+						<option value="<?php echo esc_attr( (string) $affibloom_value ); ?>" <?php selected( (string) $affibloom_value, $affibloom_in_tables->value ); ?>><?php echo esc_html( $affibloom_label ); ?></option>
 					<?php endforeach; ?>
 				</select>
 			</div>

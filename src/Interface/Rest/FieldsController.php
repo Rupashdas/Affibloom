@@ -106,7 +106,10 @@ final class FieldsController implements Module {
 							'maximum' => 50,
 							'default' => FieldsService::PER_PAGE,
 						),
-						'exclude'  => array(
+						// The fields the table already holds, left out of its "Add Field" list. Named "omit" rather than
+						// "exclude": these are the library's own fields, filtered in memory, and nothing here reaches a post
+						// query, which is what a parameter named "exclude" is read as.
+						'omit'     => array(
 							'type'    => 'array',
 							'items'   => array( 'type' => 'integer' ),
 							'default' => array(),
@@ -216,8 +219,8 @@ final class FieldsController implements Module {
 	/**
 	 * GET /fields: one page of the library.
 	 *
-	 * @param WP_REST_Request $request Request with "search", "page" and a table's "for", "per_page" and "exclude".
-	 * @phpstan-param WP_REST_Request<array{search: string, page: int, for: string, per_page: int, exclude: list<int>}> $request
+	 * @param WP_REST_Request $request Request with "search", "page" and a table's "for", "per_page" and "omit".
+	 * @phpstan-param WP_REST_Request<array{search: string, page: int, for: string, per_page: int, omit: list<int>}> $request
 	 */
 	public function library( WP_REST_Request $request ): WP_REST_Response {
 		$page = $this->fields->library(
@@ -225,7 +228,7 @@ final class FieldsController implements Module {
 			(int) $request['page'],
 			(int) $request['per_page'],
 			'table' === $request['for'],
-			array_map( 'intval', (array) $request['exclude'] )
+			array_map( 'intval', (array) $request['omit'] )
 		);
 
 		return new WP_REST_Response(

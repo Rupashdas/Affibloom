@@ -9,12 +9,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$choices = array();
-foreach ( $view['groups'] as $choice ) {
-	$choices[] = array(
-		'id'   => $choice->id,
-		'name' => wp_specialchars_decode( $choice->name, ENT_QUOTES ),
+$affibloom_choices = array();
+foreach ( $view['groups'] as $affibloom_choice ) {
+	$affibloom_choices[] = array(
+		'id'   => $affibloom_choice->id,
+		'name' => wp_specialchars_decode( $affibloom_choice->name, ENT_QUOTES ),
 	);
 }
 ?>
-<script type="application/json" id="affibloom-group-choices"><?php echo wp_json_encode( $choices, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
+<script type="application/json" id="affibloom-group-choices"><?php echo wp_json_encode( $affibloom_choices, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>

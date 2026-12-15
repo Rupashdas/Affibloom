@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$attributes = $view->wrapper;
+$affibloom_attributes = $view->wrapper;
 ?>
 <?php // A grid's card has no id of its own (F30 R16). ?>
 <div<?php echo '' === $view->anchor ? '' : ' id="' . esc_attr( $view->anchor ) . '"'; ?> class="affibloom-box">
@@ -27,7 +27,7 @@ $attributes = $view->wrapper;
 		</div>
 		<div class="affibloom-box-2">
 			<?php
-			$buttons = $view->buttons;
+			$affibloom_buttons = $view->buttons;
 			require __DIR__ . '/partials/buttons.php';
 			?>
 		</div>

@@ -10,12 +10,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$host = $view['host'];
+$affibloom_host = $view['host'];
 ?>
-<tr class="affibloom-location-group" data-location-host="<?php echo esc_attr( (string) $host->id ); ?>" title="<?php esc_attr_e( 'Expand to view each location', 'affibloom' ); ?>">
+<tr class="affibloom-location-group" data-location-host="<?php echo esc_attr( (string) $affibloom_host->id ); ?>" title="<?php esc_attr_e( 'Expand to view each location', 'affibloom' ); ?>">
 	<td class="affibloom-col-content" colspan="3">
 		<div class="affibloom-location__group">
-			<button type="button" class="affibloom-location__toggle" aria-expanded="false" data-location-toggle="<?php echo esc_attr( (string) $host->id ); ?>">
+			<button type="button" class="affibloom-location__toggle" aria-expanded="false" data-location-toggle="<?php echo esc_attr( (string) $affibloom_host->id ); ?>">
 				<?php $this->render( 'admin/partials/icon', array( 'name' => 'chevron-down' ) ); ?>
 				<span class="screen-reader-text"><?php esc_html_e( 'Toggle locations for this post', 'affibloom' ); ?></span>
 			</button>
@@ -24,8 +24,8 @@ $host = $view['host'];
 				$this->render(
 					'admin/partials/location-host',
 					array(
-						'host'   => $host,
-						'places' => count( $host->places ),
+						'host'   => $affibloom_host,
+						'places' => count( $affibloom_host->places ),
 					)
 				);
 				?>

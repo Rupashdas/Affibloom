@@ -10,10 +10,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
-[ $sync_pending, $sync_running, $sync_can ] = array_map( 'intval', $view['notice']->args + array( 0, 0, 0 ) );
+[ $affibloom_sync_pending, $affibloom_sync_running, $affibloom_sync_can ] = array_map( 'intval', $view['notice']->args + array( 0, 0, 0 ) );
 ?>
 <section class="affibloom-notice affibloom-notice--update affibloom-bulk-sync" aria-labelledby="affibloom-bulk-sync-title" data-bulk-sync
-	data-running="<?php echo esc_attr( (string) $sync_running ); ?>"
+	data-running="<?php echo esc_attr( (string) $affibloom_sync_running ); ?>"
 	data-starting="<?php esc_attr_e( 'Starting…', 'affibloom' ); ?>"
 	data-syncing="<?php esc_attr_e( 'Syncing…', 'affibloom' ); ?>"
 	data-sync="<?php esc_attr_e( 'Sync Amazon data', 'affibloom' ); ?>"
@@ -28,18 +28,18 @@ defined( 'ABSPATH' ) || exit;
 		<p class="affibloom-bulk-sync__count">
 			<?php
 			/* translators: %d: how many Amazon products have no Amazon data yet. */
-			echo esc_html( sprintf( _n( '%d Amazon link is ready to sync product data.', '%d Amazon links are ready to sync product data.', $sync_pending, 'affibloom' ), $sync_pending ) );
+			echo esc_html( sprintf( _n( '%d Amazon link is ready to sync product data.', '%d Amazon links are ready to sync product data.', $affibloom_sync_pending, 'affibloom' ), $affibloom_sync_pending ) );
 			?>
 		</p>
-		<?php if ( 1 !== $sync_can ) : ?>
+		<?php if ( 1 !== $affibloom_sync_can ) : ?>
 			<p class="affibloom-bulk-sync__reason" id="affibloom-bulk-sync-reason"><?php esc_html_e( 'Needs the Amazon API', 'affibloom' ); ?></p>
 		<?php endif; ?>
 		<p class="affibloom-bulk-sync__summary" data-bulk-sync-summary aria-live="polite" hidden></p>
 	</div>
 	<div class="affibloom-bulk-sync__actions">
 		<button type="button" class="affibloom-button affibloom-button--primary affibloom-button--small" data-bulk-sync-start
-			<?php disabled( 1 !== $sync_can || 1 === $sync_running || $sync_pending <= 0 ); ?>
-			<?php echo 1 !== $sync_can ? 'aria-describedby="affibloom-bulk-sync-reason"' : ''; ?>><?php esc_html_e( 'Sync Amazon data', 'affibloom' ); ?></button>
+			<?php disabled( 1 !== $affibloom_sync_can || 1 === $affibloom_sync_running || $affibloom_sync_pending <= 0 ); ?>
+			<?php echo 1 !== $affibloom_sync_can ? 'aria-describedby="affibloom-bulk-sync-reason"' : ''; ?>><?php esc_html_e( 'Sync Amazon data', 'affibloom' ); ?></button>
 		<button type="button" class="affibloom-notice__close" data-bulk-sync-dismiss aria-label="<?php esc_attr_e( 'Dismiss', 'affibloom' ); ?>">
 			<?php $this->render( 'admin/partials/icon', array( 'name' => 'close' ) ); ?>
 		</button>

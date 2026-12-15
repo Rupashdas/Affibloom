@@ -13,15 +13,15 @@ defined( 'ABSPATH' ) || exit;
 ?>
 <div id="affibloom-notices" class="affibloom-notices" aria-live="polite">
 	<?php
-	foreach ( $view['notices'] as $shell_notice ) {
+	foreach ( $view['notices'] as $affibloom_shell_notice ) {
 		// The bulk Amazon sync banner (C1I) and the Amazon import's (F35 R30, Task AM4) have partials of their own; every
 		// other notice is words.
-		$shell_partial = match ( $shell_notice->key ) {
+		$affibloom_shell_partial = match ( $affibloom_shell_notice->key ) {
 			\Affibloom\Interface\Admin\AmazonNotices::BULK_SYNC        => 'admin/partials/amazon-bulk-sync',
 			\Affibloom\Interface\Admin\AmazonImportNotice::KEY         => 'admin/partials/amazon-import-notice',
 			default                                                       => 'admin/partials/shell-notice',
 		};
-		$this->render( $shell_partial, array( 'notice' => $shell_notice ) );
+		$this->render( $affibloom_shell_partial, array( 'notice' => $affibloom_shell_notice ) );
 	}
 	?>
 </div>

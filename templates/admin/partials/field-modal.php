@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Interface\Admin\FieldsUrl;
 
-$title_help = __( 'Ideal title for use in things like a comparison table header.', 'affibloom' );
+$affibloom_title_help = __( 'Ideal title for use in things like a comparison table header.', 'affibloom' );
 ?>
 <div id="affibloom-field-modal" class="affibloom-modal" hidden data-field-modal>
 	<div class="affibloom-modal__backdrop" data-affibloom-close></div>
@@ -45,7 +45,7 @@ $title_help = __( 'Ideal title for use in things like a comparison table header.
 								'admin/partials/help',
 								array(
 									'id'    => 'affibloom-field-title-help',
-									'text'  => $title_help,
+									'text'  => $affibloom_title_help,
 									'label' => __( 'Field Title', 'affibloom' ),
 								)
 							);
@@ -63,15 +63,15 @@ $title_help = __( 'Ideal title for use in things like a comparison table header.
 								'admin/partials/help',
 								array(
 									'id'    => 'affibloom-field-type-help',
-									'text'  => $title_help,
+									'text'  => $affibloom_title_help,
 									'label' => __( 'Field Type', 'affibloom' ),
 								)
 							);
 							?>
 						</div>
 						<select class="affibloom-input" id="affibloom-field-type" aria-describedby="affibloom-field-type-help" data-field-type>
-							<?php foreach ( $view['types'] as $field_type ) : ?>
-								<option value="<?php echo esc_attr( $field_type->value ); ?>"><?php echo esc_html( $field_type->label() ); ?></option>
+							<?php foreach ( $view['types'] as $affibloom_field_type ) : ?>
+								<option value="<?php echo esc_attr( $affibloom_field_type->value ); ?>"><?php echo esc_html( $affibloom_field_type->label() ); ?></option>
 							<?php endforeach; ?>
 						</select>
 					</div>

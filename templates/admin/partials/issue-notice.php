@@ -11,21 +11,21 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$issue_bars = array(
+$affibloom_issue_bars = array(
 	array( 'broken', 'error', 'unlink', __( 'Your URL is broken.', 'affibloom' ) ),
 	array( 'out-of-stock', 'warning', 'box', __( 'This product may be out of stock.', 'affibloom' ) ),
 );
 ?>
-<?php foreach ( $issue_bars as $issue_bar ) : ?>
+<?php foreach ( $affibloom_issue_bars as $affibloom_issue_bar ) : ?>
 	<?php
-	if ( ! $view['issues'][ 'broken' === $issue_bar[0] ? 'broken' : 'out_of_stock' ] ) {
+	if ( ! $view['issues'][ 'broken' === $affibloom_issue_bar[0] ? 'broken' : 'out_of_stock' ] ) {
 		continue;
 	}
 	?>
-	<div class="affibloom-notice affibloom-notice--<?php echo esc_attr( $issue_bar[1] ); ?> affibloom-issue-bar" role="status" data-issue-bar="<?php echo esc_attr( $issue_bar[0] ); ?>">
-		<span class="affibloom-chip affibloom-chip--<?php echo esc_attr( 'error' === $issue_bar[1] ? 'danger' : 'warning' ); ?>"><?php $this->render( 'admin/partials/icon', array( 'name' => $issue_bar[2] ) ); ?></span>
-		<p class="affibloom-notice__text"><?php echo esc_html( $issue_bar[3] ); ?></p>
-		<button type="button" class="affibloom-notice__close" data-alert-dismiss="<?php echo esc_attr( $issue_bar[0] ); ?>"
+	<div class="affibloom-notice affibloom-notice--<?php echo esc_attr( $affibloom_issue_bar[1] ); ?> affibloom-issue-bar" role="status" data-issue-bar="<?php echo esc_attr( $affibloom_issue_bar[0] ); ?>">
+		<span class="affibloom-chip affibloom-chip--<?php echo esc_attr( 'error' === $affibloom_issue_bar[1] ? 'danger' : 'warning' ); ?>"><?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_issue_bar[2] ) ); ?></span>
+		<p class="affibloom-notice__text"><?php echo esc_html( $affibloom_issue_bar[3] ); ?></p>
+		<button type="button" class="affibloom-notice__close" data-alert-dismiss="<?php echo esc_attr( $affibloom_issue_bar[0] ); ?>"
 			data-product-id="<?php echo esc_attr( (string) $view['product_id'] ); ?>" aria-label="<?php esc_attr_e( 'Hide for 7 days', 'affibloom' ); ?>">
 			<?php $this->render( 'admin/partials/icon', array( 'name' => 'close' ) ); ?>
 		</button>

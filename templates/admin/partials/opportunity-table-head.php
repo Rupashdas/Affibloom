@@ -10,37 +10,37 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$query = $view['query'];
+$affibloom_query = $view['query'];
 ?>
 <thead>
 	<tr>
-		<?php foreach ( $view['columns'] as $column ) : ?>
+		<?php foreach ( $view['columns'] as $affibloom_column ) : ?>
 			<?php
-			$applied = '' !== $column[3] && $column[3] === $query->orderby ? $query->order : '';
-			$aria    = '' === $applied ? 'none' : ( 'asc' === $applied ? 'ascending' : 'descending' );
+			$affibloom_applied = '' !== $affibloom_column[3] && $affibloom_column[3] === $affibloom_query->orderby ? $affibloom_query->order : '';
+			$affibloom_aria    = '' === $affibloom_applied ? 'none' : ( 'asc' === $affibloom_applied ? 'ascending' : 'descending' );
 			?>
-			<th scope="col" class="affibloom-col-<?php echo esc_attr( $column[0] ); ?>"<?php echo '' === $column[3] ? '' : ' aria-sort="' . esc_attr( $aria ) . '"'; ?>>
-				<?php if ( '' !== $column[3] ) : ?>
-					<?php [ $next_column, $next_order ] = $query->next( $column[3] ); ?>
-					<button type="button" class="affibloom-sort" data-list-orderby="<?php echo esc_attr( $next_column ); ?>" data-list-sort="<?php echo esc_attr( $next_order ); ?>">
-						<span><?php echo esc_html( $column[1] ); ?></span>
-						<?php if ( '' !== $applied ) : ?>
-							<?php $this->render( 'admin/partials/icon', array( 'name' => 'asc' === $applied ? 'chevron-up' : 'chevron-down' ) ); ?>
+			<th scope="col" class="affibloom-col-<?php echo esc_attr( $affibloom_column[0] ); ?>"<?php echo '' === $affibloom_column[3] ? '' : ' aria-sort="' . esc_attr( $affibloom_aria ) . '"'; ?>>
+				<?php if ( '' !== $affibloom_column[3] ) : ?>
+					<?php [ $affibloom_next_column, $affibloom_next_order ] = $affibloom_query->next( $affibloom_column[3] ); ?>
+					<button type="button" class="affibloom-sort" data-list-orderby="<?php echo esc_attr( $affibloom_next_column ); ?>" data-list-sort="<?php echo esc_attr( $affibloom_next_order ); ?>">
+						<span><?php echo esc_html( $affibloom_column[1] ); ?></span>
+						<?php if ( '' !== $affibloom_applied ) : ?>
+							<?php $this->render( 'admin/partials/icon', array( 'name' => 'asc' === $affibloom_applied ? 'chevron-up' : 'chevron-down' ) ); ?>
 						<?php endif; ?>
 					</button>
-				<?php elseif ( '' !== $column[1] ) : ?>
-					<span class="affibloom-th"><?php echo esc_html( $column[1] ); ?></span>
+				<?php elseif ( '' !== $affibloom_column[1] ) : ?>
+					<span class="affibloom-th"><?php echo esc_html( $affibloom_column[1] ); ?></span>
 				<?php else : ?>
-					<span class="screen-reader-text"><?php echo esc_html( $column[2] ); ?></span>
+					<span class="screen-reader-text"><?php echo esc_html( $affibloom_column[2] ); ?></span>
 				<?php endif; ?>
 				<?php
-				if ( '' !== $column[2] && '' !== $column[1] ) {
+				if ( '' !== $affibloom_column[2] && '' !== $affibloom_column[1] ) {
 					$this->render(
 						'admin/partials/help',
 						array(
-							'id'    => 'affibloom-opportunities-' . $column[0] . '-help',
-							'text'  => $column[2],
-							'label' => $column[1],
+							'id'    => 'affibloom-opportunities-' . $affibloom_column[0] . '-help',
+							'text'  => $affibloom_column[2],
+							'label' => $affibloom_column[1],
 						)
 					);
 				}

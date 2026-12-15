@@ -19,35 +19,35 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Interface\Admin\AdminMenu;
 
-$modal_id      = $view['id'];
-$confirm_label = $view['confirm_label'] ?? __( 'Delete', 'affibloom' );
-$confirm_attr  = $view['confirm_attr'] ?? 'data-delete-confirm';
-$busy_label    = $view['busy_label'] ?? __( 'Deleting…', 'affibloom' );
-$failed_text   = $view['failed_text'] ?? __( 'Could not delete. Please try again.', 'affibloom' );
+$affibloom_modal_id      = $view['id'];
+$affibloom_confirm_label = $view['confirm_label'] ?? __( 'Delete', 'affibloom' );
+$affibloom_confirm_attr  = $view['confirm_attr'] ?? 'data-delete-confirm';
+$affibloom_busy_label    = $view['busy_label'] ?? __( 'Deleting…', 'affibloom' );
+$affibloom_failed_text   = $view['failed_text'] ?? __( 'Could not delete. Please try again.', 'affibloom' );
 ?>
-<div id="<?php echo esc_attr( $modal_id ); ?>" class="affibloom-modal" hidden
+<div id="<?php echo esc_attr( $affibloom_modal_id ); ?>" class="affibloom-modal" hidden
 	data-dashboard-url="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG ) ); ?>"
-	data-failed-text="<?php echo esc_attr( $failed_text ); ?>"
-	<?php foreach ( $view['data'] ?? array() as $data_key => $data_value ) : ?>
-		data-<?php echo esc_attr( $data_key ); ?>="<?php echo esc_attr( $data_value ); ?>"
+	data-failed-text="<?php echo esc_attr( $affibloom_failed_text ); ?>"
+	<?php foreach ( $view['data'] ?? array() as $affibloom_data_key => $affibloom_data_value ) : ?>
+		data-<?php echo esc_attr( $affibloom_data_key ); ?>="<?php echo esc_attr( $affibloom_data_value ); ?>"
 	<?php endforeach; ?>>
 	<div class="affibloom-modal__backdrop" data-affibloom-close></div>
-	<div class="affibloom-modal__panel" role="dialog" aria-modal="true" aria-labelledby="<?php echo esc_attr( $modal_id ); ?>-title" aria-describedby="<?php echo esc_attr( $modal_id ); ?>-text">
+	<div class="affibloom-modal__panel" role="dialog" aria-modal="true" aria-labelledby="<?php echo esc_attr( $affibloom_modal_id ); ?>-title" aria-describedby="<?php echo esc_attr( $affibloom_modal_id ); ?>-text">
 		<div class="affibloom-modal__head">
 			<?php // Meadow's dialog chip (MD6): the danger tint and the bin, as the action destroys. ?>
 			<span class="affibloom-chip affibloom-modal__chip affibloom-chip--danger" aria-hidden="true"><?php $this->render( 'admin/partials/icon', array( 'name' => $view['icon'] ?? 'trash' ) ); ?></span>
-			<h2 id="<?php echo esc_attr( $modal_id ); ?>-title" class="affibloom-modal__title"><?php echo esc_html( $view['title'] ); ?></h2>
+			<h2 id="<?php echo esc_attr( $affibloom_modal_id ); ?>-title" class="affibloom-modal__title"><?php echo esc_html( $view['title'] ); ?></h2>
 			<button type="button" class="affibloom-modal__close" data-affibloom-close aria-label="<?php esc_attr_e( 'Close', 'affibloom' ); ?>">
 				<?php $this->render( 'admin/partials/icon', array( 'name' => 'close' ) ); ?>
 			</button>
 		</div>
 		<div class="affibloom-modal__body">
-			<p id="<?php echo esc_attr( $modal_id ); ?>-text" class="affibloom-modal__intro"><?php echo esc_html( $view['text'] ); ?></p>
+			<p id="<?php echo esc_attr( $affibloom_modal_id ); ?>-text" class="affibloom-modal__intro"><?php echo esc_html( $view['text'] ); ?></p>
 		</div>
 		<div class="affibloom-modal__foot">
 			<button type="button" class="affibloom-button affibloom-button--secondary" data-affibloom-close><?php esc_html_e( 'Cancel', 'affibloom' ); ?></button>
-			<button type="button" class="affibloom-button affibloom-button--danger" <?php echo esc_attr( $confirm_attr ); ?>
-				data-busy-label="<?php echo esc_attr( $busy_label ); ?>"><?php echo esc_html( $confirm_label ); ?></button>
+			<button type="button" class="affibloom-button affibloom-button--danger" <?php echo esc_attr( $affibloom_confirm_attr ); ?>
+				data-busy-label="<?php echo esc_attr( $affibloom_busy_label ); ?>"><?php echo esc_html( $affibloom_confirm_label ); ?></button>
 		</div>
 	</div>
 </div>

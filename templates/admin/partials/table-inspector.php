@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Interface\Admin\ProductScreen;
 
-$icon_input = static function ( string $id, string $label, string $placeholder ): void {
+$affibloom_icon_input = static function ( string $id, string $label, string $placeholder ): void {
 	?>
 	<div class="affibloom-icon-input" data-icon-input>
 		<?php /* translators: 1: what the icon is for (Badge, Button Text), 2: the icon's name or "No icon". */ ?>
@@ -73,7 +73,7 @@ $icon_input = static function ( string $id, string $label, string $placeholder )
 		</p>
 		<div class="affibloom-field">
 			<label class="affibloom-label" for="affibloom-inspector-badge"><?php esc_html_e( 'Badge', 'affibloom' ); ?></label>
-			<?php $icon_input( 'affibloom-inspector-badge', __( 'Badge', 'affibloom' ), __( 'Best Overall', 'affibloom' ) ); ?>
+			<?php $affibloom_icon_input( 'affibloom-inspector-badge', __( 'Badge', 'affibloom' ), __( 'Best Overall', 'affibloom' ) ); ?>
 			<p class="affibloom-field__hint"><?php esc_html_e( 'Shown above the product. Saved as you leave the box or choose an icon.', 'affibloom' ); ?></p>
 		</div>
 		<button type="button" class="affibloom-button affibloom-button--secondary affibloom-table-inspector__danger" data-inspector-remove-product>
@@ -91,7 +91,7 @@ $icon_input = static function ( string $id, string $label, string $placeholder )
 			<p class="affibloom-field__hint" data-inspector-button-for></p>
 			<div class="affibloom-field">
 				<label class="affibloom-label" for="affibloom-inspector-button-text"><?php esc_html_e( 'Button Text', 'affibloom' ); ?></label>
-				<?php $icon_input( 'affibloom-inspector-button-text', __( 'Button Text', 'affibloom' ), __( 'Buy Now', 'affibloom' ) ); ?>
+				<?php $affibloom_icon_input( 'affibloom-inspector-button-text', __( 'Button Text', 'affibloom' ), __( 'Buy Now', 'affibloom' ) ); ?>
 				<p class="affibloom-field__error" data-error-for="button_text" hidden></p>
 			</div>
 			<div class="affibloom-field">

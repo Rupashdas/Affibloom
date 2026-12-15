@@ -15,8 +15,8 @@ defined( 'ABSPATH' ) || exit;
 use Affibloom\Domain\Variant\VariantKind;
 use Affibloom\Interface\Admin\AdminMenu;
 
-$product   = $view['product'];
-$is_amazon = VariantKind::AmazonTag === $view['kind'];
+$affibloom_product   = $view['product'];
+$affibloom_is_amazon = VariantKind::AmazonTag === $view['kind'];
 ?>
 <div class="wrap affibloom-admin">
 	<?php $this->render( 'admin/partials/header' ); ?>
@@ -26,14 +26,14 @@ $is_amazon = VariantKind::AmazonTag === $view['kind'];
 		$this->render(
 			'admin/partials/page-head',
 			array(
-				'title'        => '' !== $product->name ? $product->name : __( 'Enter a URL Name', 'affibloom' ),
+				'title'        => '' !== $affibloom_product->name ? $affibloom_product->name : __( 'Enter a URL Name', 'affibloom' ),
 				'title_class'  => 'affibloom-product__title',
 				'tooltip'      => true,
 				'back'         => array(
 					'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG ),
 					'label' => __( 'Dashboard', 'affibloom' ),
 				),
-				'image'        => $product->image_url,
+				'image'        => $affibloom_product->image_url,
 				'link'         => $view['public_link'],
 				'actions'      => 'admin/partials/variants-actions',
 				'actions_args' => array(),
@@ -43,10 +43,10 @@ $is_amazon = VariantKind::AmazonTag === $view['kind'];
 		);
 		?>
 
-		<div class="affibloom-page__body affibloom-variants" data-variants data-product-id="<?php echo esc_attr( (string) $product->id ); ?>"
-			data-default-name="<?php echo esc_attr( '' !== $product->name ? $product->name : ( $is_amazon ? __( 'Amazon variant', 'affibloom' ) : __( 'New variant', 'affibloom' ) ) ); ?>"
-			data-base-slug="<?php echo esc_attr( '' !== $product->slug ? $product->slug : 'variant' ); ?>"
-			data-amazon="<?php echo $is_amazon ? '1' : ''; ?>" data-tracking-id="<?php echo esc_attr( $view['tracking_id'] ); ?>"
+		<div class="affibloom-page__body affibloom-variants" data-variants data-product-id="<?php echo esc_attr( (string) $affibloom_product->id ); ?>"
+			data-default-name="<?php echo esc_attr( '' !== $affibloom_product->name ? $affibloom_product->name : ( $affibloom_is_amazon ? __( 'Amazon variant', 'affibloom' ) : __( 'New variant', 'affibloom' ) ) ); ?>"
+			data-base-slug="<?php echo esc_attr( '' !== $affibloom_product->slug ? $affibloom_product->slug : 'variant' ); ?>"
+			data-amazon="<?php echo $affibloom_is_amazon ? '1' : ''; ?>" data-tracking-id="<?php echo esc_attr( $view['tracking_id'] ); ?>"
 			data-failed="<?php esc_attr_e( 'Could not save variants.', 'affibloom' ); ?>">
 			<div class="affibloom-card affibloom-card--table" data-variant-table<?php echo array() === $view['rows'] ? ' hidden' : ''; ?>>
 				<div class="affibloom-table-scroll">
@@ -67,14 +67,14 @@ $is_amazon = VariantKind::AmazonTag === $view['kind'];
 									?>
 								</th>
 								<th scope="col" class="affibloom-col-key">
-									<span class="affibloom-th"><?php echo esc_html( $is_amazon ? __( 'Tracking ID', 'affibloom' ) : __( 'Permalink', 'affibloom' ) ); ?></span>
+									<span class="affibloom-th"><?php echo esc_html( $affibloom_is_amazon ? __( 'Tracking ID', 'affibloom' ) : __( 'Permalink', 'affibloom' ) ); ?></span>
 									<?php
 									$this->render(
 										'admin/partials/help',
 										array(
 											'id'    => 'affibloom-variant-key-help',
-											'text'  => $is_amazon ? __( 'Amazon associate tag for this variant.', 'affibloom' ) : __( 'Slug segment for this variant’s cloaked URL.', 'affibloom' ),
-											'label' => $is_amazon ? __( 'Tracking ID', 'affibloom' ) : __( 'Permalink', 'affibloom' ),
+											'text'  => $affibloom_is_amazon ? __( 'Amazon associate tag for this variant.', 'affibloom' ) : __( 'Slug segment for this variant’s cloaked URL.', 'affibloom' ),
+											'label' => $affibloom_is_amazon ? __( 'Tracking ID', 'affibloom' ) : __( 'Permalink', 'affibloom' ),
 										)
 									);
 									?>
@@ -122,7 +122,7 @@ $is_amazon = VariantKind::AmazonTag === $view['kind'];
 						<input type="text" class="affibloom-input" data-variant-name>
 					</td>
 					<td class="affibloom-col-key" colspan="2">
-						<label class="screen-reader-text" data-variant-label="key"><?php echo esc_html( $is_amazon ? __( 'Tracking ID', 'affibloom' ) : __( 'Permalink', 'affibloom' ) ); ?></label>
+						<label class="screen-reader-text" data-variant-label="key"><?php echo esc_html( $affibloom_is_amazon ? __( 'Tracking ID', 'affibloom' ) : __( 'Permalink', 'affibloom' ) ); ?></label>
 						<input type="text" class="affibloom-input" data-variant-key>
 						<p class="affibloom-field__error" role="alert" data-variant-error hidden></p>
 					</td>

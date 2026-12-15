@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$card_data = array(
+$affibloom_card_data = array(
 	'settings' => $view['settings'],
 );
 ?>
@@ -38,15 +38,15 @@ $card_data = array(
 				<div class="affibloom-columns">
 					<div class="affibloom-columns__column">
 						<?php
-						$this->render( 'admin/partials/settings-general-analytics', $card_data );
-						$this->render( 'admin/partials/settings-general-click-tracking', $card_data );
-						$this->render( 'admin/partials/settings-general-prefix', $card_data );
-						$this->render( 'admin/partials/settings-general-smart-css', $card_data );
+						$this->render( 'admin/partials/settings-general-analytics', $affibloom_card_data );
+						$this->render( 'admin/partials/settings-general-click-tracking', $affibloom_card_data );
+						$this->render( 'admin/partials/settings-general-prefix', $affibloom_card_data );
+						$this->render( 'admin/partials/settings-general-smart-css', $affibloom_card_data );
 						// Lasso's left column ends with Permissions and its Uninstall card (general.php; Task 39A, UX2).
-						$this->render( 'admin/partials/settings-general-permissions', $card_data );
-						$this->render( 'admin/partials/settings-general-uninstall', $card_data + array( 'uninstall' => $view['uninstall'] ) );
+						$this->render( 'admin/partials/settings-general-permissions', $affibloom_card_data );
+						$this->render( 'admin/partials/settings-general-uninstall', $affibloom_card_data + array( 'uninstall' => $view['uninstall'] ) );
 						if ( $view['support'] ) {
-							$this->render( 'admin/partials/settings-general-support', $card_data );
+							$this->render( 'admin/partials/settings-general-support', $affibloom_card_data );
 						}
 						?>
 					</div>
@@ -55,7 +55,7 @@ $card_data = array(
 						<?php
 						$this->render(
 							'admin/partials/settings-general-link-index',
-							$card_data + array(
+							$affibloom_card_data + array(
 								'link_index' => $view['link_index'],
 								'support'    => $view['support'],
 								'import'     => $view['import'] ?? null,
@@ -63,15 +63,15 @@ $card_data = array(
 						);
 						$this->render(
 							'admin/partials/settings-general-detection',
-							$card_data + array(
+							$affibloom_card_data + array(
 								'post_types' => $view['post_types'],
 								'fields'     => $view['fields'],
 								'has_acf'    => $view['has_acf'],
 							)
 						);
-						$this->render( 'admin/partials/settings-general-performance', $card_data );
-						$this->render( 'admin/partials/settings-general-link-defaults', $card_data );
-						$this->render( 'admin/partials/settings-general-notifications', $card_data );
+						$this->render( 'admin/partials/settings-general-performance', $affibloom_card_data );
+						$this->render( 'admin/partials/settings-general-link-defaults', $affibloom_card_data );
+						$this->render( 'admin/partials/settings-general-notifications', $affibloom_card_data );
 						?>
 					</div>
 				</div>

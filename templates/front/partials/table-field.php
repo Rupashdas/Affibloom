@@ -18,131 +18,131 @@ defined( 'ABSPATH' ) || exit;
 use Affibloom\Domain\Fields\FieldType;
 use Affibloom\Domain\Product\ProductType;
 
-$table_field = $cell->field;
-$table_value = $cell->value;
-$table_label = $cell->label ? $table_field->name : '';
-$table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str_replace( "\r", '', $table_value ) ) ), static fn( string $line ): bool => '' !== $line ) );
+$affibloom_table_field = $cell->field;
+$affibloom_table_value = $cell->value;
+$affibloom_table_label = $cell->label ? $affibloom_table_field->name : '';
+$affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str_replace( "\r", '', $affibloom_table_value ) ) ), static fn( string $line ): bool => '' !== $line ) );
 ?>
-<?php if ( FieldType::Rating === $table_field->type ) : ?>
-	<?php $table_rating = is_numeric( trim( $table_value ) ) ? trim( $table_value ) : '3.5'; ?>
-	<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
-	<div data-tooltip="<?php echo esc_attr( $table_field->name ); ?>">
-		<div class="affibloom-stars" style="--rating: <?php echo esc_attr( $table_rating ); ?>">
-			<span class="affibloom-stars-value"><?php echo esc_html( number_format( (float) $table_rating, 1, '.', '' ) ); ?></span>
+<?php if ( FieldType::Rating === $affibloom_table_field->type ) : ?>
+	<?php $affibloom_table_rating = is_numeric( trim( $affibloom_table_value ) ) ? trim( $affibloom_table_value ) : '3.5'; ?>
+	<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
+	<div data-tooltip="<?php echo esc_attr( $affibloom_table_field->name ); ?>">
+		<div class="affibloom-stars" style="--rating: <?php echo esc_attr( $affibloom_table_rating ); ?>">
+			<span class="affibloom-stars-value"><?php echo esc_html( number_format( (float) $affibloom_table_rating, 1, '.', '' ) ); ?></span>
 		</div>
 	</div>
 <?php else : ?>
 	<div class="affibloom-fields">
-		<?php if ( FieldType::ProductName === $table_field->type ) : ?>
+		<?php if ( FieldType::ProductName === $affibloom_table_field->type ) : ?>
 			<?php if ( $cell->box->title_linked ) : ?>
-				<?php $attributes = $cell->box->link; ?>
-				<a class="product-name affibloom-title"<?php require __DIR__ . '/attributes.php'; ?>><?php echo wp_kses_post( $table_value ); ?></a>
+				<?php $affibloom_attributes = $cell->box->link; ?>
+				<a class="product-name affibloom-title"<?php require __DIR__ . '/attributes.php'; ?>><?php echo wp_kses_post( $affibloom_table_value ); ?></a>
 			<?php else : ?>
-				<h3 class="product-name affibloom-title"><?php echo wp_kses_post( $table_value ); ?></h3>
+				<h3 class="product-name affibloom-title"><?php echo wp_kses_post( $affibloom_table_value ); ?></h3>
 			<?php endif; ?>
 			<?php if ( $cell->prime_in_name ) : ?>
 				<i class="affibloom-amazon-prime"></i>
 			<?php endif; ?>
-		<?php elseif ( FieldType::Image === $table_field->type ) : ?>
-			<?php $attributes = $cell->box->link; ?>
+		<?php elseif ( FieldType::Image === $affibloom_table_field->type ) : ?>
+			<?php $affibloom_attributes = $cell->box->link; ?>
 			<div class="img-container">
 				<a<?php require __DIR__ . '/attributes.php'; ?>>
-					<img class="affibloom-image-no-lazy" src="<?php echo esc_url( '' !== $table_value ? $table_value : $cell->box->image_src ); ?>" <?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::name() ); ?>="<?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::value() ); ?>" alt="<?php echo esc_attr( $cell->box->name ); ?>"/>
+					<img class="affibloom-image-no-lazy" src="<?php echo esc_url( '' !== $affibloom_table_value ? $affibloom_table_value : $cell->box->image_src ); ?>" <?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::name() ); ?>="<?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::value() ); ?>" alt="<?php echo esc_attr( $cell->box->name ); ?>"/>
 				</a>
 			</div>
-		<?php elseif ( FieldType::Button === $table_field->type ) : ?>
+		<?php elseif ( FieldType::Button === $affibloom_table_field->type ) : ?>
 			<?php
-			$table_button = json_decode( $table_value, true );
-			$table_button = is_array( $table_button ) ? $table_button : array();
-			$table_text   = is_string( $table_button['button_text'] ?? null ) ? $table_button['button_text'] : '';
-			$table_url    = is_string( $table_button['url'] ?? null ) ? trim( $table_button['url'] ) : '';
-			$table_box    = $cell->box->buttons;
+			$affibloom_table_button = json_decode( $affibloom_table_value, true );
+			$affibloom_table_button = is_array( $affibloom_table_button ) ? $affibloom_table_button : array();
+			$affibloom_table_text   = is_string( $affibloom_table_button['button_text'] ?? null ) ? $affibloom_table_button['button_text'] : '';
+			$affibloom_table_url    = is_string( $affibloom_table_button['url'] ?? null ) ? trim( $affibloom_table_button['url'] ) : '';
+			$affibloom_table_box    = $cell->box->buttons;
 			?>
 			<div class="btn-container">
-				<?php if ( \Affibloom\Domain\Table\StartingLayout::PRIMARY_BUTTON === $table_field->id && isset( $table_box[0] ) ) : ?>
-					<?php $attributes = $table_box[0]->attributes; ?>
+				<?php if ( \Affibloom\Domain\Table\StartingLayout::PRIMARY_BUTTON === $affibloom_table_field->id && isset( $affibloom_table_box[0] ) ) : ?>
+					<?php $affibloom_attributes = $affibloom_table_box[0]->attributes; ?>
 					<a class="btn affibloom-button-1"<?php require __DIR__ . '/attributes.php'; ?>>
-						<?php echo wp_kses_post( '' !== trim( $table_text ) ? $table_text : $table_box[0]->text ); ?>
+						<?php echo wp_kses_post( '' !== trim( $affibloom_table_text ) ? $affibloom_table_text : $affibloom_table_box[0]->text ); ?>
 					</a>
-				<?php elseif ( \Affibloom\Domain\Table\StartingLayout::PRIMARY_BUTTON !== $table_field->id && '' !== $table_url ) : ?>
+				<?php elseif ( \Affibloom\Domain\Table\StartingLayout::PRIMARY_BUTTON !== $affibloom_table_field->id && '' !== $affibloom_table_url ) : ?>
 					<?php
 					// R50: the second button's attributes (`data-affibloom-btn="2"`, its own target and rel) with the cell's address.
-					$attributes         = isset( $table_box[1] ) ? $table_box[1]->attributes : ( isset( $table_box[0] ) ? $table_box[0]->attributes + array( 'data-affibloom-btn' => '2' ) : array() );
-					$attributes['href'] = $table_url;
+					$affibloom_attributes         = isset( $affibloom_table_box[1] ) ? $affibloom_table_box[1]->attributes : ( isset( $affibloom_table_box[0] ) ? $affibloom_table_box[0]->attributes + array( 'data-affibloom-btn' => '2' ) : array() );
+					$affibloom_attributes['href'] = $affibloom_table_url;
 					?>
 					<a class="btn affibloom-button-2"<?php require __DIR__ . '/attributes.php'; ?>>
-						<?php echo wp_kses_post( $table_text ); ?>
+						<?php echo wp_kses_post( $affibloom_table_text ); ?>
 					</a>
 				<?php endif; ?>
 			</div>
-		<?php elseif ( in_array( $table_field->id, array( 2, 3 ), true ) ) : ?>
-			<div class="affibloom-fields-<?php echo esc_attr( sanitize_title( $table_field->name ) ); ?> affibloom-fields-<?php echo esc_attr( (string) $table_field->id ); ?>">
-				<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
-				<?php if ( array() !== $table_lines ) : ?>
+		<?php elseif ( in_array( $affibloom_table_field->id, array( 2, 3 ), true ) ) : ?>
+			<div class="affibloom-fields-<?php echo esc_attr( sanitize_title( $affibloom_table_field->name ) ); ?> affibloom-fields-<?php echo esc_attr( (string) $affibloom_table_field->id ); ?>">
+				<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
+				<?php if ( array() !== $affibloom_table_lines ) : ?>
 					<ul>
-						<?php foreach ( $table_lines as $table_line ) : ?>
-							<?php if ( 2 === $table_field->id ) : ?>
-								<li><span class="affibloom-check"><span class="affibloom-check-content"></span></span><?php echo esc_html( $table_line ); ?></li>
+						<?php foreach ( $affibloom_table_lines as $affibloom_table_line ) : ?>
+							<?php if ( 2 === $affibloom_table_field->id ) : ?>
+								<li><span class="affibloom-check"><span class="affibloom-check-content"></span></span><?php echo esc_html( $affibloom_table_line ); ?></li>
 							<?php else : ?>
-								<li><span class="affibloom-x"><span class="affibloom-x-1"></span><span class="affibloom-x-2"></span></span><?php echo esc_html( $table_line ); ?></li>
+								<li><span class="affibloom-x"><span class="affibloom-x-1"></span><span class="affibloom-x-2"></span></span><?php echo esc_html( $affibloom_table_line ); ?></li>
 							<?php endif; ?>
 						<?php endforeach; ?>
 					</ul>
 				<?php endif; ?>
 			</div>
-		<?php elseif ( FieldType::Editor === $table_field->type ) : ?>
+		<?php elseif ( FieldType::Editor === $affibloom_table_field->type ) : ?>
 			<div class="description-content">
 				<div class="affibloom-fields-single">
-					<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
+					<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
 					<div class="field-value">
-						<span><?php echo wp_kses_post( $table_value ); ?></span>
+						<span><?php echo wp_kses_post( $affibloom_table_value ); ?></span>
 					</div>
 				</div>
 			</div>
-		<?php elseif ( FieldType::BulletedList === $table_field->type || FieldType::NumberedList === $table_field->type ) : ?>
-			<?php $table_tag = FieldType::BulletedList === $table_field->type ? 'ul' : 'ol'; ?>
-			<div class="affibloom-fields-<?php echo esc_attr( sanitize_title( $table_field->name ) ); ?> affibloom-fields-<?php echo esc_attr( (string) $table_field->id ); ?>">
-				<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
-				<?php if ( array() !== $table_lines ) : ?>
-					<<?php echo tag_escape( $table_tag ); ?> class="list">
-						<?php foreach ( $table_lines as $table_line ) : ?>
-							<li><?php echo esc_html( $table_line ); ?></li>
+		<?php elseif ( FieldType::BulletedList === $affibloom_table_field->type || FieldType::NumberedList === $affibloom_table_field->type ) : ?>
+			<?php $affibloom_table_tag = FieldType::BulletedList === $affibloom_table_field->type ? 'ul' : 'ol'; ?>
+			<div class="affibloom-fields-<?php echo esc_attr( sanitize_title( $affibloom_table_field->name ) ); ?> affibloom-fields-<?php echo esc_attr( (string) $affibloom_table_field->id ); ?>">
+				<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
+				<?php if ( array() !== $affibloom_table_lines ) : ?>
+					<<?php echo tag_escape( $affibloom_table_tag ); ?> class="list">
+						<?php foreach ( $affibloom_table_lines as $affibloom_table_line ) : ?>
+							<li><?php echo esc_html( $affibloom_table_line ); ?></li>
 						<?php endforeach; ?>
-					</<?php echo tag_escape( $table_tag ); ?>>
+					</<?php echo tag_escape( $affibloom_table_tag ); ?>>
 				<?php endif; ?>
 			</div>
-		<?php elseif ( FieldType::CopyClipboard === $table_field->type ) : ?>
+		<?php elseif ( FieldType::CopyClipboard === $affibloom_table_field->type ) : ?>
 			<div class="affibloom-fields-single affibloom-field-copy-clipboard">
-				<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
+				<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
 				<div class="field-value">
-					<?php if ( '' !== $table_value ) : ?>
-						<span class="affibloom-copy-clipboard-value"><?php echo esc_html( $table_value ); ?></span><button type="button" class="affibloom-copy-clipboard-btn" aria-label="<?php esc_attr_e( 'Copy to clipboard', 'affibloom' ); ?>" data-copy-value="<?php echo esc_attr( $table_value ); ?>"><svg class="affibloom-copy-clipboard-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
+					<?php if ( '' !== $affibloom_table_value ) : ?>
+						<span class="affibloom-copy-clipboard-value"><?php echo esc_html( $affibloom_table_value ); ?></span><button type="button" class="affibloom-copy-clipboard-btn" aria-label="<?php esc_attr_e( 'Copy to clipboard', 'affibloom' ); ?>" data-copy-value="<?php echo esc_attr( $affibloom_table_value ); ?>"><svg class="affibloom-copy-clipboard-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
 					<?php endif; ?>
 				</div>
 			</div>
-		<?php elseif ( FieldType::Label === $table_field->type ) : ?>
+		<?php elseif ( FieldType::Label === $affibloom_table_field->type ) : ?>
 			<?php
-			if ( '' !== $table_label ) {
-				echo '<div class="field-name"><strong>' . esc_html( $table_label ) . ':</strong></div>';
+			if ( '' !== $affibloom_table_label ) {
+				echo '<div class="field-name"><strong>' . esc_html( $affibloom_table_label ) . ':</strong></div>';
 			}
-			$table_amazon = ProductType::Amazon === $cell->product->type && '' !== $cell->product->asin;
-			$table_price  = $table_amazon ? $cell->product->price : $table_value;
-			$table_price  = '' === trim( wp_strip_all_tags( $table_price ) ) ? __( 'N/A', 'affibloom' ) : $table_price;
+			$affibloom_table_amazon = ProductType::Amazon === $cell->product->type && '' !== $cell->product->asin;
+			$affibloom_table_price  = $affibloom_table_amazon ? $cell->product->price : $affibloom_table_value;
+			$affibloom_table_price  = '' === trim( wp_strip_all_tags( $affibloom_table_price ) ) ? __( 'N/A', 'affibloom' ) : $affibloom_table_price;
 			?>
 			<div class="affibloom-price">
-				<div class="affibloom-price-value"><span class="affibloom-discount-price"><?php echo $table_amazon ? wp_kses_post( $cell->box->discount ) : ''; ?></span><span class="affibloom-latest-price"><?php echo wp_kses_post( $table_price ); ?></span></div>
+				<div class="affibloom-price-value"><span class="affibloom-discount-price"><?php echo $affibloom_table_amazon ? wp_kses_post( $cell->box->discount ) : ''; ?></span><span class="affibloom-latest-price"><?php echo wp_kses_post( $affibloom_table_price ); ?></span></div>
 				<?php if ( $cell->box->prime ) : ?>
 					<i class="affibloom-amazon-prime"></i>
 				<?php endif; ?>
 			</div>
 		<?php else : ?>
 			<?php
-			$table_class = 0 === strcasecmp( trim( $table_value ), 'Yes' ) ? 'green' : ( 0 === strcasecmp( trim( $table_value ), 'No' ) ? 'red' : '' );
+			$affibloom_table_class = 0 === strcasecmp( trim( $affibloom_table_value ), 'Yes' ) ? 'green' : ( 0 === strcasecmp( trim( $affibloom_table_value ), 'No' ) ? 'red' : '' );
 			?>
 			<div class="affibloom-fields-single">
-				<?php if ( '' !== $table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $table_label ); ?>:</strong></div><?php endif; ?>
+				<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
 				<div class="field-value">
-					<span class="<?php echo esc_attr( $table_class ); ?>"><?php echo nl2br( wp_kses_post( $table_value ) ); ?></span>
+					<span class="<?php echo esc_attr( $affibloom_table_class ); ?>"><?php echo nl2br( wp_kses_post( $affibloom_table_value ) ); ?></span>
 				</div>
 			</div>
 		<?php endif; ?>

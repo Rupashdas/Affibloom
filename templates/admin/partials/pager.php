@@ -12,15 +12,15 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Application\Products\ProductService;
 
-$products = $view['products'];
-$links    = paginate_links(
+$affibloom_products = $view['products'];
+$affibloom_links    = paginate_links(
 	array(
 		// The list's own address (DashboardUrl), never the current request's: inside the REST route of Task 13D that
 		// would be the API's.
 		'base'      => add_query_arg( 'paged', '%#%', $view['url'] ),
 		'format'    => '',
-		'current'   => $products->current(),
-		'total'     => $products->pages(),
+		'current'   => $affibloom_products->current(),
+		'total'     => $affibloom_products->pages(),
 		'end_size'  => 2,
 		'mid_size'  => 1,
 		'prev_text' => '<span class="screen-reader-text">' . esc_html__( 'Previous page', 'affibloom' ) . '</span>',
@@ -41,9 +41,9 @@ $links    = paginate_links(
 		?>
 		<label class="screen-reader-text" for="affibloom-per-page"><?php esc_html_e( 'Links per page', 'affibloom' ); ?></label>
 		<select id="affibloom-per-page" class="affibloom-select" name="per_page">
-			<?php foreach ( ProductService::PER_PAGE_OPTIONS as $option ) : ?>
-				<option value="<?php echo esc_attr( (string) $option ); ?>" <?php selected( $option, $products->per_page ); ?>>
-					<?php echo esc_html( number_format_i18n( $option ) ); ?>
+			<?php foreach ( ProductService::PER_PAGE_OPTIONS as $affibloom_option ) : ?>
+				<option value="<?php echo esc_attr( (string) $affibloom_option ); ?>" <?php selected( $affibloom_option, $affibloom_products->per_page ); ?>>
+					<?php echo esc_html( number_format_i18n( $affibloom_option ) ); ?>
 				</option>
 			<?php endforeach; ?>
 		</select>
@@ -55,23 +55,23 @@ $links    = paginate_links(
 		<span class="affibloom-pager__range">
 			<?php
 			echo esc_html(
-				0 === $products->total
+				0 === $affibloom_products->total
 					/* translators: %s: the number of products, which is 0. */
 					? sprintf( __( '%s of 0', 'affibloom' ), number_format_i18n( 0 ) )
 					: sprintf(
 						/* translators: 1: first product shown, 2: last product shown, 3: products in the whole list. */
 						__( '%1$s-%2$s of %3$s', 'affibloom' ),
-						number_format_i18n( $products->first() ),
-						number_format_i18n( $products->last() ),
-						number_format_i18n( $products->total )
+						number_format_i18n( $affibloom_products->first() ),
+						number_format_i18n( $affibloom_products->last() ),
+						number_format_i18n( $affibloom_products->total )
 					)
 			);
 			?>
 		</span>
 	</form>
-	<?php if ( $links ) : ?>
+	<?php if ( $affibloom_links ) : ?>
 		<nav class="affibloom-pagination" aria-label="<?php esc_attr_e( 'Products', 'affibloom' ); ?>">
-			<?php echo wp_kses_post( $links ); ?>
+			<?php echo wp_kses_post( $affibloom_links ); ?>
 		</nav>
 	<?php endif; ?>
 </div>

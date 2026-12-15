@@ -12,9 +12,9 @@ if ( '' === $view['message'] ) {
 	return;
 }
 
-$failed = $view['failed'] ?? false;
+$affibloom_failed = $view['failed'] ?? false;
 ?>
-<div class="affibloom-toast<?php echo $failed ? ' affibloom-toast--error' : ''; ?>" role="status" aria-live="polite">
-	<span class="affibloom-toast__icon"><?php $this->render( 'admin/partials/icon', array( 'name' => $failed ? 'close' : 'check' ) ); ?></span>
+<div class="affibloom-toast<?php echo $affibloom_failed ? ' affibloom-toast--error' : ''; ?>" role="status" aria-live="polite">
+	<span class="affibloom-toast__icon"><?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_failed ? 'close' : 'check' ) ); ?></span>
 	<span class="affibloom-toast__message"><?php echo esc_html( $view['message'] ); ?></span>
 </div>

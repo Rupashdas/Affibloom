@@ -12,36 +12,36 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$vertical_count  = count( $table->rows );
-$vertical_scroll = $vertical_count > 4;
-$vertical_width  = $vertical_scroll ? '' : (string) round( 100 / max( 1, $vertical_count ), 2 );
-$vertical_badged = array() !== array_filter( array_column( $table->rows, 'badge' ), static fn( string $badge ): bool => '' !== $badge );
-$vertical_lines  = count( $table->rows[0]['cells'] ?? array() );
+$affibloom_vertical_count  = count( $table->rows );
+$affibloom_vertical_scroll = $affibloom_vertical_count > 4;
+$affibloom_vertical_width  = $affibloom_vertical_scroll ? '' : (string) round( 100 / max( 1, $affibloom_vertical_count ), 2 );
+$affibloom_vertical_badged = array() !== array_filter( array_column( $table->rows, 'badge' ), static fn( string $badge ): bool => '' !== $badge );
+$affibloom_vertical_lines  = count( $table->rows[0]['cells'] ?? array() );
 ?>
-<div class="table-vertical table-vertical-desktop template-1<?php echo $vertical_badged ? ' include-badge' : ''; ?><?php echo $vertical_scroll ? ' table-vertical-scroll' : ''; ?>">
+<div class="table-vertical table-vertical-desktop template-1<?php echo $affibloom_vertical_badged ? ' include-badge' : ''; ?><?php echo $affibloom_vertical_scroll ? ' table-vertical-scroll' : ''; ?>">
 	<table class="affibloom-table table-borderless table-title">
 		<tbody>
-			<?php for ( $vertical_line = 0; $vertical_line < $vertical_lines; $vertical_line++ ) : ?>
+			<?php for ( $affibloom_vertical_line = 0; $affibloom_vertical_line < $affibloom_vertical_lines; $affibloom_vertical_line++ ) : ?>
 				<tr>
-					<?php $vertical_after_badge = false; ?>
-					<?php foreach ( $table->rows as $row ) : ?>
-						<td class="text-center field field-group-detail"<?php if ( '' !== $vertical_width ) : ?> style="width: <?php echo esc_attr( $vertical_width ); ?>%"<?php endif; ?>>
-							<div class="cell<?php echo '' !== $row['badge'] ? ' has-badge-text' : ''; ?><?php echo $vertical_after_badge ? ' no-border-left' : ''; ?>">
-								<?php if ( 0 === $vertical_line ) : ?>
+					<?php $affibloom_vertical_after_badge = false; ?>
+					<?php foreach ( $table->rows as $affibloom_row ) : ?>
+						<td class="text-center field field-group-detail"<?php if ( '' !== $affibloom_vertical_width ) : ?> style="width: <?php echo esc_attr( $affibloom_vertical_width ); ?>%"<?php endif; ?>>
+							<div class="cell<?php echo '' !== $affibloom_row['badge'] ? ' has-badge-text' : ''; ?><?php echo $affibloom_vertical_after_badge ? ' no-border-left' : ''; ?>">
+								<?php if ( 0 === $affibloom_vertical_line ) : ?>
 									<div class="badge-text-wrapper">
-										<span class="badge-text"><?php echo '' === $row['badge'] ? '&nbsp;' : wp_kses_post( $row['badge'] ); ?></span>
+										<span class="badge-text"><?php echo '' === $affibloom_row['badge'] ? '&nbsp;' : wp_kses_post( $affibloom_row['badge'] ); ?></span>
 									</div>
 								<?php endif; ?>
 								<div class="cell-content">
 									<?php
-									foreach ( $row['cells'][ $vertical_line ] ?? array() as $cell ) {
+									foreach ( $affibloom_row['cells'][ $affibloom_vertical_line ] ?? array() as $affibloom_cell ) {
 										require __DIR__ . '/partials/table-field.php';
 									}
 									?>
 								</div>
 							</div>
 						</td>
-						<?php $vertical_after_badge = '' !== $row['badge']; ?>
+						<?php $affibloom_vertical_after_badge = '' !== $affibloom_row['badge']; ?>
 					<?php endforeach; ?>
 				</tr>
 			<?php endfor; ?>

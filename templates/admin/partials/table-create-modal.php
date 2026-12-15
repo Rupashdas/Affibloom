@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Domain\Table\TableStyle;
 
-$tiles = array(
+$affibloom_tiles = array(
 	array( TableStyle::Column->value, __( 'Vertical', 'affibloom' ), 'table-columns' ),
 	array( TableStyle::Row->value, __( 'Horizontal', 'affibloom' ), 'table-rows' ),
 );
@@ -34,11 +34,11 @@ $tiles = array(
 			<p class="affibloom-field__error" id="affibloom-table-create-error" role="alert" hidden></p>
 			<fieldset class="affibloom-table-styles">
 				<legend class="screen-reader-text"><?php esc_html_e( 'Style', 'affibloom' ); ?></legend>
-				<?php foreach ( $tiles as $index => $tile ) : ?>
+				<?php foreach ( $affibloom_tiles as $affibloom_index => $affibloom_tile ) : ?>
 					<label class="affibloom-table-styles__tile">
-						<input type="radio" name="style" value="<?php echo esc_attr( $tile[0] ); ?>" <?php checked( 0, $index ); ?>>
-						<span class="affibloom-chip" aria-hidden="true"><?php $this->render( 'admin/partials/icon', array( 'name' => $tile[2] ) ); ?></span>
-						<span class="affibloom-table-styles__name"><?php echo esc_html( $tile[1] ); ?></span>
+						<input type="radio" name="style" value="<?php echo esc_attr( $affibloom_tile[0] ); ?>" <?php checked( 0, $affibloom_index ); ?>>
+						<span class="affibloom-chip" aria-hidden="true"><?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_tile[2] ) ); ?></span>
+						<span class="affibloom-table-styles__name"><?php echo esc_html( $affibloom_tile[1] ); ?></span>
 					</label>
 				<?php endforeach; ?>
 			</fieldset>

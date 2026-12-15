@@ -14,12 +14,12 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Interface\Admin\GroupScreen;
 
-$group = $view['group'];
+$affibloom_group = $view['group'];
 ?>
-<tr data-group-id="<?php echo esc_attr( (string) $group->id ); ?>">
+<tr data-group-id="<?php echo esc_attr( (string) $affibloom_group->id ); ?>">
 	<td class="affibloom-col-name">
-		<a class="affibloom-row__name affibloom-row__link" href="<?php echo esc_url( GroupScreen::url( $group->id ) ); ?>" title="<?php echo esc_attr( $group->name ); ?>"><?php echo esc_html( $group->name ); ?></a>
+		<a class="affibloom-row__name affibloom-row__link" href="<?php echo esc_url( GroupScreen::url( $affibloom_group->id ) ); ?>" title="<?php echo esc_attr( $affibloom_group->name ); ?>"><?php echo esc_html( $affibloom_group->name ); ?></a>
 	</td>
-	<td class="affibloom-col-description"><?php echo esc_html( $group->list_description() ); ?></td>
-	<td class="affibloom-col-links"><?php echo esc_html( number_format_i18n( $group->count ) ); ?></td>
+	<td class="affibloom-col-description"><?php echo esc_html( $affibloom_group->list_description() ); ?></td>
+	<td class="affibloom-col-links"><?php echo esc_html( number_format_i18n( $affibloom_group->count ) ); ?></td>
 </tr>

@@ -11,8 +11,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$index   = $view['link_index'];
-$running = 'running' === $index['status'];
+$affibloom_index   = $view['link_index'];
+$affibloom_running = 'running' === $affibloom_index['status'];
 ?>
 <div class="affibloom-card" id="affibloom-card-link-index" data-link-index>
 	<div class="affibloom-card__head">
@@ -20,18 +20,18 @@ $running = 'running' === $index['status'];
 		<p class="affibloom-card__intro"><?php esc_html_e( 'Affibloom tracks every link on your site.', 'affibloom' ); ?></p>
 	</div>
 	<div class="affibloom-card__body affibloom-card__body--fields">
-		<dl class="affibloom-facts" data-link-index-running <?php echo $running ? '' : 'hidden'; ?>>
+		<dl class="affibloom-facts" data-link-index-running <?php echo $affibloom_running ? '' : 'hidden'; ?>>
 			<dt><?php esc_html_e( 'Build Progress', 'affibloom' ); ?></dt>
-			<dd data-link-index-progress><?php echo esc_html( $index['progress_text'] ); ?></dd>
+			<dd data-link-index-progress><?php echo esc_html( $affibloom_index['progress_text'] ); ?></dd>
 			<dt><?php esc_html_e( 'ETA', 'affibloom' ); ?></dt>
-			<dd data-link-index-eta><?php echo esc_html( $index['eta_text'] ); ?></dd>
+			<dd data-link-index-eta><?php echo esc_html( $affibloom_index['eta_text'] ); ?></dd>
 		</dl>
-		<p class="affibloom-field__hint" data-link-index-sentence <?php echo $running ? '' : 'hidden'; ?>><?php esc_html_e( "We're indexing your links in the background, feel free to do something else.", 'affibloom' ); ?></p>
-		<dl class="affibloom-facts" data-link-index-done <?php echo ! $running && $index['links_indexed'] > 0 ? '' : 'hidden'; ?>>
+		<p class="affibloom-field__hint" data-link-index-sentence <?php echo $affibloom_running ? '' : 'hidden'; ?>><?php esc_html_e( "We're indexing your links in the background, feel free to do something else.", 'affibloom' ); ?></p>
+		<dl class="affibloom-facts" data-link-index-done <?php echo ! $affibloom_running && $affibloom_index['links_indexed'] > 0 ? '' : 'hidden'; ?>>
 			<dt><?php esc_html_e( 'Last Updated', 'affibloom' ); ?></dt>
-			<dd data-link-index-updated><?php echo esc_html( $index['last_updated_text'] ); ?></dd>
+			<dd data-link-index-updated><?php echo esc_html( $affibloom_index['last_updated_text'] ); ?></dd>
 			<dt><?php esc_html_e( 'Links Indexed', 'affibloom' ); ?></dt>
-			<dd data-link-index-links><?php echo esc_html( $index['links_text'] ); ?></dd>
+			<dd data-link-index-links><?php echo esc_html( $affibloom_index['links_text'] ); ?></dd>
 		</dl>
 		<?php if ( null !== ( $view['import'] ?? null ) ) : ?>
 			<?php $this->render( 'admin/partials/amazon-import-general-stats', array( 'status' => $view['import'] ) ); ?>

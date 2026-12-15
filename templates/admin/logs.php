@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$boxes = array(
+$affibloom_boxes = array(
 	'link_database'    => array( __( 'Link Discovery', 'affibloom' ), __( 'Every time a new link on your site is discovered and stored.', 'affibloom' ) ),
 	'amazon'           => array( __( 'Amazon Processing', 'affibloom' ), __( 'Each time your Amazon links are updated.', 'affibloom' ) ),
 	'amazon_api_error' => array( __( 'Amazon Product API Errors', 'affibloom' ), __( 'Any errors that occur when trying to hit the Amazon Product API.', 'affibloom' ) ),
@@ -57,16 +57,16 @@ $boxes = array(
 				</div>
 
 				<div class="affibloom-logs">
-					<?php foreach ( $boxes as $log_type => $words ) : ?>
-						<section class="affibloom-card affibloom-log" aria-labelledby="affibloom-log-<?php echo esc_attr( $log_type ); ?>">
+					<?php foreach ( $affibloom_boxes as $affibloom_log_type => $affibloom_words ) : ?>
+						<section class="affibloom-card affibloom-log" aria-labelledby="affibloom-log-<?php echo esc_attr( $affibloom_log_type ); ?>">
 							<div class="affibloom-card__head">
-								<h2 class="affibloom-card__title" id="affibloom-log-<?php echo esc_attr( $log_type ); ?>"><?php echo esc_html( $words[0] ); ?></h2>
-								<p class="affibloom-card__intro"><?php echo esc_html( $words[1] ); ?></p>
+								<h2 class="affibloom-card__title" id="affibloom-log-<?php echo esc_attr( $affibloom_log_type ); ?>"><?php echo esc_html( $affibloom_words[0] ); ?></h2>
+								<p class="affibloom-card__intro"><?php echo esc_html( $affibloom_words[1] ); ?></p>
 							</div>
 							<div class="affibloom-card__body">
-								<label class="screen-reader-text" for="affibloom-log-text-<?php echo esc_attr( $log_type ); ?>"><?php echo esc_html( $words[0] ); ?></label>
-								<textarea class="affibloom-input affibloom-log__text" id="affibloom-log-text-<?php echo esc_attr( $log_type ); ?>" rows="8" readonly spellcheck="false"
-									placeholder="<?php esc_attr_e( 'Nothing logged yet.', 'affibloom' ); ?>"><?php echo esc_textarea( $view['logs'][ $log_type ] ?? '' ); ?></textarea>
+								<label class="screen-reader-text" for="affibloom-log-text-<?php echo esc_attr( $affibloom_log_type ); ?>"><?php echo esc_html( $affibloom_words[0] ); ?></label>
+								<textarea class="affibloom-input affibloom-log__text" id="affibloom-log-text-<?php echo esc_attr( $affibloom_log_type ); ?>" rows="8" readonly spellcheck="false"
+									placeholder="<?php esc_attr_e( 'Nothing logged yet.', 'affibloom' ); ?>"><?php echo esc_textarea( $view['logs'][ $affibloom_log_type ] ?? '' ); ?></textarea>
 							</div>
 						</section>
 					<?php endforeach; ?>

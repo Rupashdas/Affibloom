@@ -9,23 +9,23 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$host  = $view['host'];
-$place = $view['place'];
+$affibloom_host  = $view['host'];
+$affibloom_place = $view['place'];
 ?>
 <tr class="affibloom-location<?php echo $view['nested'] ? ' affibloom-location--nested' : ''; ?>"
-	<?php echo $view['nested'] ? 'data-location-of="' . esc_attr( (string) $host->id ) . '" hidden' : ''; ?>>
+	<?php echo $view['nested'] ? 'data-location-of="' . esc_attr( (string) $affibloom_host->id ) . '" hidden' : ''; ?>>
 	<td class="affibloom-col-content">
 		<?php
 		if ( ! $view['nested'] ) {
-			$this->render( 'admin/partials/location-host', array( 'host' => $host ) );
+			$this->render( 'admin/partials/location-host', array( 'host' => $affibloom_host ) );
 		}
 		?>
 	</td>
 	<td class="affibloom-col-link">
-		<button type="button" class="affibloom-location__context<?php echo $place->is_display() ? ' affibloom-location__context--code' : ''; ?>" data-location-preview="<?php echo esc_attr( (string) $place->id ); ?>"
-			title="<?php echo esc_attr( $place->context() ); ?>"><?php echo esc_html( $place->context() ); ?></button>
+		<button type="button" class="affibloom-location__context<?php echo $affibloom_place->is_display() ? ' affibloom-location__context--code' : ''; ?>" data-location-preview="<?php echo esc_attr( (string) $affibloom_place->id ); ?>"
+			title="<?php echo esc_attr( $affibloom_place->context() ); ?>"><?php echo esc_html( $affibloom_place->context() ); ?></button>
 	</td>
-	<td class="affibloom-col-type"><?php $this->render( 'admin/partials/location-type', array( 'place' => $place ) ); ?></td>
+	<td class="affibloom-col-type"><?php $this->render( 'admin/partials/location-type', array( 'place' => $affibloom_place ) ); ?></td>
 	<?php // Clicks in the last 30 days (L11, D25; Task 34C). ?>
 	<td class="affibloom-col-clicks"><?php echo esc_html( number_format_i18n( $view['clicks'] ?? 0 ) ); ?></td>
 </tr>

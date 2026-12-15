@@ -11,14 +11,14 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$settings      = $view['settings'];
-$tracking_rule = '^[a-zA-Z0-9\-_.]+-[0-9]{2,3}$';
+$affibloom_settings      = $view['settings'];
+$affibloom_tracking_rule = '^[a-zA-Z0-9\-_.]+-[0-9]{2,3}$';
 
 // Lasso's Amazon Preferences, in Lasso's order, with Lasso's help texts (product name removed). Commission Upgrades,
 // Mobile Deep Linking and Send Readers to Their Local Store are left out: they worked only through Lasso's cloud
 // (deviation 52; decision B4 reversed 2026-11-25).
 // Force changes from link details is left out too: it did not do what its help text said (2026-11-25).
-$preferences = array(
+$affibloom_preferences = array(
 	'show_prime'                      => array( __( 'Show Prime Logo In Displays', 'affibloom' ), __( 'Show the blue Prime logo beside the price for all eligible Amazon products in your Displays.', 'affibloom' ) ),
 	'show_discount_pricing'           => array( __( 'Show Discount Pricing', 'affibloom' ), __( 'Show the base Amazon price as strikethrough text, followed by the discounted price in bold.', 'affibloom' ) ),
 	'update_pricing_daily'            => array( __( 'Update Amazon pricing daily', 'affibloom' ), __( 'Scan and update all of your Amazon links for the latest price.', 'affibloom' ) ),
@@ -56,7 +56,7 @@ $preferences = array(
 								<p class="affibloom-card__intro"><?php esc_html_e( "Enter your primary tracking ID and make sure your international accounts are connected with OneLink. It'll automatically send visitors to their local store.", 'affibloom' ); ?></p>
 							</div>
 							<div class="affibloom-card__body affibloom-card__body--fields">
-								<?php $this->render( 'admin/partials/amazon-tracking-id-field', array( 'settings' => $settings ) ); ?>
+								<?php $this->render( 'admin/partials/amazon-tracking-id-field', array( 'settings' => $affibloom_settings ) ); ?>
 
 								<?php
 								$this->render(
@@ -65,7 +65,7 @@ $preferences = array(
 										'id'      => 'affibloom-setting-multiple_tracking_ids',
 										'name'    => 'settings[multiple_tracking_ids]',
 										'label'   => __( 'Allow Multiple Tracking IDs', 'affibloom' ),
-										'checked' => $settings->bool( 'multiple_tracking_ids' ),
+										'checked' => $affibloom_settings->bool( 'multiple_tracking_ids' ),
 									)
 								);
 								?>
@@ -74,12 +74,12 @@ $preferences = array(
 									<label class="affibloom-label" for="affibloom-setting-tracking_id_whitelist"><?php esc_html_e( 'Tracking ID Whitelist', 'affibloom' ); ?></label>
 									<?php // A plain space-separated field; the script turns it into removable tags, as Lasso's tag list. ?>
 									<input type="text" class="affibloom-input" id="affibloom-setting-tracking_id_whitelist"
-										name="settings[tracking_id_whitelist]" value="<?php echo esc_attr( $settings->string( 'tracking_id_whitelist' ) ); ?>"
-										placeholder="<?php esc_attr_e( 'Select Tracking IDs', 'affibloom' ); ?>" data-tag-list data-tracking-rule="<?php echo esc_attr( $tracking_rule ); ?>"
+										name="settings[tracking_id_whitelist]" value="<?php echo esc_attr( $affibloom_settings->string( 'tracking_id_whitelist' ) ); ?>"
+										placeholder="<?php esc_attr_e( 'Select Tracking IDs', 'affibloom' ); ?>" data-tag-list data-tracking-rule="<?php echo esc_attr( $affibloom_tracking_rule ); ?>"
 										<?php /* translators: %s: a tracking ID. */ ?>
 										data-remove-label="<?php esc_attr_e( 'Remove %s', 'affibloom' ); ?>" data-clear-label="<?php esc_attr_e( 'Remove all tracking IDs', 'affibloom' ); ?>"
 										aria-describedby="affibloom-setting-tracking_id_whitelist-hint affibloom-setting-tracking_id_whitelist-error"
-										<?php disabled( ! $settings->bool( 'multiple_tracking_ids' ) ); ?>>
+										<?php disabled( ! $affibloom_settings->bool( 'multiple_tracking_ids' ) ); ?>>
 									<p class="affibloom-field__hint" id="affibloom-setting-tracking_id_whitelist-hint" data-tag-hint><?php esc_html_e( 'Separate tracking IDs with spaces.', 'affibloom' ); ?></p>
 									<p class="affibloom-field__error" id="affibloom-setting-tracking_id_whitelist-error" data-live="<?php esc_attr_e( 'This is an invalid Tracking ID', 'affibloom' ); ?>"
 										data-refused="<?php esc_attr_e( 'One of those was not a valid Tracking ID, so the previous list was kept.', 'affibloom' ); ?>" hidden>
@@ -93,7 +93,7 @@ $preferences = array(
 						$this->render(
 							'admin/partials/amazon-api-card',
 							array(
-								'settings' => $settings,
+								'settings' => $affibloom_settings,
 								'api'      => $view['api'],
 							)
 						);
@@ -105,7 +105,7 @@ $preferences = array(
 						$this->render(
 							'admin/partials/amazon-auto-monetize-card',
 							array(
-								'settings' => $settings,
+								'settings' => $affibloom_settings,
 								'import'   => $view['import'] ?? null,
 							)
 						);
@@ -117,22 +117,22 @@ $preferences = array(
 							</div>
 							<div class="affibloom-card__body affibloom-card__body--fields">
 								<?php
-								foreach ( $preferences as $key => [ $label, $help ] ) {
+								foreach ( $affibloom_preferences as $affibloom_key => [ $affibloom_label, $affibloom_help ] ) {
 									$this->render(
 										'admin/partials/switch-row',
 										array(
-											'id'      => 'affibloom-setting-' . $key,
-											'name'    => 'settings[' . $key . ']',
-											'label'   => $label,
-											'checked' => $settings->bool( $key ),
-											'help'    => $help,
+											'id'      => 'affibloom-setting-' . $affibloom_key,
+											'name'    => 'settings[' . $affibloom_key . ']',
+											'label'   => $affibloom_label,
+											'checked' => $affibloom_settings->bool( $affibloom_key ),
+											'help'    => $affibloom_help,
 										)
 									);
 								}
 								?>
 								<div class="affibloom-toggle-row">
 									<input type="number" class="affibloom-input affibloom-input--number" id="affibloom-setting-days_before_out_of_stock_alerts"
-										name="settings[days_before_out_of_stock_alerts]" value="<?php echo esc_attr( (string) $settings->int( 'days_before_out_of_stock_alerts' ) ); ?>"
+										name="settings[days_before_out_of_stock_alerts]" value="<?php echo esc_attr( (string) $affibloom_settings->int( 'days_before_out_of_stock_alerts' ) ); ?>"
 										min="0" max="30" step="1" aria-describedby="affibloom-setting-days_before_out_of_stock_alerts-help">
 									<label class="affibloom-toggle-row__label" for="affibloom-setting-days_before_out_of_stock_alerts"><?php esc_html_e( 'Days before out of stock alerts', 'affibloom' ); ?></label>
 									<?php

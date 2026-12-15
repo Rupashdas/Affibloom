@@ -14,6 +14,6 @@ use Affibloom\Interface\Admin\AdminMenu;
 
 ?>
 <input type="hidden" name="page" value="<?php echo esc_attr( AdminMenu::SLUG ); ?>">
-<?php foreach ( array_diff_key( $view['args'], array_flip( $view['except'] ) ) as $name => $value ) : ?>
-	<input type="hidden" name="<?php echo esc_attr( $name ); ?>" value="<?php echo esc_attr( $value ); ?>">
+<?php foreach ( array_diff_key( $view['args'], array_flip( $view['except'] ) ) as $affibloom_name => $affibloom_value ) : ?>
+	<input type="hidden" name="<?php echo esc_attr( $affibloom_name ); ?>" value="<?php echo esc_attr( $affibloom_value ); ?>">
 <?php endforeach; ?>

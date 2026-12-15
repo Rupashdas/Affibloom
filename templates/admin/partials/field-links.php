@@ -12,13 +12,13 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Interface\Admin\FieldScreen;
 
-$products = $view['products'];
-$links    = paginate_links(
+$affibloom_products = $view['products'];
+$affibloom_links    = paginate_links(
 	array(
 		'base'      => add_query_arg( 'paged', '%#%', FieldScreen::url( $view['field']->id, 'links' ) ),
 		'format'    => '',
-		'current'   => $products->current(),
-		'total'     => $products->pages(),
+		'current'   => $affibloom_products->current(),
+		'total'     => $affibloom_products->pages(),
 		'end_size'  => 2,
 		'mid_size'  => 1,
 		'prev_text' => '<span class="screen-reader-text">' . esc_html__( 'Previous page', 'affibloom' ) . '</span>',
@@ -26,7 +26,7 @@ $links    = paginate_links(
 	)
 );
 ?>
-<?php if ( $products->is_empty() ) : ?>
+<?php if ( $affibloom_products->is_empty() ) : ?>
 	<div class="affibloom-card affibloom-empty">
 		<span class="affibloom-chip"><?php $this->render( 'admin/partials/icon', array( 'name' => 'info' ) ); ?></span>
 		<p class="affibloom-empty__message"><?php esc_html_e( "Looks like we're coming up empty.", 'affibloom' ); ?></p>
@@ -43,8 +43,8 @@ $links    = paginate_links(
 					</tr>
 				</thead>
 				<tbody>
-					<?php foreach ( $products->items as $product ) : ?>
-						<?php $this->render( 'admin/partials/field-product-row', array( 'product' => $product ) ); ?>
+					<?php foreach ( $affibloom_products->items as $affibloom_product ) : ?>
+						<?php $this->render( 'admin/partials/field-product-row', array( 'product' => $affibloom_product ) ); ?>
 					<?php endforeach; ?>
 				</tbody>
 			</table>
@@ -56,16 +56,16 @@ $links    = paginate_links(
 					sprintf(
 						/* translators: 1: first product shown, 2: last product shown, 3: products that have the field. */
 						__( '%1$s-%2$s of %3$s', 'affibloom' ),
-						number_format_i18n( $products->first() ),
-						number_format_i18n( $products->last() ),
-						number_format_i18n( $products->total )
+						number_format_i18n( $affibloom_products->first() ),
+						number_format_i18n( $affibloom_products->last() ),
+						number_format_i18n( $affibloom_products->total )
 					)
 				);
 				?>
 			</span>
-			<?php if ( $links ) : ?>
+			<?php if ( $affibloom_links ) : ?>
 				<nav class="affibloom-pagination" aria-label="<?php esc_attr_e( 'Products', 'affibloom' ); ?>">
-					<?php echo wp_kses_post( $links ); ?>
+					<?php echo wp_kses_post( $affibloom_links ); ?>
 				</nav>
 			<?php endif; ?>
 		</div>

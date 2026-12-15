@@ -12,8 +12,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$settings = $view['settings'];
-$optional = array(
+$affibloom_settings = $view['settings'];
+$affibloom_optional = array(
 	'process_limit'   => array( __( 'Processes Execute Limit', 'affibloom' ), __( 'When enabled, a background job waits in the queue while too many are running.', 'affibloom' ) ),
 	'fontawesome_svg' => array( __( 'Font Awesome JS Render SVG', 'affibloom' ), __( 'Render Font Awesome icons as SVG on the front end.', 'affibloom' ) ),
 );
@@ -29,7 +29,7 @@ $optional = array(
 		<div class="affibloom-field">
 			<label class="affibloom-label" for="affibloom-setting-keep_original_domains"><?php esc_html_e( 'Domains', 'affibloom' ); ?></label>
 			<textarea class="affibloom-input" id="affibloom-setting-keep_original_domains" name="settings[keep_original_domains]" rows="4"
-				spellcheck="false" aria-describedby="affibloom-setting-keep_original_domains-hint"><?php echo esc_textarea( implode( "\n", $settings->list( 'keep_original_domains' ) ) ); ?></textarea>
+				spellcheck="false" aria-describedby="affibloom-setting-keep_original_domains-hint"><?php echo esc_textarea( implode( "\n", $affibloom_settings->list( 'keep_original_domains' ) ) ); ?></textarea>
 			<p class="affibloom-field__hint" id="affibloom-setting-keep_original_domains-hint"><?php esc_html_e( 'One domain a line. Example: domain.com, not https://domain.com/', 'affibloom' ); ?></p>
 		</div>
 	</div>
@@ -43,7 +43,7 @@ $optional = array(
 		<div class="affibloom-field">
 			<label class="affibloom-label" for="affibloom-setting-cron_interval"><?php esc_html_e( 'Time interval (hours)', 'affibloom' ); ?></label>
 			<input type="number" class="affibloom-input affibloom-input--number" id="affibloom-setting-cron_interval" name="settings[cron_interval]"
-				value="<?php echo esc_attr( (string) $settings->int( 'cron_interval' ) ); ?>" min="0" max="3" step="1">
+				value="<?php echo esc_attr( (string) $affibloom_settings->int( 'cron_interval' ) ); ?>" min="0" max="3" step="1">
 		</div>
 	</div>
 </div>
@@ -69,7 +69,7 @@ $optional = array(
 				?>
 			</span>
 			<input type="number" class="affibloom-input affibloom-input--number" id="affibloom-setting-manual_process_limit" name="settings[manual_process_limit]"
-				value="<?php echo esc_attr( (string) $settings->int( 'manual_process_limit' ) ); ?>" min="1" max="3" step="1">
+				value="<?php echo esc_attr( (string) $affibloom_settings->int( 'manual_process_limit' ) ); ?>" min="1" max="3" step="1">
 		</div>
 	</div>
 </div>
@@ -80,15 +80,15 @@ $optional = array(
 	</div>
 	<div class="affibloom-card__body affibloom-card__body--fields">
 		<?php
-		foreach ( $optional as $key => [ $label, $help ] ) {
+		foreach ( $affibloom_optional as $affibloom_key => [ $affibloom_label, $affibloom_help ] ) {
 			$this->render(
 				'admin/partials/switch-row',
 				array(
-					'id'      => 'affibloom-setting-' . $key,
-					'name'    => 'settings[' . $key . ']',
-					'label'   => $label,
-					'checked' => $settings->bool( $key ),
-					'help'    => $help,
+					'id'      => 'affibloom-setting-' . $affibloom_key,
+					'name'    => 'settings[' . $affibloom_key . ']',
+					'label'   => $affibloom_label,
+					'checked' => $affibloom_settings->bool( $affibloom_key ),
+					'help'    => $affibloom_help,
 				)
 			);
 		}

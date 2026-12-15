@@ -13,11 +13,11 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Interface\Admin\AdminMenu;
 
-$product   = $view['product'];
-$query     = $view['query'];
-$list_args = (string) wp_json_encode(
+$affibloom_product   = $view['product'];
+$affibloom_query     = $view['query'];
+$affibloom_list_args = (string) wp_json_encode(
 	array(
-		'product' => (int) $product->id,
+		'product' => (int) $affibloom_product->id,
 		'context' => 'product',
 	)
 );
@@ -30,19 +30,19 @@ $list_args = (string) wp_json_encode(
 		$this->render(
 			'admin/partials/page-head',
 			array(
-				'title'        => '' !== $product->name ? $product->name : __( 'Enter a URL Name', 'affibloom' ),
+				'title'        => '' !== $affibloom_product->name ? $affibloom_product->name : __( 'Enter a URL Name', 'affibloom' ),
 				'title_class'  => 'affibloom-product__title',
 				'tooltip'      => true,
 				'back'         => array(
 					'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG ),
 					'label' => __( 'Dashboard', 'affibloom' ),
 				),
-				'image'        => $product->image_url,
+				'image'        => $affibloom_product->image_url,
 				'link'         => $view['public_link'],
 				'actions'      => 'admin/partials/locations-actions',
 				'actions_args' => array(
-					'id'        => (int) $product->id,
-					'term'      => $query->search,
+					'id'        => (int) $affibloom_product->id,
+					'term'      => $affibloom_query->search,
 					'order'     => '',
 					'tab'       => 'opportunities',
 					'search_id' => 'affibloom-opportunities-search',
@@ -56,13 +56,13 @@ $list_args = (string) wp_json_encode(
 
 		<div class="affibloom-page__body">
 			<div id="affibloom-opportunities-list" class="affibloom-list" data-list-path="/affibloom/v1/opportunities/links"
-				data-list-args="<?php echo esc_attr( $list_args ); ?>">
+				data-list-args="<?php echo esc_attr( $affibloom_list_args ); ?>">
 				<?php
 				$this->render(
 					'admin/partials/opportunity-links-list',
 					array(
 						'list'         => $view['list'],
-						'query'        => $query,
+						'query'        => $affibloom_query,
 						'url'          => $view['url'],
 						'product_page' => true,
 					)

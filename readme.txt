@@ -170,6 +170,8 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 * Smart CSS Loading now also judges archives, searches and the blog home by the posts they list, instead of always loading the box stylesheets there. A box drawn from a widget or a theme template still brings its own stylesheet with it, as before.
 * The Copy to Clipboard and advanced-layout scripts are loaded with `defer`, so they no longer block the page while it is parsed.
 * Saving a post no longer fails when the link index cannot be written: the save finishes and the reason goes to the debug log. Rebuilding the index from WP-CLI still reports the failure.
+* Every variable a template sets now carries the plugin prefix, so Plugin Check reports nothing for Affibloom. The templates behave exactly as before; only the names changed.
+* The Fields REST route takes `omit` where it took `exclude`. These are library fields filtered in memory, never a post query, and the old name said otherwise.
 
 = 1.0.12 =
 * The extension API reads and sets the dismissals of the bulk Amazon sync banner and the SiteStripe notice, so a migration plugin can keep closed what editors closed before.

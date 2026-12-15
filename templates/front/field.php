@@ -12,59 +12,59 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Application\Products\ProductInput;
 
-$inline = $view->inline;
-if ( empty( $inline['part'] ) ) {
+$affibloom_inline = $view->inline;
+if ( empty( $affibloom_inline['part'] ) ) {
 	return;
 }
 ?>
 <span class="affibloom-aawp-fields">
 <?php
-switch ( $inline['part'] ) {
+switch ( $affibloom_inline['part'] ) {
 	case 'thumb':
-		$src = $view->image_src;
-		if ( str_contains( $src, 'media-amazon' ) && in_array( $inline['image_size'], array( 'small', 'medium' ), true ) ) {
-			$src = str_replace( '.jpg', 'small' === $inline['image_size'] ? '._SL75_.jpg' : '._SL160_.jpg', $src );
+		$affibloom_src = $view->image_src;
+		if ( str_contains( $affibloom_src, 'media-amazon' ) && in_array( $affibloom_inline['image_size'], array( 'small', 'medium' ), true ) ) {
+			$affibloom_src = str_replace( '.jpg', 'small' === $affibloom_inline['image_size'] ? '._SL75_.jpg' : '._SL160_.jpg', $affibloom_src );
 		}
-		$align   = array(
+		$affibloom_align   = array(
 			'center' => 'aligncenter',
 			'left'   => 'alignleft',
 			'right'  => 'alignright',
-		)[ $inline['image_align'] ] ?? '';
-		$classes = trim( $inline['image_class'] . ' ' . $align );
-		$sized   = ctype_digit( $inline['image_width'] ) && ctype_digit( $inline['image_height'] );
+		)[ $affibloom_inline['image_align'] ] ?? '';
+		$affibloom_classes = trim( $affibloom_inline['image_class'] . ' ' . $affibloom_align );
+		$affibloom_sized   = ctype_digit( $affibloom_inline['image_width'] ) && ctype_digit( $affibloom_inline['image_height'] );
 
-		$attributes = $view->buttons[0]->attributes ?? $view->link;
+		$affibloom_attributes = $view->buttons[0]->attributes ?? $view->link;
 		?>
-		<a<?php require __DIR__ . '/partials/attributes.php'; ?>><img src="<?php echo esc_url( $src ); ?>" class="<?php echo esc_attr( $classes ); ?>"<?php echo $sized ? ' width="' . esc_attr( $inline['image_width'] ) . '" height="' . esc_attr( $inline['image_height'] ) . '"' : ''; ?> <?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::name() ); ?>="<?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::value() ); ?>" alt="<?php echo esc_attr( $view->image_alt ); ?>"></a>
+		<a<?php require __DIR__ . '/partials/attributes.php'; ?>><img src="<?php echo esc_url( $affibloom_src ); ?>" class="<?php echo esc_attr( $affibloom_classes ); ?>"<?php echo $affibloom_sized ? ' width="' . esc_attr( $affibloom_inline['image_width'] ) . '" height="' . esc_attr( $affibloom_inline['image_height'] ) . '"' : ''; ?> <?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::name() ); ?>="<?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::value() ); ?>" alt="<?php echo esc_attr( $view->image_alt ); ?>"></a>
 		<?php
 		break;
 	case 'button':
-		$buttons = array_slice( $view->buttons, 0, 1 );
+		$affibloom_buttons = array_slice( $view->buttons, 0, 1 );
 		?>
 		<span class="aawp-fields-button <?php echo esc_attr( $view->theme ); ?>"><?php require __DIR__ . '/partials/buttons.php'; ?></span>
 		<?php
 		break;
 	case 'star_rating':
 		?>
-		<a target="_blank" href="<?php echo esc_url( $inline['reviews'] ); ?>" class="affibloom-stars" style="--rating: 0"><span class="affibloom-stars-value">0.0</span></a>
+		<a target="_blank" href="<?php echo esc_url( $affibloom_inline['reviews'] ); ?>" class="affibloom-stars" style="--rating: 0"><span class="affibloom-stars-value">0.0</span></a>
 		<?php
 		break;
 	case 'link':
-		if ( '' !== $inline['name'] ) {
-			$attributes = $view->link;
+		if ( '' !== $affibloom_inline['name'] ) {
+			$affibloom_attributes = $view->link;
 			?>
-			<a<?php require __DIR__ . '/partials/attributes.php'; ?>><?php echo esc_html( $inline['name'] ); ?></a>
+			<a<?php require __DIR__ . '/partials/attributes.php'; ?>><?php echo esc_html( $affibloom_inline['name'] ); ?></a>
 			<?php
 		}
 		break;
 	case 'description':
-		echo wp_kses_post( $inline['value'] );
+		echo wp_kses_post( $affibloom_inline['value'] );
 		break;
 	case 'price':
-		echo wp_kses( $inline['value'], ProductInput::PRICE_TAGS );
+		echo wp_kses( $affibloom_inline['value'], ProductInput::PRICE_TAGS );
 		break;
 	default:
-		echo esc_html( $inline['value'] );
+		echo esc_html( $affibloom_inline['value'] );
 }
 ?>
 </span><?php

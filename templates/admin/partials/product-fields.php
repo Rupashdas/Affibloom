@@ -9,16 +9,16 @@
 
 defined( 'ABSPATH' ) || exit;
 
-foreach ( $view['fields']->all() as $row ) {
-	$field = $view['library']->find( $row->field_id );
-	if ( null === $field ) {
+foreach ( $view['fields']->all() as $affibloom_row ) {
+	$affibloom_field = $view['library']->find( $affibloom_row->field_id );
+	if ( null === $affibloom_field ) {
 		continue; // A field whose definition is gone (the Fields area can delete one) is not shown.
 	}
 	$this->render(
 		'admin/partials/field-row',
 		array(
-			'field' => $field,
-			'row'   => $row,
+			'field' => $affibloom_field,
+			'row'   => $affibloom_row,
 		)
 	);
 }

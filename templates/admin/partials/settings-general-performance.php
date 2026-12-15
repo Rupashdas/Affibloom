@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$settings = $view['settings'];
+$affibloom_settings = $view['settings'];
 ?>
 <div class="affibloom-card" id="affibloom-card-performance">
 	<div class="affibloom-card__head">
@@ -33,7 +33,7 @@ $settings = $view['settings'];
 			</span>
 			<span class="affibloom-input-suffix">
 				<input type="number" class="affibloom-input affibloom-input--number" id="affibloom-setting-cpu_threshold" name="settings[cpu_threshold]"
-					value="<?php echo esc_attr( (string) $settings->int( 'cpu_threshold' ) ); ?>" min="1" max="100" step="1" aria-describedby="affibloom-setting-cpu_threshold-help">
+					value="<?php echo esc_attr( (string) $affibloom_settings->int( 'cpu_threshold' ) ); ?>" min="1" max="100" step="1" aria-describedby="affibloom-setting-cpu_threshold-help">
 				<span aria-hidden="true">%</span>
 			</span>
 		</div>

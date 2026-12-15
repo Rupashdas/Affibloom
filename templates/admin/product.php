@@ -20,13 +20,13 @@ defined( 'ABSPATH' ) || exit;
 use Affibloom\Domain\Product\ProductType;
 use Affibloom\Interface\Admin\AdminMenu;
 
-$product = $view['product'];
+$affibloom_product = $view['product'];
 // Lasso hides Permalink and Link Cloaking for an Amazon link, a search page included (url-details.php 194, 491).
-$is_amazon = ProductType::Amazon === $product->type;
+$affibloom_is_amazon = ProductType::Amazon === $affibloom_product->type;
 // F24 R13, R14 (Task CL3): the link under the title is the public link, cloaked or the destination.
-$public_link = $view['public_link'];
+$affibloom_public_link = $view['public_link'];
 // The Primary Destination URL as stored: the default button's link.
-$destination = $product->url->value();
+$affibloom_destination = $affibloom_product->url->value();
 ?>
 <div class="wrap affibloom-admin">
 	<?php $this->render( 'admin/partials/header' ); ?>
@@ -38,7 +38,7 @@ $destination = $product->url->value();
 		$this->render(
 			'admin/partials/page-head',
 			array(
-				'title'       => '' !== $product->name ? $product->name : __( 'Enter a URL Name', 'affibloom' ),
+				'title'       => '' !== $affibloom_product->name ? $affibloom_product->name : __( 'Enter a URL Name', 'affibloom' ),
 				'title_id'    => 'affibloom-product-title',
 				'title_class' => 'affibloom-product__title',
 				'tooltip'     => true,
@@ -46,8 +46,8 @@ $destination = $product->url->value();
 					'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG ),
 					'label' => __( 'Dashboard', 'affibloom' ),
 				),
-				'image'       => $product->image_url,
-				'link'        => $public_link,
+				'image'       => $affibloom_product->image_url,
+				'link'        => $affibloom_public_link,
 				'below'       => 'admin/partials/section-tabs',
 				// Lasso's four tabs (ProductScreen::tabs(): Variants with its count, F27 R4).
 				'below_args'  => $view['tabs'],
@@ -62,7 +62,7 @@ $destination = $product->url->value();
 					'admin/partials/issue-notice',
 					array(
 						'issues'     => $view['issues'],
-						'product_id' => (int) $product->id,
+						'product_id' => (int) $affibloom_product->id,
 					)
 				);
 			}
@@ -82,8 +82,8 @@ $destination = $product->url->value();
 			$this->render(
 				'admin/partials/share-kit',
 				array(
-					'shortcode' => \Affibloom\Interface\ShortcodeText::product( (int) $product->id ),
-					'block'     => \Affibloom\Interface\ShortcodeText::block( (int) $product->id ),
+					'shortcode' => \Affibloom\Interface\ShortcodeText::product( (int) $affibloom_product->id ),
+					'block'     => \Affibloom\Interface\ShortcodeText::block( (int) $affibloom_product->id ),
 				)
 			);
 			?>
@@ -92,7 +92,7 @@ $destination = $product->url->value();
 			<div class="affibloom-product__grid">
 				<div class="affibloom-product__main">
 					<?php // Save Changes, or Enter in a text field, sends the form through product-save.js (Task 15A). ?>
-					<form id="affibloom-product-form" class="affibloom-product__form" data-product-id="<?php echo esc_attr( (string) $product->id ); ?>" data-product-type="<?php echo esc_attr( $product->type->value ); ?>" novalidate
+					<form id="affibloom-product-form" class="affibloom-product__form" data-product-id="<?php echo esc_attr( (string) $affibloom_product->id ); ?>" data-product-type="<?php echo esc_attr( $affibloom_product->type->value ); ?>" novalidate
 						data-saved-text="<?php esc_attr_e( 'Product saved.', 'affibloom' ); ?>"
 						data-failed-text="<?php esc_attr_e( "Try again. For some reason your product didn't save.", 'affibloom' ); ?>"
 						data-empty-name="<?php esc_attr_e( 'Enter a URL Name', 'affibloom' ); ?>" data-cloak-base="<?php echo esc_attr( $view['cloak_base'] ); ?>">
@@ -105,20 +105,20 @@ $destination = $product->url->value();
 									'id'          => 'affibloom-name',
 									'name'        => 'name',
 									'label'       => __( 'Name', 'affibloom' ),
-									'value'       => $product->name,
+									'value'       => $affibloom_product->name,
 									'help'        => __( 'This title will only be shown in displays', 'affibloom' ),
 									'placeholder' => __( 'URL Name Goes Here', 'affibloom' ),
 								)
 							);
 
-							if ( ! $is_amazon ) {
+							if ( ! $affibloom_is_amazon ) {
 								$this->render(
 									'admin/partials/field-text',
 									array(
 										'id'          => 'affibloom-permalink',
 										'name'        => 'permalink',
 										'label'       => __( 'Permalink', 'affibloom' ),
-										'value'       => $product->slug,
+										'value'       => $affibloom_product->slug,
 										'help'        => __( 'This slug will be used to cloak the original target URL', 'affibloom' ),
 										'placeholder' => 'affiliate-name',
 									)
@@ -130,38 +130,38 @@ $destination = $product->url->value();
 							// The buttons (F29, Task 14H; the user, 2026-11-13): one by default, the product's own link; "Add Another Button" adds
 							// more. Every button moves up and down, the default one too; the first in the list is the box's primary button. Without
 							// JavaScript one empty added block follows the list, so a button can be added one save at a time.
-							$buttons  = $product->buttons;
-							$added    = $buttons->all();
-							$position = $buttons->main_position();
-							$blocks   = array();
-							foreach ( $added as $index => $added_button ) {
-								$blocks[] = array(
+							$affibloom_buttons  = $affibloom_product->buttons;
+							$affibloom_added    = $affibloom_buttons->all();
+							$affibloom_position = $affibloom_buttons->main_position();
+							$affibloom_blocks   = array();
+							foreach ( $affibloom_added as $affibloom_index => $affibloom_added_button ) {
+								$affibloom_blocks[] = array(
 									'main'     => false,
-									'index'    => $index,
-									'key'      => (string) $index,
-									'url'      => $added_button->url,
-									'text'     => $added_button->text,
-									'new_tab'  => $added_button->new_tab,
-									'nofollow' => $added_button->nofollow,
+									'index'    => $affibloom_index,
+									'key'      => (string) $affibloom_index,
+									'url'      => $affibloom_added_button->url,
+									'text'     => $affibloom_added_button->text,
+									'new_tab'  => $affibloom_added_button->new_tab,
+									'nofollow' => $affibloom_added_button->nofollow,
 								);
 							}
 							array_splice(
-								$blocks,
-								$position,
+								$affibloom_blocks,
+								$affibloom_position,
 								0,
 								array(
 									array(
 										'main'     => true,
 										'index'    => 0,
 										'key'      => 'main',
-										'url'      => $destination,
-										'text'     => $product->button_text,
-										'new_tab'  => $product->new_tab,
-										'nofollow' => $product->nofollow,
+										'url'      => $affibloom_destination,
+										'text'     => $affibloom_product->button_text,
+										'new_tab'  => $affibloom_product->new_tab,
+										'nofollow' => $affibloom_product->nofollow,
 									),
 								)
 							);
-							$empty_block = array(
+							$affibloom_empty_block = array(
 								'main'        => false,
 								'url'         => '',
 								'text'        => '',
@@ -175,16 +175,16 @@ $destination = $product->url->value();
 								data-legend-format="<?php /* translators: %s: a button's place in the box, e.g. 2. */ echo esc_attr__( 'Button %s', 'affibloom' ); ?>"
 								data-grip-format="<?php /* translators: %s: a button's name, e.g. Button 2. */ echo esc_attr__( 'Reorder %s', 'affibloom' ); ?>"
 								data-remove-format="<?php /* translators: %s: a button's name, e.g. Button 2. */ echo esc_attr__( 'Remove %s', 'affibloom' ); ?>">
-								<input type="hidden" name="primary_position" value="<?php echo esc_attr( (string) $position ); ?>" data-main-position>
+								<input type="hidden" name="primary_position" value="<?php echo esc_attr( (string) $affibloom_position ); ?>" data-main-position>
 								<div class="affibloom-buttons__list" data-button-list>
 									<?php
-									foreach ( $blocks as $number => $button_block ) {
+									foreach ( $affibloom_blocks as $affibloom_number => $affibloom_button_block ) {
 										$this->render(
 											'admin/partials/product-button',
-											$button_block + array(
-												'number'  => $number + 1,
+											$affibloom_button_block + array(
+												'number'  => $affibloom_number + 1,
 												// The primary text falls back to the type's primary text; every other to the secondary's (F29 D2).
-												'placeholder' => $button_block['main'] ? $view['button_text'] : $view['button_text2'],
+												'placeholder' => $affibloom_button_block['main'] ? $view['button_text'] : $view['button_text2'],
 												'choices' => $view['choices'],
 											)
 										);
@@ -195,10 +195,10 @@ $destination = $product->url->value();
 									<?php
 									$this->render(
 										'admin/partials/product-button',
-										$empty_block + array(
-											'index'  => count( $added ),
+										$affibloom_empty_block + array(
+											'index'  => count( $affibloom_added ),
 											'key'    => 'new',
-											'number' => count( $blocks ) + 1,
+											'number' => count( $affibloom_blocks ) + 1,
 										)
 									);
 									?>
@@ -207,7 +207,7 @@ $destination = $product->url->value();
 									<?php
 									$this->render(
 										'admin/partials/product-button',
-										$empty_block + array(
+										$affibloom_empty_block + array(
 											'index'  => '__i__',
 											'key'    => '__k__',
 											'number' => '__n__',
@@ -255,7 +255,7 @@ $destination = $product->url->value();
 							<?php $this->render( 'admin/partials/group-choices', array( 'groups' => $view['group_list'] ) ); ?>
 
 							<?php // Custom fields (Task 14C): Lasso's dashed box with the product's fields, then "Add Custom Field". ?>
-							<div class="affibloom-product__fields" data-product-fields data-product-id="<?php echo esc_attr( (string) $product->id ); ?>"
+							<div class="affibloom-product__fields" data-product-fields data-product-id="<?php echo esc_attr( (string) $affibloom_product->id ); ?>"
 								data-save-failed="<?php esc_attr_e( 'Could not save the field. Please try again.', 'affibloom' ); ?>"
 								data-add-failed="<?php esc_attr_e( 'Could not add the field. Please try again.', 'affibloom' ); ?>">
 								<div class="affibloom-field-list" data-field-list>
@@ -263,7 +263,7 @@ $destination = $product->url->value();
 									$this->render(
 										'admin/partials/product-fields',
 										array(
-											'product' => (int) $product->id,
+											'product' => (int) $affibloom_product->id,
 											'fields'  => $view['fields'],
 											'library' => $view['library'],
 										)
@@ -279,8 +279,8 @@ $destination = $product->url->value();
 
 						<?php
 						// The display fields (Task 14B) in two cards; the preview is in the aside.
-						$display_card = array(
-							'product'     => $product,
+						$affibloom_display_card = array(
+							'product'     => $affibloom_product,
 							'theme'       => $view['theme'],
 							'themes'      => $view['themes'],
 							'disclosure'  => $view['disclosure'],
@@ -291,7 +291,7 @@ $destination = $product->url->value();
 							'choices'     => $view['choices'],
 							'amazon_row'  => $view['amazon_row'],
 						);
-						$this->render( 'admin/partials/product-display-card', array( 'part' => 'fields' ) + $display_card );
+						$this->render( 'admin/partials/product-display-card', array( 'part' => 'fields' ) + $affibloom_display_card );
 						?>
 					</form>
 
@@ -304,7 +304,7 @@ $destination = $product->url->value();
 				</div>
 				<?php // The live preview (Task 14E) stays in view while the form scrolls; it still opens the Media Library. ?>
 				<aside class="affibloom-product__aside" aria-label="<?php esc_attr_e( 'Live preview', 'affibloom' ); ?>">
-					<?php $this->render( 'admin/partials/product-display-card', array( 'part' => 'preview' ) + $display_card ); ?>
+					<?php $this->render( 'admin/partials/product-display-card', array( 'part' => 'preview' ) + $affibloom_display_card ); ?>
 				</aside>
 			</div>
 

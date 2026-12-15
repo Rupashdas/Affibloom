@@ -11,21 +11,21 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$tables  = $view['tables'];
-$links   = paginate_links(
+$affibloom_tables  = $view['tables'];
+$affibloom_links   = paginate_links(
 	array(
 		// The list's own address, never the current request's: inside the REST route that is the API's.
 		'base'      => add_query_arg( 'paged', '%#%', $view['url'] ),
 		'format'    => '',
-		'current'   => $tables->current(),
-		'total'     => $tables->pages(),
+		'current'   => $affibloom_tables->current(),
+		'total'     => $affibloom_tables->pages(),
 		'end_size'  => 2,
 		'mid_size'  => 1,
 		'prev_text' => '<span class="screen-reader-text">' . esc_html__( 'Previous page', 'affibloom' ) . '</span>',
 		'next_text' => '<span class="screen-reader-text">' . esc_html__( 'Next page', 'affibloom' ) . '</span>',
 	)
 );
-$columns = array(
+$affibloom_columns = array(
 	// Each column: its class, its label and Lasso's tooltip in D19's wording.
 	array( 'name', __( 'Name', 'affibloom' ), '' ),
 	array( 'products', __( 'Products', 'affibloom' ), __( 'These are the products used in the table.', 'affibloom' ) ),
@@ -35,7 +35,7 @@ $columns = array(
 	array( 'clone', __( 'Clone', 'affibloom' ), __( 'Make a copy of this table.', 'affibloom' ) ),
 );
 ?>
-<?php if ( 0 === $tables->total ) : ?>
+<?php if ( 0 === $affibloom_tables->total ) : ?>
 	<div class="affibloom-card affibloom-empty">
 		<span class="affibloom-chip"><?php $this->render( 'admin/partials/icon', array( 'name' => 'table' ) ); ?></span>
 		<p class="affibloom-empty__message"><?php esc_html_e( 'Create Beautiful Comparison Tables', 'affibloom' ); ?></p>
@@ -47,17 +47,17 @@ $columns = array(
 			<table class="affibloom-table affibloom-table--tables">
 				<thead>
 					<tr>
-						<?php foreach ( $columns as $column ) : ?>
-							<th scope="col" class="affibloom-col-<?php echo esc_attr( $column[0] ); ?>">
-								<span class="affibloom-th"><?php echo esc_html( $column[1] ); ?></span>
+						<?php foreach ( $affibloom_columns as $affibloom_column ) : ?>
+							<th scope="col" class="affibloom-col-<?php echo esc_attr( $affibloom_column[0] ); ?>">
+								<span class="affibloom-th"><?php echo esc_html( $affibloom_column[1] ); ?></span>
 								<?php
-								if ( '' !== $column[2] ) {
+								if ( '' !== $affibloom_column[2] ) {
 									$this->render(
 										'admin/partials/help',
 										array(
-											'id'    => 'affibloom-tables-' . $column[0] . '-help',
-											'text'  => $column[2],
-											'label' => $column[1],
+											'id'    => 'affibloom-tables-' . $affibloom_column[0] . '-help',
+											'text'  => $affibloom_column[2],
+											'label' => $affibloom_column[1],
 										)
 									);
 								}
@@ -67,13 +67,13 @@ $columns = array(
 					</tr>
 				</thead>
 				<tbody>
-					<?php foreach ( $tables->items as $table ) : ?>
+					<?php foreach ( $affibloom_tables->items as $affibloom_table ) : ?>
 						<?php
 						$this->render(
 							'admin/partials/table-row',
 							array(
-								'table'     => $table,
-								'locations' => $view['locations'][ (int) $table->id ] ?? 0,
+								'table'     => $affibloom_table,
+								'locations' => $view['locations'][ (int) $affibloom_table->id ] ?? 0,
 							)
 						);
 						?>
@@ -88,16 +88,16 @@ $columns = array(
 					sprintf(
 						/* translators: 1: first table shown, 2: last table shown, 3: tables in the whole list. */
 						__( '%1$s-%2$s of %3$s', 'affibloom' ),
-						number_format_i18n( $tables->first() ),
-						number_format_i18n( $tables->last() ),
-						number_format_i18n( $tables->total )
+						number_format_i18n( $affibloom_tables->first() ),
+						number_format_i18n( $affibloom_tables->last() ),
+						number_format_i18n( $affibloom_tables->total )
 					)
 				);
 				?>
 			</span>
-			<?php if ( $links ) : ?>
+			<?php if ( $affibloom_links ) : ?>
 				<nav class="affibloom-pagination" aria-label="<?php esc_attr_e( 'Tables', 'affibloom' ); ?>">
-					<?php echo wp_kses_post( $links ); ?>
+					<?php echo wp_kses_post( $affibloom_links ); ?>
 				</nav>
 			<?php endif; ?>
 		</div>

@@ -26,9 +26,9 @@ defined( 'ABSPATH' ) || exit;
 			<p id="<?php echo esc_attr( $view['id'] ); ?>-text" class="affibloom-modal__intro"><?php echo esc_html( $view['text'] ); ?></p>
 			<?php if ( isset( $view['hosts'] ) ) : ?>
 				<ul class="affibloom-holdup__hosts">
-					<?php foreach ( $view['hosts']->items as $holdup_host ) : ?>
+					<?php foreach ( $view['hosts']->items as $affibloom_holdup_host ) : ?>
 						<li>
-							<a href="<?php echo esc_url( (string) get_edit_post_link( $holdup_host->id, 'raw' ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( '' !== $holdup_host->title ? $holdup_host->title : __( '(no title)', 'affibloom' ) ); ?></a>
+							<a href="<?php echo esc_url( (string) get_edit_post_link( $affibloom_holdup_host->id, 'raw' ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( '' !== $affibloom_holdup_host->title ? $affibloom_holdup_host->title : __( '(no title)', 'affibloom' ) ); ?></a>
 						</li>
 					<?php endforeach; ?>
 				</ul>

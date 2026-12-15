@@ -12,35 +12,35 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$api     = $view['api'];
-$country = $view['settings']->string( 'default_country' );
-$states  = array(
+$affibloom_api     = $view['api'];
+$affibloom_country = $view['settings']->string( 'default_country' );
+$affibloom_states  = array(
 	'not-set-up' => __( 'Not set up', 'affibloom' ),
 	'saved'      => __( 'Saved, not validated', 'affibloom' ),
 	'validated'  => __( 'Validated', 'affibloom' ),
 	'refused'    => __( 'Refused by Amazon', 'affibloom' ),
 );
-$kept    = __( 'Saved. Type a new value to replace it.', 'affibloom' );
+$affibloom_kept    = __( 'Saved. Type a new value to replace it.', 'affibloom' );
 // A stored Credential ID or Secret shows as this fixed mask, as the placeholder: the field's value stays empty, so the
 // stored value (not even its length) never reaches the browser, and an untouched field posts blank, which keeps it.
-$mask = str_repeat( "\u{2022}", 12 );
+$affibloom_mask = str_repeat( "\u{2022}", 12 );
 ?>
 <section class="affibloom-card affibloom-api-card" aria-labelledby="affibloom-api-card-title" data-amazon-api
 	data-validating-text="<?php esc_attr_e( 'Validating…', 'affibloom' ); ?>"
 	data-failed-text="<?php esc_attr_e( 'Unable to verify Creators API credentials.', 'affibloom' ); ?>"
-	data-states="<?php echo esc_attr( (string) wp_json_encode( $states ) ); ?>">
+	data-states="<?php echo esc_attr( (string) wp_json_encode( $affibloom_states ) ); ?>">
 	<div class="affibloom-card__head affibloom-api-card__head">
 		<h2 class="affibloom-card__title" id="affibloom-api-card-title"><?php esc_html_e( 'Amazon Product Data API', 'affibloom' ); ?></h2>
-		<span class="affibloom-state affibloom-state--<?php echo esc_attr( $api['state'] ); ?>" data-api-state><?php echo esc_html( $states[ $api['state'] ] ); ?></span>
-		<?php if ( null !== $api['refusal'] ) : ?>
+		<span class="affibloom-state affibloom-state--<?php echo esc_attr( $affibloom_api['state'] ); ?>" data-api-state><?php echo esc_html( $affibloom_states[ $affibloom_api['state'] ] ); ?></span>
+		<?php if ( null !== $affibloom_api['refusal'] ) : ?>
 			<?php // Kept, not cleared as Lasso does (C1Q0): when and why Amazon refused them; a successful Validate hides it. ?>
 			<?php
 			// The time stays on one line (a <time> that does not wrap).
-			$refused_at = '<time datetime="' . esc_attr( str_replace( ' ', 'T', $api['refusal']['at'] ) . 'Z' ) . '">' . esc_html( substr( $api['refusal']['at'], 0, 16 ) . ' UTC' ) . '</time>';
+			$affibloom_refused_at = '<time datetime="' . esc_attr( str_replace( ' ', 'T', $affibloom_api['refusal']['at'] ) . 'Z' ) . '">' . esc_html( substr( $affibloom_api['refusal']['at'], 0, 16 ) . ' UTC' ) . '</time>';
 			/* translators: 1: date and time, "2026-11-15 07:46 UTC"; 2: Amazon's answer, "HTTP 401, invalid_client". */
-			$refused_text = sprintf( esc_html__( 'Amazon refused these credentials on %1$s (%2$s). Check them and Validate again.', 'affibloom' ), $refused_at, esc_html( $api['refusal']['reason'] ) );
+			$affibloom_refused_text = sprintf( esc_html__( 'Amazon refused these credentials on %1$s (%2$s). Check them and Validate again.', 'affibloom' ), $affibloom_refused_at, esc_html( $affibloom_api['refusal']['reason'] ) );
 			?>
-			<p class="affibloom-api-card__refusal" data-api-refusal><?php echo wp_kses( $refused_text, array( 'time' => array( 'datetime' => true ) ) ); ?></p>
+			<p class="affibloom-api-card__refusal" data-api-refusal><?php echo wp_kses( $affibloom_refused_text, array( 'time' => array( 'datetime' => true ) ) ); ?></p>
 		<?php endif; ?>
 	</div>
 	<div class="affibloom-card__body affibloom-card__body--fields">
@@ -59,8 +59,8 @@ $mask = str_repeat( "\u{2022}", 12 );
 				?>
 			</div>
 			<select class="affibloom-input affibloom-select" id="affibloom-setting-default_country" name="settings[default_country]" aria-describedby="affibloom-setting-default_country-help">
-				<?php foreach ( $api['countries'] as $code => $name ) : ?>
-					<option value="<?php echo esc_attr( $code ); ?>" <?php selected( $country, $code ); ?>><?php echo esc_html( $name ); ?></option>
+				<?php foreach ( $affibloom_api['countries'] as $affibloom_code => $affibloom_name ) : ?>
+					<option value="<?php echo esc_attr( $affibloom_code ); ?>" <?php selected( $affibloom_country, $affibloom_code ); ?>><?php echo esc_html( $affibloom_name ); ?></option>
 				<?php endforeach; ?>
 			</select>
 		</div>
@@ -81,32 +81,32 @@ $mask = str_repeat( "\u{2022}", 12 );
 			// new-password, not off: browsers ignore "off" on password fields. With the password managers' ignore hints, no
 			// saved login password is filled in, which Save Changes would store over the credential.
 			?>
-			<input type="password" class="affibloom-input<?php echo $api['has_credential_id'] ? ' affibloom-input--kept' : ''; ?>" id="affibloom-api-credential_id" name="amazon_api[credential_id]" value="" autocomplete="new-password"
+			<input type="password" class="affibloom-input<?php echo $affibloom_api['has_credential_id'] ? ' affibloom-input--kept' : ''; ?>" id="affibloom-api-credential_id" name="amazon_api[credential_id]" value="" autocomplete="new-password"
 				data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"
-				placeholder="<?php echo esc_attr( $api['has_credential_id'] ? $mask : 'amzn1.application-oa2-client.xxxxx' ); ?>" <?php echo $api['has_credential_id'] ? 'aria-describedby="affibloom-api-credential_id-kept"' : ''; ?>>
-			<?php if ( $api['has_credential_id'] ) : ?>
-				<p class="affibloom-field__hint" id="affibloom-api-credential_id-kept"><?php echo esc_html( $kept ); ?></p>
+				placeholder="<?php echo esc_attr( $affibloom_api['has_credential_id'] ? $affibloom_mask : 'amzn1.application-oa2-client.xxxxx' ); ?>" <?php echo $affibloom_api['has_credential_id'] ? 'aria-describedby="affibloom-api-credential_id-kept"' : ''; ?>>
+			<?php if ( $affibloom_api['has_credential_id'] ) : ?>
+				<p class="affibloom-field__hint" id="affibloom-api-credential_id-kept"><?php echo esc_html( $affibloom_kept ); ?></p>
 			<?php endif; ?>
 		</div>
 
 		<div class="affibloom-field">
 			<label class="affibloom-label" for="affibloom-api-secret"><?php esc_html_e( 'Secret', 'affibloom' ); ?></label>
-			<input type="password" class="affibloom-input<?php echo $api['has_secret'] ? ' affibloom-input--kept' : ''; ?>" id="affibloom-api-secret" name="amazon_api[secret]" value="" autocomplete="new-password"
+			<input type="password" class="affibloom-input<?php echo $affibloom_api['has_secret'] ? ' affibloom-input--kept' : ''; ?>" id="affibloom-api-secret" name="amazon_api[secret]" value="" autocomplete="new-password"
 				data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"
-				placeholder="<?php echo esc_attr( $api['has_secret'] ? $mask : 'client-secret' ); ?>" <?php echo $api['has_secret'] ? 'aria-describedby="affibloom-api-secret-kept"' : ''; ?>>
-			<?php if ( $api['has_secret'] ) : ?>
-				<p class="affibloom-field__hint" id="affibloom-api-secret-kept"><?php echo esc_html( $kept ); ?></p>
+				placeholder="<?php echo esc_attr( $affibloom_api['has_secret'] ? $affibloom_mask : 'client-secret' ); ?>" <?php echo $affibloom_api['has_secret'] ? 'aria-describedby="affibloom-api-secret-kept"' : ''; ?>>
+			<?php if ( $affibloom_api['has_secret'] ) : ?>
+				<p class="affibloom-field__hint" id="affibloom-api-secret-kept"><?php echo esc_html( $affibloom_kept ); ?></p>
 			<?php endif; ?>
 		</div>
 
 		<div class="affibloom-api-card__pair">
 			<div class="affibloom-field">
 				<label class="affibloom-label" for="affibloom-api-partner_tag"><?php esc_html_e( 'Partner tag', 'affibloom' ); ?></label>
-				<input type="text" class="affibloom-input" id="affibloom-api-partner_tag" name="amazon_api[partner_tag]" value="<?php echo esc_attr( $api['partner_tag'] ); ?>" placeholder="yourtag-20" autocomplete="off">
+				<input type="text" class="affibloom-input" id="affibloom-api-partner_tag" name="amazon_api[partner_tag]" value="<?php echo esc_attr( $affibloom_api['partner_tag'] ); ?>" placeholder="yourtag-20" autocomplete="off">
 			</div>
 			<div class="affibloom-field">
 				<label class="affibloom-label" for="affibloom-api-version"><?php esc_html_e( 'Version', 'affibloom' ); ?></label>
-				<input type="text" class="affibloom-input" id="affibloom-api-version" name="amazon_api[version]" value="<?php echo esc_attr( $api['version'] ); ?>" placeholder="3.1" autocomplete="off">
+				<input type="text" class="affibloom-input" id="affibloom-api-version" name="amazon_api[version]" value="<?php echo esc_attr( $affibloom_api['version'] ); ?>" placeholder="3.1" autocomplete="off">
 			</div>
 		</div>
 

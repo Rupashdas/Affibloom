@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$share_buttons = array(
+$affibloom_share_buttons = array(
 	array( 'public', 'link', __( 'Copy shareable URL', 'affibloom' ) ),
 	array( 'destination', 'new-tab', __( 'Copy destination URL', 'affibloom' ) ),
 	array( 'disclosure', 'info', __( 'Copy disclosure', 'affibloom' ) ),
@@ -26,13 +26,13 @@ $share_buttons = array(
 	<h2 class="affibloom-card__title" id="affibloom-share-kit-title"><?php esc_html_e( 'Share kit', 'affibloom' ); ?></h2>
 	<p class="affibloom-card__intro"><?php esc_html_e( 'Copy snippets for posts, email, and social.', 'affibloom' ); ?></p>
 	<div class="affibloom-share-kit__buttons">
-		<?php foreach ( $share_buttons as [ $target, $icon, $label ] ) : ?>
+		<?php foreach ( $affibloom_share_buttons as [ $affibloom_target, $affibloom_icon, $affibloom_label ] ) : ?>
 			<?php // The name stays the action while the visible text says "Copied!". ?>
-			<button type="button" class="affibloom-button affibloom-button--small affibloom-button--secondary" data-share="<?php echo esc_attr( $target ); ?>"
-				aria-label="<?php echo esc_attr( $label ); ?>"
-				<?php disabled( in_array( $target, array( 'shortcode', 'block' ), true ) && '' === $view[ $target ] ); ?>>
-				<?php $this->render( 'admin/partials/icon', array( 'name' => $icon ) ); ?>
-				<span data-share-label><?php echo esc_html( $label ); ?></span>
+			<button type="button" class="affibloom-button affibloom-button--small affibloom-button--secondary" data-share="<?php echo esc_attr( $affibloom_target ); ?>"
+				aria-label="<?php echo esc_attr( $affibloom_label ); ?>"
+				<?php disabled( in_array( $affibloom_target, array( 'shortcode', 'block' ), true ) && '' === $view[ $affibloom_target ] ); ?>>
+				<?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_icon ) ); ?>
+				<span data-share-label><?php echo esc_html( $affibloom_label ); ?></span>
 			</button>
 		<?php endforeach; ?>
 	</div>

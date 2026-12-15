@@ -12,12 +12,12 @@
 defined( 'ABSPATH' ) || exit;
 ?>
 <nav class="affibloom-tabs" aria-label="<?php echo esc_attr( $view['label'] ); ?>">
-	<?php foreach ( $view['items'] as $tab_item ) : ?>
-		<?php $tab_current = ! empty( $tab_item['current'] ); ?>
-		<a class="affibloom-tabs__tab<?php echo $tab_current ? ' is-active' : ''; ?>" href="<?php echo esc_url( $tab_item['url'] ); ?>"<?php echo $tab_current ? ' aria-current="page"' : ''; ?>>
-			<?php echo esc_html( $tab_item['label'] ); ?>
-			<?php if ( ! empty( $tab_item['count'] ) || ( isset( $tab_item['count'] ) && ! empty( $tab_item['show_zero'] ) ) ) : ?>
-				<span class="affibloom-tabs__count"<?php echo isset( $tab_item['key'] ) ? ' data-tab-count="' . esc_attr( $tab_item['key'] ) . '"' : ''; ?>><?php echo esc_html( number_format_i18n( $tab_item['count'] ) ); ?></span>
+	<?php foreach ( $view['items'] as $affibloom_tab_item ) : ?>
+		<?php $affibloom_tab_current = ! empty( $affibloom_tab_item['current'] ); ?>
+		<a class="affibloom-tabs__tab<?php echo $affibloom_tab_current ? ' is-active' : ''; ?>" href="<?php echo esc_url( $affibloom_tab_item['url'] ); ?>"<?php echo $affibloom_tab_current ? ' aria-current="page"' : ''; ?>>
+			<?php echo esc_html( $affibloom_tab_item['label'] ); ?>
+			<?php if ( ! empty( $affibloom_tab_item['count'] ) || ( isset( $affibloom_tab_item['count'] ) && ! empty( $affibloom_tab_item['show_zero'] ) ) ) : ?>
+				<span class="affibloom-tabs__count"<?php echo isset( $affibloom_tab_item['key'] ) ? ' data-tab-count="' . esc_attr( $affibloom_tab_item['key'] ) . '"' : ''; ?>><?php echo esc_html( number_format_i18n( $affibloom_tab_item['count'] ) ); ?></span>
 			<?php endif; ?>
 		</a>
 	<?php endforeach; ?>

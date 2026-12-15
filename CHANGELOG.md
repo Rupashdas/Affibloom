@@ -6,6 +6,42 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [1.0.13] - 2026-12-14
 
+### Template variables carry the prefix
+
+Plugin Check reported 669 warnings against the plugin, and 668 of them were one sniff:
+`WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound`, over 375 distinct names in 135 template
+files. The sniff reads each file on its own, sees a top-level `$product = ...`, and calls it a global. It is not
+one: `Template::render()` does `include $file` inside a method, so every template's variables are that method
+call's locals, and a partial rendered from a template gets a fresh scope rather than its parent's.
+
+The code was right and the report was still 669 lines long, which is 669 lines a reviewer has to read past. Every
+variable a template assigns now carries the `affibloom_` prefix. Only names changed.
+
+The rename was driven from Plugin Check's own output -- the 668 (file, variable) pairs it names -- and applied
+with PHP's tokenizer, so only real PHP variables moved; inline HTML, JavaScript and single-quoted strings were
+left untouched. Rebuilding all 178 templates from their tokens without renaming anything first proved the
+round-trip byte-identical, so nothing else could shift. 2,624 occurrences changed: the 668 assignments and their
+reads.
+
+Checked three ways: `php -l` on all 178 templates; a scope pass over every template before and after, whose set of
+read-but-never-assigned names is unchanged once the prefix is stripped back off, so no read was left pointing at a
+name that no longer exists; and the six Affibloom admin screens, whose rendered text hashes to exactly what it did
+before, with no PHP notice on any of them.
+
+### The Fields route takes `omit`, not `exclude`
+
+The last of the 669 was `WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude` on the `exclude`
+argument of `GET /affibloom/v1/fields`. That sniff is about excluding posts from a query. This value never
+reaches one: it ends at `FieldLibrary::search()`, which filters the loaded field library in memory with
+`in_array()`.
+
+The argument is now `omit`, which says what it does. Only the plugin's own `table-builder-cells.js` sends it.
+Dispatched as an administrator: without it the route returns 9 fields, with `omit` set to the first one it returns
+8 and that field is gone.
+
+Plugin Check on the Tools screen, all five categories, errors and warnings: **Checks complete. No errors found.**
+
+
 ### Smart CSS Loading judges archives too
 
 `BoxDetector::page_needs_css()` returned `true` for every view that is not a single post or page, so an archive,

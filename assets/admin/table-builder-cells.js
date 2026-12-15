@@ -207,7 +207,7 @@
 		start: 'library',
 		findCreated: true,
 		query: function () {
-			return { for: 'table', per_page: 6, exclude: fieldsInTable() };
+			return { for: 'table', per_page: 6, omit: fieldsInTable() };
 		},
 		add: function ( field, button ) {
 			tb.enqueue( {

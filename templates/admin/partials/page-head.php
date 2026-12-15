@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$head_title_class = trim( 'affibloom-page__title ' . ( $view['title_class'] ?? '' ) );
+$affibloom_head_title_class = trim( 'affibloom-page__title ' . ( $view['title_class'] ?? '' ) );
 ?>
 <div class="affibloom-page__head">
 	<?php if ( isset( $view['back'] ) ) : ?>
@@ -29,7 +29,7 @@ $head_title_class = trim( 'affibloom-page__title ' . ( $view['title_class'] ?? '
 			</span>
 		<?php endif; ?>
 		<div class="affibloom-page__head-text">
-			<h1 class="<?php echo esc_attr( $head_title_class ); ?>"<?php echo isset( $view['title_id'] ) ? ' id="' . esc_attr( $view['title_id'] ) . '"' : ''; ?><?php echo empty( $view['tooltip'] ) ? '' : ' title="' . esc_attr( $view['title'] ) . '"'; ?>><?php echo esc_html( $view['title'] ); ?></h1>
+			<h1 class="<?php echo esc_attr( $affibloom_head_title_class ); ?>"<?php echo isset( $view['title_id'] ) ? ' id="' . esc_attr( $view['title_id'] ) . '"' : ''; ?><?php echo empty( $view['tooltip'] ) ? '' : ' title="' . esc_attr( $view['title'] ) . '"'; ?>><?php echo esc_html( $view['title'] ); ?></h1>
 			<?php if ( isset( $view['link'] ) ) : ?>
 				<?php // The product's link under its name (D5); product-save.js updates it after a save. ?>
 				<a class="affibloom-product-url" href="<?php echo esc_url( $view['link'] ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $view['link'] ); ?></a>

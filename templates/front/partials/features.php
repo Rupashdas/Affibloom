@@ -14,7 +14,7 @@ if ( array() === $view->features ) {
 }
 ?>
 <ul class="affibloom-feature-list">
-	<?php foreach ( $view->features as $feature ) : ?>
-		<li><?php echo esc_html( $feature ); ?></li>
+	<?php foreach ( $view->features as $affibloom_feature ) : ?>
+		<li><?php echo esc_html( $affibloom_feature ); ?></li>
 	<?php endforeach; ?>
 </ul>

@@ -10,11 +10,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$settings = $view['settings'];
+$affibloom_settings = $view['settings'];
 
 // Key => label, help text, and whether the "Update Link Settings" dialog is offered (R47, R50: not for duplicates and
 // auto-detect; Link Cloaking joined with F24, Detect Opportunities with F22's Task O6).
-$rows = array(
+$affibloom_rows = array(
 	'new_tab'              => array( __( 'New Window / Tab', 'affibloom' ), __( 'When enabled, users who click this link will have it loaded in a new tab.', 'affibloom' ), true ),
 	'nofollow'             => array( __( 'NoFollow / NoIndex', 'affibloom' ), __( "When enabled, this link will be set to nofollow. This indicates to Google that it's an affiliate link.", 'affibloom' ), true ),
 	'sponsored'            => array( __( 'Sponsored', 'affibloom' ), __( 'When enabled, this link will be set to sponsored.', 'affibloom' ), true ),
@@ -32,18 +32,18 @@ $rows = array(
 	</div>
 	<div class="affibloom-card__body affibloom-card__body--fields">
 		<?php
-		foreach ( $rows as $key => [ $label, $help, $override ] ) {
+		foreach ( $affibloom_rows as $affibloom_key => [ $affibloom_label, $affibloom_help, $affibloom_override ] ) {
 			$this->render(
 				'admin/partials/switch-row',
 				array(
-					'id'      => 'affibloom-setting-' . $key,
-					'name'    => 'settings[' . $key . ']',
-					'label'   => $label,
-					'checked' => $settings->bool( $key ),
-					'help'    => $help,
-					'data'    => $override ? array(
-						'link-default' => $key,
-						'link-label'   => $label,
+					'id'      => 'affibloom-setting-' . $affibloom_key,
+					'name'    => 'settings[' . $affibloom_key . ']',
+					'label'   => $affibloom_label,
+					'checked' => $affibloom_settings->bool( $affibloom_key ),
+					'help'    => $affibloom_help,
+					'data'    => $affibloom_override ? array(
+						'link-default' => $affibloom_key,
+						'link-label'   => $affibloom_label,
 					) : array(),
 				)
 			);

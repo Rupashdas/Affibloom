@@ -19,20 +19,20 @@ use Affibloom\Interface\Admin\RichEditorSettings;
 use Affibloom\Interface\Admin\TablesScreen;
 use Affibloom\Interface\ShortcodeText;
 
-$table      = $view['table'] ?? new Table( null, '' );
-$horizontal = TableStyle::Row === $table->style;
-$heading    = '' !== $table->name ? $table->name : $view['untitled'];
+$affibloom_table      = $view['table'] ?? new Table( null, '' );
+$affibloom_horizontal = TableStyle::Row === $affibloom_table->style;
+$affibloom_heading    = '' !== $affibloom_table->name ? $affibloom_table->name : $view['untitled'];
 /* translators: %s: how many tables there are. */
-$all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $view['all'] ) );
+$affibloom_all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $view['all'] ) );
 ?>
 <div class="wrap affibloom-admin">
 	<?php $this->render( 'admin/partials/header' ); ?>
 
-	<div class="affibloom-page affibloom-table-page" data-table-builder data-table-id="<?php echo esc_attr( (string) ( $table->id ?? 0 ) ); ?>"
-		data-revision="<?php echo esc_attr( (string) $table->revision ); ?>" data-untitled="<?php echo esc_attr( $view['untitled'] ); ?>"
+	<div class="affibloom-page affibloom-table-page" data-table-builder data-table-id="<?php echo esc_attr( (string) ( $affibloom_table->id ?? 0 ) ); ?>"
+		data-revision="<?php echo esc_attr( (string) $affibloom_table->revision ); ?>" data-untitled="<?php echo esc_attr( $view['untitled'] ); ?>"
 		data-saving="<?php esc_attr_e( 'Saving…', 'affibloom' ); ?>" data-saved="<?php esc_attr_e( 'Saved', 'affibloom' ); ?>" data-unsaved="<?php esc_attr_e( 'Not saved', 'affibloom' ); ?>"
 		data-failed="<?php esc_attr_e( 'Could not save. Please try again.', 'affibloom' ); ?>" data-reload="<?php esc_attr_e( 'Reload', 'affibloom' ); ?>"
-		data-table-style="<?php echo esc_attr( $table->style->value ); ?>"
+		data-table-style="<?php echo esc_attr( $affibloom_table->style->value ); ?>"
 		<?php /* translators: 1: what is moved, 2: its place, 3: how many places. */ ?>
 		data-drag-lifted="<?php esc_attr_e( 'Picked up %1$s, place %2$s of %3$s. Move with the arrow keys, drop with Space.', 'affibloom' ); ?>"
 		<?php /* translators: 1: what is moved, 2: its place, 3: how many places. */ ?>
@@ -47,17 +47,17 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 		$this->render(
 			'admin/partials/page-head',
 			array(
-				'title'        => $heading,
+				'title'        => $affibloom_heading,
 				'title_id'     => 'affibloom-table-heading',
 				'back'         => array(
 					'url'   => TablesScreen::url(),
-					'label' => $all_label,
+					'label' => $affibloom_all_label,
 				),
 				'actions'      => 'admin/partials/table-head-actions',
 				'actions_args' => array(
-					'saved'     => null !== $table->id,
-					'has_id'    => null !== $table->id,
-					'shortcode' => ShortcodeText::table( (int) $table->id ),
+					'saved'     => null !== $affibloom_table->id,
+					'has_id'    => null !== $affibloom_table->id,
+					'shortcode' => ShortcodeText::table( (int) $affibloom_table->id ),
 				),
 			)
 		);
@@ -67,8 +67,8 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 			<form class="affibloom-card affibloom-table-settings" data-table-settings>
 				<div class="affibloom-table-settings__field">
 					<label class="affibloom-label" for="affibloom-table-name"><?php esc_html_e( 'Name', 'affibloom' ); ?></label>
-					<input type="text" id="affibloom-table-name" class="affibloom-input" name="title" value="<?php echo esc_attr( $table->name ); ?>"
-						placeholder="<?php echo esc_attr( $heading ); ?>" title="<?php esc_attr_e( 'Use this to identify your tables', 'affibloom' ); ?>" autocomplete="off">
+					<input type="text" id="affibloom-table-name" class="affibloom-input" name="title" value="<?php echo esc_attr( $affibloom_table->name ); ?>"
+						placeholder="<?php echo esc_attr( $affibloom_heading ); ?>" title="<?php esc_attr_e( 'Use this to identify your tables', 'affibloom' ); ?>" autocomplete="off">
 				</div>
 				<div class="affibloom-table-settings__field">
 					<span class="affibloom-label"><?php esc_html_e( 'Options', 'affibloom' ); ?></span>
@@ -79,12 +79,12 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 							'id'      => 'affibloom-table-show-field-name',
 							'name'    => 'show_field_name',
 							'label'   => __( 'Show Field Name', 'affibloom' ),
-							'checked' => $table->show_field_name,
+							'checked' => $affibloom_table->show_field_name,
 							'help'    => __( 'Show field name in a Table', 'affibloom' ),
 						)
 					);
 					?>
-					<div data-table-headers-row<?php echo $horizontal ? '' : ' hidden'; ?>>
+					<div data-table-headers-row<?php echo $affibloom_horizontal ? '' : ' hidden'; ?>>
 						<?php
 						$this->render(
 							'admin/partials/switch-row',
@@ -92,7 +92,7 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 								'id'      => 'affibloom-table-show-headers',
 								'name'    => 'show_headers',
 								'label'   => __( 'Show Headers', 'affibloom' ),
-								'checked' => $table->show_headers,
+								'checked' => $affibloom_table->show_headers,
 								'help'    => __( 'Hide the column header in a Horizontal Table', 'affibloom' ),
 							)
 						);
@@ -102,25 +102,25 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 				<div class="affibloom-table-settings__field">
 					<label class="affibloom-label" for="affibloom-table-style"><?php esc_html_e( 'Style', 'affibloom' ); ?></label>
 					<select id="affibloom-table-style" class="affibloom-select" name="style" title="<?php esc_attr_e( 'This changes the orientation of your table', 'affibloom' ); ?>">
-						<option value="<?php echo esc_attr( TableStyle::Row->value ); ?>" <?php selected( $horizontal ); ?>><?php esc_html_e( 'Horizontal', 'affibloom' ); ?></option>
-						<option value="<?php echo esc_attr( TableStyle::Column->value ); ?>" <?php selected( ! $horizontal ); ?>><?php esc_html_e( 'Vertical', 'affibloom' ); ?></option>
+						<option value="<?php echo esc_attr( TableStyle::Row->value ); ?>" <?php selected( $affibloom_horizontal ); ?>><?php esc_html_e( 'Horizontal', 'affibloom' ); ?></option>
+						<option value="<?php echo esc_attr( TableStyle::Column->value ); ?>" <?php selected( ! $affibloom_horizontal ); ?>><?php esc_html_e( 'Vertical', 'affibloom' ); ?></option>
 					</select>
 				</div>
 				<div class="affibloom-table-settings__field">
 					<label class="affibloom-label" for="affibloom-table-theme"><?php esc_html_e( 'Theme', 'affibloom' ); ?></label>
 					<select id="affibloom-table-theme" class="affibloom-select" name="theme" title="<?php esc_attr_e( 'Change the look and feel of your table', 'affibloom' ); ?>">
-						<?php foreach ( TableTheme::ALL as $theme ) : ?>
-							<option value="<?php echo esc_attr( $theme ); ?>" <?php selected( $theme, $table->theme ); ?>><?php echo esc_html( $theme ); ?></option>
+						<?php foreach ( TableTheme::ALL as $affibloom_theme ) : ?>
+							<option value="<?php echo esc_attr( $affibloom_theme ); ?>" <?php selected( $affibloom_theme, $affibloom_table->theme ); ?>><?php echo esc_html( $affibloom_theme ); ?></option>
 						<?php endforeach; ?>
 					</select>
 				</div>
 			</form>
-			<?php if ( null === $table->id ) : ?>
+			<?php if ( null === $affibloom_table->id ) : ?>
 				<p class="affibloom-field__hint" id="affibloom-table-name-first"><?php esc_html_e( 'Name the table to create it; Theme and the options follow once it exists.', 'affibloom' ); ?></p>
 			<?php endif; ?>
 			<p class="affibloom-field__error affibloom-table-page__error" data-table-error role="alert" hidden></p>
 
-			<?php if ( null !== $table->id ) : ?>
+			<?php if ( null !== $affibloom_table->id ) : ?>
 				<?php
 				// The toolbar stays outside the redrawn canvas (deviation 151): its labels and the preview's state survive a redraw.
 				?>
@@ -135,7 +135,7 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 					</button>
 					<button type="button" class="affibloom-button affibloom-button--secondary" data-table-action="add-line">
 						<?php $this->render( 'admin/partials/icon', array( 'name' => 'plus' ) ); ?>
-						<span data-line-label data-row="<?php esc_attr_e( 'Add Row', 'affibloom' ); ?>" data-column="<?php esc_attr_e( 'Add Column', 'affibloom' ); ?>"><?php echo esc_html( $horizontal ? __( 'Add Column', 'affibloom' ) : __( 'Add Row', 'affibloom' ) ); ?></span>
+						<span data-line-label data-row="<?php esc_attr_e( 'Add Row', 'affibloom' ); ?>" data-column="<?php esc_attr_e( 'Add Column', 'affibloom' ); ?>"><?php echo esc_html( $affibloom_horizontal ? __( 'Add Column', 'affibloom' ) : __( 'Add Row', 'affibloom' ) ); ?></span>
 					</button>
 					<?php // R54 (Task T15): Preview Table, which reads Edit Table while the preview shows. ?>
 					<button type="button" class="affibloom-button affibloom-button--secondary affibloom-table-toolbar__preview" data-table-action="preview" aria-pressed="false"
@@ -146,7 +146,7 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 				</div>
 			<?php endif; ?>
 
-			<div class="affibloom-table-workspace<?php echo null === $table->id ? ' affibloom-table-workspace--new' : ''; ?>">
+			<div class="affibloom-table-workspace<?php echo null === $affibloom_table->id ? ' affibloom-table-workspace--new' : ''; ?>">
 				<div class="affibloom-table-workspace__canvas">
 					<div id="affibloom-table-builder" data-table-builder-region>
 						<?php $this->render( 'admin/partials/table-builder', $view['builder'] ); ?>
@@ -154,7 +154,7 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 					<?php // R54 (Task T15): the reader's table, in its own frame, while Preview Table is on. ?>
 					<div class="affibloom-card affibloom-table-preview" data-table-preview hidden data-frame-title="<?php esc_attr_e( 'Table preview', 'affibloom' ); ?>"></div>
 				</div>
-				<?php if ( null !== $table->id ) : ?>
+				<?php if ( null !== $affibloom_table->id ) : ?>
 					<?php
 					$this->render(
 						'admin/partials/table-inspector',
@@ -172,7 +172,7 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 
 			<p class="affibloom-table-page__delete">
 				<?php // R41, D12 (Task T11): unused, Lasso's question; used, "Hold Up". The server checks again. ?>
-				<button type="button" class="affibloom-button affibloom-button--danger" data-table-delete aria-haspopup="dialog"<?php echo null === $table->id ? ' hidden' : ''; ?>><?php esc_html_e( 'Delete This Table', 'affibloom' ); ?></button>
+				<button type="button" class="affibloom-button affibloom-button--danger" data-table-delete aria-haspopup="dialog"<?php echo null === $affibloom_table->id ? ' hidden' : ''; ?>><?php esc_html_e( 'Delete This Table', 'affibloom' ); ?></button>
 			</p>
 		</div>
 	</div>
@@ -187,7 +187,7 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 		array(
 			'id'            => 'affibloom-table-delete',
 			/* translators: %s: the table's name. */
-			'title'         => sprintf( __( 'Delete "%s"', 'affibloom' ), $table->name ),
+			'title'         => sprintf( __( 'Delete "%s"', 'affibloom' ), $affibloom_table->name ),
 			'text'          => __( "If deleted, you won't be able to get its back.", 'affibloom' ),
 			'confirm_label' => __( 'OK', 'affibloom' ),
 			'confirm_attr'  => 'data-table-delete-confirm',
@@ -235,7 +235,7 @@ $all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_format_i18n( $v
 		'admin/partials/delete-modal',
 		array(
 			'id'            => 'affibloom-table-remove-row',
-			'title'         => $horizontal ? __( 'Remove this column?', 'affibloom' ) : __( 'Remove this row?', 'affibloom' ),
+			'title'         => $affibloom_horizontal ? __( 'Remove this column?', 'affibloom' ) : __( 'Remove this row?', 'affibloom' ),
 			'text'          => __( 'Its fields leave every product. Their values are kept, so adding a field back brings them back.', 'affibloom' ),
 			'confirm_label' => __( 'Remove', 'affibloom' ),
 			'confirm_attr'  => 'data-table-remove-row-confirm',

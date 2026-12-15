@@ -10,19 +10,19 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$host        = $view['host'];
-$edit        = (string) get_edit_post_link( $host->id, 'raw' );
-$host_title  = '' !== $host->title ? $host->title : __( '(no title)', 'affibloom' );
-$host_status = $host->is_published() ? null : get_post_status_object( $host->status );
+$affibloom_host        = $view['host'];
+$affibloom_edit        = (string) get_edit_post_link( $affibloom_host->id, 'raw' );
+$affibloom_host_title  = '' !== $affibloom_host->title ? $affibloom_host->title : __( '(no title)', 'affibloom' );
+$affibloom_host_status = $affibloom_host->is_published() ? null : get_post_status_object( $affibloom_host->status );
 ?>
 <span class="affibloom-location__title">
-	<?php if ( '' !== $edit ) : ?>
-		<a href="<?php echo esc_url( $edit ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $host_title ); ?></a>
+	<?php if ( '' !== $affibloom_edit ) : ?>
+		<a href="<?php echo esc_url( $affibloom_edit ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $affibloom_host_title ); ?></a>
 	<?php else : ?>
-		<?php echo esc_html( $host_title ); ?>
+		<?php echo esc_html( $affibloom_host_title ); ?>
 	<?php endif; ?>
-	<?php if ( ! $host->is_published() ) : ?>
-		<span class="affibloom-location__status"><?php echo esc_html( null !== $host_status ? (string) $host_status->label : $host->status ); ?></span>
+	<?php if ( ! $affibloom_host->is_published() ) : ?>
+		<span class="affibloom-location__status"><?php echo esc_html( null !== $affibloom_host_status ? (string) $affibloom_host_status->label : $affibloom_host->status ); ?></span>
 	<?php endif; ?>
 	<?php if ( isset( $view['places'] ) ) : ?>
 		<span class="affibloom-location__places">
@@ -33,4 +33,4 @@ $host_status = $host->is_published() ? null : get_post_status_object( $host->sta
 		</span>
 	<?php endif; ?>
 </span>
-<a class="affibloom-location__permalink" href="<?php echo esc_url( $host->url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $host->url ); ?></a>
+<a class="affibloom-location__permalink" href="<?php echo esc_url( $affibloom_host->url ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html( $affibloom_host->url ); ?></a>

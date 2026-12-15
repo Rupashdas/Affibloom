@@ -33,9 +33,9 @@ if ( 'summary' === $view['part'] ) :
 	return;
 endif;
 
-$counts    = $view['counts'] ?? null;
-$shown_tab = $view['tab'] ?? '';
-$warm      = null !== $counts && $counts['warm_up'];
+$affibloom_counts    = $view['counts'] ?? null;
+$affibloom_shown_tab = $view['tab'] ?? '';
+$affibloom_warm      = null !== $affibloom_counts && $affibloom_counts['warm_up'];
 
 /*
  * Broken links and Out of stock filter the list (F11 R23, R25, D15, D16, D7; Task 31B): each is a link to the list on
@@ -44,52 +44,52 @@ $warm      = null !== $counts && $counts['warm_up'];
  * Amazon API the out-of-stock card says the check needs it. Opportunities (F22 R50, R51, D13; Task O8) lists the products
  * with Link Opportunities, sorted by their count, biggest first.
  */
-$alert_tiles = array(
-	array( 'broken-links', 'unlink', __( 'Broken links', 'affibloom' ), __( 'See broken URLs', 'affibloom' ), $counts['broken'] ?? null ),
-	array( 'out-of-stock', 'box', __( 'Out of stock', 'affibloom' ), __( 'See out-of-stock products', 'affibloom' ), $counts['out_of_stock'] ?? null ),
-	array( 'opportunities', 'bulb', __( 'Opportunities', 'affibloom' ), __( 'See opportunities', 'affibloom' ), $counts['opportunities'] ?? null ),
+$affibloom_alert_tiles = array(
+	array( 'broken-links', 'unlink', __( 'Broken links', 'affibloom' ), __( 'See broken URLs', 'affibloom' ), $affibloom_counts['broken'] ?? null ),
+	array( 'out-of-stock', 'box', __( 'Out of stock', 'affibloom' ), __( 'See out-of-stock products', 'affibloom' ), $affibloom_counts['out_of_stock'] ?? null ),
+	array( 'opportunities', 'bulb', __( 'Opportunities', 'affibloom' ), __( 'See opportunities', 'affibloom' ), $affibloom_counts['opportunities'] ?? null ),
 );
 // The sort each tab opens with: the oldest issue first, or the most opportunities first (R51).
-$tab_order   = array(
+$affibloom_tab_order   = array(
 	'broken-links'  => array( 'alert', 'asc' ),
 	'out-of-stock'  => array( 'alert', 'asc' ),
 	'opportunities' => array( 'opportunity_count', 'desc' ),
 );
-$warm_line   = __( 'Totals may update for up to 24 hours while links are checked.', 'affibloom' );
-$amazon_line = __( 'Amazon products are checked through the Amazon API, which is not connected (Settings → Amazon).', 'affibloom' );
+$affibloom_warm_line   = __( 'Totals may update for up to 24 hours while links are checked.', 'affibloom' );
+$affibloom_amazon_line = __( 'Amazon products are checked through the Amazon API, which is not connected (Settings → Amazon).', 'affibloom' );
 ?>
-<div class="affibloom-tiles" data-alert-tiles data-warm-line="<?php echo esc_attr( $warm_line ); ?>">
-	<?php foreach ( $alert_tiles as $tile ) : ?>
+<div class="affibloom-tiles" data-alert-tiles data-warm-line="<?php echo esc_attr( $affibloom_warm_line ); ?>">
+	<?php foreach ( $affibloom_alert_tiles as $affibloom_tile ) : ?>
 		<?php
-		if ( null === $tile[4] ) {
+		if ( null === $affibloom_tile[4] ) {
 			continue;
 		}
-		$active = $tile[0] === $shown_tab;
-		$tip    = $tile[3] . ( $warm ? "\n" . $warm_line : '' ) . ( 'out-of-stock' === $tile[0] && ! $counts['amazon_api'] ? "\n" . $amazon_line : '' );
-		$args   = $view['base'] ?? array();
-		unset( $args['filter'], $args['orderby'], $args['order'], $args['paged'] );
-		if ( ! $active ) {
-			$args += array(
-				'filter'  => $tile[0],
-				'orderby' => $tab_order[ $tile[0] ][0],
-				'order'   => $tab_order[ $tile[0] ][1],
+		$affibloom_active = $affibloom_tile[0] === $affibloom_shown_tab;
+		$affibloom_tip    = $affibloom_tile[3] . ( $affibloom_warm ? "\n" . $affibloom_warm_line : '' ) . ( 'out-of-stock' === $affibloom_tile[0] && ! $affibloom_counts['amazon_api'] ? "\n" . $affibloom_amazon_line : '' );
+		$affibloom_args   = $view['base'] ?? array();
+		unset( $affibloom_args['filter'], $affibloom_args['orderby'], $affibloom_args['order'], $affibloom_args['paged'] );
+		if ( ! $affibloom_active ) {
+			$affibloom_args += array(
+				'filter'  => $affibloom_tile[0],
+				'orderby' => $affibloom_tab_order[ $affibloom_tile[0] ][0],
+				'order'   => $affibloom_tab_order[ $affibloom_tile[0] ][1],
 			);
 		}
-		$href = add_query_arg( array_map( 'rawurlencode', array( 'page' => \Affibloom\Interface\Admin\AdminMenu::SLUG ) + $args ), admin_url( 'admin.php' ) );
+		$affibloom_href = add_query_arg( array_map( 'rawurlencode', array( 'page' => \Affibloom\Interface\Admin\AdminMenu::SLUG ) + $affibloom_args ), admin_url( 'admin.php' ) );
 		?>
-		<a class="affibloom-tile affibloom-tile--alert affibloom-tile--<?php echo esc_attr( $tile[0] ); ?> affibloom-filter-<?php echo esc_attr( 'broken-links' === $tile[0] ? 'broken' : $tile[0] ); ?>"
-			href="<?php echo esc_url( $href ); ?>" data-alert-tab="<?php echo esc_attr( $tile[0] ); ?>" data-tab-orderby="<?php echo esc_attr( $tab_order[ $tile[0] ][0] ); ?>"
-			data-tab-order="<?php echo esc_attr( $tab_order[ $tile[0] ][1] ); ?>" data-tip="<?php echo esc_attr( $tip ); ?>"
-			data-base-tip="<?php echo esc_attr( $tile[3] ); ?>"<?php echo 'out-of-stock' === $tile[0] && ! $counts['amazon_api'] ? ' data-amazon-tip="' . esc_attr( $amazon_line ) . '"' : ''; ?>
-			<?php echo $active ? 'aria-current="true"' : ''; ?> aria-busy="<?php echo $warm ? 'true' : 'false'; ?>"
+		<a class="affibloom-tile affibloom-tile--alert affibloom-tile--<?php echo esc_attr( $affibloom_tile[0] ); ?> affibloom-filter-<?php echo esc_attr( 'broken-links' === $affibloom_tile[0] ? 'broken' : $affibloom_tile[0] ); ?>"
+			href="<?php echo esc_url( $affibloom_href ); ?>" data-alert-tab="<?php echo esc_attr( $affibloom_tile[0] ); ?>" data-tab-orderby="<?php echo esc_attr( $affibloom_tab_order[ $affibloom_tile[0] ][0] ); ?>"
+			data-tab-order="<?php echo esc_attr( $affibloom_tab_order[ $affibloom_tile[0] ][1] ); ?>" data-tip="<?php echo esc_attr( $affibloom_tip ); ?>"
+			data-base-tip="<?php echo esc_attr( $affibloom_tile[3] ); ?>"<?php echo 'out-of-stock' === $affibloom_tile[0] && ! $affibloom_counts['amazon_api'] ? ' data-amazon-tip="' . esc_attr( $affibloom_amazon_line ) . '"' : ''; ?>
+			<?php echo $affibloom_active ? 'aria-current="true"' : ''; ?> aria-busy="<?php echo $affibloom_warm ? 'true' : 'false'; ?>"
 			<?php // The link's name is U2's "Broken links (3)"; dashboard.js rewrites it with the count. ?>
-			aria-label="<?php echo esc_attr( sprintf( '%s (%s)', $tile[2], number_format_i18n( $tile[4] ) ) ); ?>" data-alert-name="<?php echo esc_attr( $tile[2] ); ?>">
-			<span class="affibloom-chip"><?php $this->render( 'admin/partials/icon', array( 'name' => $tile[1] ) ); ?></span>
+			aria-label="<?php echo esc_attr( sprintf( '%s (%s)', $affibloom_tile[2], number_format_i18n( $affibloom_tile[4] ) ) ); ?>" data-alert-name="<?php echo esc_attr( $affibloom_tile[2] ); ?>">
+			<span class="affibloom-chip"><?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_tile[1] ) ); ?></span>
 			<span class="affibloom-tile__number">
-				<span data-alert-count="<?php echo esc_attr( $tile[0] ); ?>"><?php echo esc_html( number_format_i18n( $tile[4] ) ); ?></span>
-				<span class="affibloom-tile__warm" data-alert-warm<?php echo $warm ? '' : ' hidden'; ?>><?php $this->render( 'admin/partials/icon', array( 'name' => 'clock' ) ); ?></span>
+				<span data-alert-count="<?php echo esc_attr( $affibloom_tile[0] ); ?>"><?php echo esc_html( number_format_i18n( $affibloom_tile[4] ) ); ?></span>
+				<span class="affibloom-tile__warm" data-alert-warm<?php echo $affibloom_warm ? '' : ' hidden'; ?>><?php $this->render( 'admin/partials/icon', array( 'name' => 'clock' ) ); ?></span>
 			</span>
-			<span class="affibloom-tile__label"><?php echo esc_html( $tile[2] ); ?></span>
+			<span class="affibloom-tile__label"><?php echo esc_html( $affibloom_tile[2] ); ?></span>
 		</a>
 	<?php endforeach; ?>
 </div>

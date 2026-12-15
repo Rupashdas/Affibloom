@@ -13,12 +13,12 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$settings = $view['settings'];
-$per_type = __( 'Turn this on to show the disclosure in Displays by default. You can override this per display.', 'affibloom' );
-$toggles  = array(
+$affibloom_settings = $view['settings'];
+$affibloom_per_type = __( 'Turn this on to show the disclosure in Displays by default. You can override this per display.', 'affibloom' );
+$affibloom_toggles  = array(
 	'show_price'              => array( __( 'Show Price', 'affibloom' ), __( 'Turn this on to show the price in Displays by default. You can override this per display.', 'affibloom' ) ),
-	'show_disclosure'         => array( __( 'Disclosure in Single Display', 'affibloom' ), $per_type ),
-	'show_disclosure_grid'    => array( __( 'Disclosure in Grids', 'affibloom' ), $per_type ),
+	'show_disclosure'         => array( __( 'Disclosure in Single Display', 'affibloom' ), $affibloom_per_type ),
+	'show_disclosure_grid'    => array( __( 'Disclosure in Grids', 'affibloom' ), $affibloom_per_type ),
 	// Lasso's "Disclosure in Lists & Tables" wrote a list key and this one; lists show each card's own disclosure, so
 	// only the tables' key is left (2026-11-25).
 	'show_disclosure_table'   => array( __( 'Disclosure in Tables', 'affibloom' ), __( 'Turn this on to show the disclosure in comparison tables by default.', 'affibloom' ) ),
@@ -44,19 +44,19 @@ $toggles  = array(
 				?>
 			</div>
 			<textarea class="affibloom-input affibloom-input--area" id="affibloom-setting-disclosure_text" name="settings[disclosure_text]" rows="4"
-				maxlength="500" aria-describedby="affibloom-setting-disclosure_text-help"><?php echo esc_textarea( $settings->string( 'disclosure_text' ) ); ?></textarea>
+				maxlength="500" aria-describedby="affibloom-setting-disclosure_text-help"><?php echo esc_textarea( $affibloom_settings->string( 'disclosure_text' ) ); ?></textarea>
 		</div>
 
 		<?php
-		foreach ( $toggles as $key => [ $label, $help ] ) {
+		foreach ( $affibloom_toggles as $affibloom_key => [ $affibloom_label, $affibloom_help ] ) {
 			$this->render(
 				'admin/partials/switch-row',
 				array(
-					'id'      => 'affibloom-setting-' . $key,
-					'name'    => 'settings[' . $key . ']',
-					'label'   => $label,
-					'checked' => $settings->bool( $key ),
-					'help'    => $help,
+					'id'      => 'affibloom-setting-' . $affibloom_key,
+					'name'    => 'settings[' . $affibloom_key . ']',
+					'label'   => $affibloom_label,
+					'checked' => $affibloom_settings->bool( $affibloom_key ),
+					'help'    => $affibloom_help,
 				)
 			);
 		}
@@ -72,6 +72,6 @@ $toggles  = array(
 		<p class="affibloom-rail-hint" id="affibloom-setting-custom_css-help"><?php esc_html_e( 'Use this to add CSS to further customize your displays.', 'affibloom' ); ?></p>
 		<label class="screen-reader-text" for="affibloom-setting-custom_css"><?php esc_html_e( 'Custom CSS', 'affibloom' ); ?></label>
 		<textarea class="affibloom-input affibloom-input--area affibloom-input--code" id="affibloom-setting-custom_css" name="settings[custom_css]" rows="6"
-			placeholder="<?php esc_attr_e( 'Enter CSS code here', 'affibloom' ); ?>" aria-describedby="affibloom-setting-custom_css-help"><?php echo esc_textarea( $settings->string( 'custom_css' ) ); ?></textarea>
+			placeholder="<?php esc_attr_e( 'Enter CSS code here', 'affibloom' ); ?>" aria-describedby="affibloom-setting-custom_css-help"><?php echo esc_textarea( $affibloom_settings->string( 'custom_css' ) ); ?></textarea>
 	</div>
 </details>

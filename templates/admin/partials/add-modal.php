@@ -18,9 +18,9 @@ use Affibloom\Domain\Product\BulkRun;
 use Affibloom\Interface\Messages;
 
 /* translators: %d: how many more links fit in this bulk add. */
-$add_remaining = __( 'Remaining links: %d', 'affibloom' );
+$affibloom_add_remaining = __( 'Remaining links: %d', 'affibloom' );
 /* translators: %d: how many Amazon products are selected for the bulk add. */
-$add_count = __( 'Add %d Links', 'affibloom' );
+$affibloom_add_count = __( 'Add %d Links', 'affibloom' );
 ?>
 <div id="affibloom-add-modal" class="affibloom-modal" hidden>
 	<div class="affibloom-modal__backdrop" data-affibloom-close></div>
@@ -39,8 +39,8 @@ $add_count = __( 'Add %d Links', 'affibloom' );
 			data-intro-amazon="<?php esc_attr_e( 'Search Amazon, select a product, then click Add Link.', 'affibloom' ); ?>"
 			data-intro-amazon-bulk="<?php esc_attr_e( 'Search Amazon, select up to 10 products, then click Add Link.', 'affibloom' ); ?>"
 			data-confirm-bulk="<?php esc_attr_e( 'Add these links in the background? You can stay on the dashboard while they are created.', 'affibloom' ); ?>"
-			data-label-remaining="<?php echo esc_attr( $add_remaining ); ?>"
-			data-label-add-count="<?php echo esc_attr( $add_count ); ?>"
+			data-label-remaining="<?php echo esc_attr( $affibloom_add_remaining ); ?>"
+			data-label-add-count="<?php echo esc_attr( $affibloom_add_count ); ?>"
 			data-search-min="<?php esc_attr_e( 'Type at least 2 characters to search.', 'affibloom' ); ?>"
 			data-search-busy="<?php esc_attr_e( 'Searching…', 'affibloom' ); ?>"
 			data-search-empty="<?php esc_attr_e( 'No products found.', 'affibloom' ); ?>"

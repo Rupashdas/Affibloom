@@ -12,8 +12,8 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Domain\LinkIndex\ProductLocation;
 
-$place       = $view['place'];
-$place_types = array(
+$affibloom_place       = $view['place'];
+$affibloom_place_types = array(
 	ProductLocation::TEXT    => array( 'link', __( 'This is a text link.', 'affibloom' ) ),
 	ProductLocation::IMAGE   => array( 'image', __( 'This is an image link.', 'affibloom' ) ),
 	ProductLocation::SINGLE  => array( 'box', __( 'This is a single link display.', 'affibloom' ) ),
@@ -22,9 +22,9 @@ $place_types = array(
 	ProductLocation::GALLERY => array( 'gallery', __( 'This is a group of links display.', 'affibloom' ) ),
 	ProductLocation::TABLE   => array( 'table', __( 'This is a group of links display.', 'affibloom' ) ),
 );
-$place_type  = $place_types[ $place->kind() ];
+$affibloom_place_type  = $affibloom_place_types[ $affibloom_place->kind() ];
 ?>
-<button type="button" class="affibloom-alert affibloom-location__type" data-location-preview="<?php echo esc_attr( (string) $place->id ); ?>" data-tip="<?php echo esc_attr( $place_type[1] ); ?>">
-	<?php $this->render( 'admin/partials/icon', array( 'name' => $place_type[0] ) ); ?>
-	<span class="screen-reader-text"><?php echo esc_html( $place_type[1] ); ?></span>
+<button type="button" class="affibloom-alert affibloom-location__type" data-location-preview="<?php echo esc_attr( (string) $affibloom_place->id ); ?>" data-tip="<?php echo esc_attr( $affibloom_place_type[1] ); ?>">
+	<?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_place_type[0] ) ); ?>
+	<span class="screen-reader-text"><?php echo esc_html( $affibloom_place_type[1] ); ?></span>
 </button>

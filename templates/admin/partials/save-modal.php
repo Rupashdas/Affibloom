@@ -36,20 +36,20 @@ defined( 'ABSPATH' ) || exit;
 					<strong><?php esc_html_e( 'Do you want to change all Locations to that link?', 'affibloom' ); ?></strong>
 				</p>
 				<?php
-				$sides = array(
+				$affibloom_sides = array(
 					'from' => __( 'Current Link', 'affibloom' ),
 					'to'   => __( 'Existing Link', 'affibloom' ),
 				);
-				foreach ( $sides as $side => $side_label ) :
+				foreach ( $affibloom_sides as $affibloom_side => $affibloom_side_label ) :
 					?>
-					<?php if ( 'to' === $side ) : ?>
+					<?php if ( 'to' === $affibloom_side ) : ?>
 						<p class="affibloom-repoint__arrow" aria-hidden="true">&#8595;</p>
 					<?php endif; ?>
-					<div class="affibloom-repoint__side" data-repoint-side="<?php echo esc_attr( $side ); ?>">
+					<div class="affibloom-repoint__side" data-repoint-side="<?php echo esc_attr( $affibloom_side ); ?>">
 						<div class="affibloom-repoint__head">
-							<strong><?php echo esc_html( $side_label ); ?></strong>
+							<strong><?php echo esc_html( $affibloom_side_label ); ?></strong>
 							<?php /* translators: %s: Current Link or Existing Link. */ ?>
-							<a class="affibloom-button affibloom-button--small affibloom-button--secondary" href="#" target="_blank" rel="noopener noreferrer" data-repoint-view aria-label="<?php echo esc_attr( sprintf( __( 'View %s', 'affibloom' ), $side_label ) ); ?>"><?php esc_html_e( 'View', 'affibloom' ); ?></a>
+							<a class="affibloom-button affibloom-button--small affibloom-button--secondary" href="#" target="_blank" rel="noopener noreferrer" data-repoint-view aria-label="<?php echo esc_attr( sprintf( __( 'View %s', 'affibloom' ), $affibloom_side_label ) ); ?>"><?php esc_html_e( 'View', 'affibloom' ); ?></a>
 						</div>
 						<div class="affibloom-repoint__name" data-repoint-name></div>
 						<div class="affibloom-repoint__url" data-repoint-url></div>

@@ -10,7 +10,7 @@
 defined( 'ABSPATH' ) || exit;
 
 // Each step: what it points at (a CSS selector), its text, and whether the Filters panel is open for it (R61).
-$tour_steps = array(
+$affibloom_tour_steps = array(
 	array( '.affibloom-header__action[data-affibloom-open="affibloom-add-modal"]', __( 'Create your first link here. Paste any URL to start customizing and sharing it.', 'affibloom' ), false ),
 	array( '.affibloom-header__nav a[href$="page=affibloom"]', __( 'Your Dashboard lists every link. Filter, search, and open any link to edit it.', 'affibloom' ), false ),
 	array( '#affibloom-search', __( 'Search by link name or URL. Use the keyboard shortcut shown next to the box for a faster jump.', 'affibloom' ), false ),
@@ -37,8 +37,8 @@ $tour_steps = array(
 		</div>
 	</div>
 	<ol hidden>
-		<?php foreach ( $tour_steps as [ $target, $text, $filters ] ) : ?>
-			<li data-tour-step data-target="<?php echo esc_attr( $target ); ?>" <?php echo $filters ? 'data-filters' : ''; ?>><?php echo esc_html( $text ); ?></li>
+		<?php foreach ( $affibloom_tour_steps as [ $affibloom_target, $affibloom_text, $affibloom_filters ] ) : ?>
+			<li data-tour-step data-target="<?php echo esc_attr( $affibloom_target ); ?>" <?php echo $affibloom_filters ? 'data-filters' : ''; ?>><?php echo esc_html( $affibloom_text ); ?></li>
 		<?php endforeach; ?>
 	</ol>
 </div>

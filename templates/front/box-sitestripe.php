@@ -12,11 +12,11 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Application\Products\ProductInput;
 
-$attributes = $view->wrapper;
+$affibloom_attributes = $view->wrapper;
 // F30 D12: the box's SiteStripe style through WordPress's CSS filter (Lasso prints it raw): width and height come out
 // the same; `expression(`, `behavior` and other properties WordPress does not allow are dropped.
-if ( isset( $attributes['style'] ) ) {
-	$attributes['style'] = safecss_filter_attr( $attributes['style'] );
+if ( isset( $affibloom_attributes['style'] ) ) {
+	$affibloom_attributes['style'] = safecss_filter_attr( $affibloom_attributes['style'] );
 }
 ?>
 <div id="<?php echo esc_attr( $view->anchor ); ?>" class="affibloom-box sitestripe">
@@ -40,7 +40,7 @@ if ( isset( $attributes['style'] ) ) {
 			<?php endif; ?>
 			<div class="affibloom-clear"></div>
 			<?php
-			$buttons = array_slice( $view->buttons, 0, 1 );
+			$affibloom_buttons = array_slice( $view->buttons, 0, 1 );
 			require __DIR__ . '/partials/buttons.php';
 			?>
 		</div>

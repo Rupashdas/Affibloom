@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$icon_paths = array(
+$affibloom_icon_paths = array(
 	'home'          => '<path d="M3.5 9 10 3.5 16.5 9M5.5 7.5V16h9V7.5"/>',
 	'settings'      => '<circle cx="10" cy="10" r="2.5"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>',
 	'new-tab'       => '<path d="M11 4h5v5M16 4l-7 7M14 12v3a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3"/>',
@@ -64,14 +64,14 @@ $icon_paths = array(
 	'gallery'       => '<path d="M6.5 6.5h10v10h-10z"/><path d="M3.5 13.5v-10h10"/><circle cx="10" cy="10" r="1.3"/><path d="m16.5 14-3-3-5 5.5"/>',
 );
 
-if ( ! isset( $icon_paths[ $view['name'] ] ) ) {
+if ( ! isset( $affibloom_icon_paths[ $view['name'] ] ) ) {
 	return;
 }
 ?>
 <svg class="affibloom-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
 <?php
 echo wp_kses(
-	$icon_paths[ $view['name'] ],
+	$affibloom_icon_paths[ $view['name'] ],
 	array(
 		'path'   => array( 'd' => true ),
 		'circle' => array(

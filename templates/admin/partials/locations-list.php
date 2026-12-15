@@ -14,34 +14,34 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$locations  = $view['locations'];
-$sort_order = $view['order'];
-$next       = 'asc' === $sort_order ? 'desc' : 'asc';
-$aria_sort  = array(
+$affibloom_locations  = $view['locations'];
+$affibloom_sort_order = $view['order'];
+$affibloom_next       = 'asc' === $affibloom_sort_order ? 'desc' : 'asc';
+$affibloom_aria_sort  = array(
 	''     => 'none',
 	'asc'  => 'ascending',
 	'desc' => 'descending',
-)[ $sort_order ] ?? 'none';
-$links      = paginate_links(
+)[ $affibloom_sort_order ] ?? 'none';
+$affibloom_links      = paginate_links(
 	array(
 		// The tab's own address (ProductScreen::locations_url), never the current request's: inside the route that is the API's.
 		'base'      => add_query_arg( 'paged', '%#%', $view['url'] ),
 		'format'    => '',
-		'current'   => $locations->current(),
-		'total'     => $locations->pages(),
+		'current'   => $affibloom_locations->current(),
+		'total'     => $affibloom_locations->pages(),
 		'end_size'  => 2,
 		'mid_size'  => 1,
 		'prev_text' => '<span class="screen-reader-text">' . esc_html__( 'Previous page', 'affibloom' ) . '</span>',
 		'next_text' => '<span class="screen-reader-text">' . esc_html__( 'Next page', 'affibloom' ) . '</span>',
 	)
 );
-$columns    = array(
+$affibloom_columns    = array(
 	'link'   => array( __( 'Link with Context', 'affibloom' ), __( 'Click to see a snippet of this link as it appears on your site.', 'affibloom' ) ),
 	'type'   => array( __( 'Type', 'affibloom' ), '' ),
 	'clicks' => array( __( 'Clicks', 'affibloom' ), __( 'Total clicks in the last 30 days.', 'affibloom' ) ),
 );
 ?>
-<?php if ( 0 === $locations->total ) : ?>
+<?php if ( 0 === $affibloom_locations->total ) : ?>
 	<div class="affibloom-card affibloom-empty">
 		<span class="affibloom-chip">
 			<?php $this->render( 'admin/partials/icon', array( 'name' => '' !== $view['term'] ? 'info' : 'link' ) ); ?>
@@ -59,11 +59,11 @@ $columns    = array(
 			<table class="affibloom-table affibloom-table--locations">
 				<thead>
 					<tr>
-						<th scope="col" class="affibloom-col-content" aria-sort="<?php echo esc_attr( $aria_sort ); ?>">
-							<button type="button" class="affibloom-sort" data-list-sort="<?php echo esc_attr( $next ); ?>">
+						<th scope="col" class="affibloom-col-content" aria-sort="<?php echo esc_attr( $affibloom_aria_sort ); ?>">
+							<button type="button" class="affibloom-sort" data-list-sort="<?php echo esc_attr( $affibloom_next ); ?>">
 								<span><?php esc_html_e( 'Content', 'affibloom' ); ?></span>
-								<?php if ( '' !== $sort_order ) : ?>
-									<?php $this->render( 'admin/partials/icon', array( 'name' => 'asc' === $sort_order ? 'chevron-up' : 'chevron-down' ) ); ?>
+								<?php if ( '' !== $affibloom_sort_order ) : ?>
+									<?php $this->render( 'admin/partials/icon', array( 'name' => 'asc' === $affibloom_sort_order ? 'chevron-up' : 'chevron-down' ) ); ?>
 								<?php endif; ?>
 							</button>
 							<?php
@@ -77,17 +77,17 @@ $columns    = array(
 							);
 							?>
 						</th>
-						<?php foreach ( $columns as $key => $column ) : ?>
-							<th scope="col" class="affibloom-col-<?php echo esc_attr( $key ); ?>">
-								<span class="affibloom-th"><?php echo esc_html( $column[0] ); ?></span>
+						<?php foreach ( $affibloom_columns as $affibloom_key => $affibloom_column ) : ?>
+							<th scope="col" class="affibloom-col-<?php echo esc_attr( $affibloom_key ); ?>">
+								<span class="affibloom-th"><?php echo esc_html( $affibloom_column[0] ); ?></span>
 								<?php
-								if ( '' !== $column[1] ) {
+								if ( '' !== $affibloom_column[1] ) {
 									$this->render(
 										'admin/partials/help',
 										array(
-											'id'    => 'affibloom-locations-' . $key . '-help',
-											'text'  => $column[1],
-											'label' => $column[0],
+											'id'    => 'affibloom-locations-' . $affibloom_key . '-help',
+											'text'  => $affibloom_column[1],
+											'label' => $affibloom_column[0],
 										)
 									);
 								}
@@ -97,40 +97,40 @@ $columns    = array(
 					</tr>
 				</thead>
 				<tbody>
-					<?php foreach ( $locations->items as $host ) : ?>
-						<?php if ( count( $host->places ) > 1 ) : ?>
+					<?php foreach ( $affibloom_locations->items as $affibloom_host ) : ?>
+						<?php if ( count( $affibloom_host->places ) > 1 ) : ?>
 							<?php
 							$this->render(
 								'admin/partials/location-group-row',
 								array(
-									'host'   => $host,
-									'clicks' => array_sum( array_map( static fn( $place ): int => $view['clicks'][ $place->id ] ?? 0, $host->places ) ),
+									'host'   => $affibloom_host,
+									'clicks' => array_sum( array_map( static fn( $affibloom_place ): int => $view['clicks'][ $affibloom_place->id ] ?? 0, $affibloom_host->places ) ),
 								)
 							);
 							?>
-							<?php foreach ( $host->places as $place ) : ?>
+							<?php foreach ( $affibloom_host->places as $affibloom_place ) : ?>
 								<?php
 								$this->render(
 									'admin/partials/location-row',
 									array(
-										'host'   => $host,
-										'place'  => $place,
+										'host'   => $affibloom_host,
+										'place'  => $affibloom_place,
 										'nested' => true,
-										'clicks' => $view['clicks'][ $place->id ] ?? 0,
+										'clicks' => $view['clicks'][ $affibloom_place->id ] ?? 0,
 									)
 								);
 								?>
 							<?php endforeach; ?>
 						<?php else : ?>
-							<?php foreach ( $host->places as $place ) : ?>
+							<?php foreach ( $affibloom_host->places as $affibloom_place ) : ?>
 								<?php
 								$this->render(
 									'admin/partials/location-row',
 									array(
-										'host'   => $host,
-										'place'  => $place,
+										'host'   => $affibloom_host,
+										'place'  => $affibloom_place,
 										'nested' => false,
-										'clicks' => $view['clicks'][ $place->id ] ?? 0,
+										'clicks' => $view['clicks'][ $affibloom_place->id ] ?? 0,
 									)
 								);
 								?>
@@ -147,16 +147,16 @@ $columns    = array(
 					sprintf(
 						/* translators: 1: first post shown, 2: last post shown, 3: posts in the whole list. */
 						__( '%1$s-%2$s of %3$s', 'affibloom' ),
-						number_format_i18n( $locations->first() ),
-						number_format_i18n( $locations->last() ),
-						number_format_i18n( $locations->total )
+						number_format_i18n( $affibloom_locations->first() ),
+						number_format_i18n( $affibloom_locations->last() ),
+						number_format_i18n( $affibloom_locations->total )
 					)
 				);
 				?>
 			</span>
-			<?php if ( $links ) : ?>
+			<?php if ( $affibloom_links ) : ?>
 				<nav class="affibloom-pagination" aria-label="<?php esc_attr_e( 'Locations', 'affibloom' ); ?>">
-					<?php echo wp_kses_post( $links ); ?>
+					<?php echo wp_kses_post( $affibloom_links ); ?>
 				</nav>
 			<?php endif; ?>
 		</div>

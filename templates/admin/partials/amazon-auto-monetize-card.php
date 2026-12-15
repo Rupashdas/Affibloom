@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$settings = $view['settings'];
+$affibloom_settings = $view['settings'];
 ?>
 <div class="affibloom-card">
 	<div class="affibloom-card__head">
@@ -25,7 +25,7 @@ $settings = $view['settings'];
 				'id'      => 'affibloom-setting-auto_monetize_amazon',
 				'name'    => 'settings[auto_monetize_amazon]',
 				'label'   => __( 'Enable Amazon Auto-Monetization', 'affibloom' ),
-				'checked' => $settings->bool( 'auto_monetize_amazon' ),
+				'checked' => $affibloom_settings->bool( 'auto_monetize_amazon' ),
 			)
 		);
 		?>

@@ -10,23 +10,23 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$card_classes = trim( 'affibloom-box affibloom-list ' . $view->theme . ' affibloom-url-' . $view->slug . ' ' . strtolower( $view->title_tag ) );
+$affibloom_card_classes = trim( 'affibloom-box affibloom-list ' . $view->theme . ' affibloom-url-' . $view->slug . ' ' . strtolower( $view->title_tag ) );
 // R22: the first button and the first second button (Lasso's secondary URL).
-$card_buttons = array_slice( $view->buttons, 0, 1 );
-foreach ( array_slice( $view->buttons, 1 ) as $card_button ) {
-	if ( 'affibloom-button-2' === $card_button->css_class ) {
-		$card_buttons[] = $card_button;
+$affibloom_card_buttons = array_slice( $view->buttons, 0, 1 );
+foreach ( array_slice( $view->buttons, 1 ) as $affibloom_card_button ) {
+	if ( 'affibloom-button-2' === $affibloom_card_button->css_class ) {
+		$affibloom_card_buttons[] = $affibloom_card_button;
 		break;
 	}
 }
 ?>
 <li>
-<div class="<?php echo esc_attr( $card_classes ); ?>"<?php echo isset( $view->wrapper['data-hide-price'] ) ? ' data-hide-price="1"' : ''; ?>>
+<div class="<?php echo esc_attr( $affibloom_card_classes ); ?>"<?php echo isset( $view->wrapper['data-hide-price'] ) ? ' data-hide-price="1"' : ''; ?>>
 	<!-- PRODUCT LIST BOX -->
 	<?php if ( '' !== $view->name ) : ?>
 		<div class="affibloom-list-title">
 			<?php
-			$attributes = $view->link;
+			$affibloom_attributes = $view->link;
 			if ( '' !== $view->title_tag ) {
 				echo '<' . tag_escape( $view->title_tag ) . '>';
 			}
@@ -49,7 +49,7 @@ foreach ( array_slice( $view->buttons, 1 ) as $card_button ) {
 	<?php endif; ?>
 
 	<div class="affibloom-list-content">
-		<?php $attributes = $view->link; ?>
+		<?php $affibloom_attributes = $view->link; ?>
 		<?php // R22: Lasso's list card keeps the browser's lazy loading whatever the lazy-load plugins (R27). ?>
 		<a class="affibloom-image"<?php require __DIR__ . '/partials/attributes.php'; ?>>
 			<img class="affibloom-image-no-lazy" src="<?php echo esc_url( $view->image_src ); ?>" loading="lazy" height="500" width="500" alt="<?php echo esc_attr( $view->name ); ?>">
@@ -64,7 +64,7 @@ foreach ( array_slice( $view->buttons, 1 ) as $card_button ) {
 		</div>
 		<?php require __DIR__ . '/partials/fields.php'; ?>
 		<?php
-		$buttons = $card_buttons;
+		$affibloom_buttons = $affibloom_card_buttons;
 		require __DIR__ . '/partials/buttons.php';
 		?>
 		<div>

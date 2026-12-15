@@ -10,9 +10,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$list    = $view['list'];
-$query   = $view['query'];
-$columns = array(
+$affibloom_list    = $view['list'];
+$affibloom_query   = $view['query'];
+$affibloom_columns = array(
 	// [ class, label, tooltip, the column it sorts ('' none) ].
 	array( 'url', __( 'URL', 'affibloom' ), __( 'This is a URL found on your site that may be able to be monetized.', 'affibloom' ), 'url' ),
 	array( 'content', __( 'Content', 'affibloom' ), __( 'Where we found this URL. Click link to edit.', 'affibloom' ), 'post_title' ),
@@ -26,10 +26,10 @@ $columns = array(
 <p class="affibloom-found" data-found>
 	<?php
 	/* translators: %s: how many opportunities the list holds. */
-	echo esc_html( sprintf( __( '%s Found', 'affibloom' ), number_format_i18n( $list->total ) ) );
+	echo esc_html( sprintf( __( '%s Found', 'affibloom' ), number_format_i18n( $affibloom_list->total ) ) );
 	?>
 </p>
-<?php if ( 0 === $list->total ) : ?>
+<?php if ( 0 === $affibloom_list->total ) : ?>
 	<div class="affibloom-card affibloom-empty">
 		<span class="affibloom-chip"><?php $this->render( 'admin/partials/icon', array( 'name' => 'bulb' ) ); ?></span>
 		<p class="affibloom-empty__message"><?php esc_html_e( 'No opportunities found.', 'affibloom' ); ?></p>
@@ -42,19 +42,19 @@ $columns = array(
 				$this->render(
 					'admin/partials/opportunity-table-head',
 					array(
-						'columns' => $columns,
-						'query'   => $query,
+						'columns' => $affibloom_columns,
+						'query'   => $affibloom_query,
 					)
 				);
 				?>
 				<tbody>
-					<?php foreach ( $list->items as $opportunity ) : ?>
+					<?php foreach ( $affibloom_list->items as $affibloom_opportunity ) : ?>
 						<?php
 						$this->render(
 							'admin/partials/opportunity-link-row',
 							array(
-								'opportunity'  => $opportunity,
-								'filtered'     => $query->product > 0,
+								'opportunity'  => $affibloom_opportunity,
+								'filtered'     => $affibloom_query->product > 0,
 								'product_page' => $view['product_page'] ?? false,
 							)
 						);
@@ -67,7 +67,7 @@ $columns = array(
 		$this->render(
 			'admin/partials/list-pager',
 			array(
-				'page'  => $list,
+				'page'  => $affibloom_list,
 				'url'   => $view['url'],
 				'label' => __( 'Opportunities', 'affibloom' ),
 			)

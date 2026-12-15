@@ -12,10 +12,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$products = $view['products'];
+$affibloom_products = $view['products'];
 /* translators: %s: how many products the library holds. */
-$placeholder_text = __( 'Search all %s links…', 'affibloom' );
-$placeholder      = sprintf( $placeholder_text, number_format_i18n( $view['library'] ) );
+$affibloom_placeholder_text = __( 'Search all %s links…', 'affibloom' );
+$affibloom_placeholder      = sprintf( $affibloom_placeholder_text, number_format_i18n( $view['library'] ) );
 ?>
 <div class="wrap affibloom-admin">
 	<?php $this->render( 'admin/partials/header' ); ?>
@@ -46,8 +46,8 @@ $placeholder      = sprintf( $placeholder_text, number_format_i18n( $view['libra
 				'below_args'   => array(
 					'args'             => $view['args'],
 					'term'             => $view['term'],
-					'placeholder'      => $placeholder,
-					'placeholder_text' => $placeholder_text,
+					'placeholder'      => $affibloom_placeholder,
+					'placeholder_text' => $affibloom_placeholder_text,
 				),
 			)
 		);
@@ -67,7 +67,7 @@ $placeholder      = sprintf( $placeholder_text, number_format_i18n( $view['libra
 							'views'     => $view['views'],
 							'term'      => $view['term'],
 							'link_kind' => $view['link_kind'],
-							'per_page'  => $products->per_page,
+							'per_page'  => $affibloom_products->per_page,
 							'group'     => $view['group'],
 							'filter'    => isset( $view['listing'] ) ? $view['listing']->tab : '',
 							'placement' => $view['placement'] ?? \Affibloom\Domain\Product\Placement::Any,
@@ -98,7 +98,7 @@ $placeholder      = sprintf( $placeholder_text, number_format_i18n( $view['libra
 					$this->render(
 						'admin/partials/product-list',
 						array(
-							'products'      => $products,
+							'products'      => $affibloom_products,
 							'term'          => $view['term'],
 							'url'           => $view['url'],
 							'args'          => $view['args'],

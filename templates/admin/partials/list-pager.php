@@ -10,13 +10,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$list_page = $view['page'];
-$links     = paginate_links(
+$affibloom_list_page = $view['page'];
+$affibloom_links     = paginate_links(
 	array(
 		'base'      => add_query_arg( 'paged', '%#%', $view['url'] ),
 		'format'    => '',
-		'current'   => $list_page->current(),
-		'total'     => $list_page->pages(),
+		'current'   => $affibloom_list_page->current(),
+		'total'     => $affibloom_list_page->pages(),
 		'end_size'  => 2,
 		'mid_size'  => 1,
 		'prev_text' => '<span class="screen-reader-text">' . esc_html__( 'Previous page', 'affibloom' ) . '</span>',
@@ -31,16 +31,16 @@ $links     = paginate_links(
 			sprintf(
 				/* translators: 1: first row shown, 2: last row shown, 3: rows in the whole list. */
 				__( '%1$s-%2$s of %3$s', 'affibloom' ),
-				number_format_i18n( $list_page->first() ),
-				number_format_i18n( $list_page->last() ),
-				number_format_i18n( $list_page->total )
+				number_format_i18n( $affibloom_list_page->first() ),
+				number_format_i18n( $affibloom_list_page->last() ),
+				number_format_i18n( $affibloom_list_page->total )
 			)
 		);
 		?>
 	</span>
-	<?php if ( $links ) : ?>
+	<?php if ( $affibloom_links ) : ?>
 		<nav class="affibloom-pagination" aria-label="<?php echo esc_attr( $view['label'] ); ?>">
-			<?php echo wp_kses_post( $links ); ?>
+			<?php echo wp_kses_post( $affibloom_links ); ?>
 		</nav>
 	<?php endif; ?>
 </div>

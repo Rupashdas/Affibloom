@@ -7,7 +7,7 @@
  * window.affibloomFieldDialog( options ) returns { show( tab ) }:
  * - options.modal: the dialog.
  * - options.start: the tab each opening starts on ('create' on the product page, 'library' in a table).
- * - options.query(): more arguments for GET /fields (the table's `for`, `per_page` and `exclude[]`).
+ * - options.query(): more arguments for GET /fields (the table's `for`, `per_page` and `omit[]`).
  * - options.has( field ): whether the field is already there ("Added", disabled).
  * - options.add( field, button ): the caller adds it; it gives the button back on a refusal.
  * - options.findCreated: after Create Field the library is searched for the new title (Lasso's table dialog).

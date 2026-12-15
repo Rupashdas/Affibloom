@@ -12,14 +12,14 @@
 defined( 'ABSPATH' ) || exit;
 
 /* translators: %s: the link's address. */
-$label   = sprintf( __( 'Monetize %s', 'affibloom' ), $view['url'] );
-$content = 'content' === $view['state'];
-$tip     = $content ? __( "This link is in the post's content; edit the post to change it.", 'affibloom' ) : '';
+$affibloom_label   = sprintf( __( 'Monetize %s', 'affibloom' ), $view['url'] );
+$affibloom_content = 'content' === $view['state'];
+$affibloom_tip     = $affibloom_content ? __( "This link is in the post's content; edit the post to change it.", 'affibloom' ) : '';
 ?>
-<span class="affibloom-toggle"<?php echo '' === $tip ? '' : ' title="' . esc_attr( $tip ) . '"'; ?>>
-	<input type="checkbox" class="affibloom-toggle__input" role="switch" aria-label="<?php echo esc_attr( $label ); ?>"
-		<?php checked( 'off' !== $view['state'] ); ?> <?php disabled( $content ); ?>
-		<?php if ( ! $content ) : ?>
+<span class="affibloom-toggle"<?php echo '' === $affibloom_tip ? '' : ' title="' . esc_attr( $affibloom_tip ) . '"'; ?>>
+	<input type="checkbox" class="affibloom-toggle__input" role="switch" aria-label="<?php echo esc_attr( $affibloom_label ); ?>"
+		<?php checked( 'off' !== $view['state'] ); ?> <?php disabled( $affibloom_content ); ?>
+		<?php if ( ! $affibloom_content ) : ?>
 			data-monetize="<?php echo esc_attr( (string) $view['row'] ); ?>" data-monetize-url="<?php echo esc_attr( $view['url'] ); ?>"<?php echo ( $view['amazon'] ?? false ) ? ' data-monetize-amazon' : ''; ?>
 		<?php endif; ?>>
 	<span class="affibloom-toggle__track" aria-hidden="true"></span>

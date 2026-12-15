@@ -12,7 +12,7 @@ if ( '' === $view->title ) {
 	return;
 }
 
-$attributes = $view->link;
+$affibloom_attributes = $view->link;
 if ( '' !== $view->title_tag ) {
 	echo '<' . tag_escape( $view->title_tag ) . '>';
 }

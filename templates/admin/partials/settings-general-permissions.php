@@ -13,15 +13,15 @@ use Affibloom\Interface\Admin\Capabilities;
 
 defined( 'ABSPATH' ) || exit;
 
-$roles  = array(
+$affibloom_roles  = array(
 	Permission::Administrator->value => __( 'Administrator', 'affibloom' ),
 	Permission::Editor->value        => __( 'Editor', 'affibloom' ),
 	Permission::Author->value        => __( 'Author', 'affibloom' ),
 	Permission::Contributor->value   => __( 'Contributor', 'affibloom' ),
 	Permission::Subscriber->value    => __( 'Subscriber', 'affibloom' ),
 );
-$chosen = Permission::of( $view['settings']->string( 'permission' ) )->value;
-$can    = current_user_can( Capabilities::PERMISSION );
+$affibloom_chosen = Permission::of( $view['settings']->string( 'permission' ) )->value;
+$affibloom_can    = current_user_can( Capabilities::PERMISSION );
 ?>
 <div class="affibloom-card" id="affibloom-card-permissions">
 	<div class="affibloom-card__head">
@@ -30,13 +30,13 @@ $can    = current_user_can( Capabilities::PERMISSION );
 	<div class="affibloom-card__body affibloom-card__body--fields">
 		<div class="affibloom-field">
 			<label class="affibloom-label" for="affibloom-setting-permission"><?php esc_html_e( 'Select the minimum user role that can access Affibloom.', 'affibloom' ); ?></label>
-			<select class="affibloom-input" id="affibloom-setting-permission" name="settings[permission]" <?php disabled( ! $can ); ?>
-				<?php echo $can ? '' : 'aria-describedby="affibloom-setting-permission-hint"'; ?>>
-				<?php foreach ( $roles as $role_key => $label ) : ?>
-					<option value="<?php echo esc_attr( $role_key ); ?>" <?php selected( $chosen, $role_key ); ?>><?php echo esc_html( $label ); ?></option>
+			<select class="affibloom-input" id="affibloom-setting-permission" name="settings[permission]" <?php disabled( ! $affibloom_can ); ?>
+				<?php echo $affibloom_can ? '' : 'aria-describedby="affibloom-setting-permission-hint"'; ?>>
+				<?php foreach ( $affibloom_roles as $affibloom_role_key => $affibloom_label ) : ?>
+					<option value="<?php echo esc_attr( $affibloom_role_key ); ?>" <?php selected( $affibloom_chosen, $affibloom_role_key ); ?>><?php echo esc_html( $affibloom_label ); ?></option>
 				<?php endforeach; ?>
 			</select>
-			<?php if ( ! $can ) : ?>
+			<?php if ( ! $affibloom_can ) : ?>
 				<p class="affibloom-field__hint" id="affibloom-setting-permission-hint"><?php esc_html_e( 'Only administrators can change this.', 'affibloom' ); ?></p>
 			<?php endif; ?>
 		</div>

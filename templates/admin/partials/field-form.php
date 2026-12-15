@@ -16,17 +16,17 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$field      = $view['field'];
-$is_new     = null === $field;
-$locked     = ! $is_new && $field->built_in;
-$title_help = __( 'Ideal title for use in things like a comparison table header.', 'affibloom' );
-$types      = $view['types'];
-if ( ! $is_new && ! in_array( $field->type, $types, true ) ) {
-	$types[] = $field->type;
+$affibloom_field      = $view['field'];
+$affibloom_is_new     = null === $affibloom_field;
+$affibloom_locked     = ! $affibloom_is_new && $affibloom_field->built_in;
+$affibloom_title_help = __( 'Ideal title for use in things like a comparison table header.', 'affibloom' );
+$affibloom_types      = $view['types'];
+if ( ! $affibloom_is_new && ! in_array( $affibloom_field->type, $affibloom_types, true ) ) {
+	$affibloom_types[] = $affibloom_field->type;
 }
 ?>
 <form id="affibloom-field-form" class="affibloom-card" novalidate
-	<?php echo $is_new ? '' : 'data-field-id="' . esc_attr( (string) $field->id ) . '"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr() just here. ?>
+	<?php echo $affibloom_is_new ? '' : 'data-field-id="' . esc_attr( (string) $affibloom_field->id ) . '"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr() just here. ?>
 	data-title-required="<?php esc_attr_e( 'Title is required.', 'affibloom' ); ?>"
 	data-saving-title="<?php esc_attr_e( 'Updating Field', 'affibloom' ); ?>"
 	data-saving-text="<?php esc_attr_e( 'Saving your changes now.', 'affibloom' ); ?>"
@@ -44,13 +44,13 @@ if ( ! $is_new && ! in_array( $field->type, $types, true ) ) {
 						'admin/partials/help',
 						array(
 							'id'    => 'affibloom-fieldform-name-help',
-							'text'  => $title_help,
+							'text'  => $affibloom_title_help,
 							'label' => __( 'Field Title', 'affibloom' ),
 						)
 					);
 					?>
 				</div>
-				<input type="text" class="affibloom-input" id="affibloom-fieldform-name" name="name" value="<?php echo esc_attr( $is_new ? '' : $field->name ); ?>"
+				<input type="text" class="affibloom-input" id="affibloom-fieldform-name" name="name" value="<?php echo esc_attr( $affibloom_is_new ? '' : $affibloom_field->name ); ?>"
 					placeholder="<?php esc_attr_e( 'Size, Weight, Year, etc...', 'affibloom' ); ?>" aria-describedby="affibloom-fieldform-name-help">
 			</div>
 			<div class="affibloom-field">
@@ -61,15 +61,15 @@ if ( ! $is_new && ! in_array( $field->type, $types, true ) ) {
 						'admin/partials/help',
 						array(
 							'id'    => 'affibloom-fieldform-type-help',
-							'text'  => $title_help,
+							'text'  => $affibloom_title_help,
 							'label' => __( 'Field Type', 'affibloom' ),
 						)
 					);
 					?>
 				</div>
-				<select class="affibloom-input" id="affibloom-fieldform-type" name="type" aria-describedby="affibloom-fieldform-type-help"<?php disabled( $locked ); ?>>
-					<?php foreach ( $types as $field_type ) : ?>
-						<option value="<?php echo esc_attr( $field_type->value ); ?>"<?php selected( ! $is_new && $field_type === $field->type ); ?>><?php echo esc_html( $field_type->label() ); ?></option>
+				<select class="affibloom-input" id="affibloom-fieldform-type" name="type" aria-describedby="affibloom-fieldform-type-help"<?php disabled( $affibloom_locked ); ?>>
+					<?php foreach ( $affibloom_types as $affibloom_field_type ) : ?>
+						<option value="<?php echo esc_attr( $affibloom_field_type->value ); ?>"<?php selected( ! $affibloom_is_new && $affibloom_field_type === $affibloom_field->type ); ?>><?php echo esc_html( $affibloom_field_type->label() ); ?></option>
 					<?php endforeach; ?>
 				</select>
 			</div>
@@ -90,16 +90,16 @@ if ( ! $is_new && ! in_array( $field->type, $types, true ) ) {
 				?>
 			</div>
 			<textarea class="affibloom-input affibloom-input--area" id="affibloom-fieldform-description" name="description" rows="3"
-				placeholder="<?php esc_attr_e( 'Describe how you use this field.', 'affibloom' ); ?>" aria-describedby="affibloom-fieldform-description-help"<?php disabled( $locked ); ?>><?php echo esc_textarea( $is_new ? '' : $field->description ); ?></textarea>
+				placeholder="<?php esc_attr_e( 'Describe how you use this field.', 'affibloom' ); ?>" aria-describedby="affibloom-fieldform-description-help"<?php disabled( $affibloom_locked ); ?>><?php echo esc_textarea( $affibloom_is_new ? '' : $affibloom_field->description ); ?></textarea>
 		</div>
 
-		<?php if ( $locked ) : ?>
+		<?php if ( $affibloom_locked ) : ?>
 			<p class="affibloom-fieldform__note"><?php esc_html_e( 'Note: This is a built-in field and only the title is editable.', 'affibloom' ); ?></p>
 		<?php endif; ?>
 	</div>
 
-	<div class="affibloom-card__foot<?php echo $is_new || $locked ? '' : ' affibloom-card__foot--split'; ?>">
-		<?php if ( ! $is_new && ! $locked ) : ?>
+	<div class="affibloom-card__foot<?php echo $affibloom_is_new || $affibloom_locked ? '' : ' affibloom-card__foot--split'; ?>">
+		<?php if ( ! $affibloom_is_new && ! $affibloom_locked ) : ?>
 			<?php // A field a product has opens "Hold Up" instead of the question; the server decides again when Delete is pressed (D5). ?>
 			<button type="button" class="affibloom-link-button affibloom-link-button--danger"
 				data-affibloom-open="<?php echo esc_attr( $view['usage'] > 0 ? 'affibloom-field-holdup' : 'affibloom-field-delete' ); ?>">

@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$display_types = array(
+$affibloom_display_types = array(
 	// [ type, label, icon, the step it opens ].
 	array( 'single', __( 'Single', 'affibloom' ), 'box', 'links' ),
 	array( 'grid', __( 'Grid', 'affibloom' ), 'grid', 'groups' ),
@@ -38,11 +38,11 @@ $display_types = array(
 			</div>
 			<div class="affibloom-modal__body">
 				<ul class="affibloom-type-tiles">
-					<?php foreach ( $display_types as [ $display_type, $label, $icon, $step ] ) : ?>
+					<?php foreach ( $affibloom_display_types as [ $affibloom_display_type, $affibloom_label, $affibloom_icon, $affibloom_step ] ) : ?>
 						<li>
-							<button type="button" class="affibloom-type-tile" data-type="<?php echo esc_attr( $display_type ); ?>" data-opens="<?php echo esc_attr( $step ); ?>">
-								<span class="affibloom-chip affibloom-type-tile__chip"><?php $this->render( 'admin/partials/icon', array( 'name' => $icon ) ); ?></span>
-								<span class="affibloom-type-tile__name"><?php echo esc_html( $label ); ?></span>
+							<button type="button" class="affibloom-type-tile" data-type="<?php echo esc_attr( $affibloom_display_type ); ?>" data-opens="<?php echo esc_attr( $affibloom_step ); ?>">
+								<span class="affibloom-chip affibloom-type-tile__chip"><?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_icon ) ); ?></span>
+								<span class="affibloom-type-tile__name"><?php echo esc_html( $affibloom_label ); ?></span>
 							</button>
 						</li>
 					<?php endforeach; ?>
@@ -97,15 +97,15 @@ $display_types = array(
 		// "Choose a Group" (Task 23D; display-add.php 105-131, R17-R18): Grid, List and Gallery show a group. Five a page with
 		// each group's link count; the search runs on Enter only (GET /groups).
 		/* translators: %s: how many links a group holds (one). */
-		$group_one = _n( '%s link', '%s links', 1, 'affibloom' );
+		$affibloom_group_one = _n( '%s link', '%s links', 1, 'affibloom' );
 		/* translators: %s: how many links a group holds (several). */
-		$group_many = _n( '%s link', '%s links', 2, 'affibloom' );
+		$affibloom_group_many = _n( '%s link', '%s links', 2, 'affibloom' );
 		?>
 		<section class="affibloom-modal-step" data-step="groups" aria-labelledby="affibloom-display-groups-title" hidden
 			data-empty="<?php esc_attr_e( 'No groups found.', 'affibloom' ); ?>"
 			data-failed="<?php esc_attr_e( 'Could not load groups. Please try again.', 'affibloom' ); ?>"
 			data-page-label="<?php /* translators: %d: a page number. */ esc_attr_e( 'Page %d', 'affibloom' ); ?>"
-			data-one="<?php echo esc_attr( $group_one ); ?>" data-many="<?php echo esc_attr( $group_many ); ?>">
+			data-one="<?php echo esc_attr( $affibloom_group_one ); ?>" data-many="<?php echo esc_attr( $affibloom_group_many ); ?>">
 			<div class="affibloom-modal__head">
 				<h2 id="affibloom-display-groups-title" class="affibloom-modal__title"><?php esc_html_e( 'Choose a Group', 'affibloom' ); ?></h2>
 				<?php if ( $view['can_manage'] ) : ?>

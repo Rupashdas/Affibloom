@@ -10,8 +10,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$using  = $view['uninstall']['ids'];
-$others = $view['uninstall']['total'] - count( $using );
+$affibloom_using  = $view['uninstall']['ids'];
+$affibloom_others = $view['uninstall']['total'] - count( $affibloom_using );
 ?>
 <div class="affibloom-card" id="affibloom-card-uninstall">
 	<div class="affibloom-card__head">
@@ -33,18 +33,18 @@ $others = $view['uninstall']['total'] - count( $using );
 		?>
 		<div class="affibloom-uninstall-posts">
 			<h3 class="affibloom-uninstall-posts__title"><?php esc_html_e( 'Posts that still use Affibloom', 'affibloom' ); ?></h3>
-			<?php if ( array() === $using ) : ?>
+			<?php if ( array() === $affibloom_using ) : ?>
 				<p class="affibloom-uninstall-posts__none"><?php esc_html_e( 'No post uses Affibloom.', 'affibloom' ); ?></p>
 			<?php else : ?>
 				<p class="affibloom-field__hint"><?php esc_html_e( 'Their boxes and links stop showing once the data is removed. Nothing changes the posts themselves.', 'affibloom' ); ?></p>
 				<ul class="affibloom-uninstall-posts__list">
-					<?php foreach ( $using as $using_id ) : ?>
-						<li><a href="<?php echo esc_url( (string) get_edit_post_link( $using_id ) ); ?>"><?php echo esc_html( '' === get_the_title( $using_id ) ? __( '(no title)', 'affibloom' ) : get_the_title( $using_id ) ); ?></a></li>
+					<?php foreach ( $affibloom_using as $affibloom_using_id ) : ?>
+						<li><a href="<?php echo esc_url( (string) get_edit_post_link( $affibloom_using_id ) ); ?>"><?php echo esc_html( '' === get_the_title( $affibloom_using_id ) ? __( '(no title)', 'affibloom' ) : get_the_title( $affibloom_using_id ) ); ?></a></li>
 					<?php endforeach; ?>
 				</ul>
-				<?php if ( $others > 0 ) : ?>
+				<?php if ( $affibloom_others > 0 ) : ?>
 					<?php /* translators: %s: number of further posts. */ ?>
-					<p class="affibloom-uninstall-posts__more"><?php echo esc_html( sprintf( _n( 'And %s more post.', 'And %s more posts.', $others, 'affibloom' ), number_format_i18n( $others ) ) ); ?></p>
+					<p class="affibloom-uninstall-posts__more"><?php echo esc_html( sprintf( _n( 'And %s more post.', 'And %s more posts.', $affibloom_others, 'affibloom' ), number_format_i18n( $affibloom_others ) ) ); ?></p>
 				<?php endif; ?>
 			<?php endif; ?>
 		</div>

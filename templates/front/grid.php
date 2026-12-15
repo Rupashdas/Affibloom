@@ -11,17 +11,17 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$attributes = $grid->wrapper;
-$grid_rows  = null === $grid->per_row ? array( $grid->cards ) : array_chunk( $grid->cards, $grid->per_row );
-$grid_class = null === $grid->per_row ? 'affibloom-grid-row' : 'affibloom-grid-row affibloom-grid-' . $grid->per_row;
+$affibloom_attributes = $grid->wrapper;
+$affibloom_grid_rows  = null === $grid->per_row ? array( $grid->cards ) : array_chunk( $grid->cards, $grid->per_row );
+$affibloom_grid_class = null === $grid->per_row ? 'affibloom-grid-row' : 'affibloom-grid-row affibloom-grid-' . $grid->per_row;
 ?>
 <div id="<?php echo esc_attr( $grid->anchor ); ?>" class="<?php echo esc_attr( $grid->classes ); ?>"<?php require __DIR__ . '/partials/attributes.php'; ?>>
 	<?php if ( array() !== $grid->cards ) : ?>
-		<?php foreach ( $grid_rows as $grid_row ) : ?>
-			<div class="<?php echo esc_attr( $grid_class ); ?>">
+		<?php foreach ( $affibloom_grid_rows as $affibloom_grid_row ) : ?>
+			<div class="<?php echo esc_attr( $affibloom_grid_class ); ?>">
 				<?php
-				foreach ( $grid_row as $grid_card ) {
-					$card( $grid_card );
+				foreach ( $affibloom_grid_row as $affibloom_grid_card ) {
+					$card( $affibloom_grid_card );
 				}
 				?>
 			</div>

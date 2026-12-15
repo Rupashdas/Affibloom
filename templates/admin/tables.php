@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 use Affibloom\Interface\Admin\TablesScreen;
 
 /* translators: %s: how many tables there are. */
-$search_label = sprintf( __( 'Search All %s Tables', 'affibloom' ), number_format_i18n( $view['all'] ) );
+$affibloom_search_label = sprintf( __( 'Search All %s Tables', 'affibloom' ), number_format_i18n( $view['all'] ) );
 ?>
 <div class="wrap affibloom-admin">
 	<?php $this->render( 'admin/partials/header' ); ?>
@@ -29,7 +29,7 @@ $search_label = sprintf( __( 'Search All %s Tables', 'affibloom' ), number_forma
 				'actions_args' => array(
 					'slug'         => TablesScreen::SLUG,
 					'search_id'    => 'affibloom-tables-search',
-					'search_label' => $search_label,
+					'search_label' => $affibloom_search_label,
 					'term'         => $view['term'],
 					'add_url'      => '',
 					'add_modal'    => 'affibloom-table-create',

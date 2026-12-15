@@ -9,13 +9,13 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$attributes = $group_list->wrapper;
-$list_tag   = 'ul' === $group_list->tag ? 'ul' : 'ol';
+$affibloom_attributes = $group_list->wrapper;
+$affibloom_list_tag   = 'ul' === $group_list->tag ? 'ul' : 'ol';
 ?>
-<<?php echo esc_html( $list_tag ); ?> id="<?php echo esc_attr( $group_list->anchor ); ?>" class="<?php echo esc_attr( $group_list->classes ); ?>"<?php require __DIR__ . '/partials/attributes.php'; ?>>
+<<?php echo esc_html( $affibloom_list_tag ); ?> id="<?php echo esc_attr( $group_list->anchor ); ?>" class="<?php echo esc_attr( $group_list->classes ); ?>"<?php require __DIR__ . '/partials/attributes.php'; ?>>
 <?php
-foreach ( $group_list->cards as $view ) {
+foreach ( $group_list->cards as $affibloom_view ) {
 	require __DIR__ . '/list-card.php';
 }
 ?>
-</<?php echo esc_html( $list_tag ); ?>>
+</<?php echo esc_html( $affibloom_list_tag ); ?>>

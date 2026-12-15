@@ -8,10 +8,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
-foreach ( $attributes as $attribute_name => $attribute_value ) {
-	if ( in_array( $attribute_name, array( 'href', 'src' ), true ) ) {
-		echo ' ' . esc_attr( $attribute_name ) . '="' . esc_url( $attribute_value ) . '"';
+foreach ( $attributes as $affibloom_attribute_name => $affibloom_attribute_value ) {
+	if ( in_array( $affibloom_attribute_name, array( 'href', 'src' ), true ) ) {
+		echo ' ' . esc_attr( $affibloom_attribute_name ) . '="' . esc_url( $affibloom_attribute_value ) . '"';
 	} else {
-		echo ' ' . esc_attr( $attribute_name ) . '="' . esc_attr( $attribute_value ) . '"';
+		echo ' ' . esc_attr( $affibloom_attribute_name ) . '="' . esc_attr( $affibloom_attribute_value ) . '"';
 	}
 }

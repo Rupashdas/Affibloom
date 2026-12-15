@@ -11,18 +11,18 @@
 defined( 'ABSPATH' ) || exit;
 
 /* translators: %s: how many links are selected (one). */
-$selected_one = _n( '%s link selected', '%s links selected', 1, 'affibloom' );
+$affibloom_selected_one = _n( '%s link selected', '%s links selected', 1, 'affibloom' );
 /* translators: %s: how many links are selected (several). */
-$selected_many = _n( '%s link selected', '%s links selected', 2, 'affibloom' );
+$affibloom_selected_many = _n( '%s link selected', '%s links selected', 2, 'affibloom' );
 /* translators: %s: how many products were moved to the trash (one). */
-$deleted_one = _n( '%s product deleted.', '%s products deleted.', 1, 'affibloom' );
+$affibloom_deleted_one = _n( '%s product deleted.', '%s products deleted.', 1, 'affibloom' );
 /* translators: %s: how many products were moved to the trash (several). */
-$deleted_many = _n( '%s product deleted.', '%s products deleted.', 2, 'affibloom' );
+$affibloom_deleted_many = _n( '%s product deleted.', '%s products deleted.', 2, 'affibloom' );
 ?>
 <div class="affibloom-selection" hidden
-	data-deleted-one="<?php echo esc_attr( $deleted_one ); ?>" data-deleted-many="<?php echo esc_attr( $deleted_many ); ?>">
+	data-deleted-one="<?php echo esc_attr( $affibloom_deleted_one ); ?>" data-deleted-many="<?php echo esc_attr( $affibloom_deleted_many ); ?>">
 	<strong class="affibloom-selection__count" aria-live="polite"
-		data-one="<?php echo esc_attr( $selected_one ); ?>" data-many="<?php echo esc_attr( $selected_many ); ?>"></strong>
+		data-one="<?php echo esc_attr( $affibloom_selected_one ); ?>" data-many="<?php echo esc_attr( $affibloom_selected_many ); ?>"></strong>
 	<button type="button" class="affibloom-button affibloom-button--small affibloom-button--secondary" data-select-all>
 		<?php esc_html_e( 'Select All', 'affibloom' ); ?>
 	</button>

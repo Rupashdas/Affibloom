@@ -14,9 +14,9 @@ if ( $view['count'] < 1 ) {
 }
 
 /* translators: %d: how many opportunities the product has. */
-$tip = sprintf( _n( 'This URL has %d possible opportunity.', 'This URL has %d possible opportunities.', $view['count'], 'affibloom' ), $view['count'] );
+$affibloom_tip = sprintf( _n( 'This URL has %d possible opportunity.', 'This URL has %d possible opportunities.', $view['count'], 'affibloom' ), $view['count'] );
 ?>
-<a class="affibloom-alert affibloom-alert--opportunity" href="<?php echo esc_url( add_query_arg( 'tab', 'opportunities', $view['product_page'] ) ); ?>" data-tip="<?php echo esc_attr( $tip ); ?>">
+<a class="affibloom-alert affibloom-alert--opportunity" href="<?php echo esc_url( add_query_arg( 'tab', 'opportunities', $view['product_page'] ) ); ?>" data-tip="<?php echo esc_attr( $affibloom_tip ); ?>">
 	<?php $this->render( 'admin/partials/icon', array( 'name' => 'bulb' ) ); ?>
-	<span class="screen-reader-text"><?php echo esc_html( $tip ); ?></span>
+	<span class="screen-reader-text"><?php echo esc_html( $affibloom_tip ); ?></span>
 </a>

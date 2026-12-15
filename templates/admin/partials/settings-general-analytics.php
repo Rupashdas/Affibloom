@@ -11,9 +11,9 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$settings = $view['settings'];
-$has_id   = '' !== $settings->string( 'ga_tracking_id' );
-$clicks   = $has_id && $settings->bool( 'ga_click_tracking' );
+$affibloom_settings = $view['settings'];
+$affibloom_has_id   = '' !== $affibloom_settings->string( 'ga_tracking_id' );
+$affibloom_clicks   = $affibloom_has_id && $affibloom_settings->bool( 'ga_click_tracking' );
 ?>
 <div class="affibloom-card" id="affibloom-card-analytics" data-ga-card>
 	<div class="affibloom-card__head">
@@ -36,28 +36,28 @@ $clicks   = $has_id && $settings->bool( 'ga_click_tracking' );
 				?>
 			</span>
 			<input type="text" class="affibloom-input" id="affibloom-setting-ga_tracking_id" name="settings[ga_tracking_id]"
-				value="<?php echo esc_attr( $settings->string( 'ga_tracking_id' ) ); ?>" placeholder="<?php esc_attr_e( 'Tracking ID or Property ID', 'affibloom' ); ?>"
+				value="<?php echo esc_attr( $affibloom_settings->string( 'ga_tracking_id' ) ); ?>" placeholder="<?php esc_attr_e( 'Tracking ID or Property ID', 'affibloom' ); ?>"
 				autocomplete="off" spellcheck="false" data-ga-id>
 			<p class="affibloom-field__warning" data-ga-warning role="alert" hidden><?php esc_html_e( 'Please Enter GA Tracking ID Before Enable Click Tracking', 'affibloom' ); ?></p>
 		</div>
 
 		<?php
-		$switches = array(
-			'ga_click_tracking' => array( __( 'Click Tracking', 'affibloom' ), __( 'Enable to begin tracking product clicks in Google Analytics.', 'affibloom' ), ! $has_id, 'click' ),
-			'ga_pageview'       => array( __( 'Pageview', 'affibloom' ), __( 'If you have Google Analytics installed outside of Affibloom, keep this disabled.', 'affibloom' ), ! $clicks, 'pageview' ),
-			'ga_anonymize_ip'   => array( __( 'IP Anonymization', 'affibloom' ), __( "When enabled, we won't report visitors' IP addresses for GDPR compliance.", 'affibloom' ), ! $clicks, 'anonymize' ),
+		$affibloom_switches = array(
+			'ga_click_tracking' => array( __( 'Click Tracking', 'affibloom' ), __( 'Enable to begin tracking product clicks in Google Analytics.', 'affibloom' ), ! $affibloom_has_id, 'click' ),
+			'ga_pageview'       => array( __( 'Pageview', 'affibloom' ), __( 'If you have Google Analytics installed outside of Affibloom, keep this disabled.', 'affibloom' ), ! $affibloom_clicks, 'pageview' ),
+			'ga_anonymize_ip'   => array( __( 'IP Anonymization', 'affibloom' ), __( "When enabled, we won't report visitors' IP addresses for GDPR compliance.", 'affibloom' ), ! $affibloom_clicks, 'anonymize' ),
 		);
-		foreach ( $switches as $key => [ $label, $help, $off, $ga_role ] ) {
+		foreach ( $affibloom_switches as $affibloom_key => [ $affibloom_label, $affibloom_help, $affibloom_off, $affibloom_ga_role ] ) {
 			$this->render(
 				'admin/partials/switch-row',
 				array(
-					'id'       => 'affibloom-setting-' . $key,
-					'name'     => 'settings[' . $key . ']',
-					'label'    => $label,
-					'checked'  => $settings->bool( $key ) && ! $off,
-					'help'     => $help,
-					'disabled' => $off,
-					'data'     => array( 'ga' => $ga_role ),
+					'id'       => 'affibloom-setting-' . $affibloom_key,
+					'name'     => 'settings[' . $affibloom_key . ']',
+					'label'    => $affibloom_label,
+					'checked'  => $affibloom_settings->bool( $affibloom_key ) && ! $affibloom_off,
+					'help'     => $affibloom_help,
+					'disabled' => $affibloom_off,
+					'data'     => array( 'ga' => $affibloom_ga_role ),
 				)
 			);
 		}

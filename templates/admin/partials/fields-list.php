@@ -9,14 +9,14 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$fields = $view['listing']->page;
-$links  = paginate_links(
+$affibloom_fields = $view['listing']->page;
+$affibloom_links  = paginate_links(
 	array(
 		// The list's own address (FieldsUrl), never the current request's: inside the REST route that is the API's.
 		'base'      => add_query_arg( 'paged', '%#%', $view['url'] ),
 		'format'    => '',
-		'current'   => $fields->page,
-		'total'     => $fields->pages,
+		'current'   => $affibloom_fields->page,
+		'total'     => $affibloom_fields->pages,
 		'end_size'  => 2,
 		'mid_size'  => 1,
 		'prev_text' => '<span class="screen-reader-text">' . esc_html__( 'Previous page', 'affibloom' ) . '</span>',
@@ -24,7 +24,7 @@ $links  = paginate_links(
 	)
 );
 ?>
-<?php if ( 0 === $fields->total ) : ?>
+<?php if ( 0 === $affibloom_fields->total ) : ?>
 	<div class="affibloom-card affibloom-empty">
 		<span class="affibloom-chip"><?php $this->render( 'admin/partials/icon', array( 'name' => 'info' ) ); ?></span>
 		<p class="affibloom-empty__message"><?php esc_html_e( "Looks like we're coming up empty.", 'affibloom' ); ?></p>
@@ -41,13 +41,13 @@ $links  = paginate_links(
 					</tr>
 				</thead>
 				<tbody>
-					<?php foreach ( $fields->items as $field ) : ?>
+					<?php foreach ( $affibloom_fields->items as $affibloom_field ) : ?>
 						<?php
 						$this->render(
 							'admin/partials/field-list-row',
 							array(
-								'field' => $field,
-								'usage' => $view['listing']->usage->of( $field->id ),
+								'field' => $affibloom_field,
+								'usage' => $view['listing']->usage->of( $affibloom_field->id ),
 							)
 						);
 						?>
@@ -62,16 +62,16 @@ $links  = paginate_links(
 					sprintf(
 						/* translators: 1: first field shown, 2: last field shown, 3: fields in the whole list. */
 						__( '%1$s-%2$s of %3$s', 'affibloom' ),
-						number_format_i18n( $fields->first() ),
-						number_format_i18n( $fields->last() ),
-						number_format_i18n( $fields->total )
+						number_format_i18n( $affibloom_fields->first() ),
+						number_format_i18n( $affibloom_fields->last() ),
+						number_format_i18n( $affibloom_fields->total )
 					)
 				);
 				?>
 			</span>
-			<?php if ( $links ) : ?>
+			<?php if ( $affibloom_links ) : ?>
 				<nav class="affibloom-pagination" aria-label="<?php esc_attr_e( 'Fields', 'affibloom' ); ?>">
-					<?php echo wp_kses_post( $links ); ?>
+					<?php echo wp_kses_post( $affibloom_links ); ?>
 				</nav>
 			<?php endif; ?>
 		</div>

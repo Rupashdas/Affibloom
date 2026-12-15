@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$help_id = $view['id'] . '-help';
+$affibloom_help_id = $view['id'] . '-help';
 // A field that holds a web address says so, so a phone offers the right keys and the browser its own addresses
 // (2026-11-28, the user). The form is novalidate, so a value the server still accepts is never blocked here.
 ?>
@@ -21,7 +21,7 @@ $help_id = $view['id'] . '-help';
 		$this->render(
 			'admin/partials/help',
 			array(
-				'id'    => $help_id,
+				'id'    => $affibloom_help_id,
 				'text'  => $view['help'],
 				'label' => $view['label'],
 			)
@@ -29,10 +29,10 @@ $help_id = $view['id'] . '-help';
 		?>
 	</div>
 	<?php if ( isset( $view['choices'] ) ) : ?>
-		<?php $this->render( 'admin/partials/icon-text-field', $view['choices']->field( $view['id'], $view['name'], $view['label'], $view['value'], $view['placeholder'] ?? '', $help_id ) ); ?>
+		<?php $this->render( 'admin/partials/icon-text-field', $view['choices']->field( $view['id'], $view['name'], $view['label'], $view['value'], $view['placeholder'] ?? '', $affibloom_help_id ) ); ?>
 	<?php else : ?>
 		<input type="<?php echo 'url' === ( $view['type'] ?? '' ) ? 'url' : 'text'; ?>" class="affibloom-input" id="<?php echo esc_attr( $view['id'] ); ?>" name="<?php echo esc_attr( $view['name'] ); ?>"
 			value="<?php echo esc_attr( $view['value'] ); ?>" placeholder="<?php echo esc_attr( $view['placeholder'] ?? '' ); ?>"<?php echo 'url' === ( $view['type'] ?? '' ) ? ' inputmode="url" spellcheck="false"' : ''; ?>
-			aria-describedby="<?php echo esc_attr( $help_id ); ?>">
+			aria-describedby="<?php echo esc_attr( $affibloom_help_id ); ?>">
 	<?php endif; ?>
 </div>

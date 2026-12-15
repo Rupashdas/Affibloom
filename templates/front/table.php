@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 ?>
 <?php if ( array() !== $table->rows ) : ?>
-	<?php $attributes = $table->wrapper; ?>
+	<?php $affibloom_attributes = $table->wrapper; ?>
 	<div id="<?php echo esc_attr( $table->anchor ); ?>" class="<?php echo esc_attr( $table->classes ); ?>"<?php echo $table->nosnippet ? ' data-nosnippet' : ''; ?><?php require __DIR__ . '/partials/attributes.php'; ?>>
 		<?php require __DIR__ . ( $table->horizontal ? '/table-horizontal.php' : '/table-vertical.php' ); ?>
 	</div>

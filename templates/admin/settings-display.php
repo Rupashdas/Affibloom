@@ -15,21 +15,21 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$settings    = $view['settings'];
-$panel       = $view['panel'];
-$panels      = array(
+$affibloom_settings    = $view['settings'];
+$affibloom_panel       = $view['panel'];
+$affibloom_panels      = array(
 	'layout' => __( 'Layout & spacing', 'affibloom' ),
 	'colors' => __( 'Colors & labels', 'affibloom' ),
 );
-$type_key    = $view['type']->key();
-$type_labels = array(
+$affibloom_type_key    = $view['type']->key();
+$affibloom_type_labels = array(
 	'single' => __( 'Single', 'affibloom' ),
 	'grid'   => __( 'Grid', 'affibloom' ),
 	'list'   => __( 'List', 'affibloom' ),
 );
 // The Disclosure element row writes the scope setting of its type (requirements B5). A list has none: each card shows
 // its own disclosure, so the List type has no Disclosure row.
-$disclosure_keys = array(
+$affibloom_disclosure_keys = array(
 	'single' => 'show_disclosure',
 	'grid'   => 'show_disclosure_grid',
 	'list'   => '',
@@ -39,18 +39,18 @@ $disclosure_keys = array(
  * Each type's part of the rail, live for the type shown and in a <template> for the others (deviation 144). Each type's
  * fields are named `display[<type>][…]`, so one save carries every type that was edited.
  */
-$template = $this;
-$regions  = static function ( string $region, string $partial, callable $data ) use ( $template, $view, $type_key ): void {
-	foreach ( $view['types'] as $display_type ) {
-		$key = $display_type->key();
-		$template->render(
+$affibloom_template = $this;
+$affibloom_regions  = static function ( string $region, string $partial, callable $data ) use ( $affibloom_template, $view, $affibloom_type_key ): void {
+	foreach ( $view['types'] as $affibloom_display_type ) {
+		$key = $affibloom_display_type->key();
+		$affibloom_template->render(
 			'admin/partials/display-type-region',
 			array(
 				'region'  => $region,
 				'type'    => $key,
-				'live'    => $key === $type_key,
+				'live'    => $key === $affibloom_type_key,
 				'partial' => $partial,
-				'data'    => $data( $display_type, $view['configs'][ $key ], 'display[' . $key . ']' ),
+				'data'    => $data( $affibloom_display_type, $view['configs'][ $key ], 'display[' . $key . ']' ),
 			)
 		);
 	}
@@ -74,18 +74,18 @@ $regions  = static function ( string $region, string $partial, callable $data ) 
 			<?php // Saved over REST, staying on the page (settings-save.js; deviations 141, 143). ?>
 			<form class="affibloom-settings" method="post" data-save-when-changed data-unsaved-guard data-rest-save="/affibloom/v1/settings/display"
 				data-failed-text="<?php esc_attr_e( "Try again. For some reason your settings didn't save.", 'affibloom' ); ?>">
-				<input type="hidden" name="type" value="<?php echo esc_attr( $type_key ); ?>" data-display-type-field>
+				<input type="hidden" name="type" value="<?php echo esc_attr( $affibloom_type_key ); ?>" data-display-type-field>
 
 				<div class="affibloom-card affibloom-split">
 					<div class="affibloom-split__body">
 						<div class="affibloom-split__main">
 							<div class="affibloom-split__toolbar">
 								<nav class="affibloom-segment" aria-label="<?php esc_attr_e( 'Display type', 'affibloom' ); ?>">
-									<?php foreach ( $view['types'] as $display_type ) : ?>
-										<a class="affibloom-segment__item<?php echo $display_type->key() === $type_key ? ' is-active' : ''; ?>" data-display-type="<?php echo esc_attr( $display_type->key() ); ?>"
-											href="<?php echo esc_url( admin_url( 'admin.php?page=affibloom-settings&tab=display&type=' . $display_type->key() . '&panel=' . $panel ) ); ?>"
-											<?php echo $display_type->key() === $type_key ? 'aria-current="page"' : ''; ?>>
-											<?php echo esc_html( $type_labels[ $display_type->key() ] ); ?>
+									<?php foreach ( $view['types'] as $affibloom_display_type ) : ?>
+										<a class="affibloom-segment__item<?php echo $affibloom_display_type->key() === $affibloom_type_key ? ' is-active' : ''; ?>" data-display-type="<?php echo esc_attr( $affibloom_display_type->key() ); ?>"
+											href="<?php echo esc_url( admin_url( 'admin.php?page=affibloom-settings&tab=display&type=' . $affibloom_display_type->key() . '&panel=' . $affibloom_panel ) ); ?>"
+											<?php echo $affibloom_display_type->key() === $affibloom_type_key ? 'aria-current="page"' : ''; ?>>
+											<?php echo esc_html( $affibloom_type_labels[ $affibloom_display_type->key() ] ); ?>
 										</a>
 									<?php endforeach; ?>
 								</nav>
@@ -122,56 +122,56 @@ $regions  = static function ( string $region, string $partial, callable $data ) 
 						<aside class="affibloom-split__rail">
 							<div class="affibloom-split__rail-head">
 								<?php
-								$regions(
+								$affibloom_regions(
 									'theme',
 									'admin/partials/display-theme-row',
-									static fn( $display_type, $config, $name ): array => array(
+									static fn( $affibloom_display_type, $config, $name ): array => array(
 										'config' => $config,
 										'name'   => $name,
 									)
 								);
 								?>
 
-								<input type="hidden" name="panel" value="<?php echo esc_attr( $panel ); ?>" data-rail-panel-field>
+								<input type="hidden" name="panel" value="<?php echo esc_attr( $affibloom_panel ); ?>" data-rail-panel-field>
 								<div class="affibloom-rail-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Display settings', 'affibloom' ); ?>">
-									<?php foreach ( $panels as $panel_key => $panel_label ) : ?>
-										<button type="button" class="affibloom-rail-tabs__tab<?php echo $panel === $panel_key ? ' is-active' : ''; ?>" role="tab"
-											id="affibloom-tab-<?php echo esc_attr( $panel_key ); ?>" aria-controls="affibloom-panel-<?php echo esc_attr( $panel_key ); ?>"
-											aria-selected="<?php echo $panel === $panel_key ? 'true' : 'false'; ?>"
-											<?php echo $panel === $panel_key ? '' : 'tabindex="-1"'; ?> data-rail-tab="<?php echo esc_attr( $panel_key ); ?>">
-											<?php echo esc_html( $panel_label ); ?>
+									<?php foreach ( $affibloom_panels as $affibloom_panel_key => $affibloom_panel_label ) : ?>
+										<button type="button" class="affibloom-rail-tabs__tab<?php echo $affibloom_panel === $affibloom_panel_key ? ' is-active' : ''; ?>" role="tab"
+											id="affibloom-tab-<?php echo esc_attr( $affibloom_panel_key ); ?>" aria-controls="affibloom-panel-<?php echo esc_attr( $affibloom_panel_key ); ?>"
+											aria-selected="<?php echo $affibloom_panel === $affibloom_panel_key ? 'true' : 'false'; ?>"
+											<?php echo $affibloom_panel === $affibloom_panel_key ? '' : 'tabindex="-1"'; ?> data-rail-tab="<?php echo esc_attr( $affibloom_panel_key ); ?>">
+											<?php echo esc_html( $affibloom_panel_label ); ?>
 										</button>
 									<?php endforeach; ?>
 								</div>
 							</div>
 
 							<div class="affibloom-split__rail-scroll">
-								<div class="affibloom-rail-panel<?php echo 'layout' === $panel ? ' is-active' : ''; ?>" role="tabpanel"
+								<div class="affibloom-rail-panel<?php echo 'layout' === $affibloom_panel ? ' is-active' : ''; ?>" role="tabpanel"
 									id="affibloom-panel-layout" aria-labelledby="affibloom-tab-layout" data-rail-panel="layout">
 									<?php
-									$regions(
+									$affibloom_regions(
 										'layout',
 										'admin/partials/display-layout-panel',
-										static fn( $display_type, $config, $name ): array => array(
+										static fn( $affibloom_display_type, $config, $name ): array => array(
 											'config'     => $config,
-											'type'       => $display_type,
+											'type'       => $affibloom_display_type,
 											'name'       => $name,
 											'columns'    => $view['columns'],
-											'disclosure' => '' !== $disclosure_keys[ $display_type->key() ] && $settings->bool( $disclosure_keys[ $display_type->key() ] ),
-											'mirror'     => '' === $disclosure_keys[ $display_type->key() ] ? '' : 'affibloom-setting-' . $disclosure_keys[ $display_type->key() ],
+											'disclosure' => '' !== $affibloom_disclosure_keys[ $affibloom_display_type->key() ] && $affibloom_settings->bool( $affibloom_disclosure_keys[ $affibloom_display_type->key() ] ),
+											'mirror'     => '' === $affibloom_disclosure_keys[ $affibloom_display_type->key() ] ? '' : 'affibloom-setting-' . $affibloom_disclosure_keys[ $affibloom_display_type->key() ],
 										)
 									);
 									?>
 								</div>
 
-								<div class="affibloom-rail-panel<?php echo 'colors' === $panel ? ' is-active' : ''; ?>" role="tabpanel"
+								<div class="affibloom-rail-panel<?php echo 'colors' === $affibloom_panel ? ' is-active' : ''; ?>" role="tabpanel"
 									id="affibloom-panel-colors" aria-labelledby="affibloom-tab-colors" data-rail-panel="colors">
 									<p class="affibloom-rail-hint"><?php esc_html_e( 'Colors and button labels apply to the selected display type (Single, Grid, or List).', 'affibloom' ); ?></p>
 									<?php
-									$regions(
+									$affibloom_regions(
 										'colors',
 										'admin/partials/display-colors-accordion',
-										static fn( $display_type, $config, $name ): array => array(
+										static fn( $affibloom_display_type, $config, $name ): array => array(
 											'config'  => $config,
 											'name'    => $name,
 											'choices' => $view['choices'],
@@ -179,7 +179,7 @@ $regions  = static function ( string $region, string $partial, callable $data ) 
 									);
 									?>
 
-									<?php $this->render( 'admin/partials/display-behaviour-accordions', array( 'settings' => $settings ) ); ?>
+									<?php $this->render( 'admin/partials/display-behaviour-accordions', array( 'settings' => $affibloom_settings ) ); ?>
 								</div>
 							</div>
 
@@ -201,7 +201,7 @@ $regions  = static function ( string $region, string $partial, callable $data ) 
 				data-confirm="<?php esc_attr_e( 'Reset all display settings to factory defaults? This cannot be undone.', 'affibloom' ); ?>"
 				data-save-title="<?php esc_attr_e( 'Resetting Display Settings', 'affibloom' ); ?>"
 				data-failed-text="<?php esc_attr_e( 'Error resetting display settings.', 'affibloom' ); ?>">
-				<input type="hidden" name="type" value="<?php echo esc_attr( $type_key ); ?>" data-display-type-field>
+				<input type="hidden" name="type" value="<?php echo esc_attr( $affibloom_type_key ); ?>" data-display-type-field>
 			</form>
 
 			<?php // Site-wide, so outside the per-type editor above (F28, Task 14F). ?>

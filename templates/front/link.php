@@ -9,14 +9,14 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$primary    = $view->buttons[0]->attributes ?? $view->link;
-$attributes = array_filter(
+$affibloom_primary    = $view->buttons[0]->attributes ?? $view->link;
+$affibloom_attributes = array_filter(
 	array(
-		'href'                => $primary['href'] ?? '',
-		'target'              => $primary['target'] ?? '',
-		'rel'                 => $primary['rel'] ?? '',
-		'data-affibloom-id'   => $primary['data-affibloom-id'] ?? '',
-		'data-affibloom-name' => $primary['data-affibloom-name'] ?? '',
+		'href'                => $affibloom_primary['href'] ?? '',
+		'target'              => $affibloom_primary['target'] ?? '',
+		'rel'                 => $affibloom_primary['rel'] ?? '',
+		'data-affibloom-id'   => $affibloom_primary['data-affibloom-id'] ?? '',
+		'data-affibloom-name' => $affibloom_primary['data-affibloom-name'] ?? '',
 	),
 	static fn( string $value ): bool => '' !== $value
 );

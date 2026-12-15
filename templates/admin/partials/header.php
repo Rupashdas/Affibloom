@@ -16,9 +16,9 @@ defined( 'ABSPATH' ) || exit;
 use Affibloom\Interface\Admin\AdminMenu;
 use Affibloom\Interface\Admin\Capabilities;
 
-$header_tabs    = array_filter( $this->navigation()->tabs(), static fn ( $item ) => current_user_can( $item->capability ) );
-$header_current = $this->navigation()->current( AdminMenu::requested_page() );
-$header_can_add = current_user_can( Capabilities::PRODUCTS );
+$affibloom_header_tabs    = array_filter( $this->navigation()->tabs(), static fn ( $item ) => current_user_can( $item->capability ) );
+$affibloom_header_current = $this->navigation()->current( AdminMenu::requested_page() );
+$affibloom_header_can_add = current_user_can( Capabilities::PRODUCTS );
 ?>
 <header class="affibloom-header">
 	<a class="affibloom-header__brand" href="<?php echo esc_url( admin_url( 'admin.php?page=' . AdminMenu::SLUG ) ); ?>">
@@ -30,16 +30,16 @@ $header_can_add = current_user_can( Capabilities::PRODUCTS );
 		<span class="affibloom-header__action-label"><?php esc_html_e( 'Menu', 'affibloom' ); ?></span>
 	</button>
 	<nav id="affibloom-header-nav" class="affibloom-header__nav" aria-label="<?php esc_attr_e( 'Affibloom', 'affibloom' ); ?>">
-		<?php foreach ( $header_tabs as $header_tab ) : ?>
-			<?php $header_is_current = $header_tab === $header_current; ?>
-			<a class="affibloom-header__tab<?php echo $header_is_current ? ' is-active' : ''; ?>"
-				href="<?php echo esc_url( admin_url( 'admin.php?page=' . $header_tab->slug ) ); ?>"
-				<?php echo $header_is_current ? 'aria-current="page"' : ''; ?>>
-				<span class="affibloom-header__tab-label"><?php echo esc_html( $header_tab->label() ); ?></span>
+		<?php foreach ( $affibloom_header_tabs as $affibloom_header_tab ) : ?>
+			<?php $affibloom_header_is_current = $affibloom_header_tab === $affibloom_header_current; ?>
+			<a class="affibloom-header__tab<?php echo $affibloom_header_is_current ? ' is-active' : ''; ?>"
+				href="<?php echo esc_url( admin_url( 'admin.php?page=' . $affibloom_header_tab->slug ) ); ?>"
+				<?php echo $affibloom_header_is_current ? 'aria-current="page"' : ''; ?>>
+				<span class="affibloom-header__tab-label"><?php echo esc_html( $affibloom_header_tab->label() ); ?></span>
 			</a>
 		<?php endforeach; ?>
 	</nav>
-	<?php if ( $header_can_add ) : ?>
+	<?php if ( $affibloom_header_can_add ) : ?>
 		<?php // Automations (F38 R40, Task ON3): the running background jobs; shell.js fills the count and the list. ?>
 		<div class="affibloom-header__jobs">
 			<button type="button" class="affibloom-header__action affibloom-jobs-button" data-jobs aria-expanded="false" aria-controls="affibloom-jobs"
@@ -86,6 +86,6 @@ $header_can_add = current_user_can( Capabilities::PRODUCTS );
 <?php
 // The notice region sits right under the header on every screen (Task ON2), so no screen passes notices itself.
 $this->render( 'admin/partials/notices', array( 'notices' => $this->notice_board()->for_page( AdminMenu::requested_page() ) ) );
-if ( $header_can_add ) {
+if ( $affibloom_header_can_add ) {
 	$this->render( 'admin/partials/add-modal' );
 }

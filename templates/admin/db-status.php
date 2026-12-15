@@ -36,12 +36,12 @@ defined( 'ABSPATH' ) || exit;
 						</tr>
 					</thead>
 					<tbody>
-						<?php foreach ( $view['rows'] as $row ) : ?>
+						<?php foreach ( $view['rows'] as $affibloom_row ) : ?>
 							<tr>
-								<td class="affibloom-db-status__name"><code><?php echo esc_html( $row['name'] ); ?></code></td>
+								<td class="affibloom-db-status__name"><code><?php echo esc_html( $affibloom_row['name'] ); ?></code></td>
 								<td class="affibloom-db-status__output">
-									<?php foreach ( $row['output'] as $line ) : ?>
-										<div><?php echo esc_html( $line ); ?></div>
+									<?php foreach ( $affibloom_row['output'] as $affibloom_line ) : ?>
+										<div><?php echo esc_html( $affibloom_line ); ?></div>
 									<?php endforeach; ?>
 								</td>
 							</tr>

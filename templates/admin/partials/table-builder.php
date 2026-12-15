@@ -22,16 +22,16 @@ defined( 'ABSPATH' ) || exit;
 use Affibloom\Domain\Icons\IconText;
 use Affibloom\Domain\Table\TableStyle;
 
-$table      = $view['table'];
-$horizontal = TableStyle::Row === $table->style;
-$icons      = $view['icons'] ?? array();
-$groups     = $table->groups;
-$body       = array_slice( $groups, 1 );
-$count      = count( $table->products );
-$tracks     = $horizontal ? count( $body ) : $count;
-$names_of   = static function ( array $group ) use ( $view ): string {
+$affibloom_table      = $view['table'];
+$affibloom_horizontal = TableStyle::Row === $affibloom_table->style;
+$affibloom_icons      = $view['icons'] ?? array();
+$affibloom_groups     = $affibloom_table->groups;
+$affibloom_body       = array_slice( $affibloom_groups, 1 );
+$affibloom_count      = count( $affibloom_table->products );
+$affibloom_tracks     = $affibloom_horizontal ? count( $affibloom_body ) : $affibloom_count;
+$affibloom_names_of   = static function ( array $affibloom_group ) use ( $view ): string {
 	$named = array();
-	foreach ( $group['fields'] as $field_id ) {
+	foreach ( $affibloom_group['fields'] as $field_id ) {
 		if ( isset( $view['fields'][ $field_id ] ) ) {
 			$named[] = $view['fields'][ $field_id ]->name;
 		}
@@ -39,19 +39,19 @@ $names_of   = static function ( array $group ) use ( $view ): string {
 	return implode( ', ', $named );
 };
 // A cell's place: Vertical puts products across and groups down, after the gutter; Horizontal the other way.
-$place = static function ( int $product_at, int $group_at ) use ( $horizontal ): string {
-	$row    = $horizontal ? $product_at + 2 : $group_at + 1;
-	$column = $horizontal ? $group_at + 1 : $product_at + 2;
+$affibloom_place = static function ( int $affibloom_product_at, int $affibloom_group_at ) use ( $affibloom_horizontal ): string {
+	$row    = $affibloom_horizontal ? $affibloom_product_at + 2 : $affibloom_group_at + 1;
+	$column = $affibloom_horizontal ? $affibloom_group_at + 1 : $affibloom_product_at + 2;
 	return 'grid-row: ' . $row . '; grid-column: ' . $column . ';';
 };
 ?>
-<div class="affibloom-table-builder affibloom-table-builder--<?php echo esc_attr( $table->style->value ); ?> affibloom-table-theme--<?php echo esc_attr( strtolower( $table->theme ) ); ?>"
-	data-table-style="<?php echo esc_attr( $table->style->value ); ?>">
-	<?php if ( 0 === $count ) : ?>
+<div class="affibloom-table-builder affibloom-table-builder--<?php echo esc_attr( $affibloom_table->style->value ); ?> affibloom-table-theme--<?php echo esc_attr( strtolower( $affibloom_table->theme ) ); ?>"
+	data-table-style="<?php echo esc_attr( $affibloom_table->style->value ); ?>">
+	<?php if ( 0 === $affibloom_count ) : ?>
 		<div class="affibloom-card affibloom-empty affibloom-table-empty">
-			<span class="affibloom-chip"><?php $this->render( 'admin/partials/icon', array( 'name' => $horizontal ? 'table-rows' : 'table-columns' ) ); ?></span>
+			<span class="affibloom-chip"><?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_horizontal ? 'table-rows' : 'table-columns' ) ); ?></span>
 			<p class="affibloom-empty__message"><?php esc_html_e( 'Add a Product or Group to get started.', 'affibloom' ); ?></p>
-			<?php if ( null !== $table->id ) : ?>
+			<?php if ( null !== $affibloom_table->id ) : ?>
 				<p class="affibloom-table-empty__actions">
 					<button type="button" class="affibloom-button affibloom-button--primary" data-table-action="add-product" aria-haspopup="dialog">
 						<?php $this->render( 'admin/partials/icon', array( 'name' => 'plus' ) ); ?>
@@ -66,68 +66,68 @@ $place = static function ( int $product_at, int $group_at ) use ( $horizontal ):
 		</div>
 	<?php else : ?>
 		<div class="affibloom-table-grid-scroll" data-table-scroll>
-			<div class="affibloom-table-grid affibloom-table-grid--<?php echo esc_attr( $table->style->value ); ?><?php echo $tracks > 5 ? ' affibloom-table-grid--wide' : ''; ?>" data-table-grid
-				style="--affibloom-table-tracks: <?php echo (int) max( 1, $tracks ); ?>;">
+			<div class="affibloom-table-grid affibloom-table-grid--<?php echo esc_attr( $affibloom_table->style->value ); ?><?php echo $affibloom_tracks > 5 ? ' affibloom-table-grid--wide' : ''; ?>" data-table-grid
+				style="--affibloom-table-tracks: <?php echo (int) max( 1, $affibloom_tracks ); ?>;">
 				<div class="affibloom-table-cell affibloom-table-cell--corner" style="grid-row: 1; grid-column: 1;" aria-hidden="true"></div>
-				<?php foreach ( $body as $at => $group ) : ?>
+				<?php foreach ( $affibloom_body as $affibloom_at => $affibloom_group ) : ?>
 					<?php
-					$group_at = $at + 1;
-					$fields   = $names_of( $group );
+					$affibloom_group_at = $affibloom_at + 1;
+					$affibloom_fields   = $affibloom_names_of( $affibloom_group );
 					/* translators: %s: the fields of the row or column, e.g. "Product name, Price". */
-					$line = $horizontal ? __( 'Column: %s', 'affibloom' ) : __( 'Row: %s', 'affibloom' );
-					$what = sprintf( $line, '' !== $fields ? $fields : __( 'empty', 'affibloom' ) );
+					$affibloom_line = $affibloom_horizontal ? __( 'Column: %s', 'affibloom' ) : __( 'Row: %s', 'affibloom' );
+					$affibloom_what = sprintf( $affibloom_line, '' !== $affibloom_fields ? $affibloom_fields : __( 'empty', 'affibloom' ) );
 					?>
-					<div class="affibloom-table-cell affibloom-table-cell--gutter" data-table-kind="gutter" data-table-group="<?php echo esc_attr( (string) $group['id'] ); ?>"
-						data-group-at="<?php echo (int) $group_at; ?>" data-line-name="<?php echo esc_attr( $what ); ?>"
-						style="<?php echo esc_attr( $horizontal ? 'grid-row: 1; grid-column: ' . ( $group_at + 1 ) . ';' : 'grid-row: ' . ( $group_at + 1 ) . '; grid-column: 1;' ); ?>">
-						<button type="button" id="affibloom-grip-group-<?php echo esc_attr( (string) $group['id'] ); ?>" class="affibloom-table-grip" data-table-drag="group"
+					<div class="affibloom-table-cell affibloom-table-cell--gutter" data-table-kind="gutter" data-table-group="<?php echo esc_attr( (string) $affibloom_group['id'] ); ?>"
+						data-group-at="<?php echo (int) $affibloom_group_at; ?>" data-line-name="<?php echo esc_attr( $affibloom_what ); ?>"
+						style="<?php echo esc_attr( $affibloom_horizontal ? 'grid-row: 1; grid-column: ' . ( $affibloom_group_at + 1 ) . ';' : 'grid-row: ' . ( $affibloom_group_at + 1 ) . '; grid-column: 1;' ); ?>">
+						<button type="button" id="affibloom-grip-group-<?php echo esc_attr( (string) $affibloom_group['id'] ); ?>" class="affibloom-table-grip" data-table-drag="group"
 							<?php /* translators: %s: the row or column, e.g. "Row: Price". */ ?>
-							aria-label="<?php echo esc_attr( sprintf( __( 'Move %s', 'affibloom' ), $what ) ); ?>" aria-describedby="affibloom-table-drag-help">
+							aria-label="<?php echo esc_attr( sprintf( __( 'Move %s', 'affibloom' ), $affibloom_what ) ); ?>" aria-describedby="affibloom-table-drag-help">
 							<?php $this->render( 'admin/partials/icon', array( 'name' => 'grip' ) ); ?>
 						</button>
 						<button type="button" class="affibloom-table-gutter__remove" data-table-remove-row
 							<?php /* translators: %s: the row or column. */ ?>
-							aria-label="<?php echo esc_attr( sprintf( __( 'Remove %s', 'affibloom' ), $what ) ); ?>" title="<?php echo esc_attr( $horizontal ? __( 'Remove this column', 'affibloom' ) : __( 'Remove this row', 'affibloom' ) ); ?>">
+							aria-label="<?php echo esc_attr( sprintf( __( 'Remove %s', 'affibloom' ), $affibloom_what ) ); ?>" title="<?php echo esc_attr( $affibloom_horizontal ? __( 'Remove this column', 'affibloom' ) : __( 'Remove this row', 'affibloom' ) ); ?>">
 							<?php $this->render( 'admin/partials/icon', array( 'name' => 'trash' ) ); ?>
 						</button>
 					</div>
 				<?php endforeach; ?>
-				<?php foreach ( $table->products as $product_at => $product ) : ?>
+				<?php foreach ( $affibloom_table->products as $affibloom_product_at => $affibloom_product ) : ?>
 					<?php
-					$name  = $view['names'][ $product->id ] ?? '';
-					$badge = IconText::split( $product->badge );
-					$cell  = array(
+					$affibloom_name  = $view['names'][ $affibloom_product->id ] ?? '';
+					$affibloom_badge = IconText::split( $affibloom_product->badge );
+					$affibloom_cell  = array(
 						'fields'  => $view['fields'],
-						'values'  => $table->values[ $product->id ] ?? array(),
-						'product' => $product->id,
-						'amazon'  => $view['amazon'][ $product->id ] ?? null,
-						'icons'   => $icons,
+						'values'  => $affibloom_table->values[ $affibloom_product->id ] ?? array(),
+						'product' => $affibloom_product->id,
+						'amazon'  => $view['amazon'][ $affibloom_product->id ] ?? null,
+						'icons'   => $affibloom_icons,
 					);
 					?>
-					<div class="affibloom-table-cell affibloom-table-cell--head" data-table-kind="head" data-table-product="<?php echo esc_attr( (string) $product->id ); ?>"
-						data-product-at="<?php echo (int) $product_at; ?>" data-table-group="<?php echo esc_attr( (string) ( $groups[0]['id'] ?? '' ) ); ?>" data-group-at="0"
-						data-product-name="<?php echo esc_attr( $name ); ?>" data-badge="<?php echo esc_attr( $product->badge ); ?>" style="<?php echo esc_attr( $place( $product_at, 0 ) ); ?>">
+					<div class="affibloom-table-cell affibloom-table-cell--head" data-table-kind="head" data-table-product="<?php echo esc_attr( (string) $affibloom_product->id ); ?>"
+						data-product-at="<?php echo (int) $affibloom_product_at; ?>" data-table-group="<?php echo esc_attr( (string) ( $affibloom_groups[0]['id'] ?? '' ) ); ?>" data-group-at="0"
+						data-product-name="<?php echo esc_attr( $affibloom_name ); ?>" data-badge="<?php echo esc_attr( $affibloom_product->badge ); ?>" style="<?php echo esc_attr( $affibloom_place( $affibloom_product_at, 0 ) ); ?>">
 						<div class="affibloom-table-cell__bar">
-							<button type="button" id="affibloom-grip-product-<?php echo esc_attr( (string) $product->id ); ?>" class="affibloom-table-grip" data-table-drag="product"
+							<button type="button" id="affibloom-grip-product-<?php echo esc_attr( (string) $affibloom_product->id ); ?>" class="affibloom-table-grip" data-table-drag="product"
 								<?php /* translators: %s: the product's name. */ ?>
-								aria-label="<?php echo esc_attr( sprintf( __( 'Move %s', 'affibloom' ), $name ) ); ?>" aria-describedby="affibloom-table-drag-help">
+								aria-label="<?php echo esc_attr( sprintf( __( 'Move %s', 'affibloom' ), $affibloom_name ) ); ?>" aria-describedby="affibloom-table-drag-help">
 								<?php $this->render( 'admin/partials/icon', array( 'name' => 'grip' ) ); ?>
 							</button>
-							<button type="button" class="affibloom-table-cell__name" data-table-select="product" title="<?php echo esc_attr( $name ); ?>"><?php echo esc_html( $name ); ?></button>
+							<button type="button" class="affibloom-table-cell__name" data-table-select="product" title="<?php echo esc_attr( $affibloom_name ); ?>"><?php echo esc_html( $affibloom_name ); ?></button>
 							<button type="button" class="affibloom-icon-button" data-table-add-field aria-haspopup="dialog" title="<?php esc_attr_e( 'Add field', 'affibloom' ); ?>" aria-label="<?php esc_attr_e( 'Add field', 'affibloom' ); ?>">
 								<?php $this->render( 'admin/partials/icon', array( 'name' => 'plus' ) ); ?>
 							</button>
 							<button type="button" class="affibloom-icon-button affibloom-icon-button--danger" data-table-remove title="<?php esc_attr_e( 'Remove this product', 'affibloom' ); ?>"
 								<?php /* translators: %s: the product's name. */ ?>
-								aria-label="<?php echo esc_attr( sprintf( __( 'Remove "%s"', 'affibloom' ), $name ) ); ?>">
+								aria-label="<?php echo esc_attr( sprintf( __( 'Remove "%s"', 'affibloom' ), $affibloom_name ) ); ?>">
 								<?php $this->render( 'admin/partials/icon', array( 'name' => 'trash' ) ); ?>
 							</button>
 						</div>
 						<?php // R21: the badge, drawn as readers see it; it opens the inspector's badge editor (icon and words). ?>
-						<button type="button" id="affibloom-badge-<?php echo esc_attr( (string) $product->id ); ?>" class="affibloom-table-badge<?php echo '' === $product->badge ? ' affibloom-table-badge--none' : ''; ?>" data-table-badge-edit
+						<button type="button" id="affibloom-badge-<?php echo esc_attr( (string) $affibloom_product->id ); ?>" class="affibloom-table-badge<?php echo '' === $affibloom_product->badge ? ' affibloom-table-badge--none' : ''; ?>" data-table-badge-edit
 							<?php /* translators: %s: the product's name. */ ?>
-							aria-label="<?php echo esc_attr( sprintf( __( 'Badge of %s', 'affibloom' ), $name ) ); ?>">
-							<?php if ( '' === $product->badge ) : ?>
+							aria-label="<?php echo esc_attr( sprintf( __( 'Badge of %s', 'affibloom' ), $affibloom_name ) ); ?>">
+							<?php if ( '' === $affibloom_product->badge ) : ?>
 								<?php $this->render( 'admin/partials/icon', array( 'name' => 'plus' ) ); ?>
 								<span><?php esc_html_e( 'Badge', 'affibloom' ); ?></span>
 							<?php else : ?>
@@ -135,30 +135,30 @@ $place = static function ( int $product_at, int $group_at ) use ( $horizontal ):
 								$this->render(
 									'admin/partials/table-icon-text',
 									array(
-										'text'  => $badge,
-										'raw'   => $product->badge,
-										'icons' => $icons,
+										'text'  => $affibloom_badge,
+										'raw'   => $affibloom_product->badge,
+										'icons' => $affibloom_icons,
 									)
 								);
 								?>
 							<?php endif; ?>
 						</button>
 						<div class="affibloom-table-cell__fields" data-table-fields>
-							<?php $this->render( 'admin/partials/table-cell', $cell + array( 'order' => $groups[0]['fields'] ?? array() ) ); ?>
+							<?php $this->render( 'admin/partials/table-cell', $affibloom_cell + array( 'order' => $affibloom_groups[0]['fields'] ?? array() ) ); ?>
 						</div>
 					</div>
-					<?php foreach ( $body as $at => $group ) : ?>
-						<div class="affibloom-table-cell" data-table-kind="cell" data-table-product="<?php echo esc_attr( (string) $product->id ); ?>" data-product-at="<?php echo (int) $product_at; ?>"
-							data-table-group="<?php echo esc_attr( (string) $group['id'] ); ?>" data-group-at="<?php echo (int) ( $at + 1 ); ?>" style="<?php echo esc_attr( $place( $product_at, $at + 1 ) ); ?>">
+					<?php foreach ( $affibloom_body as $affibloom_at => $affibloom_group ) : ?>
+						<div class="affibloom-table-cell" data-table-kind="cell" data-table-product="<?php echo esc_attr( (string) $affibloom_product->id ); ?>" data-product-at="<?php echo (int) $affibloom_product_at; ?>"
+							data-table-group="<?php echo esc_attr( (string) $affibloom_group['id'] ); ?>" data-group-at="<?php echo (int) ( $affibloom_at + 1 ); ?>" style="<?php echo esc_attr( $affibloom_place( $affibloom_product_at, $affibloom_at + 1 ) ); ?>">
 							<div class="affibloom-table-cell__fields" data-table-fields>
-								<?php if ( array() === $group['fields'] ) : ?>
+								<?php if ( array() === $affibloom_group['fields'] ) : ?>
 									<?php // R25: an empty row or column, every cell offering its first field. ?>
 									<button type="button" class="affibloom-table-cell__empty" data-table-add-field aria-haspopup="dialog"><?php esc_html_e( 'Click to add a Field', 'affibloom' ); ?></button>
 								<?php else : ?>
-									<?php $this->render( 'admin/partials/table-cell', $cell + array( 'order' => $group['fields'] ) ); ?>
+									<?php $this->render( 'admin/partials/table-cell', $affibloom_cell + array( 'order' => $affibloom_group['fields'] ) ); ?>
 								<?php endif; ?>
 							</div>
-							<?php if ( array() !== $group['fields'] ) : ?>
+							<?php if ( array() !== $affibloom_group['fields'] ) : ?>
 								<button type="button" class="affibloom-table-cell__add" data-table-add-field aria-haspopup="dialog">
 									<?php $this->render( 'admin/partials/icon', array( 'name' => 'plus' ) ); ?>
 									<span><?php esc_html_e( 'Field', 'affibloom' ); ?></span>

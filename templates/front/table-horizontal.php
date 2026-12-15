@@ -16,25 +16,25 @@ defined( 'ABSPATH' ) || exit;
 		<?php if ( $table->show_headers ) : ?>
 			<thead>
 				<tr>
-					<?php foreach ( $table->headers as $header ) : ?>
-						<th scope="col"><span><?php echo esc_html( $header ); ?></span></th>
+					<?php foreach ( $table->headers as $affibloom_header ) : ?>
+						<th scope="col"><span><?php echo esc_html( $affibloom_header ); ?></span></th>
 					<?php endforeach; ?>
 				</tr>
 			</thead>
 		<?php endif; ?>
 		<tbody>
-			<?php foreach ( $table->rows as $row ) : ?>
+			<?php foreach ( $table->rows as $affibloom_row ) : ?>
 				<tr>
-					<?php foreach ( $row['cells'] as $at => $cells ) : ?>
+					<?php foreach ( $affibloom_row['cells'] as $affibloom_at => $affibloom_cells ) : ?>
 						<td class="td-template-1">
 							<div class="cell">
-								<?php if ( 0 === $at && '' !== $row['badge'] ) : ?>
+								<?php if ( 0 === $affibloom_at && '' !== $affibloom_row['badge'] ) : ?>
 									<div class="badge-text-wrapper">
-										<span class="badge-text"><?php echo wp_kses_post( $row['badge'] ); ?></span>
+										<span class="badge-text"><?php echo wp_kses_post( $affibloom_row['badge'] ); ?></span>
 									</div>
 								<?php endif; ?>
 								<ul class="field-group">
-									<?php foreach ( $cells as $cell ) : ?>
+									<?php foreach ( $affibloom_cells as $affibloom_cell ) : ?>
 										<li><?php require __DIR__ . '/partials/table-field.php'; ?></li>
 									<?php endforeach; ?>
 								</ul>

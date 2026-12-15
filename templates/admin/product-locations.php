@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Interface\Admin\AdminMenu;
 
-$product = $view['product'];
+$affibloom_product = $view['product'];
 ?>
 <div class="wrap affibloom-admin">
 	<?php $this->render( 'admin/partials/header' ); ?>
@@ -22,18 +22,18 @@ $product = $view['product'];
 		$this->render(
 			'admin/partials/page-head',
 			array(
-				'title'        => '' !== $product->name ? $product->name : __( 'Enter a URL Name', 'affibloom' ),
+				'title'        => '' !== $affibloom_product->name ? $affibloom_product->name : __( 'Enter a URL Name', 'affibloom' ),
 				'title_class'  => 'affibloom-product__title',
 				'tooltip'      => true,
 				'back'         => array(
 					'url'   => admin_url( 'admin.php?page=' . AdminMenu::SLUG ),
 					'label' => __( 'Dashboard', 'affibloom' ),
 				),
-				'image'        => $product->image_url,
+				'image'        => $affibloom_product->image_url,
 				'link'         => $view['public_link'],
 				'actions'      => 'admin/partials/locations-actions',
 				'actions_args' => array(
-					'id'    => (int) $product->id,
+					'id'    => (int) $affibloom_product->id,
 					'term'  => $view['term'],
 					'order' => $view['order'],
 				),
@@ -44,7 +44,7 @@ $product = $view['product'];
 		?>
 
 		<div class="affibloom-page__body affibloom-locations">
-			<div id="affibloom-locations-list" class="affibloom-list" data-locations-path="<?php echo esc_attr( '/affibloom/v1/products/' . (int) $product->id . '/locations' ); ?>">
+			<div id="affibloom-locations-list" class="affibloom-list" data-locations-path="<?php echo esc_attr( '/affibloom/v1/products/' . (int) $affibloom_product->id . '/locations' ); ?>">
 				<?php
 				$this->render(
 					'admin/partials/locations-list',

@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$rows = array(
+$affibloom_rows = array(
 	'disable_help_tips' => __( 'Disable Help Tooltips', 'affibloom' ),
 );
 ?>
@@ -21,14 +21,14 @@ $rows = array(
 	</div>
 	<div class="affibloom-card__body affibloom-card__body--fields">
 		<?php
-		foreach ( $rows as $key => $label ) {
+		foreach ( $affibloom_rows as $affibloom_key => $affibloom_label ) {
 			$this->render(
 				'admin/partials/switch-row',
 				array(
-					'id'      => 'affibloom-setting-' . $key,
-					'name'    => 'settings[' . $key . ']',
-					'label'   => $label,
-					'checked' => $view['settings']->bool( $key ),
+					'id'      => 'affibloom-setting-' . $affibloom_key,
+					'name'    => 'settings[' . $affibloom_key . ']',
+					'label'   => $affibloom_label,
+					'checked' => $view['settings']->bool( $affibloom_key ),
 				)
 			);
 		}

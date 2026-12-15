@@ -10,7 +10,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$prefix = $view['settings']->string( 'link_prefix' );
+$affibloom_prefix = $view['settings']->string( 'link_prefix' );
 ?>
 <div class="affibloom-card" id="affibloom-card-prefix">
 	<div class="affibloom-card__head">
@@ -32,12 +32,12 @@ $prefix = $view['settings']->string( 'link_prefix' );
 				);
 				?>
 			</span>
-			<input type="text" class="affibloom-input" id="affibloom-setting-link_prefix" name="settings[link_prefix]" value="<?php echo esc_attr( $prefix ); ?>"
+			<input type="text" class="affibloom-input" id="affibloom-setting-link_prefix" name="settings[link_prefix]" value="<?php echo esc_attr( $affibloom_prefix ); ?>"
 				placeholder="recommends" autocomplete="off" spellcheck="false" data-slug-field aria-describedby="affibloom-setting-link_prefix-example">
 			<p class="affibloom-field__hint" id="affibloom-setting-link_prefix-example">
 				<?php
 				/* translators: %s: an example link address. */
-				printf( esc_html__( 'Example: %s', 'affibloom' ), '<code>' . esc_html( trailingslashit( home_url() ) ) . '<span data-prefix-slot>' . esc_html( '' === $prefix ? '' : $prefix . '/' ) . '</span>link-name/</code>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+				printf( esc_html__( 'Example: %s', 'affibloom' ), '<code>' . esc_html( trailingslashit( home_url() ) ) . '<span data-prefix-slot>' . esc_html( '' === $affibloom_prefix ? '' : $affibloom_prefix . '/' ) . '</span>link-name/</code>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
 				?>
 			</p>
 		</div>

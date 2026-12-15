@@ -21,8 +21,8 @@ defined( 'ABSPATH' ) || exit;
 	</div>
 
 	<ul class="affibloom-card__body affibloom-icon-set__list">
-		<?php foreach ( $view['icons'] as $row ) : ?>
-			<?php $this->render( 'admin/partials/icon-set-item', array( 'row' => $row ) ); ?>
+		<?php foreach ( $view['icons'] as $affibloom_row ) : ?>
+			<?php $this->render( 'admin/partials/icon-set-item', array( 'row' => $affibloom_row ) ); ?>
 		<?php endforeach; ?>
 	</ul>
 

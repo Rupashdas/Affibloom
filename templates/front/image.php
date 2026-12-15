@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$attributes = $view->link;
+$affibloom_attributes = $view->link;
 ?>
 <?php // A gallery's items leave the id to the gallery (F30 D3). ?>
 <div<?php echo '' === $view->anchor ? '' : ' id="' . esc_attr( $view->anchor ) . '"'; ?> class="affibloom-box affibloom-image-container">

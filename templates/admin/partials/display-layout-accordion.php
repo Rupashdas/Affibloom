@@ -17,12 +17,12 @@ defined( 'ABSPATH' ) || exit;
 use Affibloom\Domain\Display\DisplayType;
 use Affibloom\Domain\Display\Layout;
 
-$layout  = $view['layout'];
-$is_grid = $view['type']->is( DisplayType::grid() );
-$is_list = $view['type']->is( DisplayType::list() );
-$phone   = $layout->phone();
+$affibloom_layout  = $view['layout'];
+$affibloom_is_grid = $view['type']->is( DisplayType::grid() );
+$affibloom_is_list = $view['type']->is( DisplayType::list() );
+$affibloom_phone   = $affibloom_layout->phone();
 
-$rows = array(
+$affibloom_rows = array(
 	'orientation'    => array(
 		'label'   => __( 'Card layout', 'affibloom' ),
 		'options' => array(
@@ -80,10 +80,10 @@ $rows = array(
 );
 
 // Lasso's summary: "3 col · side by side · image left" (the columns part on Grid only).
-$summary_parts   = $is_grid ? array( sprintf( /* translators: %d: grid columns. */ __( '%d col', 'affibloom' ), $view['columns'] ) ) : array();
-$summary_parts[] = 'side-by-side' === $layout->value( 'orientation' ) ? __( 'side by side', 'affibloom' ) : __( 'stacked', 'affibloom' );
+$affibloom_summary_parts   = $affibloom_is_grid ? array( sprintf( /* translators: %d: grid columns. */ __( '%d col', 'affibloom' ), $view['columns'] ) ) : array();
+$affibloom_summary_parts[] = 'side-by-side' === $affibloom_layout->value( 'orientation' ) ? __( 'side by side', 'affibloom' ) : __( 'stacked', 'affibloom' );
 /* translators: %s: image position (left, right, top or bottom). */
-$summary_parts[] = sprintf( __( 'image %s', 'affibloom' ), $layout->value( 'imagePosition' ) );
+$affibloom_summary_parts[] = sprintf( __( 'image %s', 'affibloom' ), $affibloom_layout->value( 'imagePosition' ) );
 ?>
 <details class="affibloom-accordion" data-accordion="layout" open>
 	<summary class="affibloom-accordion__toggle">
@@ -92,11 +92,11 @@ $summary_parts[] = sprintf( __( 'image %s', 'affibloom' ), $layout->value( 'imag
 			data-columns-format="<?php echo esc_attr( /* translators: %d: grid columns. */ __( '%d col', 'affibloom' ) ); ?>"
 			data-side="<?php esc_attr_e( 'side by side', 'affibloom' ); ?>" data-stacked="<?php esc_attr_e( 'stacked', 'affibloom' ); ?>"
 			data-image-format="<?php echo esc_attr( /* translators: %s: image position. */ __( 'image %s', 'affibloom' ) ); ?>">
-			<?php echo esc_html( implode( ' · ', $summary_parts ) ); ?>
+			<?php echo esc_html( implode( ' · ', $affibloom_summary_parts ) ); ?>
 		</span>
 	</summary>
-	<div class="affibloom-accordion__body" data-layout data-grid="<?php echo $is_grid ? '1' : '0'; ?>" data-list="<?php echo $is_list ? '1' : '0'; ?>"
-		data-desktop-orientation="<?php echo esc_attr( $layout->value( 'orientation' ) ); ?>">
+	<div class="affibloom-accordion__body" data-layout data-grid="<?php echo $affibloom_is_grid ? '1' : '0'; ?>" data-list="<?php echo $affibloom_is_list ? '1' : '0'; ?>"
+		data-desktop-orientation="<?php echo esc_attr( $affibloom_layout->value( 'orientation' ) ); ?>">
 		<div class="affibloom-layout-note" data-phone-note hidden>
 			<span class="affibloom-layout-note__text" data-phone-note-text
 				data-inherit="<?php esc_attr_e( 'Same as desktop', 'affibloom' ); ?>" data-custom="<?php esc_attr_e( 'Custom mobile layout', 'affibloom' ); ?>"></span>
@@ -114,19 +114,19 @@ $summary_parts[] = sprintf( __( 'image %s', 'affibloom' ), $layout->value( 'imag
 		</div>
 
 		<input type="hidden" name="<?php echo esc_attr( $view['name'] ); ?>[layout][phone_present]" value="1">
-		<?php foreach ( Layout::PHONE_KEYS as $phone_key ) : ?>
-			<input type="hidden" name="<?php echo esc_attr( $view['name'] ); ?>[layout][phone][<?php echo esc_attr( $phone_key ); ?>]" data-phone-field="<?php echo esc_attr( $phone_key ); ?>"
-				value="<?php echo esc_attr( $phone[ $phone_key ] ?? '' ); ?>" <?php disabled( ! isset( $phone[ $phone_key ] ) ); ?>>
+		<?php foreach ( Layout::PHONE_KEYS as $affibloom_phone_key ) : ?>
+			<input type="hidden" name="<?php echo esc_attr( $view['name'] ); ?>[layout][phone][<?php echo esc_attr( $affibloom_phone_key ); ?>]" data-phone-field="<?php echo esc_attr( $affibloom_phone_key ); ?>"
+				value="<?php echo esc_attr( $affibloom_phone[ $affibloom_phone_key ] ?? '' ); ?>" <?php disabled( ! isset( $affibloom_phone[ $affibloom_phone_key ] ) ); ?>>
 		<?php endforeach; ?>
 
-		<?php if ( $is_grid ) : ?>
+		<?php if ( $affibloom_is_grid ) : ?>
 			<fieldset class="affibloom-stepper-row" data-layout-row="columns">
 				<legend class="affibloom-stepper-row__label"><?php esc_html_e( 'Columns', 'affibloom' ); ?></legend>
 				<div class="affibloom-options">
-					<?php for ( $column = 1; $column <= 3; $column++ ) : ?>
+					<?php for ( $affibloom_column = 1; $affibloom_column <= 3; $affibloom_column++ ) : ?>
 						<label class="affibloom-options__option">
-							<input type="radio" name="<?php echo esc_attr( $view['name'] ); ?>[columns]" value="<?php echo esc_attr( (string) $column ); ?>" data-columns <?php checked( $view['columns'], $column ); ?>>
-							<span><?php echo esc_html( (string) $column ); ?></span>
+							<input type="radio" name="<?php echo esc_attr( $view['name'] ); ?>[columns]" value="<?php echo esc_attr( (string) $affibloom_column ); ?>" data-columns <?php checked( $view['columns'], $affibloom_column ); ?>>
+							<span><?php echo esc_html( (string) $affibloom_column ); ?></span>
 						</label>
 					<?php endfor; ?>
 				</div>
@@ -134,25 +134,25 @@ $summary_parts[] = sprintf( __( 'image %s', 'affibloom' ), $layout->value( 'imag
 		<?php endif; ?>
 
 		<?php
-		foreach ( $rows as $key => $row ) :
+		foreach ( $affibloom_rows as $affibloom_key => $affibloom_row ) :
 			// A grid card is always stacked, and only List has a mobile overflow (settings.js 1412-1418).
-			if ( ( 'orientation' === $key && $is_grid ) || ( 'mobileOverflow' === $key && ! $is_list ) ) {
+			if ( ( 'orientation' === $affibloom_key && $affibloom_is_grid ) || ( 'mobileOverflow' === $affibloom_key && ! $affibloom_is_list ) ) {
 				continue;
 			}
 			?>
-			<fieldset class="affibloom-stepper-row" data-layout-row="<?php echo esc_attr( $key ); ?>" <?php echo 'mobileOverflow' === $key ? 'hidden' : ''; ?>>
-				<legend class="affibloom-stepper-row__label"><?php echo esc_html( $row['label'] ); ?></legend>
+			<fieldset class="affibloom-stepper-row" data-layout-row="<?php echo esc_attr( $affibloom_key ); ?>" <?php echo 'mobileOverflow' === $affibloom_key ? 'hidden' : ''; ?>>
+				<legend class="affibloom-stepper-row__label"><?php echo esc_html( $affibloom_row['label'] ); ?></legend>
 				<div class="affibloom-options">
-					<?php foreach ( $row['options'] as $value => $option_label ) : ?>
+					<?php foreach ( $affibloom_row['options'] as $affibloom_value => $affibloom_option_label ) : ?>
 						<?php
 						// Image position offers the pair that belongs to the orientation; the script swaps the pair.
-						$pair   = in_array( $value, array( 'left', 'right' ), true ) ? 'side-by-side' : 'stacked';
-						$hidden = 'imagePosition' === $key && $pair !== $layout->value( 'orientation' );
+						$affibloom_pair   = in_array( $affibloom_value, array( 'left', 'right' ), true ) ? 'side-by-side' : 'stacked';
+						$affibloom_hidden = 'imagePosition' === $affibloom_key && $affibloom_pair !== $affibloom_layout->value( 'orientation' );
 						?>
-						<label class="affibloom-options__option" <?php echo 'imagePosition' === $key ? 'data-orientation="' . esc_attr( $pair ) . '"' : ''; ?> <?php echo $hidden ? 'hidden' : ''; ?>>
-							<input type="radio" name="<?php echo esc_attr( $view['name'] ); ?>[layout][desktop][<?php echo esc_attr( $key ); ?>]" value="<?php echo esc_attr( $value ); ?>"
-								data-layout-field="<?php echo esc_attr( $key ); ?>" <?php checked( $layout->value( $key ), $value ); ?>>
-							<span><?php echo esc_html( $option_label ); ?></span>
+						<label class="affibloom-options__option" <?php echo 'imagePosition' === $affibloom_key ? 'data-orientation="' . esc_attr( $affibloom_pair ) . '"' : ''; ?> <?php echo $affibloom_hidden ? 'hidden' : ''; ?>>
+							<input type="radio" name="<?php echo esc_attr( $view['name'] ); ?>[layout][desktop][<?php echo esc_attr( $affibloom_key ); ?>]" value="<?php echo esc_attr( $affibloom_value ); ?>"
+								data-layout-field="<?php echo esc_attr( $affibloom_key ); ?>" <?php checked( $affibloom_layout->value( $affibloom_key ), $affibloom_value ); ?>>
+							<span><?php echo esc_html( $affibloom_option_label ); ?></span>
 						</label>
 					<?php endforeach; ?>
 				</div>

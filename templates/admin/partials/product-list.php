@@ -13,24 +13,24 @@ use Affibloom\Domain\LinkHealth\AlertListing;
 use Affibloom\Domain\Product\ListOrder;
 
 // A `?post_id=` that names no published product is a search that found nothing, not an empty library (Task 13F).
-$products  = $view['products'];
-$searching = '' !== $view['term'] || isset( $view['args']['post_id'] ) || isset( $view['args']['filter'] );
+$affibloom_products  = $view['products'];
+$affibloom_searching = '' !== $view['term'] || isset( $view['args']['post_id'] ) || isset( $view['args']['filter'] );
 // The header sorts (F19 R1, R2, D8-D11; Task 13K): Alert by its issue's date (ascending, descending, off), Locations by
 // the count and Clicks by the 30-day total (descending, then ascending). Each header is a link to the next state that
 // keeps the page (R3), so it works without JavaScript; dashboard.js loads it in place.
-$list_order = $view['order'] ?? new ListOrder();
-$sort_href  = static function ( ListOrder $next ) use ( $view, $products ): string {
-	$args = $next->is_default() ? array() : array(
-		'orderby' => $next->column,
-		'order'   => $next->direction,
+$affibloom_list_order = $view['order'] ?? new ListOrder();
+$affibloom_sort_href  = static function ( ListOrder $affibloom_next ) use ( $view, $affibloom_products ): string {
+	$args = $affibloom_next->is_default() ? array() : array(
+		'orderby' => $affibloom_next->column,
+		'order'   => $affibloom_next->direction,
 	);
-	if ( $products->current() > 1 ) {
-		$args['paged'] = $products->current();
+	if ( $affibloom_products->current() > 1 ) {
+		$args['paged'] = $affibloom_products->current();
 	}
 
 	return add_query_arg( $args, remove_query_arg( array( 'orderby', 'order', 'paged' ), $view['url'] ) );
 };
-$columns    = array(
+$affibloom_columns    = array(
 	// [ class, label, the column it sorts ('' none) ].
 	array( 'affibloom-col-image', __( 'Image', 'affibloom' ), '' ),
 	array( 'affibloom-col-name', __( 'Link Name', 'affibloom' ), '' ),
@@ -45,16 +45,16 @@ $columns    = array(
 <?php
 // Lasso's Export CSV (F11 R28, D18; Task 31D): on the broken and out-of-stock tabs only; disabled with Lasso's title
 // when the tab lists nothing. dashboard.js downloads the file and says how many links it holds.
-$export_tab = isset( $view['listing'] ) ? $view['listing']->tab : '';
+$affibloom_export_tab = isset( $view['listing'] ) ? $view['listing']->tab : '';
 ?>
-<?php if ( in_array( $export_tab, array( AlertListing::BROKEN, AlertListing::OUT_OF_STOCK ), true ) ) : ?>
+<?php if ( in_array( $affibloom_export_tab, array( AlertListing::BROKEN, AlertListing::OUT_OF_STOCK ), true ) ) : ?>
 	<div class="affibloom-export">
 		<button type="button" class="affibloom-button affibloom-button--small affibloom-button--secondary" data-export-csv
 			data-exporting="<?php esc_attr_e( 'Exporting', 'affibloom' ); ?>" data-failed="<?php esc_attr_e( 'Export failed.', 'affibloom' ); ?>"
 			<?php /* translators: %s: number of links. */ ?>
 			data-exported-one="<?php esc_attr_e( 'Exported 1 link.', 'affibloom' ); ?>" data-exported-many="<?php esc_attr_e( 'Exported %s links.', 'affibloom' ); ?>"
-			title="<?php echo esc_attr( 0 === $products->total ? __( 'No links to export for the current filters.', 'affibloom' ) : __( 'Export all filtered links to WP All Import CSV', 'affibloom' ) ); ?>"
-			<?php disabled( 0, $products->total ); ?>>
+			title="<?php echo esc_attr( 0 === $affibloom_products->total ? __( 'No links to export for the current filters.', 'affibloom' ) : __( 'Export all filtered links to WP All Import CSV', 'affibloom' ) ); ?>"
+			<?php disabled( 0, $affibloom_products->total ); ?>>
 			<?php $this->render( 'admin/partials/icon', array( 'name' => 'download' ) ); ?>
 			<span data-export-label><?php esc_html_e( 'Export CSV', 'affibloom' ); ?></span>
 		</button>
@@ -72,12 +72,12 @@ $export_tab = isset( $view['listing'] ) ? $view['listing']->tab : '';
 		</button>
 	</div>
 <?php endif; ?>
-<?php if ( 0 === $products->total ) : ?>
+<?php if ( 0 === $affibloom_products->total ) : ?>
 	<div class="affibloom-card affibloom-empty">
 		<span class="affibloom-chip">
-			<?php $this->render( 'admin/partials/icon', array( 'name' => $searching ? 'info' : 'plus' ) ); ?>
+			<?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_searching ? 'info' : 'plus' ) ); ?>
 		</span>
-		<?php if ( $searching ) : ?>
+		<?php if ( $affibloom_searching ) : ?>
 			<p class="affibloom-empty__message"><?php esc_html_e( 'No products match your search.', 'affibloom' ); ?></p>
 		<?php else : ?>
 			<?php // Lasso's empty Dashboard (admin/views/education/dashboard.php): its words, and its action, which opens "Add A New Link". ?>
@@ -98,44 +98,44 @@ $export_tab = isset( $view['listing'] ) ? $view['listing']->tab : '';
 					<th scope="col" class="affibloom-col-select">
 						<input type="checkbox" class="affibloom-check" data-select-page aria-label="<?php esc_attr_e( 'Select all on this page', 'affibloom' ); ?>">
 					</th>
-					<?php foreach ( $columns as $column ) : ?>
-						<?php if ( '' !== $column[2] ) : ?>
+					<?php foreach ( $affibloom_columns as $affibloom_column ) : ?>
+						<?php if ( '' !== $affibloom_column[2] ) : ?>
 							<?php
-							$applied = $list_order->direction_of( $column[2] );
-							$next    = $list_order->next( $column[2] );
+							$affibloom_applied = $affibloom_list_order->direction_of( $affibloom_column[2] );
+							$affibloom_next    = $affibloom_list_order->next( $affibloom_column[2] );
 							?>
-							<th scope="col" class="<?php echo esc_attr( $column[0] ); ?>" aria-sort="<?php echo esc_attr( '' === $applied ? 'none' : ( ListOrder::ASC === $applied ? 'ascending' : 'descending' ) ); ?>">
-								<a class="affibloom-sort" href="<?php echo esc_url( $sort_href( $next ) ); ?>"
-									data-sort-orderby="<?php echo esc_attr( $next->column ); ?>" data-sort-order="<?php echo esc_attr( $next->direction ); ?>"
-									<?php echo ListOrder::ALERT === $column[2] ? 'title="' . esc_attr__( 'Sort by the date the issue was found', 'affibloom' ) . '"' : ''; ?>>
-									<span><?php echo esc_html( $column[1] ); ?></span>
-									<?php if ( '' !== $applied ) : ?>
-										<?php $this->render( 'admin/partials/icon', array( 'name' => ListOrder::ASC === $applied ? 'chevron-up' : 'chevron-down' ) ); ?>
+							<th scope="col" class="<?php echo esc_attr( $affibloom_column[0] ); ?>" aria-sort="<?php echo esc_attr( '' === $affibloom_applied ? 'none' : ( ListOrder::ASC === $affibloom_applied ? 'ascending' : 'descending' ) ); ?>">
+								<a class="affibloom-sort" href="<?php echo esc_url( $affibloom_sort_href( $affibloom_next ) ); ?>"
+									data-sort-orderby="<?php echo esc_attr( $affibloom_next->column ); ?>" data-sort-order="<?php echo esc_attr( $affibloom_next->direction ); ?>"
+									<?php echo ListOrder::ALERT === $affibloom_column[2] ? 'title="' . esc_attr__( 'Sort by the date the issue was found', 'affibloom' ) . '"' : ''; ?>>
+									<span><?php echo esc_html( $affibloom_column[1] ); ?></span>
+									<?php if ( '' !== $affibloom_applied ) : ?>
+										<?php $this->render( 'admin/partials/icon', array( 'name' => ListOrder::ASC === $affibloom_applied ? 'chevron-up' : 'chevron-down' ) ); ?>
 									<?php endif; ?>
 								</a>
 							</th>
 							<?php continue; ?>
 						<?php endif; ?>
-						<th scope="col" class="<?php echo esc_attr( $column[0] ); ?>">
-							<span class="affibloom-th"><?php echo esc_html( $column[1] ); ?></span>
+						<th scope="col" class="<?php echo esc_attr( $affibloom_column[0] ); ?>">
+							<span class="affibloom-th"><?php echo esc_html( $affibloom_column[1] ); ?></span>
 						</th>
 					<?php endforeach; ?>
 				</tr>
 			</thead>
 			<tbody>
-				<?php foreach ( $products->items as $product ) : ?>
+				<?php foreach ( $affibloom_products->items as $affibloom_product ) : ?>
 					<?php
 					$this->render(
 						'admin/partials/product-row',
 						array(
-							'product'       => $product,
-							'groups'        => $view['groups_of'][ (int) $product->id ] ?? array(),
-							'link'          => $view['links_of'][ (int) $product->id ] ?? $product->url->value(),
-							'alert'         => $view['alerts_of'][ (int) $product->id ] ?? null,
-							'locations'     => $view['locations'][ (int) $product->id ] ?? 0,
+							'product'       => $affibloom_product,
+							'groups'        => $view['groups_of'][ (int) $affibloom_product->id ] ?? array(),
+							'link'          => $view['links_of'][ (int) $affibloom_product->id ] ?? $affibloom_product->url->value(),
+							'alert'         => $view['alerts_of'][ (int) $affibloom_product->id ] ?? null,
+							'locations'     => $view['locations'][ (int) $affibloom_product->id ] ?? 0,
 							'known'         => $view['known'],
-							'clicks'        => $view['clicks'][ (int) $product->id ] ?? 0,
-							'opportunities' => $view['opportunities'][ (int) $product->id ] ?? 0,
+							'clicks'        => $view['clicks'][ (int) $affibloom_product->id ] ?? 0,
+							'opportunities' => $view['opportunities'][ (int) $affibloom_product->id ] ?? 0,
 						)
 					);
 					?>
@@ -147,7 +147,7 @@ $export_tab = isset( $view['listing'] ) ? $view['listing']->tab : '';
 		$this->render(
 			'admin/partials/pager',
 			array(
-				'products' => $products,
+				'products' => $affibloom_products,
 				'term'     => $view['term'],
 				'url'      => $view['url'],
 				'args'     => $view['args'],

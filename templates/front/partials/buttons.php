@@ -11,11 +11,11 @@ defined( 'ABSPATH' ) || exit;
 
 use Affibloom\Application\Products\ProductInput;
 
-foreach ( $buttons as $button ) :
-	$attributes = $button->attributes;
+foreach ( $buttons as $affibloom_button ) :
+	$affibloom_attributes = $affibloom_button->attributes;
 	?>
-	<a class="<?php echo esc_attr( $button->css_class ); ?>"<?php require __DIR__ . '/attributes.php'; ?>>
-		<?php echo wp_kses( $button->text, ProductInput::ICON_MARKUP ); ?>
+	<a class="<?php echo esc_attr( $affibloom_button->css_class ); ?>"<?php require __DIR__ . '/attributes.php'; ?>>
+		<?php echo wp_kses( $affibloom_button->text, ProductInput::ICON_MARKUP ); ?>
 	</a>
 	<?php
 endforeach;

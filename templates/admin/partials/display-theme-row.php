@@ -24,9 +24,9 @@ use Affibloom\Domain\Display\Theme;
 	?>
 	<select class="affibloom-input affibloom-select" id="affibloom-display-theme" name="<?php echo esc_attr( $view['name'] ); ?>[theme]"
 		aria-describedby="affibloom-display-theme-help">
-		<?php foreach ( Theme::NAMES as $theme_name ) : ?>
-			<option value="<?php echo esc_attr( $theme_name ); ?>" <?php selected( $theme_name, $view['config']->theme()->name() ); ?>>
-				<?php echo esc_html( $theme_name ); ?>
+		<?php foreach ( Theme::NAMES as $affibloom_theme_name ) : ?>
+			<option value="<?php echo esc_attr( $affibloom_theme_name ); ?>" <?php selected( $affibloom_theme_name, $view['config']->theme()->name() ); ?>>
+				<?php echo esc_html( $affibloom_theme_name ); ?>
 			</option>
 		<?php endforeach; ?>
 	</select>
