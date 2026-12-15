@@ -251,17 +251,28 @@ final class BoxAssets implements Module {
 	 * Enqueues the stylesheets and the phone-layout script.
 	 */
 	private function enqueue_box(): void {
+		/*
+		 * Both scripts only act on markup that is already there -- one binds the Copy button, the other reflows the
+		 * advanced box once -- so neither has to block parsing (NonBlockingScripts). Neither carries an inline script,
+		 * which is what makes WordPress serve a blocking tag instead (clicks.js and the Font Awesome line do, so they
+		 * keep theirs).
+		 */
+		$deferred = array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		);
+
 		wp_enqueue_style( self::STYLE, $this->url . 'assets/front/box.css', array(), $this->file_version( 'assets/front/box.css' ) );
 		// F25 R52 (Task T12): the comparison tables' stylesheet, with the box's, as Lasso loads its own.
 		wp_enqueue_style( self::TABLE_STYLE, $this->url . 'assets/front/table.css', array( self::STYLE ), $this->file_version( 'assets/front/table.css' ) );
 		// R36 (deviation 136): the Copy to Clipboard button's script, in the footer, wherever a box is.
-		wp_enqueue_script( self::COPY_JS, $this->url . 'assets/front/copy-field.js', array(), $this->file_version( 'assets/front/copy-field.js' ), true );
+		wp_enqueue_script( self::COPY_JS, $this->url . 'assets/front/copy-field.js', array(), $this->file_version( 'assets/front/copy-field.js' ), $deferred );
 		// R64: the classic box loads neither the advanced stylesheet nor the phone-layout script.
 		if ( ! $this->display->current()->advanced() ) {
 			return;
 		}
 		wp_enqueue_style( self::LAYOUT_STYLE, $this->url . 'assets/front/box-layout.css', array( self::STYLE ), $this->file_version( 'assets/front/box-layout.css' ) );
-		wp_enqueue_script( self::LAYOUT_JS, $this->url . 'assets/front/box-layout.js', array(), $this->file_version( 'assets/front/box-layout.js' ), true );
+		wp_enqueue_script( self::LAYOUT_JS, $this->url . 'assets/front/box-layout.js', array(), $this->file_version( 'assets/front/box-layout.js' ), $deferred );
 	}
 
 	/**

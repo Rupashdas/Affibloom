@@ -167,6 +167,9 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 * The minimum WordPress version in the plugin header now says 7.1.4, which is what Affibloom has always needed to start; "Source code" also links the public repository the sources are kept in.
 * Every exception is now built before it is thrown, so no value reaches `throw` unescaped, and "Tested up to" says WordPress 7.2.
 * Each prepared query now hands its values to `$wpdb->prepare()` in one list, so every placeholder can be counted against its value. The queries themselves are unchanged.
+* Smart CSS Loading now also judges archives, searches and the blog home by the posts they list, instead of always loading the box stylesheets there. A box drawn from a widget or a theme template still brings its own stylesheet with it, as before.
+* The Copy to Clipboard and advanced-layout scripts are loaded with `defer`, so they no longer block the page while it is parsed.
+* Saving a post no longer fails when the link index cannot be written: the save finishes and the reason goes to the debug log. Rebuilding the index from WP-CLI still reports the failure.
 
 = 1.0.12 =
 * The extension API reads and sets the dismissals of the bulk Amazon sync banner and the SiteStripe notice, so a migration plugin can keep closed what editors closed before.

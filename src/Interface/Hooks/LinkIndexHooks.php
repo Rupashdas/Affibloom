@@ -13,6 +13,7 @@ use Affibloom\Application\LinkIndex\LinkIndexer;
 use Affibloom\Domain\LinkIndex\LinkLocationRepository;
 use Affibloom\Infrastructure\WordPress\HostQuery;
 use Affibloom\Module;
+use Throwable;
 use WP_Post;
 
 /**
@@ -127,6 +128,20 @@ final class LinkIndexHooks implements Module {
 			return;
 		}
 		$this->done[ $post_id ] = $as_now;
-		$this->indexer->index( $post_id );
+
+		/*
+		 * The index is a convenience, not part of saving a post: when its table is missing or a write fails, the
+		 * repository throws, and on `save_post` an uncaught throw would lose the editor's save. Report it the way a
+		 * box that drew nothing is reported (`affibloom_box_failed`) and let the save finish. The other callers --
+		 * the rebuild command and the opportunity screens -- still see the exception and say so.
+		 */
+		try {
+			$this->indexer->index( $post_id );
+		} catch ( Throwable $failure ) {
+			do_action( 'affibloom_link_index_failed', $post_id, $failure );
+			if ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
+				error_log( 'Affibloom: the link index was not updated for post ' . $post_id . '. ' . $failure->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- D4: the debug log line, only with WP_DEBUG_LOG.
+			}
+		}
 	}
 }

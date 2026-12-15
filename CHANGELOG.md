@@ -6,6 +6,44 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [1.0.13] - 2026-12-14
 
+### Smart CSS Loading judges archives too
+
+`BoxDetector::page_needs_css()` returned `true` for every view that is not a single post or page, so an archive,
+a search, a date or category listing and the blog home all loaded `box.css`, `table.css` and `copy-field.js`
+whether or not a box was anywhere near them. Measured on a site with no products at all, every one of those views
+carried all three files.
+
+It now judges those views by the posts the main query loaded: already in memory, with their meta cache primed for
+the loop, so it costs no query. An empty search or a 404 holds no box. A query that returned IDs rather than post
+objects, or a page where the main query is not the one being asked about, still gets the stylesheets, because
+judging those would cost a read per post.
+
+What makes this safe is `BoxAssets::late_enqueue()`, which every drawn box already calls -- `BoxHtml` and all four
+`DisplayHtml` paths. A box that comes from a widget or a theme template on an archive still brings the stylesheets
+with it; WordPress prints them late, in the footer. That was already how boxes outside the content were handled.
+
+### `defer` on the two box scripts
+
+`copy-field.js` binds the Copy button's handler and `box-layout.js` reflows the advanced box once; neither is
+called by anything on the page, so neither has to block parsing. Both now pass
+`array( 'in_footer' => true, 'strategy' => 'defer' )`. `clicks.js` and the Font Awesome configuration line keep
+their blocking tags: both carry a `before` inline script, which is what makes WordPress ignore a strategy.
+
+### A failed link-index write no longer loses a save
+
+`TableLinkLocationRepository::replace_host()` throws when its write fails, and `save_post` reaches it through
+`LinkIndexHooks`, with nothing catching it on the way. On a site whose link-locations table was missing, saving any
+indexed post type was a fatal error and the save was lost. Plugin Check's runtime environment installs WordPress
+under its own table prefix and creates sample content, so it hit exactly this.
+
+The hook now catches it, fires `affibloom_link_index_failed` and writes one line to the debug log when
+`WP_DEBUG_LOG` is on -- the same shape as `affibloom_box_failed`. Only the hook catches: the rebuild command and
+the opportunity screens still see the exception, because for them the failure is the result.
+
+Checked with the table renamed away: `save_post` completes, the log line appears, and a direct call to the
+repository still throws.
+
+
 The WordPress.org plugin review of 2026-12-07 (R affibloom/deferstudio/28Nov26/T2 7Dec26/4.4).
 
 ### Fixed
