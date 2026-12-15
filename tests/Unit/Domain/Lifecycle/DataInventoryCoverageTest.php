@@ -68,8 +68,9 @@ final class DataInventoryCoverageTest extends TestCase {
 			if ( ! $file->isFile() || 'php' !== $file->getExtension() ) {
 				continue;
 			}
-			foreach ( (array) file( $file->getPathname() ) as $number => $line ) {
-				if ( ! preg_match_all( "/'(affibloom_[a-z0-9_]+)'/", (string) $line, $names ) || self::not_stored_line( (string) $line ) ) {
+			$lines = (array) file( $file->getPathname() );
+			foreach ( $lines as $number => $line ) {
+				if ( ! preg_match_all( "/'(affibloom_[a-z0-9_]+)'/", (string) $line, $names ) || self::not_stored_line( self::statement( $lines, (int) $number ) ) ) {
 					continue;
 				}
 				foreach ( $names[1] as $name ) {
@@ -85,11 +86,40 @@ final class DataInventoryCoverageTest extends TestCase {
 	}
 
 	/**
-	 * Whether the line names something that is not stored: an error code, a hook, a query variable, a URL argument.
+	 * Whether the code names something that is not stored: an error code, a hook, a query variable, a URL argument,
+	 * a nonce, or a value read back from the request.
 	 *
-	 * @param string $line A line of PHP.
+	 * @param string $code A line of PHP, with the lines its statement began on.
 	 */
-	private static function not_stored_line( string $line ): bool {
-		return 1 === preg_match( '/WP_Error\(|do_action\(|apply_filters\(|add_action\(|add_filter\(|_VAR\s*=|\$_GET\[|add_query_arg\(|remove_query_arg\(/', $line );
+	private static function not_stored_line( string $code ): bool {
+		return 1 === preg_match(
+			'/WP_Error\(|do_action\(|apply_filters\(|add_action\(|add_filter\(|_VAR\s*=|\$_GET\['
+			. '|add_query_arg\(|remove_query_arg\(|AdminRequest::'
+			. '|wp_create_nonce\(|wp_nonce_field\(|wp_nonce_url\(|wp_verify_nonce\(|check_admin_referer\(/',
+			$code
+		);
+	}
+
+	/**
+	 * The line, preceded by the unfinished lines its statement began on.
+	 *
+	 * A name inside a call written over several lines -- the array an `add_query_arg()` is given, say -- sits on a
+	 * line that says nothing about the call, so the line alone would not show that the name is a URL argument.
+	 *
+	 * @param array<int, string> $lines  The file's lines.
+	 * @param int                $number The line to read, counted from zero.
+	 */
+	private static function statement( array $lines, int $number ): string {
+		$code = $lines[ $number ];
+		for ( $before = $number - 1; $before >= 0 && $number - $before <= 6; $before-- ) {
+			$earlier = rtrim( $lines[ $before ] );
+			$code    = $earlier . "\n" . $code;
+			// A line that closes a statement or a block is as far back as this one's statement can reach.
+			if ( '' === $earlier || preg_match( '/[;{}]$/', $earlier ) ) {
+				break;
+			}
+		}
+
+		return $code;
 	}
 }

@@ -22,6 +22,8 @@ final class SetupRedirectTest extends TestCase {
 		Functions\when( 'wp_unslash' )->returnArg();
 		Functions\when( 'wp_doing_ajax' )->justReturn( false );
 		Functions\when( 'current_user_can' )->justReturn( true );
+		// AdminMenu::requested_page() reads the page through AdminRequest, which answers on admin requests only.
+		Functions\when( 'is_admin' )->justReturn( true );
 	}
 
 	protected function tearDown(): void {

@@ -67,6 +67,7 @@ The ADRs are in [`docs/decisions/`](decisions/). In short:
 | `affibloom_before_link_redirect` | action | `int $product_id`, `string $referer` | A cloaked link is about to redirect a reader (`Front\CloakedLinkRedirect`). |
 | `affibloom_link_issue_detected` | action | `int $product_id`, `string $url`, `string $issue_type` | The link check files a new issue for a product (broken, out of stock, …). |
 | `affibloom_link_index_indexed` | action | `int $post_id`, `array $rows` | The link index has written one post's links. |
+| `affibloom_link_index_failed` | action | `int $post_id`, `Throwable $failure` | The link index could not be written for a post. Fired on `save_post` only, where the index is a convenience and an uncaught throw would lose the editor's save; the rebuild command and the opportunity screens still see the exception. |
 | `affibloom_box_failed` | action | `array $attributes`, `int $post_id` | A shortcode or block could not draw its box (no such product, group or table). |
 | `affibloom_slug_conflict` | action | `int $product_id`, `string $slug`, `string $post_type` | A product's slug is taken by a post or page, which keeps the address (logged under Duplicate Slug Changes). |
 | `affibloom_display_advanced_enabled` | filter | `bool $customised` | Whether the box uses the full display engine; return `false` to force the plain box. |

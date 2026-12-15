@@ -17,7 +17,10 @@ final class WpLinkScannerTest extends TestCase {
 
 	public static function setUpBeforeClass(): void {
 		parent::setUpBeforeClass();
-		$includes = dirname( __DIR__, 7 ) . '/wp-includes/';
+		$includes = affibloom_test_wp_includes();
+		if ( null === $includes ) {
+			self::markTestSkipped( 'WordPress\'s HTML and block parsers are read from the install the plugin sits in, or from WP_ROOT.' );
+		}
 		if ( ! class_exists( \WP_HTML_Tag_Processor::class, false ) ) {
 			require_once $includes . 'class-wp-token-map.php';
 			foreach ( array( 'html5-named-character-references', 'class-wp-html-attribute-token', 'class-wp-html-span', 'class-wp-html-text-replacement', 'class-wp-html-decoder', 'class-wp-html-tag-processor' ) as $file ) {
@@ -25,8 +28,12 @@ final class WpLinkScannerTest extends TestCase {
 			}
 		}
 		if ( ! class_exists( \WP_Block_Parser::class, false ) ) {
-			foreach ( array( 'class-wp-block-parser-block', 'class-wp-block-parser-frame', 'class-wp-block-parser' ) as $file ) {
-				require_once $includes . $file . '.php';
+			// WP_Block_Processor is newer than the parser and does the parsing where it is there, so take what the
+			// install has rather than a fixed list, which would break on the version that does not carry one of them.
+			foreach ( array( 'class-wp-block-parser-block', 'class-wp-block-parser-frame', 'class-wp-block-processor', 'class-wp-block-parser' ) as $file ) {
+				if ( is_file( $includes . $file . '.php' ) ) {
+					require_once $includes . $file . '.php';
+				}
 			}
 		}
 	}
@@ -138,7 +145,6 @@ final class WpLinkScannerTest extends TestCase {
 		Functions\when( 'esc_url' )->returnArg();
 		Functions\when( 'esc_attr' )->returnArg();
 		Functions\when( 'esc_html' )->returnArg();
-		Functions\when( 'wp_strip_all_tags' )->alias( 'strip_tags' );
 		$html = '<!-- wp:kadence/singlebtn {"link":"https://www.example.com/shoe","target":"_blank","noFollow":true,"sponsored":true,"text":"Buy"} /-->'
 			. '<!-- wp:kadence/singlebtn {"link":"https://www.example.com/saved"} --><a class="kb-button" href="https://www.example.com/saved">Saved</a><!-- /wp:kadence/singlebtn -->'
 			. '<!-- wp:kadence/testimonial {"content":"Loved \u003ca href=\u0022https://www.example.com/review\u0022\u003eit\u003c/a\u003e"} /-->';

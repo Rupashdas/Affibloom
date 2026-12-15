@@ -11,6 +11,12 @@ use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 
 final class IconStylesTest extends TestCase {
+
+	protected function setUp(): void {
+		parent::setUp();
+		Functions\when( 'esc_url_raw' )->returnArg();
+	}
+
 	public function test_only_added_icons_get_css_shaped_like_the_sites_own(): void {
 		$set = ( new IconSet( array( Icon::imported( 'medal-icon', '/m.svg', 1 ) ) ) )->add( 'Star', 'https://example.com/s.svg', 2 );
 

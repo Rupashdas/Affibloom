@@ -23,6 +23,11 @@ final class AdminAssetsTest extends TestCase {
 		);
 		Functions\when( 'wp_enqueue_script' )->justReturn( null );
 		Functions\when( 'wp_enqueue_media' )->justReturn( null );
+		// framed() reads the frame flag through AdminRequest, which answers an admin request with the capability.
+		Functions\when( 'is_admin' )->justReturn( true );
+		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'sanitize_key' )->returnArg();
+		Functions\when( 'wp_unslash' )->returnArg();
 	}
 
 	private static function assets(): AdminAssets {

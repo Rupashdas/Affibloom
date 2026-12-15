@@ -22,7 +22,6 @@ final class ClassicLinkSearchTest extends TestCase {
 		Functions\when( 'home_url' )->justReturn( 'https://site.test' );
 		Functions\when( 'esc_html' )->returnArg();
 		Functions\when( '__' )->returnArg();
-		Functions\when( 'wp_strip_all_tags' )->returnArg();
 		Functions\when( 'current_user_can' )->justReturn( true );
 		$this->products = new InMemoryProductRepository();
 		$this->products->save( Product::draft( 'Mikasa Shoe', AffiliateUrl::from_string( 'https://www.example.com/shoe' ), Settings::from_array( array() ) )->with( array( 'slug' => 'mikasa-shoe' ) ) );

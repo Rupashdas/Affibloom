@@ -6,6 +6,10 @@ use Brain\Monkey\Actions;
 use Brain\Monkey\Functions;
 
 final class PluginTest extends TestCase {
+
+	/** The plugin's own file: Plugin reads resources/ and assets/ from the directory holding it. */
+	private const FILE = __DIR__ . '/../../affibloom.php';
+
 	protected function setUp(): void {
 		parent::setUp();
 		Functions\when( 'plugin_dir_url' )->justReturn( 'https://example.test/wp-content/plugins/affibloom/' );
@@ -19,20 +23,20 @@ final class PluginTest extends TestCase {
 
 	/** Task ON2: other plugins' notices leave Affibloom's pages late in admin_head. */
 	public function test_boot_hides_other_plugins_notices_on_affibloom_pages(): void {
-		Plugin::boot( '/plugins/affibloom/affibloom.php' );
+		Plugin::boot( self::FILE );
 
 		self::assertSame( 99999, has_action( 'admin_head', 'Affibloom\Interface\Admin\ForeignNotices->remove()' ) );
 	}
 
 	/** Task LM1: helper plugins get the extension API on plugins_loaded. */
 	public function test_boot_hands_helpers_the_extension_api_on_plugins_loaded(): void {
-		Plugin::boot( '/plugins/affibloom/affibloom.php' );
+		Plugin::boot( self::FILE );
 
 		self::assertNotFalse( has_action( 'plugins_loaded', 'Affibloom\Extension\ReadyAction->fire()' ) );
 	}
 
 	public function test_boot_registers_the_admin_menu_and_its_assets(): void {
-		Plugin::boot( '/plugins/affibloom/affibloom.php' );
+		Plugin::boot( self::FILE );
 
 		self::assertNotFalse( has_action( 'admin_menu', 'Affibloom\Interface\Admin\AdminMenu->add_pages()' ) );
 		self::assertNotFalse( has_action( 'admin_enqueue_scripts', 'Affibloom\Interface\Admin\AdminAssets->enqueue()' ) );
@@ -40,7 +44,7 @@ final class PluginTest extends TestCase {
 	}
 
 	public function test_boot_runs_the_upgrade_on_admin_pages_and_watches_the_version_on_init(): void {
-		Plugin::boot( '/plugins/affibloom/affibloom.php' );
+		Plugin::boot( self::FILE );
 
 		self::assertSame( 10, has_action( 'admin_init', 'Affibloom\Interface\UpgradeHooks->upgrade()' ) );
 		self::assertSame( 20, has_action( 'init', 'Affibloom\Interface\UpgradeHooks->watch_version()' ) );
@@ -79,7 +83,7 @@ final class PluginTest extends TestCase {
 		Actions\expectAdded( 'admin_menu' )->whenHappen( $run );
 		Actions\expectAdded( 'admin_head' )->whenHappen( $run );
 
-		Plugin::boot( '/plugins/affibloom/affibloom.php' );
+		Plugin::boot( self::FILE );
 
 		self::assertSame(
 			array( 'affibloom', 'affibloom-opportunities', 'affibloom-tables', 'affibloom-groups', 'affibloom-fields', 'affibloom-settings', 'affibloom-product', 'affibloom-group', 'affibloom-field', 'affibloom-table', 'affibloom-logs', 'affibloom-setup', 'affibloom-db-status' ),

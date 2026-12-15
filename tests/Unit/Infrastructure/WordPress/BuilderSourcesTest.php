@@ -15,7 +15,11 @@ final class BuilderSourcesTest extends TestCase {
 	public static function setUpBeforeClass(): void {
 		parent::setUpBeforeClass();
 		if ( ! class_exists( \WP_Post::class ) ) {
-			require_once dirname( __DIR__, 7 ) . '/wp-includes/class-wp-post.php';
+			$includes = affibloom_test_wp_includes();
+			if ( null === $includes ) {
+				self::markTestSkipped( 'WP_Post is read from the install the plugin sits in, or from WP_ROOT.' );
+			}
+			require_once $includes . 'class-wp-post.php';
 		}
 	}
 

@@ -23,7 +23,10 @@ final class LinkAttributesFilterTest extends TestCase {
 
 	public static function setUpBeforeClass(): void {
 		parent::setUpBeforeClass();
-		$includes = dirname( __DIR__, 7 ) . '/wp-includes/';
+		$includes = affibloom_test_wp_includes();
+		if ( null === $includes ) {
+			self::markTestSkipped( 'WordPress\'s HTML parser is read from the install the plugin sits in, or from WP_ROOT.' );
+		}
 		if ( ! class_exists( \WP_HTML_Tag_Processor::class, false ) ) {
 			require_once $includes . 'class-wp-token-map.php';
 			foreach ( array( 'html5-named-character-references', 'class-wp-html-attribute-token', 'class-wp-html-span', 'class-wp-html-text-replacement', 'class-wp-html-decoder', 'class-wp-html-tag-processor' ) as $file ) {
