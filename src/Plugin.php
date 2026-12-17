@@ -22,6 +22,7 @@ use Affibloom\Application\Opportunities\IntroBoxes;
 use Affibloom\Application\Opportunities\OpportunityService;
 use Affibloom\Application\Tables\TableService;
 use Affibloom\Application\Tables\TableValues;
+use Affibloom\Domain\Clicks\ImportedClicks;
 use Affibloom\Domain\Monetize\NetworkRegistry;
 use Affibloom\Extension\AmazonAccess;
 use Affibloom\Extension\Api;
@@ -935,7 +936,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time() ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(

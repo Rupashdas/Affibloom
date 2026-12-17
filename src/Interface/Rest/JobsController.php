@@ -12,7 +12,6 @@ namespace Affibloom\Interface\Rest;
 use Affibloom\Application\Jobs\DueJobs;
 use Affibloom\Application\Shell\JobBoard;
 use Affibloom\Infrastructure\WordPress\WpCronHealth;
-use Affibloom\Domain\Shell\JobProgress;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Module;
 use WP_REST_Response;
@@ -94,15 +93,7 @@ final class JobsController implements Module {
 	 * The running jobs.
 	 */
 	public function list(): WP_REST_Response {
-		$jobs = array_map(
-			static fn( JobProgress $job ): array => array(
-				'name'  => $job->name,
-				'done'  => $job->done,
-				'total' => $job->total,
-				'line'  => $job->line(),
-			),
-			$this->board->running()
-		);
+		$jobs = $this->board->rows();
 
 		return new WP_REST_Response(
 			array(

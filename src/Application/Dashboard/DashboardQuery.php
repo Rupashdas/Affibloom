@@ -23,7 +23,6 @@ use Affibloom\Domain\Product\Placement;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Domain\Product\TableFilter;
-use Affibloom\Domain\Shell\JobProgress;
 use Closure;
 
 /**
@@ -104,21 +103,11 @@ final class DashboardQuery {
 	 * @return array{library: int, counts: array{broken: int, out_of_stock: int, opportunities: int, warm_up: bool, amazon_api: bool}, clicks_30d: int, jobs: list<array{name: string, done: int, total: int, line: string}>}
 	 */
 	public function summary( int $now ): array {
-		$jobs = array_map(
-			static fn( JobProgress $job ): array => array(
-				'name'  => $job->name,
-				'done'  => $job->done,
-				'total' => $job->total,
-				'line'  => $job->line(),
-			),
-			null === $this->jobs ? array() : $this->jobs->running()
-		);
-
 		return array(
 			'library'    => $this->products->count(),
 			'counts'     => $this->alerts->counts( SearchTerm::from_input( '' ), LinkKind::All, 0, 0, Placement::Any, TableFilter::Any ),
 			'clicks_30d' => $this->clicks->total( $now ),
-			'jobs'       => $jobs,
+			'jobs'       => null === $this->jobs ? array() : $this->jobs->rows(),
 		);
 	}
 }

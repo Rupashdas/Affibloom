@@ -44,6 +44,11 @@ final class OutputSchema {
 				}
 			}
 			foreach ( $value as $key => $item ) {
+				if ( ! isset( $schema['properties'][ $key ] ) && is_array( $schema['additionalProperties'] ?? null ) ) {
+					// A map by id: every value follows the one schema.
+					$errors = array_merge( $errors, self::violations( $schema['additionalProperties'], $item, "{$path}.{$key}" ) );
+					continue;
+				}
 				if ( ! isset( $schema['properties'][ $key ] ) ) {
 					$errors[] = "{$path}.{$key}: not in the schema";
 					continue;

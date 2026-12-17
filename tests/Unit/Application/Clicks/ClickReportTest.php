@@ -86,4 +86,48 @@ final class ClickReportTest extends TestCase {
 		self::assertSame( 41, $total );
 		self::assertSame( '2026-10-23', $store->since );
 	}
+
+	/**
+	 * Phase A, Task AG11: the Locations tab's Clicks, pinned before get-click-report read them too.
+	 */
+	public function test_by_location_counts_thirty_days(): void {
+		$store = new class() implements ClickStore {
+			public string $since = '';
+
+			/** @var list<int> */
+			public array $asked = array();
+
+			public function add( string $day, int $product_id, int $post_id, int $location, Button $button ): void {}
+
+			public function total_since( string $day ): int {
+				return 0;
+			}
+
+			public function by_location( string $day, array $location_ids ): array {
+				$this->since = $day;
+				$this->asked = $location_ids;
+				return array( 5 => 9 );
+			}
+
+			public function delete_before( string $day ): void {}
+
+			public function totals_since( string $day, array $product_ids ): array {
+				return array();
+			}
+		};
+
+		$totals = ( new ClickReport( $store ) )->by_location( array( 8, 5 ), (int) gmmktime( 23, 0, 0, 11, 21, 2026 ) );
+
+		// Today, 2026-11-21, and the 29 days before: from 2026-10-23.
+		self::assertSame( '2026-10-23', $store->since );
+		self::assertSame( array( 8, 5 ), $store->asked );
+		self::assertSame(
+			array(
+				8 => 0,
+				5 => 9,
+			),
+			$totals
+		);
+		self::assertSame( array(), ( new ClickReport( $store ) )->by_location( array(), 0 ) );
+	}
 }
