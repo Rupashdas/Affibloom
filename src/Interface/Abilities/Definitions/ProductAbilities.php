@@ -9,10 +9,12 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\Dashboard\DashboardQuery;
 use Affibloom\Application\Locations\LocationService;
 use Affibloom\Application\Products\BulkAddService;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductNotFound;
+use Affibloom\Application\Products\ProductService;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
@@ -21,6 +23,12 @@ use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Abilities\Toolset;
+use Affibloom\Domain\LinkHealth\AlertListing;
+use Affibloom\Domain\LinkHealth\AlertState;
+use Affibloom\Domain\Product\LinkKind;
+use Affibloom\Domain\Product\ListOrder;
+use Affibloom\Domain\Product\Placement;
+use Affibloom\Domain\Product\TableFilter;
 use Affibloom\Interface\Preview\ProductPreviewBuilder;
 use Affibloom\Interface\Products\ProductView;
 use Affibloom\Interface\Rest\ProductsController;
@@ -40,8 +48,9 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @param Closure(): LocationService       $locations Builds the locations service when an ability runs.
 	 * @param Closure(): BulkAddService        $bulk      Builds the bulk-add service when an ability runs.
 	 * @param Closure(): ProductPreviewBuilder $preview Builds the preview builder when an ability runs.
+	 * @param Closure(): DashboardQuery        $dashboard Builds the Dashboard's query when an ability runs.
 	 */
-	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview ) {}
+	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview, private Closure $dashboard ) {}
 
 	/**
 	 * The abilities.
@@ -49,7 +58,175 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status(), $this->preview_product() );
+		return array( $this->list_products(), $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status(), $this->preview_product() );
+	}
+
+	/**
+	 * The list-products ability.
+	 */
+	private function list_products(): Ability {
+		$int    = array( 'type' => 'integer' );
+		$values = static fn( array $cases ): array => array_map( static fn( $option ): string => $option->value, $cases );
+
+		return new Ability(
+			'affibloom/list-products',
+			__( 'List products', 'affibloom' ),
+			__( 'Lists the products in the library as the Dashboard does, one page at a time, most recently changed first unless orderby says otherwise. Each row has the product\'s fields (id, name, url, type, asin, button, display and disclosure settings, slug, public_link, groups) plus alerts (kind: broken, out-of-stock, checked, pending or none; since; days), locations (how many places use it; 0 may only mean the link index has not finished yet, see locations_known), clicks_30d and opportunity_count (link opportunities; posts on the opportunities filter, rows elsewhere). Also answers total (products matching), library (all products), counts (products with broken links, out of stock and with opportunities among the matches) and the page, per_page and pages. Filters: search (name, link or button link; spaces match anything), link_type, group (0 all, -1 in no group, otherwise a group id; an unknown group means all), placements, comparison_table, post_id (one product), filter (the alert tab) and orderby with order (opportunity_count sorts the opportunities filter only; elsewhere the default order is kept). Read-only: it never changes the page size the Dashboard remembers, and asks Amazon for nothing. Use get-product for one product in full.', 'affibloom' ),
+			Category::Products,
+			Toolset::Main,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'search'           => array(
+						'type'        => 'string',
+						'maxLength'   => 200,
+						'description' => __( 'Part of a name or link; spaces match anything.', 'affibloom' ),
+					),
+					'link_type'        => array(
+						'type'        => 'string',
+						'enum'        => $values( LinkKind::cases() ),
+						'default'     => '',
+						'description' => __( 'Only Amazon products ("amazon"), only other merchants ("non_amazon"), or all ("").', 'affibloom' ),
+					),
+					'group'            => array(
+						'type'        => 'integer',
+						'minimum'     => -1,
+						'default'     => 0,
+						'description' => __( '0 for all products, -1 for products in no group, otherwise a group id.', 'affibloom' ),
+					),
+					'placements'       => array(
+						'type'        => 'string',
+						'enum'        => $values( Placement::cases() ),
+						'default'     => '',
+						'description' => __( 'Products used in posts, or not used anywhere; "" for all.', 'affibloom' ),
+					),
+					'comparison_table' => array(
+						'type'        => 'string',
+						'enum'        => $values( TableFilter::cases() ),
+						'default'     => '',
+						'description' => __( 'Products in a comparison table, or in none; "" for all.', 'affibloom' ),
+					),
+					'post_id'          => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'Only this product (its id).', 'affibloom' ),
+					),
+					'orderby'          => array(
+						'type'        => 'string',
+						'enum'        => array( '', ListOrder::ALERT, ListOrder::LOCATIONS, ListOrder::CLICKS, ListOrder::OPPORTUNITY_COUNT ),
+						'default'     => '',
+						'description' => __( 'The column to sort by; "" for most recently changed first. Needs order.', 'affibloom' ),
+					),
+					'order'            => array(
+						'type'        => 'string',
+						'enum'        => array( '', ListOrder::ASC, ListOrder::DESC ),
+						'default'     => '',
+						'description' => __( 'asc or desc, with orderby.', 'affibloom' ),
+					),
+					'filter'           => array(
+						'type'        => 'string',
+						'enum'        => array_merge( array( '' ), AlertListing::TABS ),
+						'default'     => '',
+						'description' => __( 'The alert tab: only products with broken links, out of stock, or with link opportunities; "" for all.', 'affibloom' ),
+					),
+				) + Schemas::paging( ProductService::PER_PAGE_DEFAULT, 50 ),
+			),
+			Schemas::page_of(
+				array(
+					'type'       => 'object',
+					'properties' => self::row_properties(),
+					'required'   => array_keys( self::row_properties() ),
+				),
+				'items',
+				array(
+					'library'         => $int,
+					'counts'          => ReportAbilities::counts_schema(),
+					'locations_known' => array( 'type' => 'boolean' ),
+				)
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$text_of = static fn( string $key ): string => is_string( $input[ $key ] ?? null ) ? $input[ $key ] : '';
+				$query   = ( $this->dashboard )();
+				$filters = $query->filters(
+					array(
+						's'                => trim( sanitize_text_field( $text_of( 'search' ) ) ),
+						'link_type'        => $text_of( 'link_type' ),
+						'group'            => (int) ( $input['group'] ?? 0 ),
+						'post_id'          => (int) ( $input['post_id'] ?? 0 ),
+						'filter'           => $text_of( 'filter' ),
+						'orderby'          => $text_of( 'orderby' ),
+						'order'            => $text_of( 'order' ),
+						'placements'       => $text_of( 'placements' ),
+						'comparison_table' => $text_of( 'comparison_table' ),
+						'paged'            => max( 1, (int) ( $input['page'] ?? 1 ) ),
+						'per_page'         => min( 50, max( 1, (int) ( $input['per_page'] ?? ProductService::PER_PAGE_DEFAULT ) ) ),
+					)
+				);
+				$rows    = $query->rows( $filters, ( $this->now )() );
+				$items   = array();
+				foreach ( $rows->page->items as $product ) {
+					$id     = (int) $product->id;
+					$fields = ProductView::fields( $product, $rows->groups_of[ $id ] ?? array(), null );
+					$alert  = $rows->alerts_of[ $id ] ?? null;
+					// The row's public link is the one the list worked out (the cloaked address), not the destination.
+					$fields['public_link'] = $rows->links_of[ $id ] ?? $fields['public_link'];
+					$items[]               = $fields + array(
+						'alerts'            => array(
+							'kind'  => null === $alert ? AlertState::NONE : $alert->kind,
+							'since' => null === $alert ? '' : $alert->since(),
+							'days'  => null === $alert ? 0 : $alert->days,
+						),
+						'locations'         => $rows->locations[ $id ] ?? 0,
+						'clicks_30d'        => $rows->clicks[ $id ] ?? 0,
+						'opportunity_count' => $rows->opportunities[ $id ] ?? 0,
+					);
+				}
+
+				return array(
+					'items'           => $items,
+					'total'           => $rows->page->total,
+					'page'            => $rows->page->current(),
+					'per_page'        => $filters->per_page,
+					'pages'           => $rows->page->pages(),
+					'library'         => $rows->library,
+					'counts'          => $rows->counts,
+					'locations_known' => $rows->known,
+				);
+			},
+			array( 'rest:GET /dashboard/products', 'rest:GET /products' )
+		);
+	}
+
+	/**
+	 * A list row's schema: the product's fields and the Dashboard's columns.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function row_properties(): array {
+		$int  = array( 'type' => 'integer' );
+		$text = array( 'type' => 'string' );
+
+		return array_merge(
+			array_diff_key( self::output_schema()['properties'], array_flip( array( 'domain', 'old_slugs', 'field_rows', 'variants', 'issue', 'amazon', 'clicks_30d', 'locations_count', 'tracking_offer', 'shortcodes' ) ) ),
+			array(
+				'alerts'            => array(
+					'type'       => 'object',
+					'properties' => array(
+						'kind'  => $text,
+						'since' => $text,
+						'days'  => $int,
+					),
+					'required'   => array( 'kind', 'since', 'days' ),
+				),
+				'locations'         => $int,
+				'clicks_30d'        => $int,
+				'opportunity_count' => $int,
+			)
+		);
 	}
 
 	/**

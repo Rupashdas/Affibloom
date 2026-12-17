@@ -12,6 +12,8 @@ namespace Affibloom\Interface\Rest;
 
 use Affibloom\Domain\Product\TableFilter;
 use Affibloom\Interface\PublicLinks;
+use Affibloom\Application\Dashboard\DashboardFilters;
+use Affibloom\Application\Dashboard\DashboardQuery;
 use Affibloom\Application\Dashboard\SavedViewService;
 use Affibloom\Application\Dashboard\ViewNotFound;
 use Affibloom\Application\Groups\GroupService;
@@ -226,20 +228,30 @@ final class DashboardController implements Module {
 	 * @param WP_REST_Request<array<string, mixed>> $request Request with s, link_type, paged and per_page.
 	 */
 	public function products( WP_REST_Request $request ): WP_REST_Response {
-		$term      = SearchTerm::from_input( sanitize_text_field( (string) $request->get_param( 's' ) ) );
-		$link_kind = LinkKind::from_input( (string) $request->get_param( 'link_type' ) );
-		$per_page  = $this->per_page->choose( absint( $request->get_param( 'per_page' ) ) );
-		$group     = $this->groups->choose_filter( (int) $request->get_param( 'group' ) );
-		$one       = absint( $request->get_param( 'post_id' ) );
-		$tab       = (string) $request->get_param( 'filter' );
-		$asked     = ListOrder::from_input( (string) $request->get_param( 'orderby' ), (string) $request->get_param( 'order' ) );
-		// F19 R5 (Task O8): the opportunity count sorts the Opportunities tab only; elsewhere the default, said so.
-		$order     = $asked->for_tab( $tab );
-		$alerts    = $this->alerts->listing( $order->direction_of( ListOrder::ALERT ), $tab );
-		$placement = Placement::from_input( (string) $request->get_param( 'placements' ) );
-		$tables    = TableFilter::from_input( (string) $request->get_param( 'comparison_table' ) );
-		$list      = $this->products->list( $term, $link_kind, max( 1, absint( $request->get_param( 'paged' ) ) ), $per_page, $group, $one, $alerts, $placement, $order, $tables );
-		$ids       = array_map( static fn( $product ): int => (int) $product->id, $list->items );
+		$per_page = $this->per_page->choose( absint( $request->get_param( 'per_page' ) ) );
+		$filters  = DashboardFilters::from_input(
+			array(
+				's'                => sanitize_text_field( (string) $request->get_param( 's' ) ),
+				'link_type'        => (string) $request->get_param( 'link_type' ),
+				'group'            => (int) $request->get_param( 'group' ),
+				'post_id'          => absint( $request->get_param( 'post_id' ) ),
+				'filter'           => (string) $request->get_param( 'filter' ),
+				'orderby'          => (string) $request->get_param( 'orderby' ),
+				'order'            => (string) $request->get_param( 'order' ),
+				'placements'       => (string) $request->get_param( 'placements' ),
+				'comparison_table' => (string) $request->get_param( 'comparison_table' ),
+				'paged'            => absint( $request->get_param( 'paged' ) ),
+				'per_page'         => $per_page,
+			),
+			$this->groups
+		);
+		$rows     = $this->query()->rows( $filters, time() );
+		$list     = $rows->page;
+		$term     = $filters->term;
+		$group    = $filters->group;
+		$one      = $filters->post_id;
+		$alerts   = $rows->listing;
+		$order    = $rows->order;
 
 		return new WP_REST_Response(
 			array(
@@ -249,41 +261,48 @@ final class DashboardController implements Module {
 						array(
 							'products'      => $list,
 							'term'          => $term->text(),
-							'url'           => DashboardUrl::to( $term->text(), $link_kind, 1, $per_page, $group, $one, $alerts, $placement, $order, $tables ),
-							'args'          => DashboardUrl::args( $term->text(), $link_kind, 1, $per_page, $group, $one, $alerts, $placement, $order, $tables ),
-							'alerts_of'     => $this->alerts->for_products( $ids ),
+							'url'           => DashboardUrl::to( $term->text(), $filters->link_kind, 1, $per_page, $group, $one, $alerts, $filters->placement, $order, $filters->tables ),
+							'args'          => DashboardUrl::args( $term->text(), $filters->link_kind, 1, $per_page, $group, $one, $alerts, $filters->placement, $order, $filters->tables ),
+							'alerts_of'     => $rows->alerts_of,
 							'listing'       => $alerts,
 							'order'         => $order,
-							'groups_of'     => $this->groups->for_products( $ids ),
-							'links_of'      => $this->links->of( $list->items ),
-							'locations'     => $this->locations->of( $ids ),
-							'known'         => $this->locations->known(),
-							'clicks'        => $this->clicks->totals_for( $ids, time() ),
-							'opportunities' => $this->opportunities->per_product( $ids, AlertListing::OPPORTUNITIES === $alerts->tab ),
+							'groups_of'     => $rows->groups_of,
+							'links_of'      => $rows->links_of,
+							'locations'     => $rows->locations,
+							'known'         => $rows->known,
+							'clicks'        => $rows->clicks,
+							'opportunities' => $rows->opportunities,
 						)
 					),
 					'term'             => $term->text(),
-					'link_type'        => $link_kind->value,
+					'link_type'        => $filters->link_kind->value,
 					'group'            => $group,
-					'placements'       => $placement->value,
-					'comparison_table' => $tables->value,
+					'placements'       => $filters->placement->value,
+					'comparison_table' => $filters->tables->value,
 					'page'             => $list->current(),
 					'per_page'         => $per_page,
 					'total'            => $list->total,
 					// Every answer carries the library's size, as Lasso's carries its counts, so the Products tile and
 					// the search placeholder follow a delete, a revive or a quick edit at once (Task 13I; F19 D18).
-					'library'          => $this->products->count(),
+					'library'          => $rows->library,
 					'post_id'          => $one,
 					'orderby'          => $order->column,
 					'order'            => $order->direction,
 					'filter'           => $alerts->tab,
-					'notice'           => $asked === $order ? '' : DashboardScreen::opportunity_sort_notice(),
+					'notice'           => $rows->sort_downgraded ? DashboardScreen::opportunity_sort_notice() : '',
 					// The tabs' counts follow the search and the filters (Task 31B; F11 R24).
-					'alerts'           => $this->alerts->counts( $term, $link_kind, $group, $one, $placement, $tables ),
-					'url'              => DashboardUrl::to( $term->text(), $link_kind, $list->current(), $per_page, $group, $one, $alerts, $placement, $order, $tables ),
+					'alerts'           => $rows->counts,
+					'url'              => DashboardUrl::to( $term->text(), $filters->link_kind, $list->current(), $per_page, $group, $one, $alerts, $filters->placement, $order, $filters->tables ),
 				),
 			)
 		);
+	}
+
+	/**
+	 * The list's reads, over this controller's own services (the screen builds the same).
+	 */
+	private function query(): DashboardQuery {
+		return new DashboardQuery( $this->products, $this->groups, $this->links->of( ... ), $this->alerts, $this->locations, $this->clicks, $this->opportunities );
 	}
 
 	/**

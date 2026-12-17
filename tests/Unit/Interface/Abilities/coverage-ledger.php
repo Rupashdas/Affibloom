@@ -38,7 +38,6 @@ return array(
 		'rest:POST /settings/display'                     => 'affibloom/update-display-settings',
 		'rest:POST /settings/display/reset'               => 'affibloom/reset-display-settings',
 		'rest:POST /settings/tracking-id'                 => 'affibloom/set-default-tracking-id',
-		'rest:GET /products'                              => 'affibloom/list-products',
 		'rest:POST /products'                             => 'affibloom/create-products',
 		'rest:DELETE /products'                           => 'affibloom/trash-products',
 		'rest:POST /products/(?P<id>\d+)'                 => 'affibloom/update-product',
@@ -82,8 +81,6 @@ return array(
 		'rest:POST /tables'                               => 'affibloom/create-table',
 		'rest:GET /tables'                                => 'affibloom/list-tables',
 		'rest:GET /opportunities/content/export'          => 'affibloom/export-data',
-		// Also read by get-dashboard-summary (its counts); list-products is the row source.
-		'rest:GET /dashboard/products'                    => 'affibloom/list-products',
 		'rest:POST /dashboard/views'                      => 'affibloom/save-view',
 		'rest:DELETE /dashboard/views/(?P<id>[A-Za-z0-9_-]{1,64})' => 'affibloom/delete-view',
 		// Also list-link-issues (the same rows as data).

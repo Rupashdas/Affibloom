@@ -14,6 +14,7 @@ use Affibloom\Application\Products\ProductService;
 use Affibloom\Domain\LinkIndex\LocationHost;
 use Affibloom\Domain\LinkIndex\LocationPage;
 use Affibloom\Domain\LinkIndex\ProductLocation;
+use Affibloom\Domain\Opportunity\OpportunityRepository;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\BulkRun;
 use Affibloom\Domain\Product\BulkRunRepository;
@@ -27,6 +28,7 @@ use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\HostAccess;
 use Affibloom\Interface\Rest\ProductsController;
+use Affibloom\Tests\Unit\Fakes\DashboardKit;
 use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
 use Affibloom\Tests\Unit\Fakes\FixedLocationClicks;
 use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
@@ -46,6 +48,8 @@ final class ProductAbilitiesTest extends TestCase {
 	private ProductViewKit $kit;
 
 	private ProductPreviewKit $preview;
+
+	private ?DashboardKit $dashboard = null;
 
 	/** @var BulkRunRepository&object{run: ?BulkRun} */
 	private $runs;
@@ -89,7 +93,17 @@ final class ProductAbilitiesTest extends TestCase {
 		$places   = new LocationService( $this->kit->locations, new ClickReport( new FixedLocationClicks( array( 31 => 4 ) ) ), HostAccess::can_read( ... ) );
 		$bulk     = new BulkAddService( $service, $this->runs, $this->job, static fn(): float => 1797588000.0 );
 
-		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder() ) )->abilities();
+		$query = $this->dashboard()->query();
+
+		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder(), static fn() => $query ) )->abilities();
+	}
+
+	private function dashboard(): DashboardKit {
+		$opportunities = $this->createMock( OpportunityRepository::class );
+		$opportunities->method( 'counts_for' )->willReturn( array() );
+		$this->dashboard ??= new DashboardKit( $this->kit->products, $opportunities );
+
+		return $this->dashboard;
 	}
 
 	private function ability( string $name = 'affibloom/get-product' ): Ability {
@@ -114,13 +128,13 @@ final class ProductAbilitiesTest extends TestCase {
 	}
 
 	private function product( array $changes = array() ): Product {
-		return $this->kit->products->save( Product::draft( 'Boots', AffiliateUrl::from_string( 'https://www.example.com/boots' ), Settings::from_array( array() ) )->with( array( 'slug' => 'boots' ) + $changes ) );
+		return $this->kit->products->save( Product::draft( 'Boots', AffiliateUrl::from_string( 'https://www.example.com/boots' ), Settings::from_array( array() ) )->with( $changes + array( 'slug' => 'boots' ) ) );
 	}
 
 	public function test_the_ability_and_what_it_covers(): void {
 		$ability = $this->ability();
 
-		$this->assertCount( 4, $this->abilities() );
+		$this->assertCount( 5, $this->abilities() );
 		$this->assertSame( 'affibloom/get-product', $ability->name );
 		$this->assertSame( Category::Products, $ability->category );
 		$this->assertSame( Toolset::Main, $ability->toolset );
@@ -267,9 +281,9 @@ final class ProductAbilitiesTest extends TestCase {
 			++$built;
 			throw new LogicException( 'built' );
 		};
-		$abilities = ( new ProductAbilities( $fail, $fail, static fn(): int => 0, $fail, $fail, $fail ) )->abilities();
+		$abilities = ( new ProductAbilities( $fail, $fail, static fn(): int => 0, $fail, $fail, $fail, $fail ) )->abilities();
 
-		$this->assertCount( 4, $abilities );
+		$this->assertCount( 5, $abilities );
 		$this->assertSame( 0, $built );
 	}
 
@@ -478,5 +492,127 @@ final class ProductAbilitiesTest extends TestCase {
 		$this->assertInstanceOf( WP_Error::class, $error );
 		$this->assertSame( 'affibloom_product_not_found', $error->get_error_code() );
 		$this->assertSame( 404, $error->get_error_data()['status'] );
+	}
+
+	public function test_list_products_and_what_it_covers(): void {
+		$ability = $this->ability( 'affibloom/list-products' );
+
+		$this->assertSame( Category::Products, $ability->category );
+		$this->assertSame( Toolset::Main, $ability->toolset );
+		$this->assertTrue( $ability->annotations->readonly );
+		$this->assertSame( array( 'rest:GET /dashboard/products', 'rest:GET /products' ), $ability->covers );
+		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
+	}
+
+	public function test_list_products_schema_takes_the_dashboards_filters_and_caps_text_and_pages(): void {
+		$schema = $this->ability( 'affibloom/list-products' )->input_schema;
+		$props  = $schema['properties'];
+
+		$this->assertFalse( $schema['additionalProperties'] );
+		$this->assertSame( array(), $schema['default'] );
+		$this->assertArrayNotHasKey( 'required', $schema );
+		$this->assertSame( array( 'search', 'link_type', 'group', 'placements', 'comparison_table', 'post_id', 'orderby', 'order', 'filter', 'page', 'per_page' ), array_keys( $props ) );
+		$this->assertSame( 200, $props['search']['maxLength'] );
+		$this->assertSame( array( '', 'amazon', 'non_amazon' ), $props['link_type']['enum'] );
+		$this->assertSame( -1, $props['group']['minimum'] );
+		$this->assertSame( array( '', 'alert', 'locations', 'clicks', 'opportunity_count' ), $props['orderby']['enum'] );
+		$this->assertSame( array( '', 'asc', 'desc' ), $props['order']['enum'] );
+		$this->assertSame( array( '', 'broken-links', 'out-of-stock', 'opportunities' ), $props['filter']['enum'] );
+		$this->assertSame( 1, $props['page']['minimum'] );
+		$this->assertSame( array( 1, 50, 10 ), array( $props['per_page']['minimum'], $props['per_page']['maximum'], $props['per_page']['default'] ) );
+	}
+
+	public function test_list_products_needs_the_products_capability(): void {
+		$can = array( 'edit_posts' );
+		Functions\when( 'current_user_can' )->alias(
+			static function ( string $cap ) use ( &$can ): bool {
+				return in_array( $cap, $can, true );
+			}
+		);
+		$this->assertFalse( ( $this->ability( 'affibloom/list-products' )->permission )( array() ) );
+
+		$can = array( 'affibloom_products' );
+		$this->assertTrue( ( $this->ability( 'affibloom/list-products' )->permission )( array() ) );
+	}
+
+	public function test_list_products_answers_the_page_with_each_rows_columns_and_its_schema(): void {
+		Functions\when( 'current_user_can' )->justReturn( true );
+		$boots                     = $this->product();
+		$socks                     = $this->product(
+			array(
+				'name' => 'Socks',
+				'slug' => 'socks',
+				'url'  => AffiliateUrl::from_string( 'https://www.example.com/socks' ),
+			)
+		);
+		$this->dashboard()->clicks = array( (int) $boots->id => 4 );
+
+		$answer = $this->run_ability( array( 'per_page' => 1 ), 'affibloom/list-products' );
+
+		$this->assertSame( array( 'items', 'total', 'page', 'per_page', 'pages', 'library', 'counts', 'locations_known' ), array_keys( $answer ) );
+		$this->assertSame( array( 2, 1, 1, 2, 2 ), array( $answer['total'], $answer['page'], $answer['per_page'], $answer['pages'], $answer['library'] ) );
+		$this->assertCount( 1, $answer['items'] );
+		$row = $answer['items'][0];
+		$this->assertSame( $socks->id, $row['id'], 'Most recently changed first, as the Dashboard.' );
+		$fields = array_keys( \Affibloom\Interface\Products\ProductView::fields( $socks, array(), null ) );
+		$this->assertSame( $fields, array_slice( array_keys( $row ), 0, count( $fields ) ) );
+		$this->assertSame( array( 'alerts', 'locations', 'clicks_30d', 'opportunity_count' ), array_slice( array_keys( $row ), -4 ) );
+		$this->assertSame( 'https://site.test/socks/', $row['public_link'] );
+		$this->assertSame(
+			array(
+				'kind'  => 'none',
+				'since' => '',
+				'days'  => 0,
+			),
+			$row['alerts']
+		);
+		$this->assertSame( array( 0, 0, 0 ), array( $row['locations'], $row['clicks_30d'], $row['opportunity_count'] ) );
+		$this->assertSame( array( 'broken', 'out_of_stock', 'opportunities', 'warm_up', 'amazon_api' ), array_keys( $answer['counts'] ) );
+		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'affibloom/list-products' )->output_schema, $answer ) );
+
+		$second = $this->run_ability(
+			array(
+				'per_page' => 1,
+				'page'     => 2,
+			),
+			'affibloom/list-products'
+		);
+		$this->assertSame( $boots->id, $second['items'][0]['id'] );
+		$this->assertSame( 4, $second['items'][0]['clicks_30d'] );
+	}
+
+	public function test_list_products_searches_and_an_empty_library_answers_its_schema(): void {
+		Functions\when( 'current_user_can' )->justReturn( true );
+		$empty = $this->run_ability( null, 'affibloom/list-products' );
+		$this->assertSame( array(), $empty['items'] );
+		$this->assertSame( array( 0, 1, 10, 1, 0 ), array( $empty['total'], $empty['page'], $empty['per_page'], $empty['pages'], $empty['library'] ) );
+		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'affibloom/list-products' )->output_schema, $empty ) );
+
+		$this->product();
+		$this->product(
+			array(
+				'name' => 'Socks',
+				'slug' => 'socks',
+				'url'  => AffiliateUrl::from_string( 'https://www.example.com/socks' ),
+			)
+		);
+
+		$found = $this->run_ability( array( 'search' => ' socks ' ), 'affibloom/list-products' );
+
+		$this->assertSame( array( 'Socks' ), array_column( $found['items'], 'name' ) );
+		$this->assertSame( 1, $found['total'] );
+		$this->assertSame( 2, $found['library'], 'The library is the whole library, whatever is searched for.' );
+	}
+
+	public function test_list_products_never_writes_the_per_page_the_dashboard_remembers(): void {
+		Functions\when( 'current_user_can' )->justReturn( true );
+		foreach ( array( 'update_user_meta', 'add_user_meta', 'delete_user_meta', 'get_user_meta', 'update_option', 'set_transient' ) as $touched ) {
+			Functions\expect( $touched )->never();
+		}
+		$this->product();
+
+		$answer = $this->run_ability( array( 'per_page' => 25 ), 'affibloom/list-products' );
+
+		$this->assertSame( 25, $answer['per_page'], '25 is the size asked for, not one of three the screen offers.' );
 	}
 }

@@ -13,6 +13,7 @@ use Affibloom\Application\Products\LinkResolver;
 use Affibloom\Application\Products\ProductInput;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductService;
+use Affibloom\Domain\Opportunity\OpportunityRepository;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\BulkRun;
 use Affibloom\Domain\Product\BulkRunRepository;
@@ -24,6 +25,7 @@ use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Runner;
+use Affibloom\Tests\Unit\Fakes\DashboardKit;
 use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
 use Affibloom\Tests\Unit\Fakes\FixedLocationClicks;
 use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
@@ -84,7 +86,7 @@ final class LibraryReadAbilitiesGuardTest extends TestCase {
 	}
 
 	/**
-	 * All eight abilities of the batch, by name.
+	 * All eight abilities of the batch, and list-products, by name.
 	 *
 	 * @return array<string, Ability>
 	 */
@@ -100,11 +102,14 @@ final class LibraryReadAbilitiesGuardTest extends TestCase {
 		$products = new InMemoryProductRepository();
 		$groups   = new GroupService( new InMemoryGroupRepository(), $products );
 		$fields   = new FieldsService( new InMemoryFieldRepository(), $products, new InMemoryFieldUsage( $products ) );
+		$opps     = $this->createMock( OpportunityRepository::class );
+		$opps->method( 'counts_for' )->willReturn( array() );
+		$query = ( new DashboardKit( $this->kit->products, $opps ) )->query();
 
 		$abilities = array_merge(
 			( new GroupAbilities( static fn() => $groups ) )->abilities(),
 			( new FieldAbilities( static fn() => $fields ) )->abilities(),
-			( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => self::NOW, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder() ) )->abilities()
+			( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => self::NOW, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder(), static fn() => $query ) )->abilities()
 		);
 		$named     = array();
 		foreach ( $abilities as $ability ) {
@@ -242,7 +247,7 @@ final class LibraryReadAbilitiesGuardTest extends TestCase {
 	}
 
 	public function test_every_ability_of_the_batch_is_read_only_and_closed_to_unknown_keys(): void {
-		$this->assertCount( 8, $this->all() );
+		$this->assertCount( 9, $this->all() ); // The batch's eight, and list-products (AG10).
 		foreach ( $this->all() as $name => $ability ) {
 			$this->assertTrue( $ability->annotations->readonly, $name );
 			$this->assertFalse( $ability->input_schema['additionalProperties'], $name );

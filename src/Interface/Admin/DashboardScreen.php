@@ -9,19 +9,16 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Admin;
 
-use Affibloom\Domain\Product\TableFilter;
 use Affibloom\Interface\PublicLinks;
+use Affibloom\Application\Dashboard\DashboardFilters;
+use Affibloom\Application\Dashboard\DashboardQuery;
 use Affibloom\Application\Dashboard\SavedViewService;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\LinkHealth\LinkIssueQuery;
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Locations\LocationCounts;
 use Affibloom\Application\Products\ProductService;
-use Affibloom\Domain\Product\LinkKind;
 use Affibloom\Application\Opportunities\OpportunityService;
-use Affibloom\Domain\Product\ListOrder;
-use Affibloom\Domain\Product\Placement;
-use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Interface\Template;
 use Affibloom\Application\Shell\TourState;
 
@@ -73,32 +70,30 @@ final class DashboardScreen {
 	 * Prints the page. WordPress has already checked the capability (Capabilities::PRODUCTS, in AdminMenu).
 	 */
 	public function render(): void {
-		$asked = AdminRequest::int( 'per_page', 0 );
-		$page  = max( 1, AdminRequest::int( 'paged', 1 ) );
-		$typed = AdminRequest::text( 's' );
-		$kind  = AdminRequest::key( 'link_type', '' );
-		$group = (int) AdminRequest::text( 'group' );
-		$one   = AdminRequest::int( 'post_id', 0 );
-		$sort  = AdminRequest::key( 'orderby', '' );
-		$dir   = AdminRequest::key( 'order', '' );
-		$tab   = AdminRequest::key( 'filter', '' );
-		$place = AdminRequest::key( 'placements', '' );
-		$in    = AdminRequest::key( 'comparison_table', '' );
-
-		$per_page  = $this->per_page->choose( $asked );
-		$term      = SearchTerm::from_input( $typed );
-		$link_kind = LinkKind::from_input( $kind );
-		// A group that is gone (a bookmark, a saved view) falls back to all groups (F23 edge case 5).
-		$group = $this->groups->choose_filter( $group );
-		// The header sort (F19 D8; Task 13K): anything but alert, locations or clicks with asc or desc is the default.
-		$asked = ListOrder::from_input( $sort, $dir );
-		// F19 R5 (Task O8): the opportunity count sorts the Opportunities tab only; elsewhere the default, said so.
-		$order     = $asked->for_tab( $tab );
-		$alerts    = $this->alerts->listing( $order->direction_of( ListOrder::ALERT ), $tab );
-		$placement = Placement::from_input( $place );
-		$tables    = TableFilter::from_input( $in );
-		$products  = $this->products->list( $term, $link_kind, $page, $per_page, $group, $one, $alerts, $placement, $order, $tables );
-		$ids       = array_map( static fn( $product ): int => (int) $product->id, $products->items );
+		$per_page = $this->per_page->choose( AdminRequest::int( 'per_page', 0 ) );
+		$filters  = DashboardFilters::from_input(
+			array(
+				's'                => AdminRequest::text( 's' ),
+				'link_type'        => AdminRequest::key( 'link_type', '' ),
+				'group'            => AdminRequest::text( 'group' ),
+				'post_id'          => AdminRequest::int( 'post_id', 0 ),
+				'filter'           => AdminRequest::key( 'filter', '' ),
+				'orderby'          => AdminRequest::key( 'orderby', '' ),
+				'order'            => AdminRequest::key( 'order', '' ),
+				'placements'       => AdminRequest::key( 'placements', '' ),
+				'comparison_table' => AdminRequest::key( 'comparison_table', '' ),
+				'paged'            => AdminRequest::int( 'paged', 1 ),
+				'per_page'         => $per_page,
+			),
+			$this->groups
+		);
+		$rows     = $this->query()->rows( $filters, time() );
+		$products = $rows->page;
+		$term     = $filters->term;
+		$group    = $filters->group;
+		$one      = $filters->post_id;
+		$alerts   = $rows->listing;
+		$order    = $rows->order;
 
 		$this->template->render(
 			'admin/dashboard',
@@ -107,31 +102,38 @@ final class DashboardScreen {
 				'tour'          => null !== $this->tour && ! $this->tour->done(),
 				'products'      => $products,
 				'term'          => $term->text(),
-				'link_kind'     => $link_kind,
+				'link_kind'     => $filters->link_kind,
 				'group'         => $group,
-				'placement'     => $placement,
-				'tables'        => $tables,
+				'placement'     => $filters->placement,
+				'tables'        => $filters->tables,
 				'order'         => $order,
 				'group_list'    => $this->groups->all(),
-				'groups_of'     => $this->groups->for_products( $ids ),
-				'links_of'      => $this->links->of( $products->items ),
+				'groups_of'     => $rows->groups_of,
+				'links_of'      => $rows->links_of,
 				'views'         => $this->views->list( get_current_user_id() ),
-				'url'           => DashboardUrl::to( $term->text(), $link_kind, 1, $per_page, $group, $one, $alerts, $placement, $order, $tables ),
+				'url'           => DashboardUrl::to( $term->text(), $filters->link_kind, 1, $per_page, $group, $one, $alerts, $filters->placement, $order, $filters->tables ),
 				// Every list argument but the page, for the GET forms' hidden inputs (Task 13F).
-				'args'          => DashboardUrl::args( $term->text(), $link_kind, 1, $per_page, $group, $one, $alerts, $placement, $order, $tables ),
-				'alerts_of'     => $this->alerts->for_products( $ids ),
+				'args'          => DashboardUrl::args( $term->text(), $filters->link_kind, 1, $per_page, $group, $one, $alerts, $filters->placement, $order, $filters->tables ),
+				'alerts_of'     => $rows->alerts_of,
 				'listing'       => $alerts,
 				// The Locations column (Task 36A): each row's count, and whether a 0 is known yet (the clock).
-				'locations'     => $this->locations->of( $ids ),
-				'known'         => $this->locations->known(),
-				'clicks'        => $this->clicks->totals_for( $ids, time() ),
+				'locations'     => $rows->locations,
+				'known'         => $rows->known,
+				'clicks'        => $rows->clicks,
 				// The Alert column's lightbulb (F22 R52-R54; Task O8): posts on the Opportunities tab, rows elsewhere.
-				'opportunities' => $this->opportunities->per_product( $ids, 'opportunities' === $alerts->tab ),
+				'opportunities' => $rows->opportunities,
 				'clicks_30'     => $this->clicks->total( time() ),
-				'counts'        => $this->alerts->counts( $term, $link_kind, $group, $one, $placement, $tables ),
-				'library'       => $this->products->count(),
-				'notice'        => $asked === $order ? $this->notice->message() : self::opportunity_sort_notice(),
+				'counts'        => $rows->counts,
+				'library'       => $rows->library,
+				'notice'        => $rows->sort_downgraded ? self::opportunity_sort_notice() : $this->notice->message(),
 			)
 		);
+	}
+
+	/**
+	 * The list's reads, over this screen's own services (the REST route builds the same).
+	 */
+	private function query(): DashboardQuery {
+		return new DashboardQuery( $this->products, $this->groups, $this->links->of( ... ), $this->alerts, $this->locations, $this->clicks, $this->opportunities );
 	}
 }

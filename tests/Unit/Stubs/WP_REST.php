@@ -23,6 +23,14 @@ if ( ! class_exists( 'WP_REST_Request', false ) ) {
 			return $this->params;
 		}
 
+		/**
+		 * @param string $key The parameter's name.
+		 * @return mixed
+		 */
+		public function get_param( $key ) {
+			return $this->params[ $key ] ?? null;
+		}
+
 		#[\ReturnTypeWillChange]
 		public function offsetExists( $offset ) {
 			return isset( $this->params[ $offset ] );

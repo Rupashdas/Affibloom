@@ -81,6 +81,7 @@ use Affibloom\Application\Box\RepointResolver;
 use Affibloom\Application\Amazon\AmazonSearchService;
 use Affibloom\Application\Amazon\BulkSyncService;
 use Affibloom\Application\Amazon\CredentialsService;
+use Affibloom\Application\Dashboard\DashboardQuery;
 use Affibloom\Application\Dashboard\SavedViewService;
 use Affibloom\Application\Display\AiTextService;
 use Affibloom\Application\Display\DisplaySettingsService;
@@ -251,6 +252,7 @@ use Affibloom\Interface\Abilities\Catalog as AbilityCatalog;
 use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
+use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
 use Affibloom\Interface\Abilities\Runner as AbilityRunner;
 use Affibloom\Infrastructure\WordPress\OptionSetupFlag;
@@ -406,6 +408,48 @@ final class Plugin {
 	 * @var LocationService|null
 	 */
 	private ?LocationService $location_service = null;
+
+	/**
+	 * The clicks, as the screens, routes and abilities read them; built on first use.
+	 *
+	 * @var ClickReport|null
+	 */
+	private ?ClickReport $click_report = null;
+
+	/**
+	 * The Locations column's counts; built on first use.
+	 *
+	 * @var LocationCounts|null
+	 */
+	private ?LocationCounts $location_counts = null;
+
+	/**
+	 * The Opportunities lists; built on first use.
+	 *
+	 * @var OpportunityService|null
+	 */
+	private ?OpportunityService $opportunity_service = null;
+
+	/**
+	 * This editor's saved views; built on first use.
+	 *
+	 * @var SavedViewService|null
+	 */
+	private ?SavedViewService $saved_views = null;
+
+	/**
+	 * The Dashboard's page size choice; built on first use.
+	 *
+	 * @var PerPage|null
+	 */
+	private ?PerPage $per_page = null;
+
+	/**
+	 * The running background jobs; built on first use.
+	 *
+	 * @var JobBoard|null
+	 */
+	private ?JobBoard $job_board = null;
 
 	/**
 	 * The redirect for cloaked links, shared by the front end and the product service; built on first use.
@@ -731,7 +775,7 @@ final class Plugin {
 			new VariantService( new TableVariantRepository(), new WpSlugTaken( new PostTypeProductRepository() ) ),
 			$this->link_issue_query(),
 			$this->amazon_data(),
-			new ClickReport( new TableClickStore() ),
+			$this->click_report(),
 			$this->location_counts(),
 			$this->settings_repository(),
 			new TableLinkIssueRepository(),
@@ -792,8 +836,8 @@ final class Plugin {
 		$variants   = new VariantService( new TableVariantRepository(), new WpSlugTaken( new PostTypeProductRepository() ) );
 		$bulk       = new BulkAddService( $products, new OptionBulkRunRepository(), new WpCronBackgroundJob( BulkAddCron::HOOK ) );
 		$genius     = new GeniusCleanupService( new PostTypeProductRepository(), $products, new WpCronGeniusCleanupSchedule( GeniusCleanupCron::HOOK ) );
-		$per_page   = new PerPage();
-		$views      = new SavedViewService( new UserMetaSavedViewRepository() );
+		$per_page   = $this->per_page();
+		$views      = $this->saved_views();
 		$icons      = new IconService( new OptionIconRepository(), new SiteCssIcons() );
 		$choices    = new IconChoices( $icons );
 		$icon_css   = new IconStyles( $icons );
@@ -864,7 +908,7 @@ final class Plugin {
 			new PermissionCaps( $this->settings_repository() ),
 			new AdminMenu(
 				$this->navigation(),
-				new DashboardScreen( $this->template(), $products, $per_page, $views, $notice, $groups, $this->public_links(), $this->link_issue_query(), $this->location_counts(), new ClickReport( new TableClickStore() ), $this->opportunity_service(), new OptionTourState() ),
+				new DashboardScreen( $this->template(), $products, $per_page, $views, $notice, $groups, $this->public_links(), $this->link_issue_query(), $this->location_counts(), $this->click_report(), $this->opportunity_service(), new OptionTourState() ),
 				new ProductScreen( $this->template(), $products, $display, $choices, $settings, $fields, $notice, $groups, $data, $this->public_links(), $variants, $this->link_issue_query(), $this->location_service(), $this->location_counts(), $this->opportunity_service() ),
 				new SettingsScreen(
 					$this->template(),
@@ -891,7 +935,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time() ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(
@@ -949,7 +993,7 @@ final class Plugin {
 			new LocationsController( $products, $this->location_service(), $this->template() ),
 			new ProductLinkSearch( $this->public_links(), new PostTypeProductRepository() ),
 			new ClassicLinkSearch( new PostTypeProductRepository(), $this->public_links() ),
-			new DashboardController( $products, $per_page, $views, $this->template(), $groups, $this->public_links(), $this->link_issue_query(), $this->location_counts(), new ClickReport( new TableClickStore() ), $this->opportunity_service() ),
+			new DashboardController( $products, $per_page, $views, $this->template(), $groups, $this->public_links(), $this->link_issue_query(), $this->location_counts(), $this->click_report(), $this->opportunity_service() ),
 			new ProductsExportController( $products, $groups, new ProductResource( $this->public_links() ) ),
 			new DashboardExportController(
 				new IssueLinksExport(
@@ -980,13 +1024,7 @@ final class Plugin {
 			new GroupsController( $groups, $this->template() ),
 			new LinkIndexController( $this->link_index_status(), $this->link_index_rebuild() ),
 			new JobsController(
-				new JobBoard(
-					array(
-						new BulkAddJobStatus( new OptionBulkRunRepository(), static fn(): int => time() ),
-						new LinkIndexJobStatus( new OptionLinkIndexState() ),
-						new LinkCheckJobStatus( new OptionCheckPass() ),
-					)
-				),
+				$this->job_board(),
 				new DueJobs( new WpScheduledEvents(), self::cron_registry()->hooks(), $this->settings_repository() ),
 				new WpCronHealth()
 			),
@@ -1035,7 +1073,58 @@ final class Plugin {
 	 * The Locations column's counts and clock (F12 L1-L3; Task 36A).
 	 */
 	private function location_counts(): LocationCounts {
-		return new LocationCounts( new TableLinkLocationRepository(), new OptionLinkIndexState() );
+		$this->location_counts ??= new LocationCounts( new TableLinkLocationRepository(), new OptionLinkIndexState() );
+
+		return $this->location_counts;
+	}
+
+	/**
+	 * The clicks of the last 30 days, as the Dashboard, the product page and the abilities read them.
+	 */
+	private function click_report(): ClickReport {
+		$this->click_report ??= new ClickReport( new TableClickStore() );
+
+		return $this->click_report;
+	}
+
+	/**
+	 * This editor's saved views.
+	 */
+	private function saved_views(): SavedViewService {
+		$this->saved_views ??= new SavedViewService( new UserMetaSavedViewRepository() );
+
+		return $this->saved_views;
+	}
+
+	/**
+	 * How many products the Dashboard shows at a time, for this editor (it writes user meta; abilities never use it).
+	 */
+	private function per_page(): PerPage {
+		$this->per_page ??= new PerPage();
+
+		return $this->per_page;
+	}
+
+	/**
+	 * The running background jobs, read from their stored state.
+	 */
+	private function job_board(): JobBoard {
+		$this->job_board ??= new JobBoard(
+			array(
+				new BulkAddJobStatus( new OptionBulkRunRepository(), static fn(): int => time() ),
+				new LinkIndexJobStatus( new OptionLinkIndexState() ),
+				new LinkCheckJobStatus( new OptionCheckPass() ),
+			)
+		);
+
+		return $this->job_board;
+	}
+
+	/**
+	 * The Dashboard's list and summary, for the abilities (the screen and its route build the same from their services).
+	 */
+	private function dashboard_query(): DashboardQuery {
+		return new DashboardQuery( $this->product_service(), $this->group_service(), $this->public_links()->of( ... ), $this->link_issue_query(), $this->location_counts(), $this->click_report(), $this->opportunity_service(), $this->job_board() );
 	}
 
 	/**
@@ -1103,7 +1192,9 @@ final class Plugin {
 	 * The Opportunities lists (F22; Task O1).
 	 */
 	private function opportunity_service(): OpportunityService {
-		return new OpportunityService( new TableOpportunityRepository(), new TableLinkLocationRepository(), new PostTypeProductRepository(), fn( int $host ): ?array => $this->link_indexer()->index( $host ) );
+		$this->opportunity_service ??= new OpportunityService( new TableOpportunityRepository(), new TableLinkLocationRepository(), new PostTypeProductRepository(), fn( int $host ): ?array => $this->link_indexer()->index( $host ) );
+
+		return $this->opportunity_service;
 	}
 
 	/**
@@ -1117,7 +1208,7 @@ final class Plugin {
 	 * The product page's Locations tab and its route (F12; Task 36B).
 	 */
 	private function location_service(): LocationService {
-		$this->location_service ??= new LocationService( new TableLinkLocationRepository(), new ClickReport( new TableClickStore() ), HostAccess::can_read( ... ) );
+		$this->location_service ??= new LocationService( new TableLinkLocationRepository(), $this->click_report(), HostAccess::can_read( ... ) );
 
 		return $this->location_service;
 	}
