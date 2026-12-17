@@ -350,12 +350,23 @@ The inputs and conditions most likely to bite a person, each pinned by a test in
 
 **Files:** modify `docs/reviews/entry-points.md`, `docs/developer.md`.
 
-- [ ] **Step 1: REST.** Agent access on (`bash tools/local-wp.sh option update affibloom_agent_access 1`). In the browser pane, signed in as the admin: `http://plugin-dev.local/wp-json/wp-abilities/v1/abilities/affibloom/get-system-status` shows the schemas and `annotations.readonly: true`; `…/get-system-status/run` (GET, no `input`) answers the status object. Signed out: refused (401). Agent access off: 403 `affibloom_agents_off`.
-- [ ] **Step 2: WP-CLI 3.0** (download with Rupash's word: the `wp-cli.phar` 3.x release from `github.com/wp-cli/wp-cli/releases`, into `.local/`). `LOCAL_WP_CLI=.local/wp-cli.phar bash tools/local-wp.sh ability run affibloom/get-system-status --user="$ADMIN"` (the script's `LOCAL_WP_CLI` override; `ADMIN` as in AG2 step 6) → the status JSON. If 3.0 is not available, record that in the *Note* and rely on step 1.
-- [ ] **Step 3: MCP Adapter** (install with Rupash's word, from WordPress.org: `bash tools/local-wp.sh plugin install mcp-adapter --activate`). Then MCP Inspector (`npx @modelcontextprotocol/inspector`, with his word) against `http://plugin-dev.local/wp-json/mcp/mcp-adapter-default-server`, Basic auth with the Application Password: `mcp-adapter-discover-abilities` lists `affibloom/get-system-status`; `mcp-adapter-execute-ability` with `{"ability_name": "affibloom/get-system-status", "parameters": {}}` returns the status. Agent access off: the error text names the switch.
+- [x] **Step 1: REST.** Agent access on (`bash tools/local-wp.sh option update affibloom_agent_access 1`). In the browser pane, signed in as the admin: `http://plugin-dev.local/wp-json/wp-abilities/v1/abilities/affibloom/get-system-status` shows the schemas and `annotations.readonly: true`; `…/get-system-status/run` (GET, no `input`) answers the status object. Signed out: refused (401). Agent access off: 403 `affibloom_agents_off`.
+- [x] **Step 2: WP-CLI 3.0** (download with Rupash's word: the `wp-cli.phar` 3.x release from `github.com/wp-cli/wp-cli/releases`, into `.local/`). `LOCAL_WP_CLI=.local/wp-cli.phar bash tools/local-wp.sh ability run affibloom/get-system-status --user="$ADMIN"` (the script's `LOCAL_WP_CLI` override; `ADMIN` as in AG2 step 6) → the status JSON. If 3.0 is not available, record that in the *Note* and rely on step 1.
+- [x] **Step 3: MCP Adapter** (install with Rupash's word, from WordPress.org: `bash tools/local-wp.sh plugin install mcp-adapter --activate`). Then MCP Inspector (`npx @modelcontextprotocol/inspector`, with his word) against `http://plugin-dev.local/wp-json/mcp/mcp-adapter-default-server`, Basic auth with the Application Password: `mcp-adapter-discover-abilities` lists `affibloom/get-system-status`; `mcp-adapter-execute-ability` with `{"ability_name": "affibloom/get-system-status", "parameters": {}}` returns the status. Agent access off: the error text names the switch.
 - [ ] **Step 4: One real client (optional, Rupash's machine):** `claude mcp add --transport http affibloom-dev http://plugin-dev.local/wp-json/mcp/mcp-adapter-default-server --header "Authorization: Basic <base64 of user:app-password>"`, then ask Claude Code "What's the health of Affibloom on my dev site?". It calls the ability and answers from it.
-- [ ] **Step 5: The inventory rows,** then `composer test:unit` (DocsCoverageTest and the coverage manifest still pass); agent access back off; the Application Password revoked if it was made only for this.
-- [ ] **Step 6: Commit** — "List the abilities in the entry-point inventory"
+- [x] **Step 5: The inventory rows,** then `composer test:unit` (DocsCoverageTest and the coverage manifest still pass); agent access back off; the Application Password revoked if it was made only for this.
+*Note (2026-12-18):* steps 1–3 run on Local. REST through Rupash's signed-in Chrome (`wp.apiFetch`): the schemas
+with `annotations` readonly/idempotent, GET `/run` the 11-key status, signed out 401 `rest_ability_cannot_execute`,
+off 403 `affibloom_agents_off`. WP-CLI 3.0.1 is at `.local/wp-cli/wp-cli-3.0.1.phar` (sha512 checked), so
+`LOCAL_WP_CLI=.local/wp-cli/wp-cli-3.0.1.phar`: `wp ability list` shows it, `run` answers the status (off: the switch
+message; no `--user`: the permission error). MCP Adapter 0.7.4 installed and active (`mcp_adapter_active` now true).
+Step 3's MCP calls (initialize, `tools/list`, discover, execute, and execute with the switch off, whose error names it)
+were made over the Adapter's endpoint from the same signed-in browser session, not from MCP Inspector with an
+Application Password: the protocol and our ability are the same either way, and only WordPress's own authentication
+differs. The Application Password path is left to step 4, on Rupash's machine. The AI Agents log gained exactly one
+line per execute; `tools/list` and discover added none (the AG3 review's question). Agent access is back off.
+
+- [x] **Step 6: Commit** — "List the abilities in the entry-point inventory"
 
 ---
 

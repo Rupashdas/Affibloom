@@ -178,6 +178,20 @@ Present on Local today (`wp cron event list`): `affibloom_daily`, `affibloom_ama
 
 `wp affibloom amazon get`, `wp affibloom check-links`, `wp affibloom links`, `wp affibloom upgrade`.
 
+## Abilities (WordPress Abilities API)
+
+Registered on `wp_abilities_api_init` by `Interface\Abilities\AbilitiesModule` from the catalog
+(`Interface\Abilities\Catalog`). WordPress serves each one under `/wp-json/wp-abilities/v1/abilities/<name>` (its
+schemas) and `…/<name>/run` (a readonly ability answers GET), through WP-CLI 3.0's `wp ability`, and through the MCP
+Adapter plugin's `mcp-adapter-discover-abilities` and `mcp-adapter-execute-ability` tools. Every call needs a signed-in
+user with the ability's capability (signed out: 401; without it: WordPress's permission error), and the "AI agents"
+switch (`affibloom_agent_access`) on (off: 403 `affibloom_agents_off`, naming the switch). Every call, refused or not, is a line in the AI Agents log. Checked on Local
+2026-12-18 through REST, WP-CLI 3.0.1 and MCP Adapter 0.7.4 (Phase A, Task AG4).
+
+| Ability | Who may call | Toolset | Annotations |
+|---|---|---|---|
+| `affibloom/get-system-status` | SETTINGS | admin (`affibloom-admin`) | readonly, idempotent |
+
 ## Hooks on every request (`init`, `admin_init`)
 
 `init`: the post types, the group taxonomy, the block, the shortcode, the text domain, and the four "schedule if

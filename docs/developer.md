@@ -81,6 +81,13 @@ The ADRs are in [`docs/decisions/`](decisions/). In short:
 Lasso's `lasso_after_insert_post` has no Affibloom copy: a product is a post of type `affibloom_product`, so
 WordPress's own `save_post_affibloom_product` and `wp_after_insert_post` fire for it.
 
+### Abilities for AI agents
+
+Affibloom's operations are WordPress abilities (the Abilities API), which AI agents reach through REST, WP-CLI's
+`wp ability` and the MCP Adapter plugin, behind the "AI agents" switch. The list, with who may call each, is in
+[`docs/reviews/entry-points.md`](reviews/entry-points.md) → "Abilities (WordPress Abilities API)"; the design is
+[`docs/features/AG/design.md`](features/AG/design.md).
+
 ### Shortcode, block and editors
 
 - **`[affibloom …]`** (`Front\AffibloomShortcode`): every display type. `id` or `slug` picks a product, `type`
