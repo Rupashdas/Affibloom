@@ -12,6 +12,7 @@ namespace Affibloom\Interface\Abilities\Definitions;
 use Affibloom\Application\Locations\LocationService;
 use Affibloom\Application\Products\BulkAddService;
 use Affibloom\Application\Products\ProductLookup;
+use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
@@ -20,24 +21,27 @@ use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Abilities\Toolset;
+use Affibloom\Interface\Preview\ProductPreviewBuilder;
 use Affibloom\Interface\Products\ProductView;
+use Affibloom\Interface\Rest\ProductsController;
 use Closure;
 
 /**
- * Reading a product (Phase A design 5.2; Tasks AG7, AG8): everything the product page knows, found by id, link, slug or ASIN; where it is used; how a bulk add is going.
+ * Reading a product (Phase A design 5.2; Tasks AG7 to AG9): everything the product page knows, found by id, link, slug or ASIN; where it is used; how a bulk add is going; how its box looks with changes not yet saved.
  */
 final class ProductAbilities implements AbilityDefinitions {
 
 	/**
 	 * Builds the definitions.
 	 *
-	 * @param Closure(): ProductLookup   $lookup Builds the lookup when an ability runs.
-	 * @param Closure(): ProductView     $view   Builds the view when an ability runs.
-	 * @param Closure(): int             $now    The time now, as a Unix time.
-	 * @param Closure(): LocationService $locations Builds the locations service when an ability runs.
-	 * @param Closure(): BulkAddService  $bulk      Builds the bulk-add service when an ability runs.
+	 * @param Closure(): ProductLookup         $lookup Builds the lookup when an ability runs.
+	 * @param Closure(): ProductView           $view   Builds the view when an ability runs.
+	 * @param Closure(): int                   $now    The time now, as a Unix time.
+	 * @param Closure(): LocationService       $locations Builds the locations service when an ability runs.
+	 * @param Closure(): BulkAddService        $bulk      Builds the bulk-add service when an ability runs.
+	 * @param Closure(): ProductPreviewBuilder $preview Builds the preview builder when an ability runs.
 	 */
-	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk ) {}
+	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview ) {}
 
 	/**
 	 * The abilities.
@@ -45,7 +49,7 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status() );
+		return array( $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status(), $this->preview_product() );
 	}
 
 	/**
@@ -219,6 +223,64 @@ final class ProductAbilities implements AbilityDefinitions {
 			Permissions::products(),
 			fn(): array => ( $this->bulk )()->status(),
 			array( 'rest:GET /products/bulk' )
+		);
+	}
+
+	/**
+	 * The preview-product ability.
+	 */
+	private function preview_product(): Ability {
+		$changes = array_diff_key(
+			ProductsController::field_args(),
+			array(
+				'url'    => true,
+				'groups' => true,
+			)
+		);
+		$text    = array( 'type' => 'string' );
+
+		return new Ability(
+			'affibloom/preview-product',
+			__( 'Preview a product box', 'affibloom' ),
+			__( 'Draws a product\'s real box as the site shows it, with changes that are not saved: send the id and any of the fields the product page saves (name, button_text, price, description, features, buttons and so on; the link and groups are not drawn). Answers html (the box), styles (stylesheet addresses), script (the phone-layout script) and root (the CSS block the box needs). Nothing is saved, and an Amazon product is drawn with its stored Amazon data, nothing asked of Amazon. Changes that would not save (an empty name) draw the stored product. Read-only. An unknown product is a 404.', 'affibloom' ),
+			Category::Products,
+			Toolset::Main,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id' => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( "The product's id.", 'affibloom' ),
+					),
+				) + $changes,
+				'required'             => array( 'id' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'html'   => $text,
+					'styles' => array(
+						'type'  => 'array',
+						'items' => $text,
+					),
+					'script' => $text,
+					'root'   => $text,
+				),
+				'required'   => array( 'html', 'styles', 'script', 'root' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				try {
+					return ( $this->preview )()->preview( (int) ( $input['id'] ?? 0 ), array_diff_key( $input, array( 'id' => true ) ) );
+				} catch ( ProductNotFound ) {
+					throw Errors::not_found( 'affibloom_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+			},
+			array( 'rest:POST /products/(?P<id>\d+)/preview' )
 		);
 	}
 

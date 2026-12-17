@@ -282,6 +282,7 @@ use Affibloom\Interface\Rest\TablesController;
 use Affibloom\Interface\Rest\VariantsController;
 use Affibloom\Interface\Rest\DisplayPreviewController;
 use Affibloom\Interface\Rest\EditorController;
+use Affibloom\Interface\Preview\ProductPreviewBuilder;
 use Affibloom\Interface\Rest\ProductPreviewController;
 use Affibloom\Interface\Rest\IconsController;
 use Affibloom\Interface\Rest\SettingsRestController;
@@ -792,10 +793,11 @@ final class Plugin {
 		// The pages helper plugins add (Task LM1), shared by the menu and the extension API.
 		$extensions = new ExtensionScreen( $this->template() );
 
-		$public_links = $this->public_links();
-		$box_builder  = new BoxBuilder( plugin_dir_url( $this->file ) . 'assets/front/images/no-thumbnail.webp', static fn( string $url ): int => url_to_postid( $url ), null, $public_links->for( ... ), new TableVariantRepository() );
-		$box_html     = new BoxHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_assets );
-		$display_html = new DisplayHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_html, $box_assets );
+		$public_links    = $this->public_links();
+		$box_builder     = new BoxBuilder( plugin_dir_url( $this->file ) . 'assets/front/images/no-thumbnail.webp', static fn( string $url ): int => url_to_postid( $url ), null, $public_links->for( ... ), new TableVariantRepository() );
+		$box_html        = new BoxHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_assets );
+		$product_preview = new ProductPreviewBuilder( $products, new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css );
+		$display_html    = new DisplayHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_html, $box_assets );
 		// The block draws its Button and Image displays through the shortcode (Task 23C).
 		$renderer  = new ShortcodeRenderer( new PostTypeProductRepository(), new RepointResolver( new PostTypeProductRepository() ), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $groups, $this->table_service() );
 		$shortcode = new AffibloomShortcode(
@@ -823,7 +825,7 @@ final class Plugin {
 				$groups
 			),
 			$box_assets,
-			new ProductPreviewController( $products, new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css ),
+			new ProductPreviewController( $product_preview ),
 			$click_js,
 			new GaTag( $this->settings_repository() ),
 			new ClickRetentionCron( new ClickRetention( new TableClickStore() ) ),
@@ -870,7 +872,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $product_preview ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(

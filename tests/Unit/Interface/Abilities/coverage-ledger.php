@@ -20,7 +20,6 @@ return array(
 	),
 	'pending'  => array(
 		// Design 6.1: REST.
-		'rest:POST /products/(?P<id>\d+)/preview'         => 'affibloom/preview-product',
 		'rest:GET /locations/(?P<id>\d+)/preview'         => 'affibloom/preview-location',
 		'rest:POST /display-preview'                      => 'affibloom/preview-display',
 		'rest:POST /editor/preview'                       => 'affibloom/render-display',

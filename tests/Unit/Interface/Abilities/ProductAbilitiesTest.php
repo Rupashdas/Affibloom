@@ -25,10 +25,12 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
+use Affibloom\Interface\Rest\ProductsController;
 use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
 use Affibloom\Tests\Unit\Fakes\FixedLocationClicks;
 use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
 use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
+use Affibloom\Tests\Unit\Fakes\ProductPreviewKit;
 use Affibloom\Tests\Unit\Fakes\ProductViewKit;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
@@ -36,11 +38,13 @@ use LogicException;
 use WP_Error;
 
 /**
- * Phase A, Tasks AG7 and AG8: get-product, list-product-locations and get-bulk-add-status.
+ * Phase A, Tasks AG7 to AG9: get-product, list-product-locations, get-bulk-add-status and preview-product.
  */
 final class ProductAbilitiesTest extends TestCase {
 
 	private ProductViewKit $kit;
+
+	private ProductPreviewKit $preview;
 
 	/** @var BulkRunRepository&object{run: ?BulkRun} */
 	private $runs;
@@ -50,7 +54,9 @@ final class ProductAbilitiesTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->kit  = new ProductViewKit();
+		$this->kit     = new ProductViewKit();
+		$this->preview = new ProductPreviewKit();
+		ProductPreviewKit::stub();
 		$this->runs = new class() implements BulkRunRepository {
 			public ?BulkRun $run = null;
 			public function get(): ?BulkRun {
@@ -82,7 +88,7 @@ final class ProductAbilitiesTest extends TestCase {
 		$places   = new LocationService( $this->kit->locations, new ClickReport( new FixedLocationClicks( array( 31 => 4 ) ) ) );
 		$bulk     = new BulkAddService( $service, $this->runs, $this->job, static fn(): float => 1797588000.0 );
 
-		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000, static fn() => $places, static fn() => $bulk ) )->abilities();
+		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder() ) )->abilities();
 	}
 
 	private function ability( string $name = 'affibloom/get-product' ): Ability {
@@ -113,7 +119,7 @@ final class ProductAbilitiesTest extends TestCase {
 	public function test_the_ability_and_what_it_covers(): void {
 		$ability = $this->ability();
 
-		$this->assertCount( 3, $this->abilities() );
+		$this->assertCount( 4, $this->abilities() );
 		$this->assertSame( 'affibloom/get-product', $ability->name );
 		$this->assertSame( Category::Products, $ability->category );
 		$this->assertSame( Toolset::Main, $ability->toolset );
@@ -260,9 +266,9 @@ final class ProductAbilitiesTest extends TestCase {
 			++$built;
 			throw new LogicException( 'built' );
 		};
-		$abilities = ( new ProductAbilities( $fail, $fail, static fn(): int => 0, $fail, $fail ) )->abilities();
+		$abilities = ( new ProductAbilities( $fail, $fail, static fn(): int => 0, $fail, $fail, $fail ) )->abilities();
 
-		$this->assertCount( 3, $abilities );
+		$this->assertCount( 4, $abilities );
 		$this->assertSame( 0, $built );
 	}
 
@@ -372,5 +378,75 @@ final class ProductAbilitiesTest extends TestCase {
 		);
 		$this->assertSame( array(), OutputSchema::violations( $schema, $running ) );
 		$this->assertSame( 0, $this->job->dispatched );
+	}
+
+	public function test_the_preview_ability_and_what_it_covers(): void {
+		$ability = $this->ability( 'affibloom/preview-product' );
+
+		$this->assertSame( Category::Products, $ability->category );
+		$this->assertSame( Toolset::Main, $ability->toolset );
+		$this->assertTrue( $ability->annotations->readonly );
+		$this->assertSame( array( 'rest:POST /products/(?P<id>\d+)/preview' ), $ability->covers );
+		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
+	}
+
+	public function test_the_preview_schema_is_the_save_payload_without_url_and_groups(): void {
+		$schema = $this->ability( 'affibloom/preview-product' )->input_schema;
+		$fields = array_diff_key(
+			ProductsController::field_args(),
+			array(
+				'url'    => 1,
+				'groups' => 1,
+			)
+		);
+
+		$this->assertFalse( $schema['additionalProperties'] );
+		$this->assertSame( array(), $schema['default'] );
+		$this->assertSame( array( 'id' ), $schema['required'] );
+		$this->assertSame( 1, $schema['properties']['id']['minimum'] );
+		$this->assertSame( array_merge( array( 'id' ), array_keys( $fields ) ), array_keys( $schema['properties'] ) );
+		$this->assertArrayNotHasKey( 'url', $schema['properties'] );
+		$this->assertArrayNotHasKey( 'groups', $schema['properties'] );
+		foreach ( $fields as $name => $field ) {
+			$this->assertSame( $field['type'], $schema['properties'][ $name ]['type'], $name );
+		}
+	}
+
+	public function test_the_preview_needs_the_products_capability(): void {
+		$can = array( 'edit_posts' );
+		Functions\when( 'current_user_can' )->alias(
+			static function ( string $cap ) use ( &$can ): bool {
+				return in_array( $cap, $can, true );
+			}
+		);
+		$this->assertFalse( ( $this->ability( 'affibloom/preview-product' )->permission )( array() ) );
+
+		$can = array( 'affibloom_products' );
+		$this->assertTrue( ( $this->ability( 'affibloom/preview-product' )->permission )( array() ) );
+	}
+
+	public function test_the_preview_draws_the_changes_and_saves_nothing(): void {
+		$product = $this->preview->product();
+
+		$answer = $this->run_ability(
+			array(
+				'id'   => $product->id,
+				'name' => 'Changed name',
+			),
+			'affibloom/preview-product'
+		);
+
+		$this->assertSame( array( 'html', 'styles', 'script', 'root' ), array_keys( $answer ) );
+		$this->assertStringContainsString( 'Changed name', $answer['html'] );
+		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'affibloom/preview-product' )->output_schema, $answer ) );
+		$this->assertSame( 'Boots', $this->preview->products->get( (int) $product->id )->name );
+	}
+
+	public function test_the_preview_of_an_unknown_product_is_a_404(): void {
+		$error = $this->run_ability( array( 'id' => 4242 ), 'affibloom/preview-product' );
+
+		$this->assertInstanceOf( WP_Error::class, $error );
+		$this->assertSame( 'affibloom_not_found', $error->get_error_code() );
+		$this->assertSame( 404, $error->get_error_data()['status'] );
 	}
 }
