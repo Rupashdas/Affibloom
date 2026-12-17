@@ -11,6 +11,7 @@ namespace Affibloom\Interface\Admin;
 
 use Affibloom\Application\Opportunities\ContentExport;
 use Affibloom\Application\Opportunities\IntroBoxes;
+use Affibloom\Application\Opportunities\OpportunityQueryBuilder;
 use Affibloom\Application\Opportunities\OpportunityService;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Domain\Opportunity\ContentFilter;
@@ -107,9 +108,7 @@ final class OpportunitiesScreen {
 	 * @param int    $product The "Filter by Link" product, 0 for none.
 	 */
 	public static function query( string $kind, string $search, string $orderby, string $order, int $page, int $product = 0 ): OpportunityQuery {
-		$kind = isset( OpportunityQuery::COLUMNS[ $kind ] ) ? $kind : OpportunityQuery::LINKS;
-
-		return new OpportunityQuery( trim( $search ), $orderby, $order, max( 1, $page ), OpportunityQuery::LINKS === $kind ? max( 0, $product ) : 0, $kind );
+		return OpportunityQueryBuilder::query( $kind, $search, $orderby, $order, $page, $product );
 	}
 
 	/**
@@ -121,13 +120,7 @@ final class OpportunitiesScreen {
 	 * @param int                $post   A post's links' post.
 	 */
 	public function page( OpportunityQuery $query, string $domain = '', ?ContentFilter $filter = null, int $post = 0 ): OpportunityPage {
-		return match ( $query->kind ) {
-			OpportunityQuery::POST_LINKS   => $this->opportunities->post_links( $post, $query ),
-			OpportunityQuery::DOMAINS      => $this->opportunities->domains( $query ),
-			OpportunityQuery::DOMAIN_LINKS => $this->opportunities->domain_links( $domain, $query ),
-			OpportunityQuery::CONTENT      => $this->opportunities->content( $query, $filter ?? new ContentFilter(), time() ),
-			default                        => $this->opportunities->links( $query ),
-		};
+		return ( new OpportunityQueryBuilder( $this->opportunities ) )->page( $query, $domain, $filter ?? new ContentFilter(), $post, time() );
 	}
 
 	/**
@@ -139,7 +132,7 @@ final class OpportunitiesScreen {
 	 * @param int    $min_clicks Min link clicks.
 	 */
 	public static function filter( string $show, string $post_type, int $category, int $min_clicks ): ContentFilter {
-		return new ContentFilter( $show, $post_type, $category, $min_clicks );
+		return OpportunityQueryBuilder::filter( $show, $post_type, $category, $min_clicks );
 	}
 
 	/**

@@ -19,6 +19,7 @@ use Affibloom\Application\Monetize\AmazonImportStatusService;
 use Affibloom\Application\Monetize\AmazonShortLinks;
 use Affibloom\Application\Opportunities\ContentExport;
 use Affibloom\Application\Opportunities\IntroBoxes;
+use Affibloom\Application\Opportunities\OpportunityQueryBuilder;
 use Affibloom\Application\Opportunities\OpportunityService;
 use Affibloom\Application\Tables\TableData;
 use Affibloom\Application\Tables\TableService;
@@ -995,7 +996,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time() ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(

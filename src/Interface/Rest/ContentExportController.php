@@ -10,9 +10,9 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Opportunities\ContentExport;
+use Affibloom\Application\Opportunities\OpportunityQueryBuilder;
 use Affibloom\Domain\Opportunity\OpportunityQuery;
 use Affibloom\Interface\Admin\Capabilities;
-use Affibloom\Interface\Admin\OpportunitiesScreen;
 use Affibloom\Module;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -63,8 +63,8 @@ final class ContentExportController implements Module {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function export( WP_REST_Request $request ): WP_REST_Response {
-		$query  = OpportunitiesScreen::query( OpportunityQuery::CONTENT, sanitize_text_field( (string) $request['search'] ), (string) $request['orderby'], (string) $request['order'], 1, 0 );
-		$filter = OpportunitiesScreen::filter( (string) $request['show'], (string) $request['content_type'], (int) $request['category'], (int) $request['min_clicks'] );
+		$query  = OpportunityQueryBuilder::query( OpportunityQuery::CONTENT, sanitize_text_field( (string) $request['search'] ), (string) $request['orderby'], (string) $request['order'], 1, 0 );
+		$filter = OpportunityQueryBuilder::filter( (string) $request['show'], (string) $request['content_type'], (int) $request['category'], (int) $request['min_clicks'] );
 
 		return CsvResponse::of( $this->export->rows( $query, $filter, time() ), 'affibloom-content-opportunities-' . wp_date( 'Y-m-d' ) . '.csv' );
 	}

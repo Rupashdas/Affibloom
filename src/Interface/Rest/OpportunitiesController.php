@@ -11,6 +11,7 @@ namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Opportunities\ContentExport;
 use Affibloom\Application\Opportunities\IntroBoxes;
+use Affibloom\Application\Opportunities\OpportunityQueryBuilder;
 use Affibloom\Application\Opportunities\OpportunityService;
 use Affibloom\Domain\Opportunity\OpportunityQuery;
 use Affibloom\Interface\Admin\Capabilities;
@@ -307,18 +308,12 @@ final class OpportunitiesController implements Module {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function list( string $kind, WP_REST_Request $request ): WP_REST_Response {
-		$query      = OpportunitiesScreen::query( $kind, sanitize_text_field( (string) $request['search'] ), (string) $request['orderby'], (string) $request['order'], (int) $request['page'], (int) $request['product'] );
+		$query      = OpportunityQueryBuilder::query( $kind, sanitize_text_field( (string) $request['search'] ), (string) $request['orderby'], (string) $request['order'], (int) $request['page'], (int) $request['product'] );
 		$domain     = strtolower( (string) $request['domain'] );
 		$on_product = 'product' === $request['context'] && $query->product > 0;
-		$filter     = OpportunitiesScreen::filter( (string) $request['show'], (string) $request['content_type'], (int) $request['category'], (int) $request['min_clicks'] );
-		$page       = match ( $kind ) {
-			OpportunityQuery::DOMAINS      => $this->opportunities->domains( $query ),
-			OpportunityQuery::DOMAIN_LINKS => $this->opportunities->domain_links( $domain, $query ),
-			OpportunityQuery::CONTENT      => $this->opportunities->content( $query, $filter, time() ),
-			OpportunityQuery::POST_LINKS   => $this->opportunities->post_links( (int) $request['post'], $query ),
-			default                       => $this->opportunities->links( $query ),
-		};
-		$partials = array(
+		$filter     = OpportunityQueryBuilder::filter( (string) $request['show'], (string) $request['content_type'], (int) $request['category'], (int) $request['min_clicks'] );
+		$page       = ( new OpportunityQueryBuilder( $this->opportunities ) )->page( $query, $domain, $filter, (int) $request['post'], time() );
+		$partials   = array(
 			OpportunityQuery::LINKS        => 'admin/partials/opportunity-links-list',
 			OpportunityQuery::DOMAINS      => 'admin/partials/opportunity-domains-list',
 			OpportunityQuery::DOMAIN_LINKS => 'admin/partials/opportunity-domain-links-list',
