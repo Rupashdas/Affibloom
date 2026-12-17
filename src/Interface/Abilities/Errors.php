@@ -36,4 +36,14 @@ final class Errors {
 	public static function failed(): WP_Error {
 		return new WP_Error( 'affibloom_failed', __( 'Affibloom could not complete this action. See Settings → Logs for details.', 'affibloom' ), array( 'status' => 500 ) );
 	}
+
+	/**
+	 * Something an ability was asked for is not there; the code and sentence are the ones the screen's REST neighbour answers.
+	 *
+	 * @param string $code    The REST route's error code.
+	 * @param string $message What is missing, in a sentence.
+	 */
+	public static function not_found( string $code, string $message ): AbilityFailure {
+		return new AbilityFailure( $code, $message, 404 );
+	}
 }

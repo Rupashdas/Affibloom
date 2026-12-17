@@ -2,6 +2,10 @@
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
 use Affibloom\Application\Agents\AgentSwitch;
+use Affibloom\Application\Logs\Logger;
+use Affibloom\Domain\Logs\LogType;
+use Affibloom\Interface\Abilities\AbilityFailure;
+use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
@@ -83,6 +87,52 @@ final class RunnerTest extends TestCase {
 		$this->assertSame( 'affibloom_failed', $result->get_error_code() );
 		$this->assertSame( array( 'status' => 500 ), $result->get_error_data() );
 		$this->assertStringNotContainsString( 'db gone', $result->get_error_message() );
+	}
+
+	public function test_an_ability_failure_reaches_the_agent_with_its_code_and_status(): void {
+		$ability = self::ability(
+			static fn(): bool => true,
+			static function (): array {
+				throw new AbilityFailure( 'affibloom_not_found', 'This group does not exist.', 404, array( 'id' => 7 ) );
+			}
+		);
+
+		$result = ( new Runner( self::agents( true ), AgentLogTest::silent() ) )->execute( $ability )( array() );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_not_found', $result->get_error_code() );
+		$this->assertSame( 'This group does not exist.', $result->get_error_message() );
+		$this->assertSame(
+			array(
+				'id'     => 7,
+				'status' => 404,
+			),
+			$result->get_error_data()
+		);
+	}
+
+	public function test_an_ability_failure_is_logged_as_a_refusal(): void {
+		$lines   = array();
+		$log     = new AgentLog(
+			new class( $lines ) implements Logger {
+				public function __construct( private array &$lines ) {}
+				public function write( LogType $type, string $message, bool $force = false ): void {
+					$this->lines[] = $message;
+				}
+			},
+			static fn(): string => 'admin',
+			static fn(): bool => true
+		);
+		$ability = self::ability(
+			static fn(): bool => true,
+			static function (): array {
+				throw new AbilityFailure( 'affibloom_not_found', 'This group does not exist.', 404 );
+			}
+		);
+
+		( new Runner( self::agents( true ), $log ) )->execute( $ability )( array() );
+
+		$this->assertSame( array( 'admin affibloom/get-thing refused affibloom_not_found' ), $lines );
 	}
 
 	public function test_permit_passes_the_input_through(): void {

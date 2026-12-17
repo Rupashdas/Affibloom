@@ -70,6 +70,11 @@ final class Runner {
 
 			try {
 				$answer = ( $ability->execute )( is_array( $input ) ? $input : array() );
+			} catch ( AbilityFailure $e ) {
+				// A failure the ability chose to tell the agent about: its own code, sentence and status.
+				$this->log->record( $ability->name, 'refused', $e->error_code );
+
+				return new WP_Error( $e->error_code, $e->getMessage(), array_merge( $e->data, array( 'status' => $e->status ) ) );
 			} catch ( Throwable $e ) {
 				$this->log->record( $ability->name, 'error', $e::class . ': ' . $e->getMessage() );
 

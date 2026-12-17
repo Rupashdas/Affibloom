@@ -44,7 +44,7 @@ final class CatalogRules {
 
 			$server             = $ability->toolset->server();
 			$servers[ $server ] = ( $servers[ $server ] ?? 0 ) + 1;
-			$problems           = array_merge( $problems, self::naming( $ability ), self::input_schema( $ability ) );
+			$problems           = array_merge( $problems, self::naming( $ability ), self::input_schema( $ability ), self::output_schema( $ability ) );
 		}
 		foreach ( $servers as $server => $count ) {
 			if ( $count > self::TOOLS_PER_SERVER ) {
@@ -104,6 +104,16 @@ final class CatalogRules {
 		}
 		if ( $ability->annotations->destructive && ! self::requires_confirm( $schema ) ) {
 			$problems[] = "$name: a destructive ability needs a required boolean confirm";
+		}
+
+		return $problems;
+	}
+
+	/** @return list<string> */
+	private static function output_schema( Ability $ability ): array {
+		$problems = array();
+		foreach ( self::forbidden( $ability->output_schema, 'output' ) as $path ) {
+			$problems[] = "{$ability->name}: $path is outside core's JSON Schema subset";
 		}
 
 		return $problems;

@@ -108,7 +108,9 @@ final class PluginTest extends TestCase {
 		$execute = null;
 		Functions\when( 'wp_register_ability' )->alias(
 			static function ( string $name, array $args ) use ( &$execute ): void {
-				$execute = $args['execute_callback'];
+				if ( 'affibloom/get-system-status' === $name ) {
+					$execute = $args['execute_callback'];
+				}
 			}
 		);
 		Actions\expectAdded( 'wp_abilities_api_init' )->whenHappen(

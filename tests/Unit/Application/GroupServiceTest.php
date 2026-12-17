@@ -141,6 +141,19 @@ final class GroupServiceTest extends TestCase {
 		$this->service()->add( $group->id, $one );
 	}
 
+	public function test_members_come_in_display_order_and_skip_unpublished(): void {
+		$group = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+		$two   = $this->product( 'Two' );
+		$this->service()->add( $group->id, $one );
+		$this->service()->add( $group->id, $two );
+		// A member the product store no longer answers for (not published).
+		$this->groups->members[ $group->id ][] = 999;
+		$this->service()->reorder( $group->id, array( $two, 999, $one ) );
+
+		self::assertSame( array( $two, $one ), $this->ids( $this->service()->members( $group->id ) ) );
+	}
+
 	public function test_reorder_and_remove_change_the_list_not_the_products(): void {
 		$group = $this->service()->create( 'Shoes', '' );
 		$one   = $this->product( 'One' );

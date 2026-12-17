@@ -46,6 +46,87 @@ final class GroupService {
 	}
 
 	/**
+	 * One page of the list as plain data, for an agent: the groups with their slug, description and published count,
+	 * names decoded as the editor's "Choose a Group" prints them (a term's name is stored with "&" as "&amp;").
+	 *
+	 * @param SearchTerm $term     What was typed in "Search Groups".
+	 * @param int        $page     Page number, from 1.
+	 * @param int        $per_page Groups a page.
+	 * @return array{items: list<array{id: int, name: string, slug: string, description: string, count: int}>, total: int, page: int, per_page: int, pages: int}
+	 */
+	public function listing( SearchTerm $term, int $page, int $per_page = self::PER_PAGE ): array {
+		$groups = $this->list( $term, $page, $per_page );
+
+		return array(
+			'items'    => array_map(
+				static fn( Group $group ): array => array(
+					'id'          => $group->id,
+					'name'        => wp_specialchars_decode( $group->name, ENT_QUOTES ),
+					'slug'        => $group->slug,
+					'description' => $group->description,
+					'count'       => $group->count,
+				),
+				$groups->items
+			),
+			'total'    => $groups->total,
+			'page'     => $groups->current(),
+			'per_page' => $groups->per_page,
+			'pages'    => $groups->pages(),
+		);
+	}
+
+	/**
+	 * A group and one page of its published products in display order, ten a page, as plain data; null when there is
+	 * no such group. A page past the end answers the last page.
+	 *
+	 * @param int $id   The group's ID.
+	 * @param int $page Page number, from 1.
+	 * @return array{group: array{id: int, name: string, slug: string, description: string, count: int}, products: list<array{id: int, name: string, url: string, image_url: string, position: int}>, total: int, page: int, per_page: int, pages: int}|null
+	 */
+	public function detail( int $id, int $page ): ?array {
+		$group = $this->get( $id );
+		if ( null === $group ) {
+			return null;
+		}
+		$ids      = $this->ordered( $id );
+		$total    = count( $ids );
+		$pages    = max( 1, (int) ceil( $total / self::PER_PAGE ) );
+		$page     = max( 1, min( $page, $pages ) );
+		$offset   = ( $page - 1 ) * self::PER_PAGE;
+		$shown    = array_slice( $ids, $offset, self::PER_PAGE );
+		$products = array();
+
+		$this->products->prime( $shown );
+		foreach ( $shown as $index => $product_id ) {
+			$product = $this->products->get( $product_id );
+			if ( null !== $product ) {
+				$products[] = array(
+					'id'        => $product_id,
+					'name'      => $product->name,
+					'url'       => $product->url->value(),
+					'image_url' => $product->image_url,
+					'position'  => $offset + $index + 1,
+				);
+			}
+		}
+
+		return array(
+			'group'    => array(
+				'id'          => $group->id,
+				'name'        => wp_specialchars_decode( $group->name, ENT_QUOTES ),
+				'slug'        => $group->slug,
+				'description' => $group->description,
+				'count'       => $group->count,
+			),
+			'products' => $products,
+			'total'    => $total,
+			'page'     => $page,
+			'per_page' => self::PER_PAGE,
+			'pages'    => $pages,
+		);
+	}
+
+	/**
 	 * The ID of the group with this slug, or null: a typed `[affibloom type="grid" group="…"]` in the editor's shortcode
 	 * box (F4 R7, Task 24C), whose block keeps the group's ID.
 	 *

@@ -160,6 +160,63 @@ final class CoverageManifestTest extends TestCase {
 				'allOf',
 			),
 			'const in a property'           => array( static fn(): array => array( self::ability( array( 'input_schema' => self::schema( array( 'properties' => array( 'x' => array( 'const' => 1 ) ) ) ) ) ) ), 'const' ),
+			'$ref in an output property'    => array(
+				static fn(): array => array(
+					self::ability(
+						array(
+							'output_schema' => array(
+								'type'       => 'object',
+								'properties' => array( 'id' => array( '$ref' => '#/x' ) ),
+							),
+						)
+					),
+				),
+				'output',
+			),
+			'allOf in an output item'       => array(
+				static fn(): array => array(
+					self::ability(
+						array(
+							'output_schema' => array(
+								'type'       => 'object',
+								'properties' => array(
+									'rows' => array(
+										'type'  => 'array',
+										'items' => array( 'allOf' => array() ),
+									),
+								),
+							),
+						)
+					),
+				),
+				'output.properties.rows.items.allOf',
+			),
+			'not in an output property'     => array(
+				static fn(): array => array(
+					self::ability(
+						array(
+							'output_schema' => array(
+								'type'       => 'object',
+								'properties' => array( 'x' => array( 'not' => array() ) ),
+							),
+						)
+					),
+				),
+				'output.properties.x.not',
+			),
+			'const in an output property'   => array(
+				static fn(): array => array(
+					self::ability(
+						array(
+							'output_schema' => array(
+								'type'       => 'object',
+								'properties' => array( 'x' => array( 'const' => 1 ) ),
+							),
+						)
+					),
+				),
+				'output.properties.x.const',
+			),
 			'empty description'             => array( static fn(): array => array( self::ability( array( 'description' => ' ' ) ) ), 'description' ),
 			'empty label'                   => array( static fn(): array => array( self::ability( array( 'label' => '' ) ) ), 'label' ),
 			'destructive without confirm'   => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, true, false, false ) ) ) ), 'confirm' ),
@@ -338,13 +395,14 @@ final class CoverageManifestTest extends TestCase {
 	private static function ability( array $with = array() ): Ability {
 		$parts = array_merge(
 			array(
-				'name'         => 'affibloom/get-status',
-				'label'        => 'Get status',
-				'description'  => 'Reads the status.',
-				'category'     => Category::System,
-				'toolset'      => Toolset::Main,
-				'annotations'  => Annotations::read(),
-				'input_schema' => self::schema(),
+				'name'          => 'affibloom/get-status',
+				'label'         => 'Get status',
+				'description'   => 'Reads the status.',
+				'category'      => Category::System,
+				'toolset'       => Toolset::Main,
+				'annotations'   => Annotations::read(),
+				'input_schema'  => self::schema(),
+				'output_schema' => array( 'type' => 'object' ),
 			),
 			$with
 		);
@@ -357,7 +415,7 @@ final class CoverageManifestTest extends TestCase {
 			$parts['toolset'],
 			$parts['annotations'],
 			$parts['input_schema'],
-			array( 'type' => 'object' ),
+			$parts['output_schema'],
 			static fn( array $input ): bool => true,
 			static fn( array $input ): array => array(),
 		);

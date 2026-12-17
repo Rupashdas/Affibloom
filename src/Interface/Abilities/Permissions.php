@@ -26,4 +26,22 @@ final class Permissions {
 	public static function settings(): Closure {
 		return static fn(): bool => current_user_can( Capabilities::SETTINGS );
 	}
+
+	/**
+	 * Whoever manages products, links and groups.
+	 *
+	 * @return Closure(array<string, mixed>): bool
+	 */
+	public static function products(): Closure {
+		return static fn(): bool => current_user_can( Capabilities::PRODUCTS );
+	}
+
+	/**
+	 * Whoever may place displays in posts (authors included).
+	 *
+	 * @return Closure(array<string, mixed>): bool
+	 */
+	public static function insert_boxes(): Closure {
+		return static fn(): bool => current_user_can( Capabilities::INSERT_BOXES );
+	}
 }
