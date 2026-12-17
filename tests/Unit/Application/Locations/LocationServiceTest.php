@@ -1,7 +1,12 @@
 <?php
 namespace Affibloom\Tests\Unit\Application\Locations;
 
+use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Locations\LocationService;
+use Affibloom\Domain\LinkIndex\LocationHost;
+use Affibloom\Domain\LinkIndex\LocationPage;
+use Affibloom\Domain\LinkIndex\ProductLocation;
+use Affibloom\Tests\Unit\Fakes\FixedLocationClicks;
 use Affibloom\Tests\Unit\Fakes\InMemoryLinkLocations;
 use PHPUnit\Framework\TestCase;
 
@@ -25,6 +30,79 @@ final class LocationServiceTest extends TestCase {
 				array( 7, '', 'desc', 3, 10 ),
 			),
 			$rows->asked
+		);
+	}
+
+	public function test_listing_answers_one_row_per_place_with_its_clicks(): void {
+		$rows          = new InMemoryLinkLocations();
+		$rows->located = new LocationPage(
+			array(
+				new LocationHost( 7, 'Best boots', 'publish', 'https://site.test/best-boots/', array( new ProductLocation( 31, 'Text', 'https://www.example.com/boots', 'buy' ), new ProductLocation( 32, 'Image', 'https://www.example.com/boots' ) ) ),
+				new LocationHost( 9, 'Socks', 'publish', 'https://site.test/socks/', array( new ProductLocation( 40, 'Grid', 'affibloom/product-box {}' ) ) ),
+			),
+			12,
+			2
+		);
+		$service       = new LocationService(
+			$rows,
+			new ClickReport(
+				new FixedLocationClicks(
+					array(
+						31 => 4,
+						40 => 1,
+					)
+				)
+			)
+		);
+
+		$listing = $service->listing( 5, ' boots ', 'asc', 2, 1_800_000_000 );
+
+		self::assertSame( array( array( 5, 'boots', 'asc', 2, 10 ) ), $rows->asked );
+		self::assertSame(
+			array(
+				array(
+					'id'         => 31,
+					'post_id'    => 7,
+					'title'      => 'Best boots',
+					'url'        => 'https://site.test/best-boots/',
+					'type'       => 'text',
+					'clicks_30d' => 4,
+				),
+				array(
+					'id'         => 32,
+					'post_id'    => 7,
+					'title'      => 'Best boots',
+					'url'        => 'https://site.test/best-boots/',
+					'type'       => 'image',
+					'clicks_30d' => 0,
+				),
+				array(
+					'id'         => 40,
+					'post_id'    => 9,
+					'title'      => 'Socks',
+					'url'        => 'https://site.test/socks/',
+					'type'       => 'grid',
+					'clicks_30d' => 1,
+				),
+			),
+			$listing['items']
+		);
+		self::assertSame( array( 12, 2, 10, 2 ), array( $listing['total'], $listing['page'], $listing['per_page'], $listing['pages'] ) );
+		self::assertSame( array( 'items', 'total', 'page', 'per_page', 'pages' ), array_keys( $listing ) );
+	}
+
+	public function test_listing_an_empty_product_is_one_empty_page(): void {
+		$listing = ( new LocationService( new InMemoryLinkLocations() ) )->listing( 5, '', '', 1, 1_800_000_000 );
+
+		self::assertSame(
+			array(
+				'items'    => array(),
+				'total'    => 0,
+				'page'     => 1,
+				'per_page' => 10,
+				'pages'    => 1,
+			),
+			$listing
 		);
 	}
 }

@@ -397,6 +397,13 @@ final class Plugin {
 	private ?LinkIssueQuery $link_issue_query = null;
 
 	/**
+	 * The Locations tab's pages, shared by the screen, the route and the ability; built on first use.
+	 *
+	 * @var LocationService|null
+	 */
+	private ?LocationService $location_service = null;
+
+	/**
 	 * The redirect for cloaked links, shared by the front end and the product service; built on first use.
 	 *
 	 * @var CloakedLinkRedirect|null
@@ -863,7 +870,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time() ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(
@@ -1089,7 +1096,9 @@ final class Plugin {
 	 * The product page's Locations tab and its route (F12; Task 36B).
 	 */
 	private function location_service(): LocationService {
-		return new LocationService( new TableLinkLocationRepository(), new ClickReport( new TableClickStore() ) );
+		$this->location_service ??= new LocationService( new TableLinkLocationRepository(), new ClickReport( new TableClickStore() ) );
+
+		return $this->location_service;
 	}
 
 	/**

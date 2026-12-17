@@ -2,12 +2,21 @@
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
 use Affibloom\Application\Agents\AgentSwitch;
+use Affibloom\Application\Clicks\ClickReport;
+use Affibloom\Application\Locations\LocationService;
+use Affibloom\Application\Products\BackgroundJob;
+use Affibloom\Application\Products\BulkAddService;
 use Affibloom\Application\Products\LinkNormaliser;
 use Affibloom\Application\Products\LinkResolver;
 use Affibloom\Application\Products\ProductInput;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductService;
+use Affibloom\Domain\LinkIndex\LocationHost;
+use Affibloom\Domain\LinkIndex\LocationPage;
+use Affibloom\Domain\LinkIndex\ProductLocation;
 use Affibloom\Domain\Product\AffiliateUrl;
+use Affibloom\Domain\Product\BulkRun;
+use Affibloom\Domain\Product\BulkRunRepository;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductType;
 use Affibloom\Domain\Settings\Settings;
@@ -17,6 +26,7 @@ use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
+use Affibloom\Tests\Unit\Fakes\FixedLocationClicks;
 use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
 use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
 use Affibloom\Tests\Unit\Fakes\ProductViewKit;
@@ -26,15 +36,37 @@ use LogicException;
 use WP_Error;
 
 /**
- * Phase A, Task AG7: get-product.
+ * Phase A, Tasks AG7 and AG8: get-product, list-product-locations and get-bulk-add-status.
  */
 final class ProductAbilitiesTest extends TestCase {
 
 	private ProductViewKit $kit;
 
+	/** @var BulkRunRepository&object{run: ?BulkRun} */
+	private $runs;
+
+	/** @var BackgroundJob&object{dispatched: int} */
+	private $job;
+
 	protected function setUp(): void {
 		parent::setUp();
-		$this->kit = new ProductViewKit();
+		$this->kit  = new ProductViewKit();
+		$this->runs = new class() implements BulkRunRepository {
+			public ?BulkRun $run = null;
+			public function get(): ?BulkRun {
+				return $this->run;
+			}
+			public function save( BulkRun $run ): void {
+				$this->run = $run;
+			}
+		};
+		$this->job  = new class() implements BackgroundJob {
+			public int $dispatched = 0;
+			public function dispatch( int $delay = 0 ): void {
+				++$this->dispatched;
+			}
+		};
+		Functions\when( 'sanitize_text_field' )->returnArg();
 		Functions\when( '__' )->returnArg();
 		Functions\when( 'home_url' )->justReturn( 'https://site.test' );
 		Functions\when( 'sanitize_title' )->alias( static fn( string $title ): string => strtolower( trim( preg_replace( '/[^A-Za-z0-9_-]+/', '-', $title ), '-' ) ) );
@@ -47,12 +79,19 @@ final class ProductAbilitiesTest extends TestCase {
 		$service  = new ProductService( $this->kit->products, $resolver, $settings, new ProductInput( $links ), $links, InMemoryAmazonProducts::without_amazon() );
 		$lookup   = new ProductLookup( $service, $this->kit->products );
 		$view     = $this->kit->view();
+		$places   = new LocationService( $this->kit->locations, new ClickReport( new FixedLocationClicks( array( 31 => 4 ) ) ) );
+		$bulk     = new BulkAddService( $service, $this->runs, $this->job, static fn(): float => 1797588000.0 );
 
-		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000 ) )->abilities();
+		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000, static fn() => $places, static fn() => $bulk ) )->abilities();
 	}
 
-	private function ability(): Ability {
-		return $this->abilities()[0];
+	private function ability( string $name = 'affibloom/get-product' ): Ability {
+		foreach ( $this->abilities() as $ability ) {
+			if ( $ability->name === $name ) {
+				return $ability;
+			}
+		}
+		throw new LogicException( $name );
 	}
 
 	private static function agents(): AgentSwitch {
@@ -63,8 +102,8 @@ final class ProductAbilitiesTest extends TestCase {
 		};
 	}
 
-	private function run_ability( ?array $input ): mixed {
-		return ( new Runner( self::agents(), AgentLogTest::silent() ) )->execute( $this->ability() )( $input );
+	private function run_ability( ?array $input, string $name = 'affibloom/get-product' ): mixed {
+		return ( new Runner( self::agents(), AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	private function product( array $changes = array() ): Product {
@@ -74,7 +113,7 @@ final class ProductAbilitiesTest extends TestCase {
 	public function test_the_ability_and_what_it_covers(): void {
 		$ability = $this->ability();
 
-		$this->assertCount( 1, $this->abilities() );
+		$this->assertCount( 3, $this->abilities() );
 		$this->assertSame( 'affibloom/get-product', $ability->name );
 		$this->assertSame( Category::Products, $ability->category );
 		$this->assertSame( Toolset::Main, $ability->toolset );
@@ -221,9 +260,117 @@ final class ProductAbilitiesTest extends TestCase {
 			++$built;
 			throw new LogicException( 'built' );
 		};
-		$abilities = ( new ProductAbilities( $fail, $fail, static fn(): int => 0 ) )->abilities();
+		$abilities = ( new ProductAbilities( $fail, $fail, static fn(): int => 0, $fail, $fail ) )->abilities();
 
-		$this->assertCount( 1, $abilities );
+		$this->assertCount( 3, $abilities );
 		$this->assertSame( 0, $built );
+	}
+
+	public function test_the_locations_and_bulk_abilities_and_what_they_cover(): void {
+		$list   = $this->ability( 'affibloom/list-product-locations' );
+		$status = $this->ability( 'affibloom/get-bulk-add-status' );
+
+		foreach ( array( $list, $status ) as $ability ) {
+			$this->assertSame( Category::Products, $ability->category );
+			$this->assertSame( Toolset::Main, $ability->toolset );
+			$this->assertTrue( $ability->annotations->readonly );
+		}
+		$this->assertSame( array( 'rest:GET /products/(?P<id>\d+)/locations' ), $list->covers );
+		$this->assertSame( array( 'rest:GET /products/bulk' ), $status->covers );
+		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
+	}
+
+	public function test_the_locations_schema_takes_an_id_and_refuses_the_rest(): void {
+		$schema = $this->ability( 'affibloom/list-product-locations' )->input_schema;
+
+		$this->assertSame( array( 'id' ), $schema['required'] );
+		$this->assertSame( array( 'id', 'search', 'order', 'page' ), array_keys( $schema['properties'] ) );
+		$this->assertSame( array( '', 'asc', 'desc' ), $schema['properties']['order']['enum'] );
+		$this->assertSame( 1, $schema['properties']['page']['minimum'] );
+		$this->assertFalse( $schema['additionalProperties'] );
+		$this->assertArrayNotHasKey( 'required', $this->ability( 'affibloom/get-bulk-add-status' )->input_schema );
+		$this->assertFalse( $this->ability( 'affibloom/get-bulk-add-status' )->input_schema['additionalProperties'] );
+	}
+
+	public function test_locations_and_bulk_status_need_the_products_capability(): void {
+		$can = array( 'edit_posts' );
+		Functions\when( 'current_user_can' )->alias(
+			static function ( string $cap ) use ( &$can ): bool {
+				return in_array( $cap, $can, true );
+			}
+		);
+		foreach ( array( 'affibloom/list-product-locations', 'affibloom/get-bulk-add-status' ) as $name ) {
+			$this->assertFalse( ( $this->ability( $name )->permission )( array() ), $name );
+		}
+
+		$can = array( 'affibloom_products' );
+		foreach ( array( 'affibloom/list-product-locations', 'affibloom/get-bulk-add-status' ) as $name ) {
+			$this->assertTrue( ( $this->ability( $name )->permission )( array() ), $name );
+		}
+	}
+
+	public function test_locations_are_asked_with_cleaned_input_and_answer_their_schema(): void {
+		$product                       = $this->product();
+		$this->kit->locations->located = new LocationPage( array( new LocationHost( 7, 'Best boots', 'publish', 'https://site.test/best-boots/', array( new ProductLocation( 31, 'Text', 'https://www.example.com/boots', 'buy' ) ) ) ), 11, 2 );
+
+		$answer = $this->run_ability(
+			array(
+				'id'     => $product->id,
+				'search' => ' boots ',
+				'order'  => 'asc',
+				'page'   => 2,
+			),
+			'affibloom/list-product-locations'
+		);
+
+		$this->assertSame( array( array( $product->id, 'boots', 'asc', 2, 10 ) ), $this->kit->locations->asked );
+		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'affibloom/list-product-locations' )->output_schema, $answer ) );
+		$this->assertSame( 4, $answer['items'][0]['clicks_30d'] );
+		$this->assertSame( array( 11, 2, 10, 2 ), array( $answer['total'], $answer['page'], $answer['per_page'], $answer['pages'] ) );
+	}
+
+	public function test_an_empty_list_answers_its_schema_and_an_unknown_product_is_a_404(): void {
+		$product = $this->product();
+		$answer  = $this->run_ability( array( 'id' => $product->id ), 'affibloom/list-product-locations' );
+
+		$this->assertSame( array(), $answer['items'] );
+		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'affibloom/list-product-locations' )->output_schema, $answer ) );
+		$this->assertSame( array( array( $product->id, '', 'desc', 1, 10 ) ), $this->kit->locations->asked );
+
+		$result = $this->run_ability( array( 'id' => 4242 ), 'affibloom/list-product-locations' );
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_product_not_found', $result->get_error_code() );
+		$this->assertSame( 'This product does not exist.', $result->get_error_message() );
+		$this->assertSame( array( 'status' => 404 ), $result->get_error_data() );
+	}
+
+	public function test_the_bulk_status_answers_its_schema_without_waking_the_job(): void {
+		$schema = $this->ability( 'affibloom/get-bulk-add-status' )->output_schema;
+
+		$idle = $this->run_ability( array(), 'affibloom/get-bulk-add-status' );
+		$this->assertSame(
+			array(
+				'running' => false,
+				'percent' => 100,
+				'done'    => 0,
+				'total'   => 0,
+			),
+			$idle
+		);
+		$this->assertSame( array(), OutputSchema::violations( $schema, $idle ) );
+
+		$this->runs->run = BulkRun::start( array( 'https://a.example/1', 'https://a.example/2' ), 1797588000 )->advanced();
+		$running         = $this->run_ability( null, 'affibloom/get-bulk-add-status' );
+		$this->assertSame(
+			array(
+				'running' => true,
+				'percent' => 50,
+				'done'    => 1,
+				'total'   => 2,
+			),
+			$running
+		);
+		$this->assertSame( array(), OutputSchema::violations( $schema, $running ) );
+		$this->assertSame( 0, $this->job->dispatched );
 	}
 }

@@ -41,7 +41,7 @@ final class BulkAddServiceTest extends TestCase {
 				$this->run = $run;
 			}
 		};
-		$this->job = new class() implements BackgroundJob {
+		$this->job      = new class() implements BackgroundJob {
 			public int $dispatched = 0;
 			public function dispatch( int $delay = 0 ): void {
 				++$this->dispatched;
@@ -107,7 +107,13 @@ final class BulkAddServiceTest extends TestCase {
 			array_map( static fn( Product $p ): string => $p->url->value(), $this->products->saved )
 		);
 		self::assertSame( 4, $this->runs->run->done );
-		self::assertSame( array( 'running' => false, 'percent' => 100 ), $this->service()->progress() );
+		self::assertSame(
+			array(
+				'running' => false,
+				'percent' => 100,
+			),
+			$this->service()->progress()
+		);
 	}
 
 	public function test_a_link_that_throws_is_recorded_and_the_run_goes_on(): void {
@@ -124,7 +130,13 @@ final class BulkAddServiceTest extends TestCase {
 			array_map( static fn( Product $p ): string => $p->url->value(), $this->products->saved )
 		);
 		self::assertSame( 5, $this->runs->run->done );
-		self::assertSame( array( 'running' => false, 'percent' => 100 ), $this->service()->progress() );
+		self::assertSame(
+			array(
+				'running' => false,
+				'percent' => 100,
+			),
+			$this->service()->progress()
+		);
 	}
 
 	public function test_a_bare_asin_line_is_added_as_an_amazon_product(): void {
@@ -160,12 +172,68 @@ final class BulkAddServiceTest extends TestCase {
 		$this->runs->run = $this->runs->run->advanced();
 		$dispatched      = $this->job->dispatched;
 
-		self::assertSame( array( 'running' => true, 'percent' => 50 ), $this->service()->progress() );
+		self::assertSame(
+			array(
+				'running' => true,
+				'percent' => 50,
+			),
+			$this->service()->progress()
+		);
 		self::assertSame( $dispatched + 1, $this->job->dispatched );
 	}
 
 	public function test_progress_without_a_run_is_finished(): void {
-		self::assertSame( array( 'running' => false, 'percent' => 100 ), $this->service()->progress() );
+		self::assertSame(
+			array(
+				'running' => false,
+				'percent' => 100,
+			),
+			$this->service()->progress()
+		);
 		self::assertSame( 0, $this->job->dispatched );
+	}
+
+	public function test_status_does_not_wake_the_job(): void {
+		$this->service()->start( array( 'https://a.example/1', 'https://a.example/2' ) );
+		$this->runs->run = $this->runs->run->advanced();
+		$dispatched      = $this->job->dispatched;
+
+		self::assertSame(
+			array(
+				'running' => true,
+				'percent' => 50,
+				'done'    => 1,
+				'total'   => 2,
+			),
+			$this->service()->status()
+		);
+		self::assertSame( $dispatched, $this->job->dispatched );
+	}
+
+	public function test_status_without_a_run_or_after_it_is_finished(): void {
+		self::assertSame(
+			array(
+				'running' => false,
+				'percent' => 100,
+				'done'    => 0,
+				'total'   => 0,
+			),
+			$this->service()->status()
+		);
+
+		$this->service()->start( array( 'https://a.example/1' ) );
+		$this->service()->process();
+		$dispatched = $this->job->dispatched;
+
+		self::assertSame(
+			array(
+				'running' => false,
+				'percent' => 100,
+				'done'    => 1,
+				'total'   => 1,
+			),
+			$this->service()->status()
+		);
+		self::assertSame( $dispatched, $this->job->dispatched );
 	}
 }

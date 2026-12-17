@@ -50,4 +50,41 @@ final class LocationService {
 	public function clicks( LocationPage $page, int $now ): array {
 		return null === $this->clicks ? array() : $this->clicks->by_location( $page->place_ids(), $now );
 	}
+
+	/**
+	 * One page of the places that use the product, a row to a place, each with its clicks (what an agent reads; the tab
+	 * itself draws the same page from page() and clicks()).
+	 *
+	 * @param int    $product_id The product.
+	 * @param string $search     What was typed.
+	 * @param string $order      'asc', 'desc', or '' for the title descending.
+	 * @param int    $page       The page asked for.
+	 * @param int    $now        Now, as a Unix time.
+	 * @return array{items: list<array{id: int, post_id: int, title: string, url: string, type: string, clicks_30d: int}>, total: int, page: int, per_page: int, pages: int}
+	 */
+	public function listing( int $product_id, string $search, string $order, int $page, int $now ): array {
+		$found  = $this->page( $product_id, $search, $order, $page );
+		$clicks = $this->clicks( $found, $now );
+		$items  = array();
+		foreach ( $found->items as $host ) {
+			foreach ( $host->places as $place ) {
+				$items[] = array(
+					'id'         => $place->id,
+					'post_id'    => $host->id,
+					'title'      => $host->title,
+					'url'        => $host->url,
+					'type'       => $place->kind(),
+					'clicks_30d' => $clicks[ $place->id ] ?? 0,
+				);
+			}
+		}
+
+		return array(
+			'items'    => $items,
+			'total'    => $found->total,
+			'page'     => $found->current(),
+			'per_page' => $found->per_page,
+			'pages'    => $found->pages(),
+		);
+	}
 }

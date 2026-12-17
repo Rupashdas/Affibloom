@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\Locations\LocationService;
+use Affibloom\Application\Products\BulkAddService;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
@@ -16,23 +18,26 @@ use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Products\ProductView;
 use Closure;
 
 /**
- * Reading a product (Phase A design 5.2; Task AG7): everything the product page knows, found by id, link, slug or ASIN.
+ * Reading a product (Phase A design 5.2; Tasks AG7, AG8): everything the product page knows, found by id, link, slug or ASIN; where it is used; how a bulk add is going.
  */
 final class ProductAbilities implements AbilityDefinitions {
 
 	/**
 	 * Builds the definitions.
 	 *
-	 * @param Closure(): ProductLookup $lookup Builds the lookup when an ability runs.
-	 * @param Closure(): ProductView   $view   Builds the view when an ability runs.
-	 * @param Closure(): int           $now    The time now, as a Unix time.
+	 * @param Closure(): ProductLookup   $lookup Builds the lookup when an ability runs.
+	 * @param Closure(): ProductView     $view   Builds the view when an ability runs.
+	 * @param Closure(): int             $now    The time now, as a Unix time.
+	 * @param Closure(): LocationService $locations Builds the locations service when an ability runs.
+	 * @param Closure(): BulkAddService  $bulk      Builds the bulk-add service when an ability runs.
 	 */
-	public function __construct( private Closure $lookup, private Closure $view, private Closure $now ) {}
+	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk ) {}
 
 	/**
 	 * The abilities.
@@ -40,70 +45,180 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array(
-			new Ability(
-				'affibloom/get-product',
-				__( 'Get a product', 'affibloom' ),
-				__( 'Reads one published product in full: its link, button, display and disclosure settings, public link, groups, custom-field rows, variants with their addresses, link-health state (broken or out of stock, and until when each bar is closed), stored Amazon data, clicks in the last 30 days, how many places use it, the tracking-ID offer and its shortcode. Name the product with exactly one of id, url (its link), slug (or an old slug) or asin (with an optional two-letter country, the site\'s default store otherwise). Read-only; it asks Amazon for nothing. Reading a product named "Amazon" renames it to the name stored from Amazon, as opening it in the admin does. An unknown or unpublished product is a 404.', 'affibloom' ),
-				Category::Products,
-				Toolset::Main,
-				Annotations::read(),
-				array(
-					'type'                 => 'object',
-					'additionalProperties' => false,
-					'default'              => array(),
-					'properties'           => array(
-						'id'      => array(
-							'type'        => 'integer',
-							'minimum'     => 1,
-							'description' => __( "The product's id.", 'affibloom' ),
-						),
-						'url'     => array(
-							'type'        => 'string',
-							'description' => __( "The product's primary link; case, a trailing slash and \"&amp;\" do not matter.", 'affibloom' ),
-						),
-						'slug'    => array(
-							'type'        => 'string',
-							'description' => __( "The product's cloaked-link slug, or one it had before.", 'affibloom' ),
-						),
-						'asin'    => array(
-							'type'        => 'string',
-							'description' => __( "An Amazon product's ASIN.", 'affibloom' ),
-						),
-						'country' => array(
-							'type'        => 'string',
-							'minLength'   => 2,
-							'maxLength'   => 2,
-							'description' => __( "The Amazon store's country code, with asin; the site's default store when left out.", 'affibloom' ),
-						),
+		return array( $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status() );
+	}
+
+	/**
+	 * The get-product ability.
+	 */
+	private function get_product(): Ability {
+		return new Ability(
+			'affibloom/get-product',
+			__( 'Get a product', 'affibloom' ),
+			__( 'Reads one published product in full: its link, button, display and disclosure settings, public link, groups, custom-field rows, variants with their addresses, link-health state (broken or out of stock, and until when each bar is closed), stored Amazon data, clicks in the last 30 days, how many places use it, the tracking-ID offer and its shortcode. Name the product with exactly one of id, url (its link), slug (or an old slug) or asin (with an optional two-letter country, the site\'s default store otherwise). Read-only; it asks Amazon for nothing. Reading a product named "Amazon" renames it to the name stored from Amazon, as opening it in the admin does. An unknown or unpublished product is a 404.', 'affibloom' ),
+			Category::Products,
+			Toolset::Main,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'      => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( "The product's id.", 'affibloom' ),
+					),
+					'url'     => array(
+						'type'        => 'string',
+						'description' => __( "The product's primary link; case, a trailing slash and \"&amp;\" do not matter.", 'affibloom' ),
+					),
+					'slug'    => array(
+						'type'        => 'string',
+						'description' => __( "The product's cloaked-link slug, or one it had before.", 'affibloom' ),
+					),
+					'asin'    => array(
+						'type'        => 'string',
+						'description' => __( "An Amazon product's ASIN.", 'affibloom' ),
+					),
+					'country' => array(
+						'type'        => 'string',
+						'minLength'   => 2,
+						'maxLength'   => 2,
+						'description' => __( "The Amazon store's country code, with asin; the site's default store when left out.", 'affibloom' ),
 					),
 				),
-				self::output_schema(),
-				Permissions::products(),
-				function ( array $input ): array {
-					$key = self::key( $input );
-					if ( null === $key ) {
-						throw Errors::invalid_input( __( 'Give exactly one of id, url, slug or asin (country only with asin).', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
-					}
-					$product = ( $this->lookup )()->find( $key );
-					if ( null === $product ) {
-						throw Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
-					}
+			),
+			self::output_schema(),
+			Permissions::products(),
+			function ( array $input ): array {
+				$key = self::key( $input );
+				if ( null === $key ) {
+					throw Errors::invalid_input( __( 'Give exactly one of id, url, slug or asin (country only with asin).', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$product = ( $this->lookup )()->find( $key );
+				if ( null === $product ) {
+					throw Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
 
-					return ( $this->view )()->of( $product, ( $this->now )() );
-				},
+				return ( $this->view )()->of( $product, ( $this->now )() );
+			},
+			array(
+				'ext:Api::product_fields',
+				'ext:Api::product_field_rows',
+				'ext:Api::product_domain',
+				'ext:Api::product_address',
+				'ext:Api::product_at_slug',
+				'ext:Api::product_with_link',
+				'ext:Api::product_variants',
+				'ext:Api::link_issue',
+				'ext:Api::issue_dismissed_until',
+			)
+		);
+	}
+
+	/**
+	 * The list-product-locations ability.
+	 */
+	private function list_product_locations(): Ability {
+		$int  = array( 'type' => 'integer' );
+		$text = array( 'type' => 'string' );
+
+		return new Ability(
+			'affibloom/list-product-locations',
+			__( 'List where a product is used', 'affibloom' ),
+			__( 'Lists the places on the site that use one product, ten a page, one row to a place: its id, the post it is in (post_id, title, address), how it appears (text, image, single, grid, list, gallery or table) and its clicks in the last 30 days. Sorted by post title, newest-first by default; order "asc" sorts A to Z. search narrows by post title. Read-only. An unknown product is a 404.', 'affibloom' ),
+			Category::Products,
+			Toolset::Main,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'     => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( "The product's id.", 'affibloom' ),
+					),
+					'search' => array(
+						'type'        => 'string',
+						'description' => __( 'Part of a post title.', 'affibloom' ),
+					),
+					'order'  => array(
+						'type'        => 'string',
+						'enum'        => array( '', 'asc', 'desc' ),
+						'default'     => '',
+						'description' => __( 'Post title order: "asc" for A to Z, otherwise Z to A.', 'affibloom' ),
+					),
+					'page'   => Schemas::page(),
+				),
+				'required'             => array( 'id' ),
+			),
+			Schemas::page_of(
 				array(
-					'ext:Api::product_fields',
-					'ext:Api::product_field_rows',
-					'ext:Api::product_domain',
-					'ext:Api::product_address',
-					'ext:Api::product_at_slug',
-					'ext:Api::product_with_link',
-					'ext:Api::product_variants',
-					'ext:Api::link_issue',
-					'ext:Api::issue_dismissed_until',
+					'type'       => 'object',
+					'properties' => array(
+						'id'         => $int,
+						'post_id'    => $int,
+						'title'      => $text,
+						'url'        => $text,
+						'type'       => $text,
+						'clicks_30d' => $int,
+					),
+					'required'   => array( 'id', 'post_id', 'title', 'url', 'type', 'clicks_30d' ),
 				)
 			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$product = ( $this->lookup )()->find( array( 'id' => (int) ( $input['id'] ?? 0 ) ) );
+				if ( null === $product ) {
+					throw Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+
+				return ( $this->locations )()->listing(
+					(int) $product->id,
+					trim( sanitize_text_field( is_string( $input['search'] ?? null ) ? $input['search'] : '' ) ),
+					is_string( $input['order'] ?? null ) ? $input['order'] : '',
+					max( 1, (int) ( $input['page'] ?? 1 ) ),
+					( $this->now )()
+				);
+			},
+			array( 'rest:GET /products/(?P<id>\d+)/locations' )
+		);
+	}
+
+	/**
+	 * The get-bulk-add-status ability.
+	 */
+	private function get_bulk_add_status(): Ability {
+		$int = array( 'type' => 'integer' );
+
+		return new Ability(
+			'affibloom/get-bulk-add-status',
+			__( 'Get the bulk add status', 'affibloom' ),
+			__( 'Says how the latest bulk add of links is going: whether it is still running, the percent done, and how many of its links are done and in total. A run that has finished, or none, is not running at 100 percent. Read-only; unlike the Dashboard, asking never nudges the background job along.', 'affibloom' ),
+			Category::Products,
+			Toolset::Main,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'running' => array( 'type' => 'boolean' ),
+					'percent' => $int,
+					'done'    => $int,
+					'total'   => $int,
+				),
+				'required'   => array( 'running', 'percent', 'done', 'total' ),
+			),
+			Permissions::products(),
+			fn(): array => ( $this->bulk )()->status(),
+			array( 'rest:GET /products/bulk' )
 		);
 	}
 

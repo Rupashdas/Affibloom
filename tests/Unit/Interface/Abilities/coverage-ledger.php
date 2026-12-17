@@ -48,7 +48,6 @@ return array(
 		'rest:DELETE /products/(?P<id>\d+)'               => 'affibloom/delete-product',
 		'rest:POST /products/(?P<id>\d+)/repoint'         => 'affibloom/repoint-product',
 		'rest:POST /products/bulk'                        => 'affibloom/start-bulk-add',
-		'rest:GET /products/bulk'                         => 'affibloom/get-bulk-add-status',
 		'rest:POST /products/(?P<id>\d+)/variants'        => 'affibloom/set-product-variants',
 		'rest:PUT /products/(?P<id>\d+)/variants'         => 'affibloom/set-product-variants',
 		'rest:PATCH /products/(?P<id>\d+)/variants'       => 'affibloom/set-product-variants',
@@ -84,7 +83,6 @@ return array(
 		'rest:POST /tables'                               => 'affibloom/create-table',
 		'rest:GET /tables'                                => 'affibloom/list-tables',
 		'rest:GET /opportunities/content/export'          => 'affibloom/export-data',
-		'rest:GET /products/(?P<id>\d+)/locations'        => 'affibloom/list-product-locations',
 		// Also read by get-dashboard-summary (its counts); list-products is the row source.
 		'rest:GET /dashboard/products'                    => 'affibloom/list-products',
 		'rest:POST /dashboard/views'                      => 'affibloom/save-view',

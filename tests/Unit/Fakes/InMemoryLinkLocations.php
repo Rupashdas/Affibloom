@@ -19,7 +19,7 @@ final class InMemoryLinkLocations implements LinkLocationRepository {
 	public array $groups = array();
 
 	public function replace_host( int $host_id, array $rows ): void {
-		$this->calls[] = 'replace ' . $host_id;
+		$this->calls[]          = 'replace ' . $host_id;
 		$this->rows[ $host_id ] = $rows;
 	}
 
@@ -49,7 +49,7 @@ final class InMemoryLinkLocations implements LinkLocationRepository {
 	public function host_links( int $host_id ): array {
 		$links = array();
 		foreach ( $this->rows[ $host_id ] ?? array() as $index => $row ) {
-			$product = $row->assigned_product_id > 0 ? $row->assigned_product_id : $row->product_id;
+			$product              = $row->assigned_product_id > 0 ? $row->assigned_product_id : $row->product_id;
 			$links[ $row->key() ] = array(
 				'id'       => $index + 1,
 				'product'  => $row->use_original ? 0 : $product,
@@ -62,9 +62,12 @@ final class InMemoryLinkLocations implements LinkLocationRepository {
 	/** @var list<array{int, string, string, int, int}> product_locations()' arguments, in order. */
 	public array $asked = array();
 
+	/** What product_locations() answers when a test sets it; an empty page otherwise. */
+	public ?\Affibloom\Domain\LinkIndex\LocationPage $located = null;
+
 	public function product_locations( int $product_id, string $search, string $order, int $page, int $per_page ): \Affibloom\Domain\LinkIndex\LocationPage {
 		$this->asked[] = array( $product_id, $search, $order, $page, $per_page );
-		return new \Affibloom\Domain\LinkIndex\LocationPage( array(), 0, $page, $per_page );
+		return $this->located ?? new \Affibloom\Domain\LinkIndex\LocationPage( array(), 0, $page, $per_page );
 	}
 
 	/** Rows are numbered from 1 across the hosts, in the order they were stored. */

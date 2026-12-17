@@ -75,24 +75,45 @@ final class BulkAddService {
 	}
 
 	/**
-	 * How the run stands. While it is going, the job is woken too: a run that WordPress's spawn lock delayed, or whose
-	 * next pass no visitor has triggered, finishes while the editor watches.
+	 * How the run stands, read only: nothing is woken or scheduled (so an agent can ask as often as it likes).
+	 *
+	 * @return array{running: bool, percent: int, done: int, total: int}
+	 */
+	public function status(): array {
+		$run = $this->runs->get();
+		if ( null === $run ) {
+			return array(
+				'running' => false,
+				'percent' => 100,
+				'done'    => 0,
+				'total'   => 0,
+			);
+		}
+
+		$running = $run->is_running( (int) ( $this->clock )() );
+		return array(
+			'running' => $running,
+			'percent' => $running ? $run->percent() : 100,
+			'done'    => $run->done,
+			'total'   => $run->total,
+		);
+	}
+
+	/**
+	 * How the run stands, for the page that watches it. While it is going, the job is woken too: a run that WordPress's
+	 * spawn lock delayed, or whose next pass no visitor has triggered, finishes while the editor watches.
 	 *
 	 * @return array{running: bool, percent: int}
 	 */
 	public function progress(): array {
-		$run = $this->runs->get();
-		if ( null === $run || ! $run->is_running( (int) ( $this->clock )() ) ) {
-			return array(
-				'running' => false,
-				'percent' => 100,
-			);
+		$status = $this->status();
+		if ( $status['running'] ) {
+			$this->job->dispatch();
 		}
 
-		$this->job->dispatch();
 		return array(
-			'running' => true,
-			'percent' => $run->percent(),
+			'running' => $status['running'],
+			'percent' => $status['percent'],
 		);
 	}
 
