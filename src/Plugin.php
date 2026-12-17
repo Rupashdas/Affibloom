@@ -754,7 +754,8 @@ final class Plugin {
 						static function (): string {
 							$login = (string) wp_get_current_user()->user_login; // False when nobody is logged in.
 							return '' === $login ? 'unknown' : $login;
-						}
+						},
+						static fn(): bool => is_user_logged_in()
 					)
 				)
 			),

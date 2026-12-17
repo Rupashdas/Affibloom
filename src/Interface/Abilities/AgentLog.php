@@ -27,8 +27,16 @@ final class AgentLog {
 	 *
 	 * @param Logger            $log  Where lines go.
 	 * @param Closure(): string $user The current user's login, or 'unknown'.
+	 * @param Closure(): bool   $signed_in Whether a user is signed in; anonymous visitors' refusals are not logged.
 	 */
-	public function __construct( private Logger $log, private Closure $user ) {}
+	public function __construct( private Logger $log, private Closure $user, private Closure $signed_in ) {}
+
+	/**
+	 * Whether a user is signed in. WordPress answers a signed-out visitor 401 itself, so their refusals are not worth a line.
+	 */
+	public function signed_in(): bool {
+		return ( $this->signed_in )();
+	}
 
 	/**
 	 * Records one call.

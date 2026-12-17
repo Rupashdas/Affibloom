@@ -135,6 +135,45 @@ final class PluginTest extends TestCase {
 	}
 
 	/**
+	 * Phase A, Task AG1: Plugin lists the definition classes by hand, so a definition added under Definitions/ and left
+	 * out of Plugin would be checked by the coverage manifest yet never offered to agents.
+	 */
+	public function test_every_ability_definition_class_is_registered_by_the_plugin(): void {
+		Functions\when( '__' )->returnArg();
+		$registered = array();
+		Functions\when( 'wp_register_ability' )->alias(
+			static function ( string $name ) use ( &$registered ): void {
+				$registered[] = $name;
+			}
+		);
+		Actions\expectAdded( 'wp_abilities_api_init' )->whenHappen(
+			static function ( callable $callback ): void {
+				$callback();
+			}
+		);
+
+		Plugin::boot( self::FILE );
+
+		$found = array();
+		foreach ( glob( __DIR__ . '/../../src/Interface/Abilities/Definitions/*.php' ) ?: array() as $file ) {
+			$class      = new \ReflectionClass( 'Affibloom\\Interface\\Abilities\\Definitions\\' . basename( $file, '.php' ) );
+			$arguments  = array_map(
+				static fn(): \Closure => static fn() => throw new \LogicException( 'not in this test' ),
+				$class->getConstructor()?->getParameters() ?? array()
+			);
+			$definition = $class->newInstanceArgs( $arguments );
+			foreach ( $definition->abilities() as $ability ) {
+				$found[] = $ability->name;
+			}
+		}
+		sort( $found );
+		sort( $registered );
+
+		self::assertNotSame( array(), $found );
+		self::assertSame( $found, $registered, 'Plugin must list every class in src/Interface/Abilities/Definitions/' );
+	}
+
+	/**
 	 * @return array<string, array{0: bool|string, 1: string}>
 	 */
 	public static function agent_log_users(): array {

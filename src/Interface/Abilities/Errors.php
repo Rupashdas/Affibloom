@@ -24,6 +24,13 @@ final class Errors {
 	}
 
 	/**
+	 * A destructive ability was called without `confirm: true`.
+	 */
+	public static function confirm_required(): WP_Error {
+		return new WP_Error( 'affibloom_confirm_required', __( 'This action changes or deletes data, so it needs the user\'s agreement. Ask the user, and when they agree repeat the call with "confirm": true.', 'affibloom' ), array( 'status' => 400 ) );
+	}
+
+	/**
 	 * The ability failed; the reason is in the agent log, not in the answer.
 	 */
 	public static function failed(): WP_Error {

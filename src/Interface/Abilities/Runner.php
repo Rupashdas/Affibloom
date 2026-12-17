@@ -38,7 +38,7 @@ final class Runner {
 	public function permit( Ability $ability ): Closure {
 		return function ( $input = null ) use ( $ability ): bool {
 			$allowed = ( $ability->permission )( is_array( $input ) ? $input : array() );
-			if ( ! $allowed ) {
+			if ( ! $allowed && $this->log->signed_in() ) {
 				$this->log->record( $ability->name, 'refused', 'permission' );
 			}
 
@@ -47,7 +47,7 @@ final class Runner {
 	}
 
 	/**
-	 * The execute callback for an ability: refused while agents are off, an error for anything it throws.
+	 * The execute callback for an ability: refused while agents are off or a destructive call is not confirmed, an error for anything it throws.
 	 *
 	 * @param Ability $ability The ability.
 	 * @return Closure(mixed): (array<string, mixed>|WP_Error)
@@ -56,6 +56,13 @@ final class Runner {
 		return function ( $input = null ) use ( $ability ) {
 			if ( ! $this->agents->on() ) {
 				$refusal = Errors::agents_off();
+				$this->log->record( $ability->name, 'refused', $refusal->get_error_code() );
+
+				return $refusal;
+			}
+
+			if ( $ability->annotations->destructive && true !== ( is_array( $input ) ? ( $input['confirm'] ?? null ) : null ) ) {
+				$refusal = Errors::confirm_required();
 				$this->log->record( $ability->name, 'refused', $refusal->get_error_code() );
 
 				return $refusal;

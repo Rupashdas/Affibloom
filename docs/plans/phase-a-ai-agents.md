@@ -370,6 +370,28 @@ line per execute; `tools/list` and discover added none (the AG3 review's questio
 
 ---
 
+## Final review of part 1 (2026-12-18)
+
+A fresh whole-part review (`d2f4669..68437c9`) found the part safe for its one read-only ability and named gaps in the
+foundation. Fixed before sign-off: signed-out refusals are no longer logged (core answers them 401; each wrote a line
+with `force: true`, an unbounded log); a test that the abilities `Plugin` registers are exactly the ones in
+`Definitions/`, and one that the `wp affibloom` commands in the code are the ones `entry-points.md` lists;
+`Runner` refuses a destructive ability unless `confirm` is exactly `true` (`affibloom_confirm_required`, 400).
+
+**Carried to the part that first needs it** (each is a prerequisite there, not optional):
+- **Structured errors** (design 4.3): a safe domain exception carrying code, message, HTTP status and data, which
+  `Runner` passes to the agent and logs as `error`; needed for 409 `affibloom_table_changed` with the revision, and
+  for "not found" and invalid-input answers an agent can act on. First needed by the first ability that edits or
+  looks up a record (part 3).
+- **Per-ability `meta`**: built from the annotations plus an optional per-ability `meta`, so destructive tools carry
+  `anthropic/requiresUserInteraction` and resource-like abilities `mcp.type`. Needed with the first destructive ability.
+- **A toolset-aware switch** (`AgentSwitch::on( Toolset )`): Migration abilities must be refused over REST and WP-CLI
+  too while "Allow migration tools" is off, not only hidden from MCP. Needed with the first Migration ability.
+
+**Deferred minors:** the off message names Settings → General → AI agents, which arrives in Phase 4 (accepted in
+AG2; no release before then); with agents off, any signed-in user with `read` still sees Affibloom's ability names
+and schemas in core's list (no data); `CatalogRules` does not check `output_schema` (for `$ref` and the like).
+
 ## Exit check for this part
 
 `source .local/env.sh && composer lint && composer analyse && composer test:unit` in one command; one pass through `.github/pull_request_template.md`; `progress.md`'s Phase A row and "Next up". Then Rupash signs off, and part 2 (design Phase 2: use cases out of the REST controllers, with characterization tests first) is planned in this file.
