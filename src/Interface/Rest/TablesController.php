@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Products\ProductInput;
+use Affibloom\Application\Tables\TableData;
 use Affibloom\Application\Tables\TableInUse;
 use Affibloom\Application\Tables\TableService;
 use Affibloom\Domain\Fields\FieldType;
@@ -51,8 +52,11 @@ final class TablesController implements Module {
 	 * @param Template          $template The list's template.
 	 * @param TablePreview|null $preview  The reader's table for Preview Table (T15).
 	 * @param IconChoices|null  $icons    The icon library, for badges and buttons (deviation 151).
+	 * @param TableData|null    $data     The tables as plain data, with the reader's rights to the posts they sit in (Task AG12); without it every post is shown.
 	 */
-	public function __construct( private TableService $tables, private Template $template, private ?TablePreview $preview = null, private ?IconChoices $icons = null ) {}
+	public function __construct( private TableService $tables, private Template $template, private ?TablePreview $preview = null, private ?IconChoices $icons = null, private ?TableData $data = null ) {
+		$this->data ??= new TableData( $tables );
+	}
 
 	/**
 	 * Hooks into WordPress.
@@ -557,26 +561,35 @@ final class TablesController implements Module {
 
 	/**
 	 * GET /tables/{id}/locations?page= (R40, D13; Task T10): one page of the posts the table is in, six a page, each with
-	 * its editor, its address and its view link.
+	 * its editor, its address and its view link. A post the user may not read keeps its row without title or links.
 	 *
 	 * @param WP_REST_Request $request The table and the page.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function places( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$found = $this->tables->places( (int) $request['id'], (int) $request['page'] );
+		$found = $this->data?->places( (int) $request['id'], (int) $request['page'] );
 		if ( null === $found ) {
 			return new WP_Error( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ), array( 'status' => 404 ) );
 		}
-		$found['items'] = array_map(
-			static fn( array $post ): array => array(
-				'title'    => '' !== $post['title'] ? wp_specialchars_decode( $post['title'], ENT_QUOTES ) : __( '(no title)', 'affibloom' ),
-				'edit_url' => (string) get_edit_post_link( $post['id'], 'raw' ),
-				'url'      => (string) get_permalink( $post['id'] ),
-			),
-			$found['items']
-		);
 
-		return new WP_REST_Response( array( 'data' => $found ) );
+		return new WP_REST_Response(
+			array(
+				'data' => array(
+					// A post the user may not read has no title: it keeps its row, named only as one they cannot view.
+					'items' => array_map(
+						static fn( array $post ): array => array(
+							'title'    => '' !== $post['title'] ? $post['title'] : __( 'A post you cannot view', 'affibloom' ),
+							'edit_url' => $post['edit_url'],
+							'url'      => $post['url'],
+						),
+						$found['items']
+					),
+					'total' => $found['total'],
+					'page'  => $found['page'],
+					'pages' => $found['pages'],
+				),
+			)
+		);
 	}
 
 	/**

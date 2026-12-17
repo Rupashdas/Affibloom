@@ -311,6 +311,24 @@ final class TableServiceTest extends TestCase {
 		$this->service->update( (int) $table->id, $table->revision, array( 'theme' => 'Cactus' ) );
 	}
 
+	/** Phase A, Task AG12: the revision get-table reports is the one a write must carry, and a save moves it on. */
+	public function test_change_with_a_stale_revision_is_refused_and_a_save_bumps_it(): void {
+		$table = $this->service->create( 'Shoes', TableStyle::Column );
+		self::assertSame( 1, $this->service->get( (int) $table->id )?->revision );
+
+		$saved = $this->service->update( (int) $table->id, 1, array( 'theme' => 'Llama' ) );
+		self::assertSame( 2, $saved?->revision );
+		self::assertSame( 2, $this->service->get( (int) $table->id )?->revision );
+
+		try {
+			$this->service->update( (int) $table->id, 1, array( 'theme' => 'Cactus' ) );
+			self::fail( 'The stale revision was accepted.' );
+		} catch ( TableChanged ) {
+			self::assertSame( 'Llama', $this->service->get( (int) $table->id )?->theme );
+			self::assertSame( 2, $this->service->get( (int) $table->id )?->revision );
+		}
+	}
+
 	public function test_a_blank_name_is_refused_and_a_missing_table_answers_null(): void {
 		$table = $this->service->create( 'Shoes', TableStyle::Column );
 		self::assertNull( $this->service->update( 999, 1, array( 'theme' => 'Llama' ) ) );

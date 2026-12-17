@@ -20,6 +20,7 @@ use Affibloom\Application\Monetize\AmazonShortLinks;
 use Affibloom\Application\Opportunities\ContentExport;
 use Affibloom\Application\Opportunities\IntroBoxes;
 use Affibloom\Application\Opportunities\OpportunityService;
+use Affibloom\Application\Tables\TableData;
 use Affibloom\Application\Tables\TableService;
 use Affibloom\Application\Tables\TableValues;
 use Affibloom\Domain\Clicks\ImportedClicks;
@@ -254,6 +255,7 @@ use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
+use Affibloom\Interface\Abilities\Definitions\TableAbilities;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
 use Affibloom\Interface\Abilities\Runner as AbilityRunner;
 use Affibloom\Infrastructure\WordPress\OptionSetupFlag;
@@ -451,6 +453,20 @@ final class Plugin {
 	 * @var JobBoard|null
 	 */
 	private ?JobBoard $job_board = null;
+
+	/**
+	 * The comparison tables; built on first use, shared by their screens, routes and abilities.
+	 *
+	 * @var TableService|null
+	 */
+	private ?TableService $table_service = null;
+
+	/**
+	 * The tables as plain data; built on first use.
+	 *
+	 * @var TableData|null
+	 */
+	private ?TableData $table_data = null;
 
 	/**
 	 * The redirect for cloaked links, shared by the front end and the product service; built on first use.
@@ -936,7 +952,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data() ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(
@@ -989,7 +1005,7 @@ final class Plugin {
 			new TablePostType( Capabilities::PRODUCTS ),
 			// F25 R60, D15 (Task T17): a product deleted for good leaves its tables.
 			new TableProductHooks( $this->table_service() ),
-			new TablesController( $this->table_service(), $this->template(), new TablePreview( $renderer, $display_html, $box_assets, $icon_css, $display ), $choices ),
+			new TablesController( $this->table_service(), $this->template(), new TablePreview( $renderer, $display_html, $box_assets, $icon_css, $display ), $choices, $this->table_data() ),
 			new ContentExportController( $this->content_export() ),
 			new LocationsController( $products, $this->location_service(), $this->template() ),
 			new ProductLinkSearch( $this->public_links(), new PostTypeProductRepository() ),
@@ -1132,17 +1148,27 @@ final class Plugin {
 	 * The comparison tables (F25; Task T1).
 	 */
 	private function table_service(): TableService {
-		$fields = $this->fields_service();
-
-		return new TableService(
+		$this->table_service ??= new TableService(
 			new PostTypeTableRepository(),
 			new IndexTableLocations(),
 			new PostTypeProductRepository(),
 			new TableValues( ( $this->public_links() )->for( ... ) ),
-			$fields->all( ... ),
+			$this->fields_service()->all( ... ),
 			$this->group_service()
 		);
+
+		return $this->table_service;
 	}
+
+	/**
+	 * The tables as plain data, for the Table Locations route and the agents; a post the user may not read has no title there.
+	 */
+	private function table_data(): TableData {
+		$this->table_data ??= new TableData( $this->table_service(), HostAccess::can_read( ... ), static fn( int $post ): bool => current_user_can( 'edit_post', $post ) );
+
+		return $this->table_data;
+	}
+
 
 	/**
 	 * The Amazon import's status and its notice (F35 R29-R35, D19; Task AM4).

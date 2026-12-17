@@ -36,6 +36,7 @@ final class DataInventoryCoverageTest extends TestCase {
 		'affibloom_location_gone',
 		'affibloom_location_not_found',
 		'affibloom_table_changed',
+		'affibloom_table_not_found',
 		// The TinyMCE ids of the product page's rich fields (RichEditorSettings).
 		'affibloom_description',
 		'affibloom_price',

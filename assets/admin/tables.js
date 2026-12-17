@@ -83,6 +83,12 @@
 			}
 		};
 		var link = function ( href, text, label ) {
+			// No address (a post the user may not view or edit): plain text, never a link to this page.
+			if ( ! href ) {
+				var plain = document.createElement( 'span' );
+				plain.textContent = text;
+				return plain;
+			}
 			var anchor = document.createElement( 'a' );
 			anchor.href = href;
 			anchor.target = '_blank';
@@ -111,10 +117,12 @@
 					content.append( title, address );
 					var action = document.createElement( 'td' );
 					action.className = 'affibloom-table-locations__action';
-					var view = link( post.url, '', places.dataset.viewLabel.replace( '%s', post.title ) );
-					view.className = 'affibloom-icon-button';
-					view.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 10s2.75-5 7.5-5 7.5 5 7.5 5-2.75 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2.25"/></svg>';
-					action.appendChild( view );
+					if ( post.url ) {
+						var view = link( post.url, '', places.dataset.viewLabel.replace( '%s', post.title ) );
+						view.className = 'affibloom-icon-button';
+						view.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 10s2.75-5 7.5-5 7.5 5 7.5 5-2.75 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2.25"/></svg>';
+						action.appendChild( view );
+					}
 					tr.append( content, action );
 					rows.appendChild( tr );
 				} );
