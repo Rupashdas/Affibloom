@@ -11,6 +11,7 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\DisplayAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
+use Affibloom\Interface\Preview\DisplayRenderer;
 use Affibloom\Tests\Unit\Fakes\InMemoryGroupRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
 use Affibloom\Tests\Unit\TestCase;
@@ -25,6 +26,8 @@ final class DisplayAbilitiesTest extends TestCase {
 
 	private GroupService $groups;
 	private string $slug;
+	/** @var list<array{string, mixed}> What the fake draws were asked: the way in and what they were given. */
+	private array $drawn = array();
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -42,9 +45,25 @@ final class DisplayAbilitiesTest extends TestCase {
 
 	/** @return list<Ability> */
 	private function abilities(): array {
-		$codec = new ShortcodeCodec( $this->groups );
+		$codec    = new ShortcodeCodec( $this->groups );
+		$renderer = new DisplayRenderer(
+			$codec,
+			function ( array $attributes ): string {
+				$this->drawn[] = array( 'block', $attributes );
+				return '<b>' . (int) ( $attributes['productId'] ?? 0 ) . '</b>';
+			},
+			function ( array|string $attributes ): string {
+				$this->drawn[] = array( 'shortcode', $attributes );
+				return '<a>link</a>';
+			},
+			static fn( bool $table ): array => array(
+				'styles' => array( 'https://site.test/box.css' ),
+				'script' => 'https://site.test/box.js',
+				'root'   => ':root{}',
+			)
+		);
 
-		return ( new DisplayAbilities( static fn() => $codec ) )->abilities();
+		return ( new DisplayAbilities( static fn() => $codec, static fn() => $renderer ) )->abilities();
 	}
 
 	private function ability( string $name ): Ability {
@@ -124,8 +143,8 @@ final class DisplayAbilitiesTest extends TestCase {
 		return array() === self::problems( $this->ability( $name )->input_schema, $input );
 	}
 
-	public function test_the_three_abilities_and_what_they_cover(): void {
-		$this->assertSame( array( 'affibloom/parse-shortcode', 'affibloom/build-shortcode', 'affibloom/shortcode-reference' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
+	public function test_the_abilities_and_what_they_cover(): void {
+		$this->assertSame( array( 'affibloom/parse-shortcode', 'affibloom/build-shortcode', 'affibloom/shortcode-reference', 'affibloom/render-display' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
 		foreach ( $this->abilities() as $ability ) {
 			$this->assertSame( Category::Displays, $ability->category );
 			$this->assertSame( Toolset::Main, $ability->toolset );
@@ -134,6 +153,7 @@ final class DisplayAbilitiesTest extends TestCase {
 		$this->assertSame( array( 'rest:POST /editor/shortcode', 'ext:Api::block_for_shortcode' ), $this->ability( 'affibloom/parse-shortcode' )->covers );
 		$this->assertSame( array(), $this->ability( 'affibloom/build-shortcode' )->covers );
 		$this->assertSame( array(), $this->ability( 'affibloom/shortcode-reference' )->covers );
+		$this->assertSame( array( 'rest:POST /editor/preview' ), $this->ability( 'affibloom/render-display' )->covers );
 		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
 	}
 
@@ -150,6 +170,7 @@ final class DisplayAbilitiesTest extends TestCase {
 		);
 		$this->assertSame( array(), $this->ability( 'affibloom/parse-shortcode' )->meta );
 		$this->assertSame( array(), $this->ability( 'affibloom/build-shortcode' )->meta );
+		$this->assertSame( array(), $this->ability( 'affibloom/render-display' )->meta );
 	}
 
 	public function test_parse_takes_text_of_up_to_two_thousand_characters(): void {
@@ -160,7 +181,15 @@ final class DisplayAbilitiesTest extends TestCase {
 		$this->assertTrue( $this->accepts( 'affibloom/parse-shortcode', array( 'text' => str_repeat( 'a', 2000 ) ) ) );
 		$this->assertFalse( $this->accepts( 'affibloom/parse-shortcode', array( 'text' => str_repeat( 'a', 2001 ) ) ) );
 		$this->assertFalse( $this->accepts( 'affibloom/parse-shortcode', array() ) );
-		$this->assertFalse( $this->accepts( 'affibloom/parse-shortcode', array( 'text' => 'x', 'extra' => 1 ) ) );
+		$this->assertFalse(
+			$this->accepts(
+				'affibloom/parse-shortcode',
+				array(
+					'text'  => 'x',
+					'extra' => 1,
+				)
+			)
+		);
 	}
 
 	public function test_build_takes_a_kind_a_target_and_bounded_attributes(): void {
@@ -170,20 +199,84 @@ final class DisplayAbilitiesTest extends TestCase {
 		$this->assertFalse( $schema['additionalProperties'] );
 		$this->assertSame( array( 'kind' ), $schema['required'] );
 		$this->assertSame( array_map( static fn( DisplayKind $kind ): string => $kind->value, DisplayKind::cases() ), $schema['properties']['kind']['enum'] );
-		$this->assertSame( array( 'type' => 'integer', 'minimum' => 1 ), array_intersect_key( $schema['properties']['product'], array( 'type' => 1, 'minimum' => 1 ) ) );
+		$this->assertSame(
+			array(
+				'type'    => 'integer',
+				'minimum' => 1,
+			),
+			array_intersect_key(
+				$schema['properties']['product'],
+				array(
+					'type'    => 1,
+					'minimum' => 1,
+				)
+			)
+		);
 		$this->assertSame( array( 'integer', 1 ), array( $schema['properties']['table']['type'], $schema['properties']['table']['minimum'] ) );
 		$this->assertArrayHasKey( 'maxLength', $schema['properties']['group'] );
 		$this->assertArrayHasKey( 'maxProperties', $schema['properties']['attributes'] );
 		$this->assertArrayHasKey( 'maxLength', $schema['properties']['attributes']['additionalProperties'] );
 
-		$this->assertTrue( $this->accepts( $name, array( 'kind' => 'single', 'product' => 7, 'attributes' => array( 'badge' => 'x', 'limit' => 3 ) ) ) );
+		$this->assertTrue(
+			$this->accepts(
+				$name,
+				array(
+					'kind'       => 'single',
+					'product'    => 7,
+					'attributes' => array(
+						'badge' => 'x',
+						'limit' => 3,
+					),
+				)
+			)
+		);
 		$this->assertFalse( $this->accepts( $name, array( 'kind' => 'carousel' ) ) );
-		$this->assertFalse( $this->accepts( $name, array( 'kind' => 'single', 'product' => 0 ) ) );
-		$this->assertFalse( $this->accepts( $name, array( 'kind' => 'single', 'attributes' => array( 'badge' => true ) ) ) );
-		$this->assertFalse( $this->accepts( $name, array( 'kind' => 'single', 'attributes' => array( 'badge' => str_repeat( 'a', 1001 ) ) ) ) );
-		$this->assertFalse( $this->accepts( $name, array( 'kind' => 'single', 'extra' => 1 ) ) );
+		$this->assertFalse(
+			$this->accepts(
+				$name,
+				array(
+					'kind'    => 'single',
+					'product' => 0,
+				)
+			)
+		);
+		$this->assertFalse(
+			$this->accepts(
+				$name,
+				array(
+					'kind'       => 'single',
+					'attributes' => array( 'badge' => true ),
+				)
+			)
+		);
+		$this->assertFalse(
+			$this->accepts(
+				$name,
+				array(
+					'kind'       => 'single',
+					'attributes' => array( 'badge' => str_repeat( 'a', 1001 ) ),
+				)
+			)
+		);
+		$this->assertFalse(
+			$this->accepts(
+				$name,
+				array(
+					'kind'  => 'single',
+					'extra' => 1,
+				)
+			)
+		);
 		$names = array_fill_keys( array_map( static fn( int $n ): string => "n$n", range( 1, 200 ) ), 'x' );
-		$this->assertFalse( $this->accepts( $name, array( 'kind' => 'single', 'attributes' => $names ) ) );
+		$this->assertFalse(
+			$this->accepts(
+				$name,
+				array(
+					'kind'       => 'single',
+					'attributes' => $names,
+				)
+			)
+		);
 	}
 
 	public function test_the_reference_takes_no_input(): void {
@@ -195,7 +288,7 @@ final class DisplayAbilitiesTest extends TestCase {
 		$this->assertFalse( $this->accepts( 'affibloom/shortcode-reference', array( 'x' => 1 ) ) );
 	}
 
-	public function test_an_author_who_may_insert_boxes_may_use_all_three_and_a_reader_may_not(): void {
+	public function test_an_author_who_may_insert_boxes_may_use_all_of_them_and_a_reader_may_not(): void {
 		$can = array( 'edit_posts' );
 		Functions\when( 'current_user_can' )->alias(
 			static function ( string $cap ) use ( &$can ): bool {
@@ -268,7 +361,14 @@ final class DisplayAbilitiesTest extends TestCase {
 	public function test_build_answers_the_shortcode_and_the_block_and_matches_its_schema(): void {
 		$ability = $this->ability( 'affibloom/build-shortcode' );
 
-		$box = $this->run_ability( 'affibloom/build-shortcode', array( 'kind' => 'single', 'product' => 7, 'attributes' => array( 'badge' => 'Best' ) ) );
+		$box = $this->run_ability(
+			'affibloom/build-shortcode',
+			array(
+				'kind'       => 'single',
+				'product'    => 7,
+				'attributes' => array( 'badge' => 'Best' ),
+			)
+		);
 		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $box ) );
 		$this->assertSame(
 			array(
@@ -281,7 +381,17 @@ final class DisplayAbilitiesTest extends TestCase {
 			$box
 		);
 
-		$link = $this->run_ability( 'affibloom/build-shortcode', array( 'kind' => 'link', 'product' => 7, 'attributes' => array( 'label' => 'Buy', 'columns' => '3' ) ) );
+		$link = $this->run_ability(
+			'affibloom/build-shortcode',
+			array(
+				'kind'       => 'link',
+				'product'    => 7,
+				'attributes' => array(
+					'label'   => 'Buy',
+					'columns' => '3',
+				),
+			)
+		);
 		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $link ) );
 		$this->assertSame( 'shortcode', $link['form'] );
 		$this->assertSame( '[affibloom id="7" type="link" label="Buy"]', $link['shortcode'] );
@@ -293,10 +403,21 @@ final class DisplayAbilitiesTest extends TestCase {
 
 	public function test_build_refuses_with_a_400_that_names_what_to_change(): void {
 		$cases = array(
-			'colour'      => array( 'kind' => 'single', 'product' => 1, 'attributes' => array( 'colour' => 'red' ) ),
-			'badge'       => array( 'kind' => 'single', 'product' => 1, 'attributes' => array( 'badge' => 'say "hi"' ) ),
-			'group'       => array( 'kind' => 'grid', 'group' => 'nope' ),
-			'product'     => array( 'kind' => 'single' ),
+			'colour'  => array(
+				'kind'       => 'single',
+				'product'    => 1,
+				'attributes' => array( 'colour' => 'red' ),
+			),
+			'badge'   => array(
+				'kind'       => 'single',
+				'product'    => 1,
+				'attributes' => array( 'badge' => 'say "hi"' ),
+			),
+			'group'   => array(
+				'kind'  => 'grid',
+				'group' => 'nope',
+			),
+			'product' => array( 'kind' => 'single' ),
 		);
 		foreach ( $cases as $word => $input ) {
 			$result = $this->run_ability( 'affibloom/build-shortcode', $input );
@@ -320,13 +441,226 @@ final class DisplayAbilitiesTest extends TestCase {
 		$this->assertEqualsCanonicalizing( array_keys( $ability->output_schema['properties'] ), $ability->output_schema['required'] );
 	}
 
-	public function test_none_of_the_three_writes_or_reaches_out(): void {
+	public function test_render_takes_text_or_a_block_a_post_and_nothing_else(): void {
+		$name   = 'affibloom/render-display';
+		$schema = $this->ability( $name )->input_schema;
+
+		$this->assertFalse( $schema['additionalProperties'] );
+		$this->assertArrayNotHasKey( 'required', $schema );
+		$this->assertSame( 2000, $schema['properties']['shortcode']['maxLength'] );
+		$this->assertSame( array( 'integer', 1 ), array( $schema['properties']['post_id']['type'], $schema['properties']['post_id']['minimum'] ) );
+		$block = $schema['properties']['block'];
+		$this->assertSame( 40, $block['maxProperties'] );
+		$this->assertSame( 1000, $block['additionalProperties']['maxLength'] );
+		$this->assertSame( 60, $block['properties']['overrides']['maxProperties'] );
+		$this->assertSame( 1000, $block['properties']['overrides']['additionalProperties']['maxLength'] );
+
+		$this->assertTrue(
+			$this->accepts(
+				$name,
+				array(
+					'shortcode' => '[affibloom id="7"]',
+					'post_id'   => 3,
+				)
+			)
+		);
+		$this->assertTrue(
+			$this->accepts(
+				$name,
+				array(
+					'block' => array(
+						'type'         => 'button',
+						'productId'    => 7,
+						'overrides'    => array( 'theme' => 'Lab' ),
+						'schemaReview' => true,
+					),
+				)
+			)
+		);
+		$this->assertFalse( $this->accepts( $name, array( 'shortcode' => str_repeat( 'a', 2001 ) ) ) );
+		$this->assertFalse( $this->accepts( $name, array( 'block' => array( 'type' => 'carousel' ) ) ) );
+		$this->assertFalse( $this->accepts( $name, array( 'block' => array( 'productId' => -1 ) ) ) );
+		$this->assertFalse( $this->accepts( $name, array( 'block' => array( 'overrides' => array( 'badge' => str_repeat( 'a', 1001 ) ) ) ) ) );
+		$this->assertFalse( $this->accepts( $name, array( 'block' => array( 'note' => str_repeat( 'a', 1001 ) ) ) ) );
+		$this->assertFalse(
+			$this->accepts(
+				$name,
+				array(
+					'shortcode' => 'x',
+					'post_id'   => 0,
+				)
+			)
+		);
+		$this->assertFalse(
+			$this->accepts(
+				$name,
+				array(
+					'shortcode' => 'x',
+					'extra'     => 1,
+				)
+			)
+		);
+	}
+
+	public function test_render_needs_edit_post_only_when_a_post_is_given(): void {
+		$can = array( 'edit_posts' );
+		Functions\when( 'current_user_can' )->alias(
+			static function ( string $cap, mixed ...$args ) use ( &$can ): bool {
+				return in_array( $args[0] ?? $cap, $can, true ) || in_array( $cap . ':' . ( $args[0] ?? '' ), $can, true );
+			}
+		);
+		$permission = $this->ability( 'affibloom/render-display' )->permission;
+
+		$this->assertTrue( $permission( array( 'shortcode' => '[affibloom id="7"]' ) ) );
+		$this->assertFalse(
+			$permission(
+				array(
+					'shortcode' => '[affibloom id="7"]',
+					'post_id'   => 3,
+				)
+			)
+		);
+		$can = array( 'edit_posts', 'edit_post:3' );
+		$this->assertTrue(
+			$permission(
+				array(
+					'shortcode' => '[affibloom id="7"]',
+					'post_id'   => 3,
+				)
+			)
+		);
+		$this->assertFalse(
+			$permission(
+				array(
+					'shortcode' => '[affibloom id="7"]',
+					'post_id'   => 4,
+				)
+			)
+		);
+		$can = array( 'edit_post:3' );
+		$this->assertFalse(
+			$permission(
+				array(
+					'shortcode' => '[affibloom id="7"]',
+					'post_id'   => 3,
+				)
+			)
+		);
+		$can = array( 'read' );
+		$this->assertFalse( $permission( array( 'shortcode' => '[affibloom id="7"]' ) ) );
+	}
+
+	public function test_render_draws_text_and_a_block_and_matches_its_schema(): void {
+		$ability = $this->ability( 'affibloom/render-display' );
+		Functions\when( 'current_user_can' )->justReturn( false );
+
+		$text = $this->run_ability( 'affibloom/render-display', array( 'shortcode' => '[affibloom id="7" badge="Best"]' ) );
+		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $text ) );
+		$this->assertSame(
+			array(
+				'html'      => '<b>7</b>',
+				'styles'    => array( 'https://site.test/box.css' ),
+				'script'    => 'https://site.test/box.js',
+				'root'      => ':root{}',
+				'shortcode' => '[affibloom id="7" badge="Best"]',
+				'edit_url'  => '',
+			),
+			$text
+		);
+
+		$block = $this->run_ability(
+			'affibloom/render-display',
+			array(
+				'block' => array(
+					'type'      => 'button',
+					'productId' => 7,
+				),
+			)
+		);
+		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $block ) );
+		$this->assertSame( array( 'html', 'styles', 'script', 'root', 'shortcode', 'edit_url' ), array_keys( $block ) );
+		$this->assertSame( '[affibloom id="7" type="button"]', $block['shortcode'] );
+		$this->assertSame( array( 'block', 'block' ), array_column( $this->drawn, 0 ) );
+		$this->assertEqualsCanonicalizing( array_keys( $ability->output_schema['properties'] ), $ability->output_schema['required'] );
+	}
+
+	public function test_render_draws_a_kind_the_block_cannot_express_through_the_shortcode(): void {
+		Functions\when( 'current_user_can' )->justReturn( false );
+
+		$answer = $this->run_ability( 'affibloom/render-display', array( 'shortcode' => '[affibloom type="link" id="7" label="Buy"]' ) );
+
+		$this->assertSame( '<a>link</a>', $answer['html'] );
+		$this->assertSame(
+			array(
+				array(
+					'shortcode',
+					array(
+						'type'  => 'link',
+						'id'    => '7',
+						'label' => 'Buy',
+					),
+				),
+			),
+			$this->drawn
+		);
+	}
+
+	public function test_render_passes_the_post_and_the_products_permission_to_the_renderer(): void {
+		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'admin_url' )->alias( static fn( string $path ): string => 'https://site.test/wp-admin/' . $path );
+		Functions\when( 'add_query_arg' )->alias( static fn( array $args, string $url ): string => $url . '?' . http_build_query( $args ) );
+		Functions\when( 'get_post' )->alias( static fn( int $id ): object => (object) array( 'ID' => $id ) );
+
+		$answer = $this->run_ability(
+			'affibloom/render-display',
+			array(
+				'block'   => array( 'productId' => 7 ),
+				'post_id' => 12,
+			)
+		);
+
+		$this->assertSame( 'https://site.test/wp-admin/admin.php?page=affibloom-product&id=7', $answer['edit_url'] );
+		$this->assertArrayNotHasKey( 'post', $GLOBALS );
+	}
+
+	public function test_render_refuses_neither_both_and_a_display_that_names_nothing_with_a_400(): void {
+		Functions\when( 'current_user_can' )->justReturn( false );
+		$cases = array(
+			'neither'    => array(),
+			'both'       => array(
+				'shortcode' => '[affibloom id="7"]',
+				'block'     => array( 'productId' => 7 ),
+			),
+			'no product' => array( 'block' => array( 'type' => 'button' ) ),
+			'empty'      => array( 'block' => array() ),
+			'a group'    => array( 'block' => array( 'type' => 'grid' ) ),
+			'words'      => array( 'shortcode' => 'hello' ),
+			'two'        => array( 'shortcode' => '[affibloom id="1"] and more' ),
+			'blank'      => array( 'shortcode' => '' ),
+		);
+		foreach ( $cases as $word => $input ) {
+			$result = $this->run_ability( 'affibloom/render-display', $input );
+
+			$this->assertInstanceOf( WP_Error::class, $result, $word );
+			$this->assertSame( 'affibloom_invalid_input', $result->get_error_code(), $word );
+			$this->assertSame( array( 'status' => 400 ), $result->get_error_data(), $word );
+		}
+		$this->assertSame( array(), $this->drawn );
+	}
+
+	public function test_none_of_them_writes_or_reaches_out(): void {
 		foreach ( array( 'update_option', 'add_option', 'delete_option', 'set_transient', 'update_user_meta', 'update_post_meta', 'wp_insert_post', 'wp_update_post', 'wp_schedule_single_event', 'wp_schedule_event', 'spawn_cron', 'wp_remote_get', 'wp_remote_post', 'do_action' ) as $writer ) {
 			Functions\expect( $writer )->never();
 		}
 
 		$this->run_ability( 'affibloom/parse-shortcode', array( 'text' => '[affibloom id="7"]' ) );
-		$this->run_ability( 'affibloom/build-shortcode', array( 'kind' => 'single', 'product' => 7 ) );
+		$this->run_ability(
+			'affibloom/build-shortcode',
+			array(
+				'kind'    => 'single',
+				'product' => 7,
+			)
+		);
 		$this->run_ability( 'affibloom/shortcode-reference' );
 	}
 
@@ -337,7 +671,7 @@ final class DisplayAbilitiesTest extends TestCase {
 			throw new LogicException( 'built' );
 		};
 
-		$this->assertCount( 3, ( new DisplayAbilities( $fail ) )->abilities() );
+		$this->assertCount( 4, ( new DisplayAbilities( $fail, $fail ) )->abilities() );
 		$this->assertSame( 0, $built );
 	}
 }

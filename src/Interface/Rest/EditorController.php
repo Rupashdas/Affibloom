@@ -17,15 +17,11 @@ use Affibloom\Domain\Amazon\ShownPrice;
 use Affibloom\Domain\Fields\ProductFields;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Domain\Product\ProductType;
-use Affibloom\Domain\Shortcode\DisplayRequest;
 use DateTimeImmutable;
 use DateTimeZone;
 use Affibloom\Interface\Admin\Capabilities;
-use Affibloom\Interface\Admin\ProductScreen;
-use Affibloom\Interface\Admin\TablesScreen;
-use Affibloom\Interface\Block\ProductBoxBlock;
+use Affibloom\Interface\Preview\DisplayRenderer;
 use Affibloom\Module;
-use WP_Block_Type_Registry;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -208,24 +204,12 @@ final class EditorController implements Module {
 	 * @return WP_REST_Response|WP_Error 200 { data: { html } }; 400 affibloom_invalid_display for attributes that name no display.
 	 */
 	public function preview( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$attributes = (array) $request['attributes'];
-		$block      = WP_Block_Type_Registry::get_instance()->get_registered( ProductBoxBlock::NAME );
-		if ( null === $block || ! DisplayRequest::names_display( $attributes ) ) {
+		$drawn = DisplayRenderer::for_editor( $this->codec )->draw( (array) $request['attributes'], 0, current_user_can( Capabilities::PRODUCTS ) );
+		if ( null === $drawn ) {
 			return new WP_Error( 'affibloom_invalid_display', __( 'This display cannot be drawn.', 'affibloom' ), array( 'status' => 400 ) );
 		}
 
-		return new WP_REST_Response(
-			array(
-				'data' => array(
-					'html'      => $block->render( $block->prepare_attributes_for_render( $attributes ) ),
-					// The block's shortcode box shows the same display as text (Task 24C, R7).
-					'shortcode' => $this->shortcode_text( $attributes ),
-					// Edit Display (Task 24D, R51): a Single, Button or Image display's product page, for those who may
-					// open it; '' otherwise (a group display has none; a table's comes with F25).
-					'edit_url'  => $this->edit_url( $attributes ),
-				),
-			)
-		);
+		return new WP_REST_Response( array( 'data' => $drawn ) );
 	}
 
 	/**
@@ -254,34 +238,5 @@ final class EditorController implements Module {
 				),
 			)
 		);
-	}
-
-	/**
-	 * The page Edit Display opens: the product's, for a product display, or the table's builder (Task 24D's table half,
-	 * built with 23F), for someone who manages products.
-	 *
-	 * @param array<string, mixed> $attributes The block's attributes.
-	 */
-	private function edit_url( array $attributes ): string {
-		$type  = is_string( $attributes['type'] ?? null ) ? $attributes['type'] : '';
-		$table = is_numeric( $attributes['tableId'] ?? null ) ? (int) $attributes['tableId'] : 0;
-		if ( 'table' === $type ) {
-			return $table > 0 && current_user_can( Capabilities::PRODUCTS ) ? TablesScreen::table_url( $table ) : '';
-		}
-		$product = is_numeric( $attributes['productId'] ?? null ) ? (int) $attributes['productId'] : 0;
-		if ( $product <= 0 || ! in_array( $type, array( '', 'single', 'button', 'image' ), true ) || ! current_user_can( Capabilities::PRODUCTS ) ) {
-			return '';
-		}
-
-		return ProductScreen::url( $product );
-	}
-
-	/**
-	 * A block's display as shortcode text: its group by slug.
-	 *
-	 * @param array<string, mixed> $attributes The block's attributes.
-	 */
-	private function shortcode_text( array $attributes ): string {
-		return $this->codec->text( $attributes );
 	}
 }

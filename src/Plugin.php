@@ -287,6 +287,7 @@ use Affibloom\Interface\Rest\ProductsController;
 use Affibloom\Interface\Rest\ProductsExportController;
 use Affibloom\Interface\Rest\LocationPreviewController;
 use Affibloom\Interface\Rest\LocationsController;
+use Affibloom\Interface\Preview\DisplayRenderer;
 use Affibloom\Interface\Preview\TablePreview;
 use Affibloom\Interface\Rest\TablesController;
 use Affibloom\Interface\Rest\VariantsController;
@@ -305,6 +306,7 @@ use Affibloom\Module;
 use DateTimeImmutable;
 use DateTimeZone;
 use Throwable;
+use WP_Block_Type_Registry;
 
 /**
  * Starts the plugin once WordPress has loaded it.
@@ -908,6 +910,24 @@ final class Plugin {
 			$display_html,
 			new AiTextService( new OptionAiTextRepository() )
 		);
+		// The render-display ability draws through its own shortcode and block, built anew for each draw: the page's
+		// `[affibloom]` count (the default anchors' numbers) is neither read nor moved by an agent's render (Task AG15).
+		$fresh_shortcode  = static fn(): AffibloomShortcode => new AffibloomShortcode( $renderer, $box_html, $display_html, new AiTextService( new OptionAiTextRepository() ) );
+		$display_renderer = new DisplayRenderer(
+			$this->shortcode_codec(),
+			function ( array $attributes ) use ( $fresh_shortcode, $display, $box_builder, $box_html, $groups ): string {
+				$block = new ProductBoxBlock( plugin_dir_path( $this->file ) . 'build/product-box', new RepointResolver( new PostTypeProductRepository() ), $display, $this->settings_repository(), $box_builder, $box_html, new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $fresh_shortcode(), $groups );
+				$type  = WP_Block_Type_Registry::get_instance()->get_registered( ProductBoxBlock::NAME );
+
+				return $block->render( null === $type ? $attributes : $type->prepare_attributes_for_render( $attributes ) );
+			},
+			static fn( array|string $attributes ): string => $fresh_shortcode()->render( $attributes ),
+			static fn( bool $table ): array => array(
+				'styles' => array_merge( $box_assets->stylesheets( $display->current()->advanced() ), $table ? array( $box_assets->table_stylesheet() ) : array() ),
+				'script' => $box_assets->phone_script(),
+				'root'   => $box_assets->head_css() . "\n" . $icon_css->preview_css(),
+			)
+		);
 
 		return array(
 			new ProductPostType( Capabilities::PRODUCTS ),
@@ -974,7 +994,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec() ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(

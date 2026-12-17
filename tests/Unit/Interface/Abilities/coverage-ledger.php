@@ -21,7 +21,6 @@ return array(
 	'pending'  => array(
 		// Design 6.1: REST.
 		'rest:POST /display-preview'                      => 'affibloom/preview-display',
-		'rest:POST /editor/preview'                       => 'affibloom/render-display',
 		'rest:GET /editor/schema'                         => 'affibloom/get-schema-preview',
 		'rest:POST /editor/schema/rating'                 => 'affibloom/set-product-fields',
 		'rest:POST /amazon/validate'                      => 'affibloom/validate-amazon-credentials',

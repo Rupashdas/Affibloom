@@ -3,6 +3,7 @@ namespace Affibloom\Tests\Unit\Interface\Rest;
 
 use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Application\Groups\GroupService;
+use Affibloom\Application\Shortcode\ShortcodeCodec;
 use Affibloom\Domain\Amazon\AmazonProductRepository;
 use Affibloom\Interface\Rest\EditorController;
 use Affibloom\Tests\Unit\Fakes\InMemoryFieldRepository;
@@ -11,11 +12,11 @@ use Affibloom\Tests\Unit\Fakes\InMemoryGroupRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
-use ReflectionMethod;
 use WP_Error;
 use WP_REST_Request;
 
 require_once dirname( __DIR__ ) . '/../Stubs/WP_REST.php';
+require_once dirname( __DIR__ ) . '/../Stubs/WP_Block_Type_Registry.php';
 
 /**
  * Phase A, Task AG14: what POST /editor/shortcode answers, and how the block's display is written as text, pinned before
@@ -37,6 +38,38 @@ final class EditorControllerTest extends TestCase {
 		);
 		$products     = new InMemoryProductRepository();
 		$this->groups = new GroupService( new InMemoryGroupRepository(), $products );
+	}
+
+	protected function tearDown(): void {
+		\WP_Block_Type_Registry::get_instance()->reset();
+		parent::tearDown();
+	}
+
+	/** Registers a fake Product box block that prints the attributes it is given, defaults added as WordPress adds them. */
+	private function block(): void {
+		\WP_Block_Type_Registry::get_instance()->register_fake(
+			'affibloom/product-box',
+			new class() {
+				public function prepare_attributes_for_render( array $attributes ): array {
+					return $attributes + array( 'productId' => 0 );
+				}
+
+				public function render( array $attributes ): string {
+					return 'BOX ' . json_encode( $attributes );
+				}
+			}
+		);
+	}
+
+	/** @param list<string> $can What the current user may do. */
+	private function user_can( array $can ): void {
+		Functions\when( 'current_user_can' )->alias( static fn( string $cap ): bool => in_array( $cap, $can, true ) );
+		Functions\when( 'admin_url' )->alias( static fn( string $path ): string => 'https://site.test/wp-admin/' . $path );
+		Functions\when( 'add_query_arg' )->alias( static fn( array $args, string $url ): string => $url . '?' . http_build_query( $args ) );
+	}
+
+	private function preview( array $attributes ): mixed {
+		return $this->controller()->preview( new WP_REST_Request( array( 'attributes' => $attributes ) ) );
 	}
 
 	private function controller(): EditorController {
@@ -102,14 +135,132 @@ final class EditorControllerTest extends TestCase {
 
 	public function test_a_block_is_written_as_shortcode_text(): void {
 		$group = $this->groups->create( 'Best shoes', '' );
-		$write = new ReflectionMethod( EditorController::class, 'shortcode_text' );
-		$text  = fn( array $attributes ): string => $write->invoke( $this->controller(), $attributes );
+		// The writing moved into the codec (Task AG15 removed the controller's private pass-through); the assertions are unchanged.
+		$codec = new ShortcodeCodec( $this->groups );
+		$text  = fn( array $attributes ): string => $codec->text( $attributes );
 
 		$this->assertSame( '[affibloom id="7"]', $text( array( 'productId' => 7 ) ) );
-		$this->assertSame( '[affibloom id="7" type="button" theme="Lab"]', $text( array( 'type' => 'button', 'productId' => 7, 'overrides' => array( 'theme' => 'Lab', 'title' => 'ignored' ) ) ) );
-		$this->assertSame( '[affibloom type="grid" group="' . $group->slug . '" columns="3"]', $text( array( 'type' => 'grid', 'groupId' => $group->id, 'overrides' => array( 'columns' => '3' ) ) ) );
-		$this->assertSame( '[affibloom type="table" id="9"]', $text( array( 'type' => 'table', 'tableId' => 9, 'overrides' => array( 'anchor_id' => 'x' ) ) ) );
-		$this->assertSame( '', $text( array( 'type' => 'grid', 'groupId' => 999 ) ) );
+		$this->assertSame(
+			'[affibloom id="7" type="button" theme="Lab"]',
+			$text(
+				array(
+					'type'      => 'button',
+					'productId' => 7,
+					'overrides' => array(
+						'theme' => 'Lab',
+						'title' => 'ignored',
+					),
+				)
+			)
+		);
+		$this->assertSame(
+			'[affibloom type="grid" group="' . $group->slug . '" columns="3"]',
+			$text(
+				array(
+					'type'      => 'grid',
+					'groupId'   => $group->id,
+					'overrides' => array( 'columns' => '3' ),
+				)
+			)
+		);
+		$this->assertSame(
+			'[affibloom type="table" id="9"]',
+			$text(
+				array(
+					'type'      => 'table',
+					'tableId'   => 9,
+					'overrides' => array( 'anchor_id' => 'x' ),
+				)
+			)
+		);
+		$this->assertSame(
+			'',
+			$text(
+				array(
+					'type'    => 'grid',
+					'groupId' => 999,
+				)
+			)
+		);
 		$this->assertSame( '', $text( array() ) );
+	}
+
+	public function test_preview_answers_html_shortcode_and_edit_url(): void {
+		$this->block();
+		$this->user_can( array( 'affibloom_products' ) );
+
+		$answer = $this->preview(
+			array(
+				'type'      => 'button',
+				'productId' => 7,
+				'overrides' => array( 'theme' => 'Lab' ),
+			)
+		);
+
+		$this->assertSame( 200, $answer->get_status() );
+		$this->assertSame( array( 'data' ), array_keys( $answer->get_data() ) );
+		$this->assertSame( array( 'html', 'shortcode', 'edit_url' ), array_keys( $answer->get_data()['data'] ) );
+		$this->assertSame( 'BOX {"type":"button","productId":7,"overrides":{"theme":"Lab"}}', $answer->get_data()['data']['html'] );
+		$this->assertSame( '[affibloom id="7" type="button" theme="Lab"]', $answer->get_data()['data']['shortcode'] );
+		$this->assertSame( 'https://site.test/wp-admin/admin.php?page=affibloom-product&id=7', $answer->get_data()['data']['edit_url'] );
+
+		$table = $this->preview(
+			array(
+				'type'    => 'table',
+				'tableId' => 9,
+			)
+		)->get_data()['data'];
+		$this->assertSame( '[affibloom type="table" id="9"]', $table['shortcode'] );
+		$this->assertSame( 'https://site.test/wp-admin/admin.php?page=affibloom-table&id=9', $table['edit_url'] );
+
+		$group = $this->groups->create( 'Best shoes', '' );
+		$grid  = $this->preview(
+			array(
+				'type'    => 'grid',
+				'groupId' => $group->id,
+			)
+		)->get_data()['data'];
+		$this->assertSame( '', $grid['edit_url'] );
+	}
+
+	public function test_edit_url_is_empty_without_products_permission(): void {
+		$this->block();
+		$this->user_can( array( 'edit_posts' ) );
+
+		$data = $this->preview( array( 'productId' => 7 ) )->get_data()['data'];
+
+		$this->assertSame( array( 'html', 'shortcode', 'edit_url' ), array_keys( $data ) );
+		$this->assertSame( '', $data['edit_url'] );
+		$this->assertSame(
+			'',
+			$this->preview(
+				array(
+					'type'    => 'table',
+					'tableId' => 9,
+				)
+			)->get_data()['data']['edit_url']
+		);
+	}
+
+	public function test_an_unnamed_display_is_400(): void {
+		$this->block();
+		$this->user_can( array( 'affibloom_products' ) );
+
+		foreach ( array(
+			array(),
+			array( 'type' => 'grid' ),
+			array(
+				'type'      => 'link',
+				'productId' => 7,
+			),
+			array( 'type' => 'table' ),
+			array( 'productId' => 0 ),
+		) as $attributes ) {
+			$answer = $this->preview( $attributes );
+
+			$this->assertInstanceOf( WP_Error::class, $answer, json_encode( $attributes ) );
+			$this->assertSame( 'affibloom_invalid_display', $answer->get_error_code() );
+			$this->assertSame( array( 'status' => 400 ), $answer->get_error_data() );
+		}
 	}
 }
