@@ -20,4 +20,5 @@ enum LogType: string {
 	case UrlIssueCheck  = 'url_issue_check';
 	case DuplicatedSlug = 'duplicated_slug';
 	case SqlErrors      = 'sql_errors';
+	case Agent          = 'agent';
 }

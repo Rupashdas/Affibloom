@@ -93,4 +93,55 @@ final class PluginTest extends TestCase {
 		self::assertNotFalse( has_action( 'load-affibloom_page_affibloom-group', 'Affibloom\Interface\Admin\GroupScreen->guard()' ) );
 		self::assertNotFalse( has_action( 'load-affibloom_page_affibloom-field', 'Affibloom\Interface\Admin\FieldScreen->guard()' ) );
 	}
+
+	/**
+	 * Phase A, Task AG3: an agent call from nobody (no user logged in) is logged as "unknown", not with a blank name.
+	 *
+	 * @dataProvider agent_log_users
+	 */
+	public function test_the_agent_log_names_the_current_user_or_unknown( bool|string $login, string $expected ): void {
+		$dir = sys_get_temp_dir() . '/affibloom-plugin-agent-log-' . uniqid();
+		Functions\when( 'get_option' )->justReturn( '' );
+		Functions\when( 'wp_upload_dir' )->justReturn( array( 'basedir' => $dir ) );
+		Functions\when( 'wp_get_current_user' )->justReturn( (object) array( 'user_login' => $login ) );
+		Functions\when( '__' )->returnArg();
+		$execute = null;
+		Functions\when( 'wp_register_ability' )->alias(
+			static function ( string $name, array $args ) use ( &$execute ): void {
+				$execute = $args['execute_callback'];
+			}
+		);
+		Actions\expectAdded( 'wp_abilities_api_init' )->whenHappen(
+			static function ( callable $callback ): void {
+				$callback();
+			}
+		);
+
+		Plugin::boot( self::FILE );
+
+		self::assertNotNull( $execute );
+		$execute( array() ); // The agent switch is off, so the call is refused and logged.
+		$files = (array) glob( $dir . '/affibloom-logs/*_agent.log.php' );
+		self::assertCount( 1, $files );
+		self::assertStringContainsString( '] ' . $expected . ' affibloom/get-system-status refused', (string) file_get_contents( (string) $files[0] ) );
+
+		foreach ( (array) glob( $dir . '/affibloom-logs/{,.}*', GLOB_BRACE ) as $file ) {
+			if ( is_file( (string) $file ) ) {
+				unlink( (string) $file );
+			}
+		}
+		rmdir( $dir . '/affibloom-logs' );
+		rmdir( $dir );
+	}
+
+	/**
+	 * @return array<string, array{0: bool|string, 1: string}>
+	 */
+	public static function agent_log_users(): array {
+		return array(
+			'logged in'                   => array( 'editor', 'editor' ),
+			'logged out, empty login'     => array( '', 'unknown' ),
+			'logged out, WordPress value' => array( false, 'unknown' ),
+		);
+	}
 }

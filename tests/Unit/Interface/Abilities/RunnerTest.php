@@ -43,7 +43,7 @@ final class RunnerTest extends TestCase {
 			}
 		);
 
-		$result = ( new Runner( self::agents( false ) ) )->execute( $ability )( array() );
+		$result = ( new Runner( self::agents( false ), AgentLogTest::silent() ) )->execute( $ability )( array() );
 
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'affibloom_agents_off', $result->get_error_code() );
@@ -61,7 +61,7 @@ final class RunnerTest extends TestCase {
 				return array( 'ok' => true );
 			}
 		);
-		$execute  = ( new Runner( self::agents( true ) ) )->execute( $ability );
+		$execute  = ( new Runner( self::agents( true ), AgentLogTest::silent() ) )->execute( $ability );
 
 		$this->assertSame( array( 'ok' => true ), $execute( null ) );
 		$this->assertSame( array(), $received );
@@ -77,7 +77,7 @@ final class RunnerTest extends TestCase {
 			}
 		);
 
-		$result = ( new Runner( self::agents( true ) ) )->execute( $ability )( array() );
+		$result = ( new Runner( self::agents( true ), AgentLogTest::silent() ) )->execute( $ability )( array() );
 
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'affibloom_failed', $result->get_error_code() );
@@ -94,7 +94,7 @@ final class RunnerTest extends TestCase {
 			},
 			static fn(): array => array()
 		);
-		$permit  = ( new Runner( self::agents( false ) ) )->permit( $ability );
+		$permit  = ( new Runner( self::agents( false ), AgentLogTest::silent() ) )->permit( $ability );
 
 		$this->assertTrue( $permit( null ) );
 		$this->assertFalse( $permit( array( 'x' => 1 ) ) );
@@ -130,7 +130,7 @@ final class RunnerTest extends TestCase {
 			}
 		);
 
-		$result = ( new Runner( self::agents( true ) ) )->execute( $ability )( $input );
+		$result = ( new Runner( self::agents( true ), AgentLogTest::silent() ) )->execute( $ability )( $input );
 
 		$this->assertSame( array(), $result );
 		$this->assertSame( array(), $received );
@@ -139,7 +139,7 @@ final class RunnerTest extends TestCase {
 	public function test_a_call_with_no_argument_runs(): void {
 		$ability = self::ability( static fn(): bool => true, static fn(): array => array( 'ok' => 1 ) );
 
-		$this->assertSame( array( 'ok' => 1 ), ( new Runner( self::agents( true ) ) )->execute( $ability )() );
+		$this->assertSame( array( 'ok' => 1 ), ( new Runner( self::agents( true ), AgentLogTest::silent() ) )->execute( $ability )() );
 	}
 
 	public function test_a_php_error_is_also_hidden(): void {
@@ -150,7 +150,7 @@ final class RunnerTest extends TestCase {
 			}
 		);
 
-		$result = ( new Runner( self::agents( true ) ) )->execute( $ability )( array() );
+		$result = ( new Runner( self::agents( true ), AgentLogTest::silent() ) )->execute( $ability )( array() );
 
 		$this->assertSame( 'affibloom_failed', $result->get_error_code() );
 		$this->assertStringNotContainsString( 'secret', $result->get_error_message() );
@@ -160,7 +160,7 @@ final class RunnerTest extends TestCase {
 		\Brain\Monkey\Functions\expect( 'current_user_can' )->once()->with( 'affibloom_settings' )->andReturn( false );
 		$ability = ( new \Affibloom\Interface\Abilities\Definitions\SystemAbilities( static fn() => throw new \LogicException( 'no' ) ) )->abilities()[0];
 
-		$this->assertFalse( ( new Runner( self::agents( true ) ) )->permit( $ability )( null ) );
+		$this->assertFalse( ( new Runner( self::agents( true ), AgentLogTest::silent() ) )->permit( $ability )( null ) );
 	}
 
 	public function test_permit_does_not_consult_the_switch(): void {
@@ -171,6 +171,6 @@ final class RunnerTest extends TestCase {
 			}
 		};
 
-		$this->assertTrue( ( new Runner( $agents ) )->permit( $ability )( array() ) );
+		$this->assertTrue( ( new Runner( $agents, AgentLogTest::silent() ) )->permit( $ability )( array() ) );
 	}
 }

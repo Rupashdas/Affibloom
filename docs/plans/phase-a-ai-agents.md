@@ -323,14 +323,16 @@ The inputs and conditions most likely to bite a person, each pinned by a test in
 - `Runner::permit` records `refused permission` when the permission closure says false. `Runner::execute` records `ok`, `refused affibloom_agents_off`, or `error <class>: <message>`.
 - Writes use `force: true`, so they happen with `enable_logs` off. A refusal while agent access is off is logged too (it shows someone tried).
 
-- [ ] **Step 1: Write the tests.**
+- [x] **Step 1: Write the tests.**
   - `AgentLogTest::test_a_success_is_logged` — a `Logger` fake receives `LogType::Agent`, `admin affibloom/get-system-status ok`, `true`.
   - `AgentLogTest::test_a_refusal_is_logged` — `Runner::permit` with a false permission writes `… refused permission`.
   - `AgentLogTest::test_a_failure_is_logged_with_its_reason` — the closure throws `RuntimeException('db gone')`; the log line ends `error RuntimeException: db gone`; the returned error still hides it (AG2's test stays green).
   - `AgentLogTest::test_agents_off_is_logged` — `… refused affibloom_agents_off`.
-- [ ] **Step 2: `LogType::Agent`, `AgentLog`, the `Runner` calls, the `Plugin` wiring** (`new AgentLog( $this->file_log(), static fn(): string => wp_get_current_user()->user_login ?: 'unknown' )`) **and the Logs template row.**
-- [ ] **Step 3: Checks.** `composer test:unit`; `vendor/bin/phpcs` on the changed files; on Local repeat AG2 step 6's three commands, then open `http://plugin-dev.local/wp-admin/admin.php?page=affibloom-logs` at 1280 px: the "AI Agents" box shows one `refused affibloom_agents_off` line and one `ok` line.
-- [ ] **Step 4: Commit** — "Log every AI agent call to the AI Agents log"
+- [x] **Step 2: `LogType::Agent`, `AgentLog`, the `Runner` calls, the `Plugin` wiring** (`new AgentLog( $this->file_log(), static fn(): string => wp_get_current_user()->user_login ?: 'unknown' )`) **and the Logs template row.**
+- [x] **Step 3: Checks.** `composer test:unit`; `vendor/bin/phpcs` on the changed files; on Local repeat AG2 step 6's three commands, then open `http://plugin-dev.local/wp-admin/admin.php?page=affibloom-logs` at 1280 px: the "AI Agents" box shows one `refused affibloom_agents_off` line and one `ok` line.
+- [x] **Step 4: Commit** — "Log every AI agent call to the AI Agents log"
+
+*Note (2026-12-18):* done. `composer test:unit` 1,371 pass (6 new in `AgentLogTest`, including a granted permission logging nothing and a line-break test); `composer lint` and `composer analyse` clean. Local as `magnumdev1`: the agent log held `refused affibloom_agents_off` while off, then `ok` after switching on; a throwaway subscriber (deleted again) got core's `ability_invalid_permissions` and the log line `tmpsub affibloom/get-system-status refused permission`; the option was deleted again. The 1280 px screenshot of the Logs screen was left for the Manager. Rulings: (1) the `agents_off` log detail is taken from `Errors::agents_off()->get_error_code()`, so no new `affibloom_` literal (`DataInventoryCoverageTest`). (2) `FileLog::write` already collapses `\r`/`\n`; `AgentLog` does the same before writing, so it holds with any `Logger`, pinned by a test. (3) Existing `Runner` constructions in tests take `AgentLogTest::silent()`. (4) `Plugin` builds the user closure with an explicit empty check, as `phpcs` forbids the short ternary. Fix pass: a logged-out user gives `user_login` false, so the login is cast to a string (it was a TypeError that stopped the call being logged); `AgentLog::record()` never throws, so a failed log write cannot change an agent result or permission check; the logged reason is cut at 300 characters with whitespace collapsed. Redaction of specific secrets in reasons comes with the Amazon abilities in Phase 3e. Accepted limits: `ok` is written before core checks the output against `output_schema`, so an `ability_invalid_output` still logs `ok`; and a denial added later by another plugin through the `wp_ability_permission_result` filter is not logged, because our callback said yes. AG4 must check the MCP Adapter tool listing for extra log lines.
 
 ---
 

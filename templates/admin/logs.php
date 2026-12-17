@@ -18,6 +18,7 @@ $affibloom_boxes = array(
 	'url_issue_check'  => array( __( 'Link Alerts', 'affibloom' ), __( 'Every time a health check finds a problem with a URL.', 'affibloom' ) ),
 	'duplicated_slug'  => array( __( 'Duplicate Slug Changes', 'affibloom' ), __( 'Any slug conflicts we detect when changing a permalink.', 'affibloom' ) ),
 	'sql_errors'       => array( __( 'SQL Errors', 'affibloom' ), __( 'Any database errors that occur.', 'affibloom' ) ),
+	'agent'            => array( __( 'AI Agents', 'affibloom' ), __( 'Every call an AI agent makes to Affibloom, and what came of it.', 'affibloom' ) ),
 );
 ?>
 <div class="wrap affibloom-admin">
@@ -49,7 +50,7 @@ $affibloom_boxes = array(
 								'name'    => 'settings[enable_logs]',
 								'label'   => __( 'Enable Logs', 'affibloom' ),
 								'checked' => $view['settings']->bool( 'enable_logs' ),
-								'note'    => __( 'Off, only database errors and table repairs are written. Logs are kept for 14 days.', 'affibloom' ),
+								'note'    => __( 'Off, only database errors, table repairs and AI agent calls are written. Logs are kept for 14 days.', 'affibloom' ),
 							)
 						);
 						?>

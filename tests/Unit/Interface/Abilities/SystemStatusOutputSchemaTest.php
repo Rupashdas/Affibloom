@@ -65,7 +65,7 @@ final class SystemStatusOutputSchemaTest extends TestCase {
 			}
 		};
 
-		$answer = ( new Runner( $agents ) )->execute( $ability )( null );
+		$answer = ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $ability )( null );
 
 		$this->assertIsArray( $answer );
 		$this->assertSame( array(), self::violations( $ability->output_schema, $answer, '$' ) );

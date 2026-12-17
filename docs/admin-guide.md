@@ -304,8 +304,8 @@ Lasso's cloud (section 15).
 Logs and DB Status are not in the menu (as in Lasso); open them by their address.
 
 - **Logs** (`wp-admin/admin.php?page=affibloom-logs`): what Affibloom did in the background, by kind (Link Discovery,
-  Amazon Processing, Amazon Product API Errors, Link Alerts, Duplicate Slug Changes, SQL Errors), newest file of each.
-  **Enable Logs** writes them all; when off, only database errors and table repairs are written. Logs are kept 14 days.
+  Amazon Processing, Amazon Product API Errors, Link Alerts, Duplicate Slug Changes, SQL Errors, AI Agents), newest file of each.
+  **Enable Logs** writes them all; when off, only database errors, table repairs and AI agent calls are written. Logs are kept 14 days.
 - **DB Status** (`…page=affibloom-db-status`): Affibloom's database tables and whether each is current. A table that is
   missing or out of date is repaired by itself the first time an error names it.
 - **Export:** the Dashboard's **Export CSV** downloads the whole library (with no tab chosen) or the current issue

@@ -243,6 +243,7 @@ use Affibloom\Application\Shell\SetupState;
 use Affibloom\Application\Shell\SystemStatus;
 use Affibloom\Infrastructure\WordPress\OptionAgentSwitch;
 use Affibloom\Interface\Abilities\AbilitiesModule;
+use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Catalog as AbilityCatalog;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
 use Affibloom\Interface\Abilities\Runner as AbilityRunner;
@@ -744,7 +745,19 @@ final class Plugin {
 				$extensions
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
-			new AbilitiesModule( new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ) ) ), new AbilityRunner( new OptionAgentSwitch() ) ),
+			new AbilitiesModule(
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ) ) ),
+				new AbilityRunner(
+					new OptionAgentSwitch(),
+					new AgentLog(
+						$this->file_log(),
+						static function (): string {
+							$login = (string) wp_get_current_user()->user_login; // False when nobody is logged in.
+							return '' === $login ? 'unknown' : $login;
+						}
+					)
+				)
+			),
 			// Task LM1: helper plugins get the extension API on plugins_loaded.
 			new ReadyAction( new Api( AFFIBLOOM_VERSION, $this->navigation(), $extensions, new ProductAccess( $products, new PostTypeProductRepository(), ( new WpPostDates() )->set( ... ), ( new WpPostDates() )->get( ... ) ), new SettingsAccess( $settings ), new DisplayAccess( $display ), new FieldAccess( $fields ), new GroupAccess( $groups ), new AmazonAccess( new TableAmazonProductRepository() ), new ViewAccess( $views, new OptionTourState(), $this->bulk_sync(), SiteStripeNotice::dismissed( ... ), SiteStripeNotice::dismiss( ... ) ), new VariantAccess( $variants, new PostTypeProductRepository() ), new IssueAccess( new TableLinkIssueRepository(), new PostMetaAlertDismissals(), new PostTypeProductRepository() ), new TableAccess( new PostTypeTableRepository(), fn ( int $field ): bool => null !== $this->table_service()->field( $field ), new PostTypeProductRepository() ), new OpportunityAccess( new TableLinkLocationRepository() ), new BlockAccess( $groups ), new AiTextAccess( new AiTextService( new OptionAiTextRepository() ) ), new ClickAccess( new TableClickStore() ) ) ),
 			// F38 N1, D13 (Tasks ON6, ON7): the wizard opens by itself once on a new site, and Go to Dashboard ends it.

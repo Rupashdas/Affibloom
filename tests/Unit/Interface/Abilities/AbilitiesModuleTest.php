@@ -26,7 +26,8 @@ final class AbilitiesModuleTest extends TestCase {
 				public function on(): bool {
 					return false;
 				}
-			}
+			},
+			AgentLogTest::silent()
 		);
 	}
 

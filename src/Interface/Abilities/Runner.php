@@ -25,8 +25,9 @@ final class Runner {
 	 * Builds the runner.
 	 *
 	 * @param AgentSwitch $agents Whether agents may use Affibloom.
+	 * @param AgentLog    $log    Where each outcome is recorded.
 	 */
-	public function __construct( private AgentSwitch $agents ) {}
+	public function __construct( private AgentSwitch $agents, private AgentLog $log ) {}
 
 	/**
 	 * The permission callback for an ability.
@@ -35,7 +36,14 @@ final class Runner {
 	 * @return Closure(mixed): bool
 	 */
 	public function permit( Ability $ability ): Closure {
-		return static fn( $input = null ): bool => ( $ability->permission )( is_array( $input ) ? $input : array() );
+		return function ( $input = null ) use ( $ability ): bool {
+			$allowed = ( $ability->permission )( is_array( $input ) ? $input : array() );
+			if ( ! $allowed ) {
+				$this->log->record( $ability->name, 'refused', 'permission' );
+			}
+
+			return $allowed;
+		};
 	}
 
 	/**
@@ -47,14 +55,22 @@ final class Runner {
 	public function execute( Ability $ability ): Closure {
 		return function ( $input = null ) use ( $ability ) {
 			if ( ! $this->agents->on() ) {
-				return Errors::agents_off();
+				$refusal = Errors::agents_off();
+				$this->log->record( $ability->name, 'refused', $refusal->get_error_code() );
+
+				return $refusal;
 			}
 
 			try {
-				return ( $ability->execute )( is_array( $input ) ? $input : array() );
-			} catch ( Throwable ) {
+				$answer = ( $ability->execute )( is_array( $input ) ? $input : array() );
+			} catch ( Throwable $e ) {
+				$this->log->record( $ability->name, 'error', $e::class . ': ' . $e->getMessage() );
+
 				return Errors::failed();
 			}
+			$this->log->record( $ability->name, 'ok' );
+
+			return $answer;
 		};
 	}
 }
