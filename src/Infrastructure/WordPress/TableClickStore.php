@@ -76,7 +76,7 @@ KEY location_day (location_id,day)';
 	public function totals_since( string $day, array $product_ids ): array {
 		global $wpdb;
 
-		$ids = array_values( array_map( 'intval', $product_ids ) );
+		$ids = array_map( 'intval', $product_ids );
 		if ( array() === $ids ) {
 			return array();
 		}

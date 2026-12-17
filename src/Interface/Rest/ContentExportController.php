@@ -14,7 +14,6 @@ use Affibloom\Domain\Opportunity\OpportunityQuery;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\OpportunitiesScreen;
 use Affibloom\Module;
-use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -63,7 +62,7 @@ final class ContentExportController implements Module {
 	 * @param WP_REST_Request $request The list's arguments.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
-	public function export( WP_REST_Request $request ): WP_REST_Response|WP_Error {
+	public function export( WP_REST_Request $request ): WP_REST_Response {
 		$query  = OpportunitiesScreen::query( OpportunityQuery::CONTENT, sanitize_text_field( (string) $request['search'] ), (string) $request['orderby'], (string) $request['order'], 1, 0 );
 		$filter = OpportunitiesScreen::filter( (string) $request['show'], (string) $request['content_type'], (int) $request['category'], (int) $request['min_clicks'] );
 

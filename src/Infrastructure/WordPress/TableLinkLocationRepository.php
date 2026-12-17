@@ -246,7 +246,7 @@ KEY display_type (display_type)";
 	public function counts_for( array $product_ids ): array {
 		global $wpdb;
 
-		$ids = array_values( array_map( 'intval', $product_ids ) );
+		$ids = array_map( 'intval', $product_ids );
 		if ( array() === $ids ) {
 			return array();
 		}

@@ -100,14 +100,14 @@ $affibloom_value_type = match ( $affibloom_field->type ) {
 	<div class="affibloom-field-row__value">
 		<?php if ( FieldType::Rating === $affibloom_field->type ) : ?>
 			<input type="number" class="affibloom-input affibloom-input--rating" id="<?php echo esc_attr( $affibloom_value_id ); ?>" data-field-value
-				value="<?php echo esc_attr( $affibloom_row->value ); ?>" min="1" max="5" step="0.1" placeholder="3.5"<?php if ( '' !== $affibloom_describe ) : ?> aria-describedby="<?php echo esc_attr( $affibloom_describe ); ?>"<?php endif; ?>>
+				value="<?php echo esc_attr( $affibloom_row->value ); ?>" min="1" max="5" step="0.1" placeholder="3.5"<?php echo '' === $affibloom_describe ? '' : ' aria-describedby="' . esc_attr( $affibloom_describe ) . '"'; ?>>
 			<span class="affibloom-stars" style="--rating: <?php echo esc_attr( is_numeric( $affibloom_row->value ) ? $affibloom_row->value : '0' ); ?>;" aria-hidden="true" data-field-stars></span>
 		<?php elseif ( $affibloom_field->type->is_multiline() ) : ?>
 			<textarea class="affibloom-input affibloom-input--area" id="<?php echo esc_attr( $affibloom_value_id ); ?>" rows="3" data-field-value
-				placeholder="<?php echo esc_attr( $affibloom_field->description ); ?>"<?php if ( '' !== $affibloom_describe ) : ?> aria-describedby="<?php echo esc_attr( $affibloom_describe ); ?>"<?php endif; ?>><?php echo esc_textarea( $affibloom_row->value ); ?></textarea>
+				placeholder="<?php echo esc_attr( $affibloom_field->description ); ?>"<?php echo '' === $affibloom_describe ? '' : ' aria-describedby="' . esc_attr( $affibloom_describe ) . '"'; ?>><?php echo esc_textarea( $affibloom_row->value ); ?></textarea>
 		<?php else : ?>
 			<input type="<?php echo esc_attr( $affibloom_value_type ); ?>" class="affibloom-input" id="<?php echo esc_attr( $affibloom_value_id ); ?>" data-field-value
-				value="<?php echo esc_attr( $affibloom_row->value ); ?>" placeholder="<?php echo esc_attr( $affibloom_field->description ); ?>"<?php if ( '' !== $affibloom_describe ) : ?> aria-describedby="<?php echo esc_attr( $affibloom_describe ); ?>"<?php endif; ?>>
+				value="<?php echo esc_attr( $affibloom_row->value ); ?>" placeholder="<?php echo esc_attr( $affibloom_field->description ); ?>"<?php echo '' === $affibloom_describe ? '' : ' aria-describedby="' . esc_attr( $affibloom_describe ) . '"'; ?>>
 		<?php endif; ?>
 	</div>
 	<p class="affibloom-field__error" id="<?php echo esc_attr( $affibloom_error_id ); ?>" data-field-value-error hidden></p>

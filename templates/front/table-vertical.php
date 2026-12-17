@@ -25,7 +25,7 @@ $affibloom_vertical_lines  = count( $table->rows[0]['cells'] ?? array() );
 				<tr>
 					<?php $affibloom_vertical_after_badge = false; ?>
 					<?php foreach ( $table->rows as $affibloom_row ) : ?>
-						<td class="text-center field field-group-detail"<?php if ( '' !== $affibloom_vertical_width ) : ?> style="width: <?php echo esc_attr( $affibloom_vertical_width ); ?>%"<?php endif; ?>>
+						<td class="text-center field field-group-detail"<?php echo '' === $affibloom_vertical_width ? '' : ' style="width: ' . esc_attr( $affibloom_vertical_width ) . '%"'; ?>>
 							<div class="cell<?php echo '' !== $affibloom_row['badge'] ? ' has-badge-text' : ''; ?><?php echo $affibloom_vertical_after_badge ? ' no-border-left' : ''; ?>">
 								<?php if ( 0 === $affibloom_vertical_line ) : ?>
 									<div class="badge-text-wrapper">

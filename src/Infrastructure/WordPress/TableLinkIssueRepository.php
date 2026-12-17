@@ -72,7 +72,7 @@ KEY last_checked_at (last_checked_at)";
 	public function rows( array $product_ids ): array {
 		global $wpdb;
 
-		$ids = array_values( array_map( 'intval', $product_ids ) );
+		$ids = array_map( 'intval', $product_ids );
 		if ( array() === $ids ) {
 			return array();
 		}
@@ -98,7 +98,7 @@ KEY last_checked_at (last_checked_at)";
 	public function published_after( array $product_ids, DateTimeImmutable $after ): array {
 		global $wpdb;
 
-		$ids = array_values( array_map( 'intval', $product_ids ) );
+		$ids = array_map( 'intval', $product_ids );
 		if ( array() === $ids ) {
 			return array();
 		}

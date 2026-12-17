@@ -146,8 +146,10 @@ final class OpportunitiesScreen {
 	 * Prints the page. WordPress has already checked the capability (Capabilities::PRODUCTS, D20).
 	 */
 	public function render(): void {
-		// F38 R35 (Task ON5): Lasso's `?reseteducation` brings the closed intro boxes back; a change, so only with a nonce.
-		if ( AdminRequest::has( 'reseteducation' ) && check_admin_referer( 'affibloom_reseteducation' ) ) {
+		// F38 R35 (Task ON5): Lasso's `?reseteducation` brings the closed intro boxes back; a change, so only with a nonce
+		// (check_admin_referer stops the request when the nonce is wrong).
+		if ( AdminRequest::has( 'reseteducation' ) ) {
+			check_admin_referer( 'affibloom_reseteducation' );
 			$this->intros->reset();
 		}
 		$tab    = AdminRequest::key( 'tab', OpportunityQuery::LINKS );

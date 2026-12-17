@@ -27,7 +27,14 @@ $affibloom_data     = $view['data'] ?? array();
 	<span class="affibloom-toggle">
 		<input type="checkbox" class="affibloom-toggle__input" role="switch" id="<?php echo esc_attr( $view['id'] ); ?>"
 			name="<?php echo esc_attr( $view['name'] ); ?>" value="1" <?php checked( $view['checked'] ); ?>
-			<?php echo '' === $affibloom_described ? '' : 'aria-describedby="' . esc_attr( $affibloom_described ) . '"'; ?><?php disabled( $affibloom_disabled ); ?><?php foreach ( $affibloom_data as $affibloom_attribute => $affibloom_value ) : ?> data-<?php echo esc_attr( $affibloom_attribute ); ?>="<?php echo esc_attr( $affibloom_value ); ?>"<?php endforeach; ?>>
+			<?php
+			echo '' === $affibloom_described ? '' : 'aria-describedby="' . esc_attr( $affibloom_described ) . '"';
+			disabled( $affibloom_disabled );
+			foreach ( $affibloom_data as $affibloom_attribute => $affibloom_value ) {
+				echo ' data-' . esc_attr( $affibloom_attribute ) . '="' . esc_attr( $affibloom_value ) . '"';
+			}
+			?>
+>
 		<span class="affibloom-toggle__track" aria-hidden="true"></span>
 	</span>
 	<label class="affibloom-toggle-row__label" for="<?php echo esc_attr( $view['id'] ); ?>"><?php echo esc_html( $view['label'] ); ?></label>

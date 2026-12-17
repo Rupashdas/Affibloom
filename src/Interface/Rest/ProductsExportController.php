@@ -17,7 +17,6 @@ use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Module;
 use Generator;
-use WP_Error;
 use WP_REST_Response;
 use WP_REST_Server;
 
@@ -68,7 +67,7 @@ final class ProductsExportController implements Module {
 	/**
 	 * The CSV.
 	 */
-	public function export(): WP_REST_Response|WP_Error {
+	public function export(): WP_REST_Response {
 		return CsvResponse::of( $this->rows(), 'affibloom-products-' . wp_date( 'Y-m-d' ) . '.csv' );
 	}
 

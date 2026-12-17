@@ -215,7 +215,7 @@ final class ProductScreen {
 		$used        = $this->counts->of( array( $id ) )[ $id ] ?? 0;
 		// The Opportunities tab's badge on every tab: Link Opportunities' rows for the product (F22 R34; Task O5).
 		$found = $this->opportunities->links( new OpportunityQuery( '', '', '', 1, $id ) )->total;
-		$tab = AdminRequest::key( 'tab', '' );
+		$tab   = AdminRequest::key( 'tab', '' );
 		// F22 R34-R36 (Task O5): Opportunities is a tab of this page (`&tab=opportunities`), Link Opportunities' list for
 		// the product, redrawn in place through GET /opportunities/links?product=&context=product.
 		if ( 'opportunities' === $tab ) {

@@ -25,7 +25,7 @@ $affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode(
 ?>
 <?php if ( FieldType::Rating === $affibloom_table_field->type ) : ?>
 	<?php $affibloom_table_rating = is_numeric( trim( $affibloom_table_value ) ) ? trim( $affibloom_table_value ) : '3.5'; ?>
-	<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
+	<?php echo '' === $affibloom_table_label ? '' : '<div class="field-name"><strong>' . esc_html( $affibloom_table_label ) . ':</strong></div>'; ?>
 	<div data-tooltip="<?php echo esc_attr( $affibloom_table_field->name ); ?>">
 		<div class="affibloom-stars" style="--rating: <?php echo esc_attr( $affibloom_table_rating ); ?>">
 			<span class="affibloom-stars-value"><?php echo esc_html( number_format( (float) $affibloom_table_rating, 1, '.', '' ) ); ?></span>
@@ -77,7 +77,7 @@ $affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode(
 			</div>
 		<?php elseif ( in_array( $affibloom_table_field->id, array( 2, 3 ), true ) ) : ?>
 			<div class="affibloom-fields-<?php echo esc_attr( sanitize_title( $affibloom_table_field->name ) ); ?> affibloom-fields-<?php echo esc_attr( (string) $affibloom_table_field->id ); ?>">
-				<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
+				<?php echo '' === $affibloom_table_label ? '' : '<div class="field-name"><strong>' . esc_html( $affibloom_table_label ) . ':</strong></div>'; ?>
 				<?php if ( array() !== $affibloom_table_lines ) : ?>
 					<ul>
 						<?php foreach ( $affibloom_table_lines as $affibloom_table_line ) : ?>
@@ -93,7 +93,7 @@ $affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode(
 		<?php elseif ( FieldType::Editor === $affibloom_table_field->type ) : ?>
 			<div class="description-content">
 				<div class="affibloom-fields-single">
-					<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
+					<?php echo '' === $affibloom_table_label ? '' : '<div class="field-name"><strong>' . esc_html( $affibloom_table_label ) . ':</strong></div>'; ?>
 					<div class="field-value">
 						<span><?php echo wp_kses_post( $affibloom_table_value ); ?></span>
 					</div>
@@ -102,7 +102,7 @@ $affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode(
 		<?php elseif ( FieldType::BulletedList === $affibloom_table_field->type || FieldType::NumberedList === $affibloom_table_field->type ) : ?>
 			<?php $affibloom_table_tag = FieldType::BulletedList === $affibloom_table_field->type ? 'ul' : 'ol'; ?>
 			<div class="affibloom-fields-<?php echo esc_attr( sanitize_title( $affibloom_table_field->name ) ); ?> affibloom-fields-<?php echo esc_attr( (string) $affibloom_table_field->id ); ?>">
-				<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
+				<?php echo '' === $affibloom_table_label ? '' : '<div class="field-name"><strong>' . esc_html( $affibloom_table_label ) . ':</strong></div>'; ?>
 				<?php if ( array() !== $affibloom_table_lines ) : ?>
 					<<?php echo tag_escape( $affibloom_table_tag ); ?> class="list">
 						<?php foreach ( $affibloom_table_lines as $affibloom_table_line ) : ?>
@@ -113,7 +113,7 @@ $affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode(
 			</div>
 		<?php elseif ( FieldType::CopyClipboard === $affibloom_table_field->type ) : ?>
 			<div class="affibloom-fields-single affibloom-field-copy-clipboard">
-				<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
+				<?php echo '' === $affibloom_table_label ? '' : '<div class="field-name"><strong>' . esc_html( $affibloom_table_label ) . ':</strong></div>'; ?>
 				<div class="field-value">
 					<?php if ( '' !== $affibloom_table_value ) : ?>
 						<span class="affibloom-copy-clipboard-value"><?php echo esc_html( $affibloom_table_value ); ?></span><button type="button" class="affibloom-copy-clipboard-btn" aria-label="<?php esc_attr_e( 'Copy to clipboard', 'affibloom' ); ?>" data-copy-value="<?php echo esc_attr( $affibloom_table_value ); ?>"><svg class="affibloom-copy-clipboard-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>
@@ -140,7 +140,7 @@ $affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode(
 			$affibloom_table_class = 0 === strcasecmp( trim( $affibloom_table_value ), 'Yes' ) ? 'green' : ( 0 === strcasecmp( trim( $affibloom_table_value ), 'No' ) ? 'red' : '' );
 			?>
 			<div class="affibloom-fields-single">
-				<?php if ( '' !== $affibloom_table_label ) : ?><div class="field-name"><strong><?php echo esc_html( $affibloom_table_label ); ?>:</strong></div><?php endif; ?>
+				<?php echo '' === $affibloom_table_label ? '' : '<div class="field-name"><strong>' . esc_html( $affibloom_table_label ) . ':</strong></div>'; ?>
 				<div class="field-value">
 					<span class="<?php echo esc_attr( $affibloom_table_class ); ?>"><?php echo nl2br( wp_kses_post( $affibloom_table_value ) ); ?></span>
 				</div>
