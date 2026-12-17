@@ -25,6 +25,7 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
+use Affibloom\Interface\HostAccess;
 use Affibloom\Interface\Rest\ProductsController;
 use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
 use Affibloom\Tests\Unit\Fakes\FixedLocationClicks;
@@ -85,7 +86,7 @@ final class ProductAbilitiesTest extends TestCase {
 		$service  = new ProductService( $this->kit->products, $resolver, $settings, new ProductInput( $links ), $links, InMemoryAmazonProducts::without_amazon() );
 		$lookup   = new ProductLookup( $service, $this->kit->products );
 		$view     = $this->kit->view();
-		$places   = new LocationService( $this->kit->locations, new ClickReport( new FixedLocationClicks( array( 31 => 4 ) ) ) );
+		$places   = new LocationService( $this->kit->locations, new ClickReport( new FixedLocationClicks( array( 31 => 4 ) ) ), HostAccess::can_read( ... ) );
 		$bulk     = new BulkAddService( $service, $this->runs, $this->job, static fn(): float => 1797588000.0 );
 
 		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder() ) )->abilities();

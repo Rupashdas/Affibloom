@@ -11,6 +11,7 @@ namespace Affibloom\Application\Locations;
 
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Domain\LinkIndex\LinkLocationRepository;
+use Affibloom\Domain\LinkIndex\LocationHost;
 use Affibloom\Domain\LinkIndex\LocationPage;
 use Closure;
 
@@ -24,10 +25,11 @@ final class LocationService {
 	/**
 	 * Builds the service.
 	 *
-	 * @param LinkLocationRepository $rows   The link index.
-	 * @param ClickReport|null       $clicks The clicks per location (Task 34C).
+	 * @param LinkLocationRepository  $rows     The link index.
+	 * @param ClickReport|null        $clicks   The clicks per location (Task 34C).
+	 * @param Closure(int): bool|null $can_read Whether the reader may see a host post: the one rule for the tab, its REST list and the agents' list. A post they may not see keeps its rows but loses its title, status and address. Null: every post is shown.
 	 */
-	public function __construct( private LinkLocationRepository $rows, private ?ClickReport $clicks = null ) {}
+	public function __construct( private LinkLocationRepository $rows, private ?ClickReport $clicks = null, private ?Closure $can_read = null ) {}
 
 	/**
 	 * One page of the posts that use the product.
@@ -38,7 +40,18 @@ final class LocationService {
 	 * @param int    $page       The page asked for.
 	 */
 	public function page( int $product_id, string $search, string $order, int $page ): LocationPage {
-		return $this->rows->product_locations( $product_id, trim( $search ), 'asc' === $order ? 'asc' : 'desc', max( 1, $page ), LocationPage::PER_PAGE );
+		$found = $this->rows->product_locations( $product_id, trim( $search ), 'asc' === $order ? 'asc' : 'desc', max( 1, $page ), LocationPage::PER_PAGE );
+		if ( null === $this->can_read ) {
+			return $found;
+		}
+		$can_read = $this->can_read;
+
+		return new LocationPage(
+			array_map( static fn( LocationHost $host ): LocationHost => $can_read( $host->id ) ? $host : $host->hidden(), $found->items ),
+			$found->total,
+			$found->page,
+			$found->per_page
+		);
 	}
 
 	/**
@@ -56,26 +69,24 @@ final class LocationService {
 	 * One page of the places that use the product, a row to a place, each with its clicks (what an agent reads; the tab
 	 * itself draws the same page from page() and clicks()).
 	 *
-	 * @param int                $product_id The product.
-	 * @param string             $search     What was typed.
-	 * @param string             $order      'asc', 'desc', or '' for the title descending.
-	 * @param int                $page       The page asked for.
-	 * @param int                $now        Now, as a Unix time.
-	 * @param Closure(int): bool $can_read Whether the caller may read a host post; a post they may not has no title and no address in the answer (its rows stay, so the totals and pages are right).
+	 * @param int    $product_id The product.
+	 * @param string $search     What was typed.
+	 * @param string $order      'asc', 'desc', or '' for the title descending.
+	 * @param int    $page       The page asked for.
+	 * @param int    $now        Now, as a Unix time.
 	 * @return array{items: list<array{id: int, post_id: int, title: string, url: string, type: string, clicks_30d: int}>, total: int, page: int, per_page: int, pages: int}
 	 */
-	public function listing( int $product_id, string $search, string $order, int $page, int $now, Closure $can_read ): array {
+	public function listing( int $product_id, string $search, string $order, int $page, int $now ): array {
 		$found  = $this->page( $product_id, $search, $order, $page );
 		$clicks = $this->clicks( $found, $now );
 		$items  = array();
 		foreach ( $found->items as $host ) {
-			$readable = $can_read( $host->id );
 			foreach ( $host->places as $place ) {
 				$items[] = array(
 					'id'         => $place->id,
 					'post_id'    => $host->id,
-					'title'      => $readable ? $host->title : '',
-					'url'        => $readable ? $host->url : '',
+					'title'      => $host->title,
+					'url'        => $host->url,
 					'type'       => $place->kind(),
 					'clicks_30d' => $clicks[ $place->id ] ?? 0,
 				);

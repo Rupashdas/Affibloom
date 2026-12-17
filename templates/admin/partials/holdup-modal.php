@@ -28,7 +28,11 @@ defined( 'ABSPATH' ) || exit;
 				<ul class="affibloom-holdup__hosts">
 					<?php foreach ( $view['hosts']->items as $affibloom_holdup_host ) : ?>
 						<li>
-							<a href="<?php echo esc_url( (string) get_edit_post_link( $affibloom_holdup_host->id, 'raw' ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( '' !== $affibloom_holdup_host->title ? $affibloom_holdup_host->title : __( '(no title)', 'affibloom' ) ); ?></a>
+							<?php if ( $affibloom_holdup_host->readable ) : ?>
+								<a href="<?php echo esc_url( (string) get_edit_post_link( $affibloom_holdup_host->id, 'raw' ) ); ?>" target="_blank" rel="noopener"><?php echo esc_html( '' !== $affibloom_holdup_host->title ? $affibloom_holdup_host->title : __( '(no title)', 'affibloom' ) ); ?></a>
+							<?php else : ?>
+								<?php esc_html_e( 'A post you cannot view', 'affibloom' ); ?>
+							<?php endif; ?>
 						</li>
 					<?php endforeach; ?>
 				</ul>

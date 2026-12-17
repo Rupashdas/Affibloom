@@ -18,6 +18,7 @@ use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Front\BoxAssets;
 use Affibloom\Interface\IconStyles;
 use Affibloom\Module;
+use Closure;
 use WP_Error;
 use WP_HTML_Tag_Processor;
 use WP_REST_Request;
@@ -56,6 +57,7 @@ final class LocationPreviewController implements Module {
 	 * @param SettingsRepository     $settings The site's settings: its custom CSS.
 	 * @param BoxAssets              $assets   The box's stylesheets and phone script.
 	 * @param IconStyles             $icons    The site's icon CSS.
+	 * @param Closure(int): bool     $can_read Whether the user may read a host post (HostAccess::can_read).
 	 */
 	public function __construct(
 		private LocationPreview $preview,
@@ -63,6 +65,7 @@ final class LocationPreviewController implements Module {
 		private SettingsRepository $settings,
 		private BoxAssets $assets,
 		private IconStyles $icons,
+		private Closure $can_read,
 	) {}
 
 	/**
@@ -94,7 +97,7 @@ final class LocationPreviewController implements Module {
 	}
 
 	/**
-	 * The preview; 404 when the row is gone (the index was rebuilt meanwhile).
+	 * The preview; 404 when the row is gone (the index was rebuilt meanwhile), 403 when the user may not read the post it is in.
 	 *
 	 * @param WP_REST_Request $request Request with "id".
 	 * @phpstan-param WP_REST_Request<array{id: int}> $request
@@ -105,7 +108,10 @@ final class LocationPreviewController implements Module {
 			return new WP_Error( 'affibloom_location_not_found', __( 'This location is no longer in the index. Reload the page.', 'affibloom' ), array( 'status' => 404 ) );
 		}
 		$location = $found['location'];
-		$host     = get_the_title( $location->host_id );
+		if ( ! ( $this->can_read )( $location->host_id ) ) {
+			return new WP_Error( 'rest_forbidden', __( 'You cannot view the post this location is in.', 'affibloom' ), array( 'status' => 403 ) );
+		}
+		$host = get_the_title( $location->host_id );
 
 		if ( $found['display'] ) {
 			$display = $this->display->current();

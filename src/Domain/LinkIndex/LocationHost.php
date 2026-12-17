@@ -22,7 +22,8 @@ final class LocationHost {
 	 * @param string                $title  Its title.
 	 * @param string                $status Its status (publish, future, draft, pending, private; F21 D6).
 	 * @param string                $url    Its permalink, as indexed.
-	 * @param list<ProductLocation> $places The places in it.
+	 * @param list<ProductLocation> $places   The places in it.
+	 * @param bool                  $readable Whether the reader may see the post; when not, title, status and address are empty.
 	 */
 	public function __construct(
 		public readonly int $id,
@@ -30,7 +31,16 @@ final class LocationHost {
 		public readonly string $status,
 		public readonly string $url,
 		public readonly array $places,
+		public readonly bool $readable = true,
 	) {}
+
+	/**
+	 * The same host as a reader who may not read the post sees it: the places stay (so counts and rows are right), the
+	 * title, status and address do not.
+	 */
+	public function hidden(): self {
+		return new self( $this->id, '', '', '', $this->places, false );
+	}
 
 	/**
 	 * Whether the post is published; any other status is shown beside its title (AC26).

@@ -5,7 +5,7 @@
  * R13). Taken out of location-row.php on its second use (Link Opportunities, Task O1).
  *
  * @package Affibloom
- * @var array{place: \Affibloom\Domain\LinkIndex\ProductLocation} $view
+ * @var array{place: \Affibloom\Domain\LinkIndex\ProductLocation, preview?: bool} $view
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -24,7 +24,14 @@ $affibloom_place_types = array(
 );
 $affibloom_place_type  = $affibloom_place_types[ $affibloom_place->kind() ];
 ?>
+<?php if ( $view['preview'] ?? true ) : ?>
 <button type="button" class="affibloom-alert affibloom-location__type" data-location-preview="<?php echo esc_attr( (string) $affibloom_place->id ); ?>" data-tip="<?php echo esc_attr( $affibloom_place_type[1] ); ?>">
 	<?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_place_type[0] ) ); ?>
 	<span class="screen-reader-text"><?php echo esc_html( $affibloom_place_type[1] ); ?></span>
 </button>
+<?php else : // A post the user may not read has no preview: the type is only shown. ?>
+<span class="affibloom-alert affibloom-location__type" data-tip="<?php echo esc_attr( $affibloom_place_type[1] ); ?>">
+	<?php $this->render( 'admin/partials/icon', array( 'name' => $affibloom_place_type[0] ) ); ?>
+	<span class="screen-reader-text"><?php echo esc_html( $affibloom_place_type[1] ); ?></span>
+</span>
+<?php endif; ?>

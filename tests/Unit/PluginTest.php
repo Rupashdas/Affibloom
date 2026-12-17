@@ -176,6 +176,26 @@ final class PluginTest extends TestCase {
 	}
 
 	/**
+	 * Phase A, Task AG9: the preview-product ability reads, so the use cases it draws from must resolve links over a
+	 * fetcher that never fetches; the REST routes and the admin keep the real one.
+	 */
+	public function test_the_ability_preview_never_reaches_a_fetching_page_fetcher(): void {
+		$plugin = ( new \ReflectionClass( Plugin::class ) )->newInstanceWithoutConstructor();
+		( new \ReflectionProperty( Plugin::class, 'file' ) )->setValue( $plugin, self::FILE );
+
+		$fetcher = static function ( object $service ): object {
+			$rules    = ( new \ReflectionProperty( $service, 'rules' ) )->getValue( $service );
+			$resolver = ( new \ReflectionProperty( $rules, 'links' ) )->getValue( $rules );
+
+			return ( new \ReflectionProperty( $resolver, 'pages' ) )->getValue( $resolver );
+		};
+		$call    = static fn( string $method ): object => ( new \ReflectionMethod( Plugin::class, $method ) )->invoke( $plugin );
+
+		self::assertInstanceOf( \Affibloom\Application\Products\OfflinePages::class, $fetcher( $call( 'offline_product_service' ) ) );
+		self::assertInstanceOf( \Affibloom\Infrastructure\Http\WpPageFetcher::class, $fetcher( $call( 'product_service' ) ) );
+	}
+
+	/**
 	 * @return array<string, array{0: bool|string, 1: string}>
 	 */
 	public static function agent_log_users(): array {

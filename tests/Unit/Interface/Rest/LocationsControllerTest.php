@@ -109,6 +109,34 @@ final class LocationsControllerTest extends TestCase {
 		$this->assertSame( array( 'status' => 404 ), $gone->get_error_data() );
 	}
 
+	public function test_a_host_the_user_cannot_read_stays_a_row_without_its_title_or_address(): void {
+		$product             = $this->product();
+		$this->rows->located = new LocationPage(
+			array(
+				new LocationHost( 7, 'Secret draft', 'draft', 'https://site.test/?p=7', array( new ProductLocation( 31, 'Text', 'https://www.example.com/boots', 'buy' ) ) ),
+				new LocationHost( 9, 'Socks', 'publish', 'https://site.test/socks/', array( new ProductLocation( 40, 'Image', 'https://www.example.com/boots' ) ) ),
+			),
+			11,
+			2
+		);
+		$dir                 = sys_get_temp_dir() . '/affibloom-locations-controller-test-hosts';
+		if ( ! is_dir( $dir . '/admin/partials' ) ) {
+			mkdir( $dir . '/admin/partials', 0777, true );
+		}
+		file_put_contents( $dir . '/admin/partials/locations-list.php', '<?php foreach ( $view["locations"]->items as $h ) { echo $h->id . "|" . $h->title . "|" . $h->url . "|" . ( $h->readable ? "y" : "n" ) . ";"; } echo count( $view["locations"]->items[0]->places );' );
+		$template = new Template( $dir, new AdminNavigation(), new NoticeBoard( array(), static function (): void {} ) );
+		$settings = new InMemorySettingsRepository();
+		$resolver = new LinkResolver( new FakePageFetcher() );
+		$links    = new LinkNormaliser( $resolver, $settings );
+		$products = new ProductService( $this->products, $resolver, $settings, new ProductInput( $links ), $links, InMemoryAmazonProducts::without_amazon() );
+		$service  = new LocationService( $this->rows, null, static fn( int $post ): bool => 9 === $post );
+
+		$data = ( new LocationsController( $products, $service, $template ) )->list( $this->request( array( 'id' => $product->id ) ) )->get_data()['data'];
+
+		$this->assertSame( '7|||n;9|Socks|https://site.test/socks/|y;1', $data['html'] );
+		$this->assertSame( 11, $data['total'] );
+	}
+
 	public function test_order_maps_asc_and_anything_else_to_desc(): void {
 		$product = $this->product();
 

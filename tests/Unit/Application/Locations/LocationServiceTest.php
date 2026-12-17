@@ -55,7 +55,7 @@ final class LocationServiceTest extends TestCase {
 			)
 		);
 
-		$listing = $service->listing( 5, ' boots ', 'asc', 2, 1_800_000_000, static fn(): bool => true );
+		$listing = $service->listing( 5, ' boots ', 'asc', 2, 1_800_000_000 );
 
 		self::assertSame( array( array( 5, 'boots', 'asc', 2, 10 ) ), $rows->asked );
 		self::assertSame(
@@ -103,17 +103,14 @@ final class LocationServiceTest extends TestCase {
 		);
 		$asked         = array();
 
-		$listing = ( new LocationService( $rows ) )->listing(
-			5,
-			'',
-			'',
-			1,
-			1_800_000_000,
+		$listing = ( new LocationService(
+			$rows,
+			null,
 			static function ( int $post ) use ( &$asked ): bool {
 				$asked[] = $post;
 				return 9 === $post;
 			}
-		);
+		) )->listing( 5, '', '', 1, 1_800_000_000 );
 
 		self::assertSame( array( 7, 9 ), $asked );
 		self::assertSame(
@@ -127,8 +124,34 @@ final class LocationServiceTest extends TestCase {
 		self::assertSame( array( 2, 1 ), array( $listing['total'], $listing['pages'] ) );
 	}
 
+	public function test_the_page_of_the_tab_hides_a_post_the_caller_cannot_read_and_keeps_its_row(): void {
+		$rows          = new InMemoryLinkLocations();
+		$rows->located = new LocationPage(
+			array(
+				new LocationHost( 7, 'Secret draft', 'draft', 'https://site.test/?p=7', array( new ProductLocation( 31, 'Text', 'https://www.example.com/boots', 'buy' ) ) ),
+				new LocationHost( 9, 'Socks', 'publish', 'https://site.test/socks/', array( new ProductLocation( 40, 'Grid', 'affibloom/product-box {}' ) ) ),
+			),
+			12,
+			2
+		);
+
+		$page = ( new LocationService( $rows, null, static fn( int $post ): bool => 9 === $post ) )->page( 5, '', '', 2 );
+
+		self::assertSame( array( 7, '', '', false ), array( $page->items[0]->id, $page->items[0]->title, $page->items[0]->url, $page->items[0]->readable ) );
+		self::assertSame( array( 9, 'Socks', 'https://site.test/socks/', true ), array( $page->items[1]->id, $page->items[1]->title, $page->items[1]->url, $page->items[1]->readable ) );
+		self::assertSame( array( 12, 2, 10 ), array( $page->total, $page->current(), $page->per_page ) );
+		self::assertCount( 1, $page->items[0]->places );
+	}
+
+	public function test_without_a_rule_every_host_is_shown_as_it_is(): void {
+		$rows          = new InMemoryLinkLocations();
+		$rows->located = new LocationPage( array( new LocationHost( 7, 'Draft', 'draft', 'https://site.test/?p=7', array() ) ), 1, 1 );
+
+		self::assertSame( 'Draft', ( new LocationService( $rows ) )->page( 5, '', '', 1 )->items[0]->title );
+	}
+
 	public function test_listing_an_empty_product_is_one_empty_page(): void {
-		$listing = ( new LocationService( new InMemoryLinkLocations() ) )->listing( 5, '', '', 1, 1_800_000_000, static fn(): bool => true );
+		$listing = ( new LocationService( new InMemoryLinkLocations() ) )->listing( 5, '', '', 1, 1_800_000_000 );
 
 		self::assertSame(
 			array(

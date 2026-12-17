@@ -189,8 +189,7 @@ final class ProductAbilities implements AbilityDefinitions {
 					trim( sanitize_text_field( is_string( $input['search'] ?? null ) ? $input['search'] : '' ) ),
 					is_string( $input['order'] ?? null ) ? $input['order'] : '',
 					max( 1, (int) ( $input['page'] ?? 1 ) ),
-					( $this->now )(),
-					static fn( int $post ): bool => current_user_can( 'read_post', $post )
+					( $this->now )()
 				);
 			},
 			array( 'rest:GET /products/(?P<id>\d+)/locations' )

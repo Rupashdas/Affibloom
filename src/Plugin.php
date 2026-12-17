@@ -284,6 +284,7 @@ use Affibloom\Interface\Rest\TablesController;
 use Affibloom\Interface\Rest\VariantsController;
 use Affibloom\Interface\Rest\DisplayPreviewController;
 use Affibloom\Interface\Rest\EditorController;
+use Affibloom\Interface\HostAccess;
 use Affibloom\Interface\Preview\ProductPreviewBuilder;
 use Affibloom\Interface\Rest\ProductPreviewController;
 use Affibloom\Interface\Rest\IconsController;
@@ -848,7 +849,7 @@ final class Plugin {
 			new GaTag( $this->settings_repository() ),
 			new ClickRetentionCron( new ClickRetention( new TableClickStore() ) ),
 			new ClicksController( new ClickTracker( new PostTypeProductRepository(), new WpPostDirectory(), new TableClickStore(), new TransientRepeatGuard(), $this->settings_repository() ) ),
-			new LocationPreviewController( new LocationPreview( new TableLinkLocationRepository(), new PostContentSource( $this->host_query(), $this->settings_repository(), self::builders() ) ), $display, $this->settings_repository(), $box_assets, $icon_css ),
+			new LocationPreviewController( new LocationPreview( new TableLinkLocationRepository(), new PostContentSource( $this->host_query(), $this->settings_repository(), self::builders() ) ), $display, $this->settings_repository(), $box_assets, $icon_css, HostAccess::can_read( ... ) ),
 			new DisplayPreviewController( $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, plugin_dir_url( $this->file ) . 'assets/admin/images/', $icon_css, $display_html ),
 			$shortcode,
 			new DisplayPreloadFilter( new DisplayPreload( new PostTypeProductRepository(), new TableAmazonProductRepository() ) ),
@@ -1116,7 +1117,7 @@ final class Plugin {
 	 * The product page's Locations tab and its route (F12; Task 36B).
 	 */
 	private function location_service(): LocationService {
-		$this->location_service ??= new LocationService( new TableLinkLocationRepository(), new ClickReport( new TableClickStore() ) );
+		$this->location_service ??= new LocationService( new TableLinkLocationRepository(), new ClickReport( new TableClickStore() ), HostAccess::can_read( ... ) );
 
 		return $this->location_service;
 	}
