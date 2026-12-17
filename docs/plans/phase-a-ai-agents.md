@@ -16,7 +16,7 @@
 
 ## Status
 
-Planned 2026-12-18. Not started. Runs after Phase 9 (live since 2026-12-02); it touches no cutover work.
+Planned 2026-12-18. Batch A.1 (AG0, AG1) done 2026-12-18; A.2 (AG2) next. Runs after Phase 9 (live since 2026-12-02); it touches no cutover work.
 
 ## Changes to the design's Phase 0–1 list, and why
 
@@ -72,22 +72,24 @@ The inputs and conditions most likely to bite a person, each pinned by a test in
 
 **Files:** none in git.
 
-- [ ] **Step 1: Swap the plugin folder for a junction** (PowerShell):
+- [x] **Step 1: Swap the plugin folder for a junction** (PowerShell):
   ```powershell
   Move-Item "C:\Users\DevRupash\Local Sites\plugin-dev\app\public\wp-content\plugins\affibloom" "C:\Users\DevRupash\Local Sites\plugin-dev\app\affibloom-1.0.13-release"
   New-Item -ItemType Junction -Path "C:\Users\DevRupash\Local Sites\plugin-dev\app\public\wp-content\plugins\affibloom" -Target "D:\wpplugins\Affibloom"
   ```
-- [ ] **Step 2: Build the working copy.** In `D:\wpplugins\Affibloom`: `composer install`, `npm install`, `npm run build` (`/build/` is gitignored; the block needs it).
-- [ ] **Step 3: Point the tools at this site.** Write `.local/env.sh`:
+- [x] **Step 2: Build the working copy.** In `D:\wpplugins\Affibloom`: `composer install`, `npm install`, `npm run build` (`/build/` is gitignored; the block needs it).
+- [x] **Step 3: Point the tools at this site.** Write `.local/env.sh`:
   ```bash
   export LOCAL_SITE_ID=dGVLbXuv5
   export LOCAL_SITE_ROOT="C:/Users/DevRupash/Local Sites/plugin-dev/app/public"
   export WP_ROOT="$LOCAL_SITE_ROOT"
   ```
   Check: `source .local/env.sh && bash tools/local-wp.sh core version` prints `7.2`; `bash tools/local-wp.sh plugin get affibloom --field=status` prints `active`; the Dashboard opens at `http://plugin-dev.local/wp-admin/admin.php?page=affibloom`.
-- [ ] **Step 4: Baseline.** `source .local/env.sh && composer lint && composer analyse && composer test:unit`. Expected: all pass (`WP_ROOT` lets the tests that read WordPress's own parsers run). Write the test count in this task's *Note*; a failure here is recorded and raised before AG1, not fixed inside this phase.
+- [x] **Step 4: Baseline.** `source .local/env.sh && composer lint && composer analyse && composer test:unit`. Expected: all pass (`WP_ROOT` lets the tests that read WordPress's own parsers run). Write the test count in this task's *Note*; a failure here is recorded and raised before AG1, not fixed inside this phase.
 
 *No commit (nothing in git changed).*
+
+*Note (2026-12-18):* done. The release copy is at `plugin-dev\app\affibloom-1.0.13-release`. plugin-dev runs PHP **8.5.13** and MySQL 8.4.0, not the PHP 8.3 and MySQL 8.4.0+2 `tools/local-wp.sh` looks for, so `.local/env.sh` also sets `LOCAL_PHP_DIR` and `LOCAL_MYSQL_DIR`, as Unix paths (a `C:/…` entry in bash's `PATH` splits at the colon, and `php_imagick.dll` then misses its DLLs and prints a warning on stdout). Baseline: `composer test:unit` 1,281 tests pass. `composer lint` fails with 11 problems in 5 files (`ProductScreen.php`, `templates/admin/partials/field-row.php`, `switch-row.php`, `templates/front/partials/table-field.php`, `table-vertical.php`) and `composer analyse` with 7 errors (`TableClickStore`, `TableLinkIssueRepository` ×2, `TableLinkLocationRepository`, `OpportunitiesScreen`, `ContentExportController`, `ProductsExportController`), all in code from the 2026-12-14/15 commits. Recorded, not fixed here; this phase adds none (raised with Rupash).
 
 ---
 
@@ -159,7 +161,7 @@ The inputs and conditions most likely to bite a person, each pinned by a test in
 - Ledger keys: `rest:<METHOD> <route as in entry-points.md>` (e.g. `rest:GET /products/(?P<id>\d+)`), `cli:wp affibloom <command>`, `cron:<hook>`, `ext:Api::<method>` (e.g. `ext:Api::tour_done`; the 61 public methods of `Extension\Api`, the helper plugins' one way in).
 - `coverage-ledger.php` returns `array{excluded: array<string, string>, pending: array<string, string>}`: excluded key → reason (from design section 5.10); pending key → the ability name that will cover it (from design section 6).
 
-- [ ] **Step 1: Write the tests.** `tests/Unit/Interface/Abilities/CoverageManifestTest.php` (plain `PHPUnit\Framework\TestCase`, like `DocsCoverageTest`):
+- [x] **Step 1: Write the tests.** `tests/Unit/Interface/Abilities/CoverageManifestTest.php` (plain `PHPUnit\Framework\TestCase`, like `DocsCoverageTest`):
   - `inventory()`: REST rows with `/^\| `([A-Z]+)` \| `([^`]+)` \|/m` over `docs/reviews/entry-points.md` (assert more than 50); WP-CLI with `/`(wp affibloom [a-z -]+)`/` over the same file, unique (assert not empty); `DataInventory::CRON_HOOKS`; each public non-static method of `Extension\Api` except `__construct` (assert 61 or more; the `*Access` classes behind it are internal).
   - `catalog()`: every file in `src/Interface/Abilities/Definitions/`, instantiated by reflection with one closure per constructor parameter that throws `LogicException('not in this test')`; assert every constructor parameter is typed `Closure` (definitions get their services lazily).
   - `test_every_entry_point_is_covered_excluded_or_pending`: each inventory key is in exactly one of: some ability's `covers`, `excluded`, `pending`. The failure message lists the keys in none and the keys in more than one.
@@ -167,11 +169,13 @@ The inputs and conditions most likely to bite a person, each pinned by a test in
   - `test_pending_names_an_ability_not_built_yet`: every pending value matches the name rule, and no ability of that name is in the catalog ("move <key> into <name>'s covers").
   - `test_the_catalog_follows_the_rules`: `CatalogRules::problems( $catalog )` is `array()`.
   - `test_the_rules_catch_bad_abilities`: fakes built in the test, each giving at least one problem: name `affibloom/Get_Status`; a duplicate name; an admin-toolset name of 43 characters; root `anyOf`; `additionalProperties` missing; `default` missing; `$ref` nested in a property; empty description; a destructive ability without a required boolean `confirm`; 101 abilities in `Toolset::Main`.
-- [ ] **Step 2: `CatalogRules::problems( list<Ability> ): list<string>`,** the rules of this file's Global constraints, one message per problem naming the ability.
-- [ ] **Step 3: The value objects and `Catalog`,** as in Interfaces above.
-- [ ] **Step 4: The ledger.** Run `vendor/bin/phpunit --filter CoverageManifestTest`; it lists every key in none of the three lists. Put each in `excluded` (reason from design section 5.10, e.g. `rest:POST /clicks` → "the reader click beacon; not an operation") or `pending` (the ability from design section 6.1–6.5). Comments in the file group the keys by design section. No key without a line.
-- [ ] **Step 5: Checks.** `vendor/bin/phpunit --filter CoverageManifestTest` passes; `composer test:unit` passes; `vendor/bin/phpcs src/Interface/Abilities tests/Unit/Interface/Abilities` clean.
-- [ ] **Step 6: Commit** — "Add the ability catalog and its coverage manifest"
+- [x] **Step 2: `CatalogRules::problems( list<Ability> ): list<string>`,** the rules of this file's Global constraints, one message per problem naming the ability.
+- [x] **Step 3: The value objects and `Catalog`,** as in Interfaces above.
+- [x] **Step 4: The ledger.** Run `vendor/bin/phpunit --filter CoverageManifestTest`; it lists every key in none of the three lists. Put each in `excluded` (reason from design section 5.10, e.g. `rest:POST /clicks` → "the reader click beacon; not an operation") or `pending` (the ability from design section 6.1–6.5). Comments in the file group the keys by design section. No key without a line.
+- [x] **Step 5: Checks.** `vendor/bin/phpunit --filter CoverageManifestTest` passes; `composer test:unit` passes; `vendor/bin/phpcs src/Interface/Abilities tests/Unit/Interface/Abilities` clean.
+- [x] **Step 6: Commit** — "Add the ability catalog and its coverage manifest"
+
+*Note (2026-12-18):* done. The inventory has 182 keys (103 REST, 4 WP-CLI, 14 cron, 61 Extension API): 3 excluded (`POST /clicks`, `Api::add_page`, `Api::capability`), 179 pending, every pending name one of design section 5's 107 abilities. Section 5's abilities no key points at (`build-shortcode`, `get-dashboard-summary`, `get-field`, `get-logs`, `list-icons`, `list-link-issues`, `repair-database`, …) serve wp-admin actions and service reads (sections 6.2, 6.6, 6.7), which this manifest does not key. A key with several abilities (`cron:affibloom_daily`, `cli:wp affibloom links`) names the main one; a comment names the others. The rules also check the label, the root `type`, `additionalProperties` being `false` (not only present), and the admin server's 100-tool limit across Admin and Migration. `composer test:unit` 1,314 pass; `phpcs src/Interface/Abilities` clean (the enums carry `Permission`'s ignore for the PHPCompatibility `$this` false positive, `Annotations::$readonly` an ignore for the reserved-word sniff). The test files keep the existing tests' doc-comment style: `phpcs.xml.dist` does not cover `tests/`, and `DocsCoverageTest` fails the same sniffs. `composer analyse` stays at the 7 errors above.
 
 ---
 

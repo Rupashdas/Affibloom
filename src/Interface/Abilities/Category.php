@@ -1,0 +1,37 @@
+<?php
+/**
+ * The ability categories Affibloom registers.
+ *
+ * @package Affibloom
+ */
+
+declare( strict_types=1 );
+
+namespace Affibloom\Interface\Abilities;
+
+/**
+ * The ability categories Affibloom registers with WordPress (`wp_register_ability_category`), one an area of the
+ * plugin. A case is added with the first ability that uses it.
+ */
+enum Category: string {
+
+	case System = 'affibloom-system';
+
+	/**
+	 * The category's name, as WordPress lists it.
+	 */
+	public function label(): string {
+		return match ( $this ) { // phpcs:ignore PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext -- an enum method; the sniff reads this enum as plain code (as in Permission).
+			self::System => __( 'Affibloom system', 'affibloom' ),
+		};
+	}
+
+	/**
+	 * What the category's abilities do.
+	 */
+	public function description(): string {
+		return match ( $this ) { // phpcs:ignore PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext -- an enum method; the sniff reads this enum as plain code (as in Permission).
+			self::System => __( "Affibloom's version, requirements, database and background work.", 'affibloom' ),
+		};
+	}
+}

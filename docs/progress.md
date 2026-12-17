@@ -31,7 +31,7 @@ Every phase is planned in full; **gate 4 was given for the whole plan on 2026-11
 | 8 | Hardening and documentation | 37A-37D, 38, TL3, TL4, TL6, TL7, ON5-ON9, 39, 39A, GF1-GF7 | — | **Done**; exit check passed and signed off 2026-11-22 (deviation 154). Gap fixes GF1-GF7 (deviation 156) done 2026-11-23 |
 | M | Affibloom Lasso Migrator (separate plugin; after 8, before 9) | LM1, 25A-25D, 26A-26Q, LM2-LM10, LM6A, 29A-29E | — | **Done** (Batches M.1-M.20); exit check passed and signed off 2026-11-24 |
 | 9 | Staging rollout and cutover | 40, 41 | 1: 42 | **Task 41 done: live moved to Affibloom 1.0.12 on 2026-12-02** (runbook log; second staging run and audit before it, deviation 175); Task 42 (monitoring, `cutover/monitoring.md`) started. Task 40 done, signed off 2026-11-24. Release builds for the cutover: Affibloom 1.0.0 and the migrator 1.0.0 (2026-11-26; rc.2 and 0.2.0 before them). Tasks 41-42: the user migrates the live site by hand (deviation 166); runbook and monitoring record written, steps ticked as the user reports them |
-| A | AI agents: Abilities API and MCP (design `features/AG/design.md`, approved 2026-12-18) | — | AG0-AG4 (part 1); parts 2+ to plan | **Planned 2026-12-18** (`plans/phase-a-ai-agents.md`); not started |
+| A | AI agents: Abilities API and MCP (design `features/AG/design.md`, approved 2026-12-18) | — | AG0-AG4 (part 1); parts 2+ to plan | **In progress** (`plans/phase-a-ai-agents.md`): A.1 (AG0, AG1) done 2026-12-18 |
 
 ## Next up
 
