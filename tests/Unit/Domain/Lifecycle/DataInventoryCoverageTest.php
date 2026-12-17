@@ -32,6 +32,7 @@ final class DataInventoryCoverageTest extends TestCase {
 		'affibloom_invalid_product',
 		'affibloom_not_found',
 		'affibloom_product_not_found',
+		'affibloom_invalid_input',
 		'affibloom_location_gone',
 		'affibloom_location_not_found',
 		'affibloom_table_changed',

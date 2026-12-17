@@ -24,8 +24,16 @@ final class OutputSchema {
 			'number'  => 'is_numeric',
 			'array'   => 'is_array',
 			'object'  => 'is_array',
+			'null'    => 'is_null',
 		);
 		$type   = $schema['type'];
+		if ( is_array( $type ) ) {
+			// A nullable value: ['object', 'null'] and the like.
+			if ( null === $value && in_array( 'null', $type, true ) ) {
+				return array();
+			}
+			$type = current( array_diff( $type, array( 'null' ) ) );
+		}
 		if ( ! $types[ $type ]( $value ) ) {
 			return array( "{$path}: expected {$type}, got " . get_debug_type( $value ) );
 		}

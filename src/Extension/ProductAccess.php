@@ -11,11 +11,10 @@ namespace Affibloom\Extension;
 
 use Affibloom\Application\Products\DuplicateLink;
 use Affibloom\Application\Products\ProductNotFound;
+use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Products\ValidationFailed;
-use Affibloom\Domain\InvalidField;
 use Affibloom\Domain\Opportunity\BaseDomain;
-use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Interface\Rest\ProductResource;
 use Closure;
@@ -32,6 +31,13 @@ final class ProductAccess {
 	private const NOT_FIELDS = array( 'id', 'public_link', 'groups', 'primary_position', 'slug', 'type', 'asin' );
 
 	/**
+	 * Finds a product by its link or slug, as get-product does.
+	 *
+	 * @var ProductLookup
+	 */
+	private ProductLookup $lookup;
+
+	/**
 	 * Builds the access.
 	 *
 	 * @param ProductService                                          $service  The product page's rules.
@@ -39,7 +45,9 @@ final class ProductAccess {
 	 * @param Closure(int, string, string): void                      $dates    Writes a product's created and changed dates.
 	 * @param (Closure(int): (array{0: string, 1: string}|null))|null $stored   Reads them back, null where nothing needs to.
 	 */
-	public function __construct( private ProductService $service, private ProductRepository $products, private Closure $dates, private ?Closure $stored = null ) {}
+	public function __construct( private ProductService $service, private ProductRepository $products, private Closure $dates, private ?Closure $stored = null ) {
+		$this->lookup = new ProductLookup( $service, $products );
+	}
 
 	/**
 	 * What Save Changes would refuse.
@@ -131,12 +139,7 @@ final class ProductAccess {
 	 * @param string $slug The slug.
 	 */
 	public function holder( string $slug ): int {
-		$slug = sanitize_title( $slug );
-		if ( '' === $slug ) {
-			return 0;
-		}
-
-		return ( $this->products->find_by_slug( $slug ) ?? $this->products->find_by_old_slug( $slug ) )->id ?? 0;
+		return $this->lookup->find( array( 'slug' => $slug ) )->id ?? 0;
 	}
 
 	/**
@@ -147,13 +150,7 @@ final class ProductAccess {
 	 * @param string $url The link.
 	 */
 	public function with_link( string $url ): int {
-		try {
-			$key = AffiliateUrl::from_string( $url )->key();
-		} catch ( InvalidField ) {
-			return 0;
-		}
-
-		return $this->products->find_by_url_key( $key )->id ?? 0;
+		return $this->lookup->find( array( 'url' => $url ) )->id ?? 0;
 	}
 
 	/**

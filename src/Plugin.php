@@ -105,6 +105,7 @@ use Affibloom\Application\Products\GeniusCleanupService;
 use Affibloom\Application\Products\LinkNormaliser;
 use Affibloom\Application\Products\LinkResolver;
 use Affibloom\Application\Products\ProductInput;
+use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Settings\LinkDefaultsService;
 use Affibloom\Application\Settings\SettingsService;
@@ -247,6 +248,7 @@ use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Catalog as AbilityCatalog;
 use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
+use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
 use Affibloom\Interface\Abilities\Runner as AbilityRunner;
 use Affibloom\Infrastructure\WordPress\OptionSetupFlag;
@@ -268,6 +270,7 @@ use Affibloom\Interface\Rest\DashboardController;
 use Affibloom\Interface\Rest\FieldsController;
 use Affibloom\Interface\Rest\GroupsController;
 use Affibloom\Interface\Rest\ProductFieldsController;
+use Affibloom\Interface\Products\ProductView;
 use Affibloom\Interface\Rest\ProductResource;
 use Affibloom\Interface\Rest\ProductLinkSearch;
 use Affibloom\Interface\Rest\ProductsController;
@@ -357,6 +360,48 @@ final class Plugin {
 	 * @var GuardedCatalog|null
 	 */
 	private ?GuardedCatalog $catalog = null;
+
+	/**
+	 * The services the screens, routes and abilities share (Phase A, Task AG7); each built on first use.
+	 *
+	 * @var ProductService|null
+	 */
+	private ?ProductService $product_service = null;
+
+	/**
+	 * The public links of products; built on first use.
+	 *
+	 * @var PublicLinks|null
+	 */
+	private ?PublicLinks $public_links = null;
+
+	/**
+	 * Groups; built on first use.
+	 *
+	 * @var GroupService|null
+	 */
+	private ?GroupService $group_service = null;
+
+	/**
+	 * Custom fields; built on first use.
+	 *
+	 * @var FieldsService|null
+	 */
+	private ?FieldsService $fields_service = null;
+
+	/**
+	 * Link health as the screens read it; built on first use.
+	 *
+	 * @var LinkIssueQuery|null
+	 */
+	private ?LinkIssueQuery $link_issue_query = null;
+
+	/**
+	 * The redirect for cloaked links, shared by the front end and the product service; built on first use.
+	 *
+	 * @var CloakedLinkRedirect|null
+	 */
+	private ?CloakedLinkRedirect $cloaked_redirect = null;
 
 	/**
 	 * The logs (Task TL3), one for the request.
@@ -622,6 +667,76 @@ final class Plugin {
 	}
 
 	/**
+	 * The redirect for cloaked links.
+	 */
+	private function cloaked_redirect(): CloakedLinkRedirect {
+		$this->cloaked_redirect ??= new CloakedLinkRedirect( new CloakResolver( new PostTypeProductRepository(), new TableVariantRepository() ), $this->settings_repository(), new WpPostSlugGuard(), new FileNetworkSubIds( plugin_dir_path( $this->file ) . 'data/network-subids.php' ) );
+		return $this->cloaked_redirect;
+	}
+
+	/**
+	 * The product use cases: the add flow, the product page, the REST routes and the abilities share one.
+	 */
+	private function product_service(): ProductService {
+		if ( null === $this->product_service ) {
+			$resolver              = new LinkResolver( new WpPageFetcher() );
+			$links                 = new LinkNormaliser( $resolver, $this->settings_repository(), new TableVariantRepository() );
+			$this->product_service = new ProductService( new PostTypeProductRepository(), $resolver, $this->settings_repository(), new ProductInput( $links ), $links, $this->amazon_data(), new TableLinkLocationRepository(), $this->cloaked_redirect()->product_at( ... ), new WpCronProductLinkChecks( LinkCheckCron::PRODUCT ) );
+		}
+		return $this->product_service;
+	}
+
+	/**
+	 * Finding a product by id, link, slug or ASIN (Task AG7).
+	 */
+	private function product_lookup(): ProductLookup {
+		return new ProductLookup( $this->product_service(), new PostTypeProductRepository(), fn(): string => $this->settings_repository()->get()->string( 'default_country' ) );
+	}
+
+	/**
+	 * A product as an agent reads it (Task AG7).
+	 */
+	private function product_view(): ProductView {
+		return new ProductView(
+			$this->public_links(),
+			$this->fields_service(),
+			$this->group_service(),
+			new VariantService( new TableVariantRepository(), new WpSlugTaken( new PostTypeProductRepository() ) ),
+			$this->link_issue_query(),
+			$this->amazon_data(),
+			new ClickReport( new TableClickStore() ),
+			$this->location_counts(),
+			$this->settings_repository(),
+			new TableLinkIssueRepository(),
+			new PostTypeProductRepository()
+		);
+	}
+
+	/**
+	 * Products' public links.
+	 */
+	private function public_links(): PublicLinks {
+		$this->public_links ??= new PublicLinks( $this->settings_repository() );
+		return $this->public_links;
+	}
+
+	/**
+	 * Groups.
+	 */
+	private function group_service(): GroupService {
+		$this->group_service ??= new GroupService( new TermGroupRepository(), new PostTypeProductRepository() );
+		return $this->group_service;
+	}
+
+	/**
+	 * Custom fields.
+	 */
+	private function fields_service(): FieldsService {
+		$this->fields_service ??= new FieldsService( new OptionFieldRepository(), new PostTypeProductRepository(), new PostMetaFieldUsage() );
+		return $this->fields_service;
+	}
+
+	/**
 	 * Everything that hooks into WordPress, with its collaborators.
 	 *
 	 * @return list<Module>
@@ -647,8 +762,8 @@ final class Plugin {
 		$data     = $this->amazon_data();
 		// A post's tied links, read once per request for both render-time filters (Tasks 35H, 35J).
 		$rendered   = new RenderedLinks( new TableLinkLocationRepository(), new PostTypeProductRepository() );
-		$cloaked    = new CloakedLinkRedirect( new CloakResolver( new PostTypeProductRepository(), new TableVariantRepository() ), $this->settings_repository(), new WpPostSlugGuard(), new FileNetworkSubIds( plugin_dir_path( $this->file ) . 'data/network-subids.php' ) );
-		$products   = new ProductService( new PostTypeProductRepository(), $resolver, $this->settings_repository(), new ProductInput( $links ), $links, $data, new TableLinkLocationRepository(), $cloaked->product_at( ... ), new WpCronProductLinkChecks( LinkCheckCron::PRODUCT ) );
+		$cloaked    = $this->cloaked_redirect();
+		$products   = $this->product_service();
 		$variants   = new VariantService( new TableVariantRepository(), new WpSlugTaken( new PostTypeProductRepository() ) );
 		$bulk       = new BulkAddService( $products, new OptionBulkRunRepository(), new WpCronBackgroundJob( BulkAddCron::HOOK ) );
 		$genius     = new GeniusCleanupService( new PostTypeProductRepository(), $products, new WpCronGeniusCleanupSchedule( GeniusCleanupCron::HOOK ) );
@@ -657,8 +772,8 @@ final class Plugin {
 		$icons      = new IconService( new OptionIconRepository(), new SiteCssIcons() );
 		$choices    = new IconChoices( $icons );
 		$icon_css   = new IconStyles( $icons );
-		$fields     = new FieldsService( new OptionFieldRepository(), new PostTypeProductRepository(), new PostMetaFieldUsage() );
-		$groups     = new GroupService( new TermGroupRepository(), new PostTypeProductRepository() );
+		$fields     = $this->fields_service();
+		$groups     = $this->group_service();
 		$amazon     = new CredentialsService( new OptionCredentialsRepository(), $catalog, $this->settings_repository() );
 		$search     = new AmazonSearchService( $data, $catalog, $this->settings_repository(), new TransientSearchResults() );
 		$upgrader   = self::upgrader();
@@ -670,7 +785,7 @@ final class Plugin {
 		// The pages helper plugins add (Task LM1), shared by the menu and the extension API.
 		$extensions = new ExtensionScreen( $this->template() );
 
-		$public_links = new PublicLinks( $this->settings_repository() );
+		$public_links = $this->public_links();
 		$box_builder  = new BoxBuilder( plugin_dir_url( $this->file ) . 'assets/front/images/no-thumbnail.webp', static fn( string $url ): int => url_to_postid( $url ), null, $public_links->for( ... ), new TableVariantRepository() );
 		$box_html     = new BoxHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_assets );
 		$display_html = new DisplayHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_html, $box_assets );
@@ -714,15 +829,15 @@ final class Plugin {
 			new RevisionLimit( $this->settings_repository() ),
 			new KadenceFaqSchema(),
 			$cloaked,
-			new LinkAttributesFilter( $rendered, new PublicLinks( $this->settings_repository() ) ),
+			new LinkAttributesFilter( $rendered, $this->public_links() ),
 			new DisplayRenderFilter( $rendered, $this->settings_repository() ),
 			new SchemaMarkup( new RepointResolver( new PostTypeProductRepository() ), new PostTypeProductRepository(), new TableAmazonProductRepository(), $this->settings_repository(), $box_builder ),
 			// F37 R31-R35 (Task TL6): Affibloom's capabilities for the roles the Permissions setting allows.
 			new PermissionCaps( $this->settings_repository() ),
 			new AdminMenu(
 				$this->navigation(),
-				new DashboardScreen( $this->template(), $products, $per_page, $views, $notice, $groups, new PublicLinks( $this->settings_repository() ), $this->link_issue_query(), $this->location_counts(), new ClickReport( new TableClickStore() ), $this->opportunity_service(), new OptionTourState() ),
-				new ProductScreen( $this->template(), $products, $display, $choices, $settings, $fields, $notice, $groups, $data, new PublicLinks( $this->settings_repository() ), $variants, $this->link_issue_query(), $this->location_service(), $this->location_counts(), $this->opportunity_service() ),
+				new DashboardScreen( $this->template(), $products, $per_page, $views, $notice, $groups, $this->public_links(), $this->link_issue_query(), $this->location_counts(), new ClickReport( new TableClickStore() ), $this->opportunity_service(), new OptionTourState() ),
+				new ProductScreen( $this->template(), $products, $display, $choices, $settings, $fields, $notice, $groups, $data, $this->public_links(), $variants, $this->link_issue_query(), $this->location_service(), $this->location_counts(), $this->opportunity_service() ),
 				new SettingsScreen(
 					$this->template(),
 					$settings,
@@ -748,7 +863,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time() ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(
@@ -792,7 +907,7 @@ final class Plugin {
 			new AmazonController( $amazon, $data, $this->bulk_sync(), $search ),
 			new SettingsRestController( new LinkDefaultsService( new PostTypeProductRepository() ), $settings, $display, $amazon, $genius, $this->template() ),
 			new HelpTips( $settings ),
-			new ProductsController( $products, new ProductResource( new PublicLinks( $this->settings_repository() ) ), $groups, $search, new WpSlugConflicts() ),
+			new ProductsController( $products, new ProductResource( $this->public_links() ), $groups, $search, new WpSlugConflicts() ),
 			new BulkAddController( $bulk ),
 			new VariantsController( $products, $variants, $this->template() ),
 			new OpportunitiesController( $this->opportunity_service(), $this->intro_boxes(), $this->template(), $this->content_export() ),
@@ -804,10 +919,10 @@ final class Plugin {
 			new TablesController( $this->table_service(), $this->template(), new TablePreview( $renderer, $display_html, $box_assets, $icon_css, $display ), $choices ),
 			new ContentExportController( $this->content_export() ),
 			new LocationsController( $products, $this->location_service(), $this->template() ),
-			new ProductLinkSearch( new PublicLinks( $this->settings_repository() ), new PostTypeProductRepository() ),
-			new ClassicLinkSearch( new PostTypeProductRepository(), new PublicLinks( $this->settings_repository() ) ),
-			new DashboardController( $products, $per_page, $views, $this->template(), $groups, new PublicLinks( $this->settings_repository() ), $this->link_issue_query(), $this->location_counts(), new ClickReport( new TableClickStore() ), $this->opportunity_service() ),
-			new ProductsExportController( $products, $groups, new ProductResource( new PublicLinks( $this->settings_repository() ) ) ),
+			new ProductLinkSearch( $this->public_links(), new PostTypeProductRepository() ),
+			new ClassicLinkSearch( new PostTypeProductRepository(), $this->public_links() ),
+			new DashboardController( $products, $per_page, $views, $this->template(), $groups, $this->public_links(), $this->link_issue_query(), $this->location_counts(), new ClickReport( new TableClickStore() ), $this->opportunity_service() ),
+			new ProductsExportController( $products, $groups, new ProductResource( $this->public_links() ) ),
 			new DashboardExportController(
 				new IssueLinksExport(
 					new PostTypeProductRepository(),
@@ -899,15 +1014,15 @@ final class Plugin {
 	 * The comparison tables (F25; Task T1).
 	 */
 	private function table_service(): TableService {
-		$fields = new FieldsService( new OptionFieldRepository(), new PostTypeProductRepository(), new PostMetaFieldUsage() );
+		$fields = $this->fields_service();
 
 		return new TableService(
 			new PostTypeTableRepository(),
 			new IndexTableLocations(),
 			new PostTypeProductRepository(),
-			new TableValues( ( new PublicLinks( $this->settings_repository() ) )->for( ... ) ),
+			new TableValues( ( $this->public_links() )->for( ... ) ),
 			$fields->all( ... ),
-			new GroupService( new TermGroupRepository(), new PostTypeProductRepository() )
+			$this->group_service()
 		);
 	}
 
@@ -981,7 +1096,7 @@ final class Plugin {
 	 * Link health as the screens read it (F11, Task 31A).
 	 */
 	private function link_issue_query(): LinkIssueQuery {
-		return new LinkIssueQuery(
+		$this->link_issue_query ??= new LinkIssueQuery(
 			new TableLinkIssueRepository(),
 			$this->settings_repository(),
 			static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ),
@@ -990,6 +1105,7 @@ final class Plugin {
 			static fn(): int => (int) get_option( OptionPluginState::ACTIVATED_AT, 0 ),
 			new PostMetaAlertDismissals()
 		);
+		return $this->link_issue_query;
 	}
 
 	/**

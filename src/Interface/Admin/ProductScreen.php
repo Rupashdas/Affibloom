@@ -18,10 +18,10 @@ use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Products\ProductService;
+use Affibloom\Application\Products\TrackingOffer;
 use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Application\Variants\VariantService;
 use Affibloom\Application\Opportunities\OpportunityService;
-use Affibloom\Domain\Amazon\AmazonUrl;
 use Affibloom\Domain\Opportunity\OpportunityQuery;
 use Affibloom\Domain\Display\DisplayType;
 use Affibloom\Domain\Display\Theme;
@@ -169,14 +169,11 @@ final class ProductScreen {
 	 * @return array{tag: string, settings: string}|null
 	 */
 	private function tracking_offer( string $site_tag ): ?array {
-		if ( null === $this->product || ProductType::Amazon !== $this->product->type || '' !== $site_tag ) {
-			return null;
-		}
-		$amazon = AmazonUrl::from( $this->product->url );
+		$offer = null === $this->product ? null : TrackingOffer::for( $this->product, $site_tag );
 
-		return array(
-			'tag'      => null === $amazon ? '' : $amazon->tag(),
-			'settings' => admin_url( 'admin.php?page=' . SettingsScreen::SLUG . '&tab=amazon' ),
+		return null === $offer ? null : array(
+			'tag'      => $offer['tag'],
+			'settings' => admin_url( 'admin.php?page=' . SettingsScreen::SLUG . '&tab=' . $offer['settings_tab'] ),
 		);
 	}
 

@@ -46,4 +46,13 @@ final class Errors {
 	public static function not_found( string $code, string $message ): AbilityFailure {
 		return new AbilityFailure( $code, $message, 404 );
 	}
+
+	/**
+	 * The input is not one the ability can act on (a key is missing, or too many are given).
+	 *
+	 * @param string $message What to change, in a sentence.
+	 */
+	public static function invalid_input( string $message ): AbilityFailure {
+		return new AbilityFailure( 'affibloom_invalid_input', $message, 400 );
+	}
 }

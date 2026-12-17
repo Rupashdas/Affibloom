@@ -143,6 +143,16 @@ final class LinkIssueQuery {
 	}
 
 	/**
+	 * Until when a product page's bar stays closed, a Unix time; 0 when it is open.
+	 *
+	 * @param int    $product_id The product.
+	 * @param string $bar        AlertDismissals::BROKEN or AlertDismissals::OUT_OF_STOCK.
+	 */
+	public function dismissed_until( int $product_id, string $bar ): int {
+		return $this->dismissals->until( $product_id, $bar );
+	}
+
+	/**
 	 * Closes a product page's bar for 7 days (R29).
 	 *
 	 * @param int    $product_id The product.
