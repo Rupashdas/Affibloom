@@ -55,4 +55,18 @@ final class AffibloomTables implements Schema {
 
 		return $changes;
 	}
+
+	/**
+	 * Whether each table exists.
+	 *
+	 * @return array<string, bool> By table name.
+	 */
+	public function exists(): array {
+		$exists = array();
+		foreach ( self::all() as $table ) {
+			$exists[ $table->name() ] = $table->exists();
+		}
+
+		return $exists;
+	}
 }

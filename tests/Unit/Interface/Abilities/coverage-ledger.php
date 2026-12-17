@@ -151,7 +151,6 @@ return array(
 		'cron:affibloom_auto_detect_daily'                => 'affibloom/create-products-from-detected-links',
 
 		// Design 6.5: Extension API.
-		'ext:Api::version'                                => 'affibloom/get-system-status',
 		'ext:Api::check_product'                          => 'affibloom/update-product',
 		'ext:Api::update_product'                         => 'affibloom/update-product',
 		'ext:Api::product_fields'                         => 'affibloom/get-product',
@@ -173,12 +172,12 @@ return array(
 		'ext:Api::import_amazon_product'                  => 'affibloom/import-amazon-data',
 		'ext:Api::views'                                  => 'affibloom/list-saved-views',
 		'ext:Api::save_view'                              => 'affibloom/save-view',
-		'ext:Api::tour_done'                              => 'affibloom/get-system-status',
 		'ext:Api::finish_tour'                            => 'affibloom/dismiss-notice',
 		'ext:Api::bulk_sync_pending'                      => 'affibloom/get-amazon-status',
 		'ext:Api::bulk_sync_dismissed'                    => 'affibloom/get-amazon-status',
 		'ext:Api::dismiss_bulk_sync'                      => 'affibloom/dismiss-notice',
-		'ext:Api::sitestripe_notice_dismissed'            => 'affibloom/get-system-status',
+		// Phase 3g adds the SiteStripe notice state to get-system-status: this key then moves into its covers, not dismiss-notice's.
+		'ext:Api::sitestripe_notice_dismissed'            => 'affibloom/dismiss-notice',
 		'ext:Api::dismiss_sitestripe_notice'              => 'affibloom/dismiss-notice',
 		'ext:Api::import_product'                         => 'affibloom/import-product',
 		'ext:Api::set_product_domain'                     => 'affibloom/migrate-product-meta',

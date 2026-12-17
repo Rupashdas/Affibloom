@@ -369,6 +369,7 @@ when `src/` gains a stored name that is not in it. Uninstalling deletes nothing 
 | `affibloom_repair` | the table self-repair's state (DB Status) |
 | `affibloom_setup` | the setup wizard: `pending` or `done` |
 | `affibloom_tour_done` | `1` once someone ended the Dashboard tour |
+| `affibloom_agent_access` | `1` while Settings → General → AI agents is on; off when missing |
 
 ### Transients
 

@@ -154,3 +154,8 @@ if ( ! function_exists( 'wp_delete_file' ) ) {
 		}
 	}
 }
+
+// The unit suite has no WordPress, so WP_Error (which Errors returns) is a stand-in when the real class is missing.
+if ( ! class_exists( 'WP_Error', false ) ) {
+	require __DIR__ . '/Stubs/WP_Error.php';
+}

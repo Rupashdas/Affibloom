@@ -11,7 +11,8 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Toolset;
 use Closure;
 use LogicException;
-use PHPUnit\Framework\TestCase;
+use Affibloom\Tests\Unit\TestCase;
+use Brain\Monkey\Functions;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionNamedType;
@@ -23,6 +24,12 @@ use ReflectionNamedType;
  * without a line here fails the suite and is named.
  */
 final class CoverageManifestTest extends TestCase {
+
+	// The definitions translate their labels while they are listed (AG2).
+	protected function setUp(): void {
+		parent::setUp();
+		Functions\when( '__' )->returnArg();
+	}
 
 	private const ROOT = __DIR__ . '/../../../../';
 

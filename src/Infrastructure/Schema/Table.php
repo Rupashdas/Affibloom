@@ -59,6 +59,18 @@ final class Table {
 	}
 
 	/**
+	 * Whether the table exists, without creating it.
+	 */
+	public function exists(): bool {
+		global $wpdb;
+
+		$table = $wpdb->prefix . $this->name;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a schema check on request.
+		return $table === $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) );
+	}
+
+	/**
 	 * The character set and collation of wp_posts, else the site's default.
 	 */
 	private function collation(): string {

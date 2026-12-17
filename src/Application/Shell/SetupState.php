@@ -56,6 +56,13 @@ final class SetupState {
 	}
 
 	/**
+	 * The wizard's state as kept, without changing it: empty, `pending`, `shown` or `done` (Phase A, Task AG2).
+	 */
+	public function state(): string {
+		return $this->flag->get();
+	}
+
+	/**
 	 * The wizard was finished (Go to Dashboard).
 	 */
 	public function finish(): void {

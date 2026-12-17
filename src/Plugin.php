@@ -240,6 +240,12 @@ use Affibloom\Interface\Rest\SetupController;
 use Affibloom\Interface\Rest\TourController;
 use Affibloom\Infrastructure\WordPress\OptionTourState;
 use Affibloom\Application\Shell\SetupState;
+use Affibloom\Application\Shell\SystemStatus;
+use Affibloom\Infrastructure\WordPress\OptionAgentSwitch;
+use Affibloom\Interface\Abilities\AbilitiesModule;
+use Affibloom\Interface\Abilities\Catalog as AbilityCatalog;
+use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
+use Affibloom\Interface\Abilities\Runner as AbilityRunner;
 use Affibloom\Infrastructure\WordPress\OptionSetupFlag;
 use Affibloom\Interface\Admin\SettingsScreen;
 use Affibloom\Interface\Block\ProductBoxBlock;
@@ -437,7 +443,34 @@ final class Plugin {
 	 * The upgrade routine: Lasso's five-minute lock, and the numbered steps.
 	 */
 	private static function upgrader(): Upgrader {
-		return new Upgrader( new OptionLock( 'affibloom_upgrade_lock', 5 * 60 ), new Migrator( self::schema_steps() ) );
+		return new Upgrader( new OptionLock( 'affibloom_upgrade_lock', 5 * 60 ), self::migrations() );
+	}
+
+	/**
+	 * The numbered steps, with the record of which a site has finished.
+	 */
+	private static function migrations(): Migrator {
+		return new Migrator( self::schema_steps() );
+	}
+
+	/**
+	 * What get-system-status reads, with the real ports (Phase A, Task AG2).
+	 */
+	private function system_status(): SystemStatus {
+		return new SystemStatus(
+			array(
+				'version' => AFFIBLOOM_VERSION,
+				'php'     => PHP_VERSION,
+				'wp'      => get_bloginfo( 'version' ),
+			),
+			new AffibloomTables(),
+			self::migrations(),
+			new PluginUpdates( plugin_basename( $this->file ) ),
+			new SetupState( new OptionSetupFlag() ),
+			new OptionTourState(),
+			( new WpCronHealth() )->works( ... ),
+			static fn(): bool => class_exists( 'WP\MCP\Core\McpAdapter' )
+		);
 	}
 
 	/**
@@ -710,6 +743,8 @@ final class Plugin {
 				new SetupScreen( $this->template(), $settings, $display, $choices, $amazon ),
 				$extensions
 			),
+			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
+			new AbilitiesModule( new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ) ) ), new AbilityRunner( new OptionAgentSwitch() ) ),
 			// Task LM1: helper plugins get the extension API on plugins_loaded.
 			new ReadyAction( new Api( AFFIBLOOM_VERSION, $this->navigation(), $extensions, new ProductAccess( $products, new PostTypeProductRepository(), ( new WpPostDates() )->set( ... ), ( new WpPostDates() )->get( ... ) ), new SettingsAccess( $settings ), new DisplayAccess( $display ), new FieldAccess( $fields ), new GroupAccess( $groups ), new AmazonAccess( new TableAmazonProductRepository() ), new ViewAccess( $views, new OptionTourState(), $this->bulk_sync(), SiteStripeNotice::dismissed( ... ), SiteStripeNotice::dismiss( ... ) ), new VariantAccess( $variants, new PostTypeProductRepository() ), new IssueAccess( new TableLinkIssueRepository(), new PostMetaAlertDismissals(), new PostTypeProductRepository() ), new TableAccess( new PostTypeTableRepository(), fn ( int $field ): bool => null !== $this->table_service()->field( $field ), new PostTypeProductRepository() ), new OpportunityAccess( new TableLinkLocationRepository() ), new BlockAccess( $groups ), new AiTextAccess( new AiTextService( new OptionAiTextRepository() ) ), new ClickAccess( new TableClickStore() ) ) ),
 			// F38 N1, D13 (Tasks ON6, ON7): the wizard opens by itself once on a new site, and Go to Dashboard ends it.

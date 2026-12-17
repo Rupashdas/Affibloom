@@ -34,6 +34,9 @@ final class TableRepairTest extends TestCase {
 				++$this->recreated;
 				return array( 'affibloom_url_variants' => array( 'Created table wp_affibloom_url_variants' ) );
 			}
+			public function exists(): array {
+				return array();
+			}
 		};
 		$state  = new class( $this->state ) implements RepairState {
 			/** @param array{count: int, last: int} $state */

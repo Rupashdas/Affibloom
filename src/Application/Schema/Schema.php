@@ -20,4 +20,11 @@ interface Schema {
 	 * @return array<string, list<string>> By table name (without the site's prefix): what changed, empty when nothing.
 	 */
 	public function recreate(): array;
+
+	/**
+	 * Whether each table exists, without creating or changing any (Phase A, Task AG2).
+	 *
+	 * @return array<string, bool> By table name (without the site's prefix).
+	 */
+	public function exists(): array;
 }
