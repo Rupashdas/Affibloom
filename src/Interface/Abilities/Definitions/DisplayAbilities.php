@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\Schema\EditorSchema;
 use Affibloom\Application\Shortcode\ShortcodeCodec;
 use Affibloom\Application\Shortcode\ShortcodeSpec;
 use Affibloom\Domain\Shortcode\DisplayKind;
@@ -22,6 +23,7 @@ use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Preview\DisplayRenderer;
 use Closure;
+use DateTimeImmutable;
 use InvalidArgumentException;
 
 /**
@@ -29,17 +31,20 @@ use InvalidArgumentException;
  * it draws and how the block holds it, `build-shortcode` turns a kind, a target and attributes into the text and the block
  * markup, and `shortcode-reference` lists every attribute the shortcode reads, as an MCP resource. All three only compute:
  * none reads a product or writes a post. `render-display` (Task AG15) draws any display as the page would, with what a frame
- * needs to show it; it writes nothing and never asks the network.
+ * needs to show it; it writes nothing and never asks the network. `get-schema-preview` (Task AG16) answers what a display's
+ * review schema says, as the editor's schema panel and the page's head read it.
  */
 final class DisplayAbilities implements AbilityDefinitions {
 
 	/**
 	 * Builds the definitions.
 	 *
-	 * @param Closure(): ShortcodeCodec  $codec    Builds the codec when an ability runs.
-	 * @param Closure(): DisplayRenderer $renderer Builds the renderer when an ability runs.
+	 * @param Closure(): ShortcodeCodec    $codec    Builds the codec when an ability runs.
+	 * @param Closure(): DisplayRenderer   $renderer Builds the renderer when an ability runs.
+	 * @param Closure(): EditorSchema      $schema   Builds the schema service when an ability runs.
+	 * @param Closure(): DateTimeImmutable $clock  The moment (UTC), for how old Amazon's stored price may be.
 	 */
-	public function __construct( private Closure $codec, private Closure $renderer ) {}
+	public function __construct( private Closure $codec, private Closure $renderer, private Closure $schema, private Closure $clock ) {}
 
 	/**
 	 * The abilities.
@@ -47,7 +52,7 @@ final class DisplayAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->parse_shortcode(), $this->build_shortcode(), $this->shortcode_reference(), $this->render_display() );
+		return array( $this->parse_shortcode(), $this->build_shortcode(), $this->shortcode_reference(), $this->render_display(), $this->get_schema_preview() );
 	}
 
 	/**
@@ -399,6 +404,84 @@ final class DisplayAbilities implements AbilityDefinitions {
 				return $displayed;
 			},
 			array( 'rest:POST /editor/preview' )
+		);
+	}
+
+	/**
+	 * `get-schema-preview`.
+	 */
+	private function get_schema_preview(): Ability {
+		$text  = array( 'type' => 'string' );
+		$lines = array(
+			'type'  => 'array',
+			'items' => $text,
+		);
+
+		return new Ability(
+			'affibloom/get-schema-preview',
+			__( 'Preview a product\'s review schema', 'affibloom' ),
+			__( 'Shows what the review schema of a product\'s box says, as the editor\'s Schema panel and the page\'s head read it: author (the post\'s author; empty without post), price (two decimals; empty when the product shows none), currency (Amazon\'s for an Amazon product with stored data, else USD), rating, pros and cons, and json_ld, the exact structured data a box with Review and Pro/Con schema on prints in the head (null when the box would print nothing). The JSON-LD names the post\'s author, so post needs permission to edit that post. A product that is not published is a 404. Read-only: nothing is saved and no address is looked up.', 'affibloom' ),
+			Category::Displays,
+			Toolset::Main,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'product' => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'The product\'s id.', 'affibloom' ),
+					),
+					'post'    => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'The post the box sits in, for the review\'s author; needs permission to edit it.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'product' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'author'   => $text,
+					'price'    => $text,
+					'currency' => $text,
+					'rating'   => $text,
+					'pros'     => $lines,
+					'cons'     => $lines,
+					'json_ld'  => array( 'type' => array( 'string', 'null' ) ),
+				),
+				'required'   => array( 'author', 'price', 'currency', 'rating', 'pros', 'cons', 'json_ld' ),
+			),
+			// The review names the post's author: its editors only, as the REST route asks (R47).
+			static fn( array $input ): bool => current_user_can( Capabilities::INSERT_BOXES )
+				&& ( ! isset( $input['post'] ) || ! is_int( $input['post'] ) || current_user_can( 'edit_post', $input['post'] ) ),
+			function ( array $input ): array {
+				$product = is_int( $input['product'] ?? null ) ? $input['product'] : 0;
+				$post    = is_int( $input['post'] ?? null ) ? $input['post'] : 0;
+				$schema  = ( $this->schema )();
+				$now     = ( $this->clock )();
+				$fields  = $schema->fields( $product, $post, $now );
+				if ( null === $fields ) {
+					throw Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$json_ld = $schema->jsonld(
+					$product,
+					$post,
+					array(
+						'review'    => true,
+						'pros_cons' => true,
+						'price'     => '',
+						'currency'  => '',
+					),
+					$now
+				);
+
+				return $fields + array( 'json_ld' => $json_ld );
+			},
+			array( 'rest:GET /editor/schema' )
 		);
 	}
 }

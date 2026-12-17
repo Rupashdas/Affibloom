@@ -25,6 +25,7 @@ use Affibloom\Application\Tables\TableService;
 use Affibloom\Application\Tables\TableValues;
 use Affibloom\Domain\Clicks\ImportedClicks;
 use Affibloom\Domain\Monetize\NetworkRegistry;
+use Affibloom\Domain\Product\Product;
 use Affibloom\Extension\AmazonAccess;
 use Affibloom\Extension\Api;
 use Affibloom\Extension\DisplayAccess;
@@ -53,6 +54,7 @@ use Affibloom\Infrastructure\WordPress\IndexTableLocations;
 use Affibloom\Infrastructure\WordPress\OptionRequestLedger;
 use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Logs\LoggedCatalog;
+use Affibloom\Application\Schema\EditorSchema;
 use Affibloom\Application\Schema\TableRepair;
 use Affibloom\Infrastructure\Schema\AffibloomTables;
 use Affibloom\Infrastructure\WordPress\OptionRepairState;
@@ -912,7 +914,9 @@ final class Plugin {
 		);
 		// The render-display ability draws through its own shortcode and block, built anew for each draw: the page's
 		// `[affibloom]` count (the default anchors' numbers) is neither read nor moved by an agent's render (Task AG15).
-		$fresh_shortcode  = static fn(): AffibloomShortcode => new AffibloomShortcode( $renderer, $box_html, $display_html, new AiTextService( new OptionAiTextRepository() ) );
+		$fresh_shortcode = static fn(): AffibloomShortcode => new AffibloomShortcode( $renderer, $box_html, $display_html, new AiTextService( new OptionAiTextRepository() ) );
+		// The schema panel, the head's JSON-LD and the get-schema-preview ability read one service (Task AG16).
+		$editor_schema    = new EditorSchema( new PostTypeProductRepository(), new TableAmazonProductRepository(), new RepointResolver( new PostTypeProductRepository() ), fn( Product $product ): string => $box_builder->picture( $product, $this->settings_repository()->get() ) );
 		$display_renderer = new DisplayRenderer(
 			$this->shortcode_codec(),
 			function ( array $attributes ) use ( $fresh_shortcode, $display, $box_builder, $box_html, $groups ): string {
@@ -962,7 +966,7 @@ final class Plugin {
 			$cloaked,
 			new LinkAttributesFilter( $rendered, $this->public_links() ),
 			new DisplayRenderFilter( $rendered, $this->settings_repository() ),
-			new SchemaMarkup( new RepointResolver( new PostTypeProductRepository() ), new PostTypeProductRepository(), new TableAmazonProductRepository(), $this->settings_repository(), $box_builder ),
+			new SchemaMarkup( new RepointResolver( new PostTypeProductRepository() ), new PostTypeProductRepository(), new TableAmazonProductRepository(), $this->settings_repository(), $box_builder, $editor_schema ),
 			// F37 R31-R35 (Task TL6): Affibloom's capabilities for the roles the Permissions setting allows.
 			new PermissionCaps( $this->settings_repository() ),
 			new AdminMenu(
@@ -994,7 +998,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(
@@ -1034,7 +1038,7 @@ final class Plugin {
 			// F35 R24, R25, D11 (Task AM1): products for the Amazon links in posts, every five minutes while on.
 			new AmazonImportCron( new AmazonImport( new TableLinkLocationRepository(), $products, new PostTypeProductRepository(), new AmazonShortLinks( new TableAmazonShortLinkRepository(), new LinkResolver( new WpPageFetcher() ) ), new TrackingIdLearning( $this->settings_repository() ) ), new AmazonImportSchedule(), new OptionLock( 'affibloom_amazon_import_lock', 5 * 60 ), $this->settings_repository() ),
 			new ElementorWidget( plugin_dir_path( $this->file ), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $editor_assets, $box_assets ),
-			new EditorController( new PostTypeProductRepository(), new TableAmazonProductRepository(), $fields, $groups, $this->shortcode_codec() ),
+			new EditorController( new PostTypeProductRepository(), new TableAmazonProductRepository(), $fields, $groups, $this->shortcode_codec(), $editor_schema ),
 			new AmazonController( $amazon, $data, $this->bulk_sync(), $search ),
 			new SettingsRestController( new LinkDefaultsService( new PostTypeProductRepository() ), $settings, $display, $amazon, $genius, $this->template() ),
 			new HelpTips( $settings ),

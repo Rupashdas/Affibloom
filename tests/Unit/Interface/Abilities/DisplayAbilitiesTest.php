@@ -2,9 +2,15 @@
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
 use Affibloom\Application\Agents\AgentSwitch;
+use Affibloom\Application\Box\RepointResolver;
 use Affibloom\Application\Groups\GroupService;
+use Affibloom\Application\Schema\EditorSchema;
 use Affibloom\Application\Shortcode\ShortcodeCodec;
 use Affibloom\Application\Shortcode\ShortcodeSpec;
+use Affibloom\Domain\Fields\ProductFields;
+use Affibloom\Domain\Product\AffiliateUrl;
+use Affibloom\Domain\Product\Product;
+use Affibloom\Domain\Product\ProductType;
 use Affibloom\Domain\Shortcode\DisplayKind;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
@@ -12,10 +18,13 @@ use Affibloom\Interface\Abilities\Definitions\DisplayAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Preview\DisplayRenderer;
+use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
 use Affibloom\Tests\Unit\Fakes\InMemoryGroupRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
+use DateTimeImmutable;
+use DateTimeZone;
 use LogicException;
 use WP_Error;
 
@@ -28,6 +37,7 @@ final class DisplayAbilitiesTest extends TestCase {
 	private string $slug;
 	/** @var list<array{string, mixed}> What the fake draws were asked: the way in and what they were given. */
 	private array $drawn = array();
+	private InMemoryProductRepository $products;
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -39,7 +49,8 @@ final class DisplayAbilitiesTest extends TestCase {
 				return array_column( $pairs, 2, 1 );
 			}
 		);
-		$this->groups = new GroupService( new InMemoryGroupRepository(), new InMemoryProductRepository() );
+		$this->products = new InMemoryProductRepository();
+		$this->groups   = new GroupService( new InMemoryGroupRepository(), $this->products );
 		$this->slug   = $this->groups->create( 'Best shoes', '' )->slug;
 	}
 
@@ -63,7 +74,10 @@ final class DisplayAbilitiesTest extends TestCase {
 			)
 		);
 
-		return ( new DisplayAbilities( static fn() => $codec, static fn() => $renderer ) )->abilities();
+		$schema = new EditorSchema( $this->products, new InMemoryAmazonProducts(), new RepointResolver( $this->products ), static fn( Product $product ): string => 'https://img.test/' . $product->id . '.jpg' );
+		$clock  = static fn(): DateTimeImmutable => new DateTimeImmutable( '2026-12-18 10:00:00', new DateTimeZone( 'UTC' ) );
+
+		return ( new DisplayAbilities( static fn() => $codec, static fn() => $renderer, static fn() => $schema, $clock ) )->abilities();
 	}
 
 	private function ability( string $name ): Ability {
@@ -144,7 +158,7 @@ final class DisplayAbilitiesTest extends TestCase {
 	}
 
 	public function test_the_abilities_and_what_they_cover(): void {
-		$this->assertSame( array( 'affibloom/parse-shortcode', 'affibloom/build-shortcode', 'affibloom/shortcode-reference', 'affibloom/render-display' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
+		$this->assertSame( array( 'affibloom/parse-shortcode', 'affibloom/build-shortcode', 'affibloom/shortcode-reference', 'affibloom/render-display', 'affibloom/get-schema-preview' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
 		foreach ( $this->abilities() as $ability ) {
 			$this->assertSame( Category::Displays, $ability->category );
 			$this->assertSame( Toolset::Main, $ability->toolset );
@@ -154,6 +168,7 @@ final class DisplayAbilitiesTest extends TestCase {
 		$this->assertSame( array(), $this->ability( 'affibloom/build-shortcode' )->covers );
 		$this->assertSame( array(), $this->ability( 'affibloom/shortcode-reference' )->covers );
 		$this->assertSame( array( 'rest:POST /editor/preview' ), $this->ability( 'affibloom/render-display' )->covers );
+		$this->assertSame( array( 'rest:GET /editor/schema' ), $this->ability( 'affibloom/get-schema-preview' )->covers );
 		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
 	}
 
@@ -171,6 +186,7 @@ final class DisplayAbilitiesTest extends TestCase {
 		$this->assertSame( array(), $this->ability( 'affibloom/parse-shortcode' )->meta );
 		$this->assertSame( array(), $this->ability( 'affibloom/build-shortcode' )->meta );
 		$this->assertSame( array(), $this->ability( 'affibloom/render-display' )->meta );
+		$this->assertSame( array(), $this->ability( 'affibloom/get-schema-preview' )->meta );
 	}
 
 	public function test_parse_takes_text_of_up_to_two_thousand_characters(): void {
@@ -671,7 +687,158 @@ final class DisplayAbilitiesTest extends TestCase {
 			throw new LogicException( 'built' );
 		};
 
-		$this->assertCount( 4, ( new DisplayAbilities( $fail, $fail ) )->abilities() );
+		$this->assertCount( 5, ( new DisplayAbilities( $fail, $fail, $fail, $fail ) )->abilities() );
 		$this->assertSame( 0, $built );
+	}
+
+	/** @param array<string, mixed> $changes */
+	private function product( array $changes = array() ): int {
+		$product = new Product( null, 'Molten V5', AffiliateUrl::from_string( 'https://www.example.com/v5' ), ProductType::Other, true, true, false, true );
+
+		return (int) $this->products->save( $product->with( $changes + array( 'price' => '$49.5' ) ) )->id;
+	}
+
+	public function test_the_schema_preview_takes_a_product_and_optionally_a_post(): void {
+		$name   = 'affibloom/get-schema-preview';
+		$schema = $this->ability( $name )->input_schema;
+
+		$this->assertFalse( $schema['additionalProperties'] );
+		$this->assertSame( array( 'product' ), $schema['required'] );
+		$this->assertSame( array( 'integer', 1 ), array( $schema['properties']['product']['type'], $schema['properties']['product']['minimum'] ) );
+		$this->assertSame( array( 'integer', 1 ), array( $schema['properties']['post']['type'], $schema['properties']['post']['minimum'] ) );
+		$this->assertTrue( $this->accepts( $name, array( 'product' => 7 ) ) );
+		$this->assertTrue(
+			$this->accepts(
+				$name,
+				array(
+					'product' => 7,
+					'post'    => 3,
+				)
+			)
+		);
+		$this->assertFalse( $this->accepts( $name, array() ) );
+		$this->assertFalse( $this->accepts( $name, array( 'product' => 0 ) ) );
+		$this->assertFalse(
+			$this->accepts(
+				$name,
+				array(
+					'product' => 7,
+					'post'    => 0,
+				)
+			)
+		);
+		$this->assertFalse(
+			$this->accepts(
+				$name,
+				array(
+					'product' => 7,
+					'extra'   => 1,
+				)
+			)
+		);
+	}
+
+	public function test_the_schema_preview_needs_edit_post_only_when_a_post_is_given(): void {
+		$can = array( 'edit_posts' );
+		Functions\when( 'current_user_can' )->alias(
+			static function ( string $cap, mixed ...$args ) use ( &$can ): bool {
+				return in_array( $cap . ':' . ( $args[0] ?? '' ), $can, true ) || in_array( $cap, $can, true ) && array() === $args;
+			}
+		);
+		$permission = $this->ability( 'affibloom/get-schema-preview' )->permission;
+
+		$this->assertTrue( $permission( array( 'product' => 7 ) ) );
+		$this->assertFalse(
+			$permission(
+				array(
+					'product' => 7,
+					'post'    => 3,
+				)
+			)
+		);
+		$can = array( 'edit_posts', 'edit_post:3' );
+		$this->assertTrue(
+			$permission(
+				array(
+					'product' => 7,
+					'post'    => 3,
+				)
+			)
+		);
+		$this->assertFalse(
+			$permission(
+				array(
+					'product' => 7,
+					'post'    => 4,
+				)
+			)
+		);
+		$can = array( 'edit_post:3' );
+		$this->assertFalse( $permission( array( 'product' => 7 ) ) );
+	}
+
+	public function test_the_schema_preview_answers_the_fields_and_the_json_ld_and_matches_its_schema(): void {
+		Functions\when( 'get_post' )->alias( static fn( int $id ): ?object => 9 === $id ? (object) array( 'post_author' => 5 ) : null );
+		Functions\when( 'get_the_author_meta' )->alias( static fn( string $field, int $user ): string => 'display_name' === $field && 5 === $user ? 'Ann' : '' );
+		$id = $this->product();
+		$this->products->save_fields(
+			$id,
+			ProductFields::from_array(
+				array(
+					array( 'field' => ProductFields::RATING_ID, 'value' => '4.5' ),
+					array( 'field' => ProductFields::PROS_ID, 'value' => 'Light' ),
+					array( 'field' => ProductFields::CONS_ID, 'value' => 'Loud' ),
+				)
+			)
+		);
+		$ability = $this->ability( 'affibloom/get-schema-preview' );
+
+		$answer = $this->run_ability(
+			'affibloom/get-schema-preview',
+			array(
+				'product' => $id,
+				'post'    => 9,
+			)
+		);
+
+		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $answer ) );
+		$this->assertSame(
+			array(
+				'author'   => 'Ann',
+				'price'    => '49.50',
+				'currency' => 'USD',
+				'rating'   => '4.5',
+				'pros'     => array( 'Light' ),
+				'cons'     => array( 'Loud' ),
+			),
+			array_diff_key( $answer, array( 'json_ld' => 1 ) )
+		);
+		$ld = json_decode( $answer['json_ld'], true );
+		$this->assertSame( array( 'Molten V5', 'Ann', '49.50', 'USD', '4.5' ), array( $ld['name'], $ld['review']['author']['name'], $ld['offers']['price'], $ld['offers']['priceCurrency'], $ld['review']['reviewRating']['ratingValue'] ) );
+		$this->assertArrayHasKey( 'positiveNotes', $ld['review'] );
+		$this->assertArrayHasKey( 'negativeNotes', $ld['review'] );
+		$this->assertEqualsCanonicalizing( array_keys( $ability->output_schema['properties'] ), $ability->output_schema['required'] );
+		$this->assertSame( array( 'string', 'null' ), $ability->output_schema['properties']['json_ld']['type'] );
+
+		$bare = $this->run_ability( 'affibloom/get-schema-preview', array( 'product' => $id ) );
+		$this->assertSame( '', $bare['author'] );
+		$this->assertSame( '', json_decode( $bare['json_ld'], true )['review']['author']['name'] );
+	}
+
+	public function test_the_schema_preview_of_a_product_that_is_not_there_is_the_routes_404(): void {
+		$result = $this->run_ability( 'affibloom/get-schema-preview', array( 'product' => 4040 ) );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_product_not_found', $result->get_error_code() );
+		$this->assertSame( array( 'status' => 404 ), $result->get_error_data() );
+	}
+
+	public function test_the_schema_preview_writes_nothing_and_reaches_nowhere(): void {
+		foreach ( array( 'update_option', 'add_option', 'set_transient', 'update_post_meta', 'wp_update_post', 'wp_schedule_single_event', 'spawn_cron', 'wp_remote_get', 'wp_remote_post', 'do_action' ) as $writer ) {
+			Functions\expect( $writer )->never();
+		}
+		$id = $this->product();
+
+		$this->assertIsArray( $this->run_ability( 'affibloom/get-schema-preview', array( 'product' => $id ) ) );
 	}
 }

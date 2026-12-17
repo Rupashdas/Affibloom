@@ -4,8 +4,14 @@ namespace Affibloom\Tests\Unit\Interface\Rest;
 use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Shortcode\ShortcodeCodec;
+use Affibloom\Domain\Amazon\AmazonProduct;
 use Affibloom\Domain\Amazon\AmazonProductRepository;
+use Affibloom\Domain\Fields\ProductFields;
+use Affibloom\Domain\Product\AffiliateUrl;
+use Affibloom\Domain\Product\Product;
+use Affibloom\Domain\Product\ProductType;
 use Affibloom\Interface\Rest\EditorController;
+use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
 use Affibloom\Tests\Unit\Fakes\InMemoryFieldRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryFieldUsage;
 use Affibloom\Tests\Unit\Fakes\InMemoryGroupRepository;
@@ -262,5 +268,120 @@ final class EditorControllerTest extends TestCase {
 			$this->assertSame( 'affibloom_invalid_display', $answer->get_error_code() );
 			$this->assertSame( array( 'status' => 400 ), $answer->get_error_data() );
 		}
+	}
+
+	/** @param array<string, mixed> $changes */
+	private function schema_product( InMemoryProductRepository $products, array $changes ): int {
+		$product = new Product( null, 'Molten V5', AffiliateUrl::from_string( 'https://www.example.com/v5' ), ProductType::Other, true, true, false, true );
+
+		return (int) $products->save( $product->with( $changes ) )->id;
+	}
+
+	private function schema( InMemoryProductRepository $products, InMemoryAmazonProducts $amazon, int $product, int $post = 0 ): mixed {
+		$controller = new EditorController( $products, $amazon, new FieldsService( new InMemoryFieldRepository(), $products, new InMemoryFieldUsage( $products ) ), $this->groups );
+
+		return $controller->schema(
+			new WP_REST_Request(
+				array(
+					'product' => $product,
+					'post'    => $post,
+				)
+			)
+		);
+	}
+
+	public function test_schema_price_currency_and_the_usd_fallback(): void {
+		Functions\when( 'get_post' )->alias( static fn( int $id ): ?object => 9 === $id ? (object) array( 'post_author' => 5 ) : null );
+		Functions\when( 'get_the_author_meta' )->alias( static fn( string $field, int $user ): string => 'display_name' === $field && 5 === $user ? 'Ann' : '' );
+		$products = new InMemoryProductRepository();
+		$amazon   = new InMemoryAmazonProducts();
+
+		// A product that is not Amazon's: its own price without tags, thousands separators dropped, two decimals; USD.
+		$plain = $this->schema_product( $products, array( 'price' => '<b>$1,299.5</b>' ) );
+		$products->save_fields(
+			$plain,
+			ProductFields::from_array(
+				array(
+					array( 'field' => ProductFields::RATING_ID, 'value' => '4.5' ),
+					array( 'field' => ProductFields::PROS_ID, 'value' => "Light\n\n  Quiet \r\n" ),
+					array( 'field' => ProductFields::CONS_ID, 'value' => 'Loud' ),
+				)
+			)
+		);
+		$answer = $this->schema( $products, $amazon, $plain, 9 );
+		$this->assertSame( 200, $answer->get_status() );
+		$this->assertSame(
+			array(
+				'data' => array(
+					'author'   => 'Ann',
+					'price'    => '1299.50',
+					'currency' => 'USD',
+					'rating'   => '4.5',
+					'pros'     => array( 'Light', 'Quiet' ),
+					'cons'     => array( 'Loud' ),
+				),
+			),
+			$answer->get_data()
+		);
+
+		// A product with no number in its price, no fields and no post.
+		$bare   = $this->schema_product( $products, array( 'price' => 'Free' ) );
+		$answer = $this->schema( $products, $amazon, $bare );
+		$this->assertSame(
+			array(
+				'author'   => '',
+				'price'    => '',
+				'currency' => 'USD',
+				'rating'   => '',
+				'pros'     => array(),
+				'cons'     => array(),
+			),
+			$answer->get_data()['data']
+		);
+
+		// An Amazon product with fresh API data: Amazon's price and currency; the product's own price is not read.
+		$amazon_product = $this->schema_product(
+			$products,
+			array(
+				'type'           => ProductType::Amazon,
+				'asin'           => 'B0TESTASIN',
+				'amazon_country' => 'gb',
+				'price'          => '$1',
+			)
+		);
+		$amazon->save( new AmazonProduct( 'B0TESTASIN', 'gb', 'Ball', '£12.5', 'GBP', 'b', 'm', 'i', false, '', 0, '', array(), 'creators', gmdate( 'Y-m-d H:i:s' ) ) );
+		$data = $this->schema( $products, $amazon, $amazon_product )->get_data()['data'];
+		$this->assertSame( array( '12.50', 'GBP' ), array( $data['price'], $data['currency'] ) );
+
+		// Old or migrated data shows no price, and no currency is claimed.
+		$amazon->save( new AmazonProduct( 'B0TESTASIN', 'gb', 'Ball', '£12.5', 'GBP', 'b', 'm', 'i', false, '', 0, '', array(), 'creators', '2020-01-01 00:00:00' ) );
+		$data = $this->schema( $products, $amazon, $amazon_product )->get_data()['data'];
+		$this->assertSame( array( '', 'GBP' ), array( $data['price'], $data['currency'] ) );
+
+		$gone = $this->schema( $products, $amazon, 4040 );
+		$this->assertInstanceOf( WP_Error::class, $gone );
+		$this->assertSame( 'affibloom_not_found', $gone->get_error_code() );
+		$this->assertSame( array( 'status' => 404 ), $gone->get_error_data() );
+	}
+
+	public function test_a_post_needs_edit_post(): void {
+		$routes = array();
+		Functions\when( 'register_rest_route' )->alias(
+			static function ( string $namespace, string $route, array $args ) use ( &$routes ): void {
+				$routes[ $route ] = $args;
+			}
+		);
+		Functions\when( 'current_user_can' )->alias(
+			static fn( string $cap, mixed ...$args ): bool => in_array( $cap . ':' . ( $args[0] ?? '' ), array( 'edit_posts:', 'edit_post:3' ), true )
+		);
+		$this->controller()->routes();
+		$permission = $routes['/editor/schema']['permission_callback'];
+
+		$this->assertTrue( $permission( new WP_REST_Request( array( 'product' => 7 ) ) ) );
+		$this->assertTrue( $permission( new WP_REST_Request( array( 'product' => 7, 'post' => 0 ) ) ) );
+		$this->assertTrue( $permission( new WP_REST_Request( array( 'product' => 7, 'post' => 3 ) ) ) );
+		$this->assertFalse( $permission( new WP_REST_Request( array( 'product' => 7, 'post' => 4 ) ) ) );
+		$this->assertSame( 0, $routes['/editor/schema']['args']['post']['minimum'] );
+		$this->assertSame( 1, $routes['/editor/schema']['args']['product']['minimum'] );
 	}
 }

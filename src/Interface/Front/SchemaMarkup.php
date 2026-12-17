@@ -11,14 +11,15 @@ namespace Affibloom\Interface\Front;
 
 use Affibloom\Application\Box\BoxBuilder;
 use Affibloom\Application\Box\RepointResolver;
-use Affibloom\Application\Box\SchemaBuilder;
+use Affibloom\Application\Schema\EditorSchema;
 use Affibloom\Domain\Amazon\AmazonProductRepository;
-use Affibloom\Domain\Fields\ProductFields;
+use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductRepository;
-use Affibloom\Domain\Product\ProductType;
 use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Domain\Shortcode\ShortcodeAttributes;
 use Affibloom\Module;
+use DateTimeImmutable;
+use DateTimeZone;
 use WP_Post;
 
 /**
@@ -41,6 +42,13 @@ final class SchemaMarkup implements Module {
 	private const SHORTCODES = array( 'affibloom' );
 
 	/**
+	 * The numbers and the JSON-LD.
+	 *
+	 * @var EditorSchema
+	 */
+	private EditorSchema $schema;
+
+	/**
 	 * Builds the printer.
 	 *
 	 * @param RepointResolver         $products Which product a box draws.
@@ -48,14 +56,18 @@ final class SchemaMarkup implements Module {
 	 * @param AmazonProductRepository $amazon   The stored Amazon data, for the currency.
 	 * @param SettingsRepository      $settings The site's settings, for the default picture.
 	 * @param BoxBuilder              $builder  The box engine, for the picture rule.
+	 * @param EditorSchema|null       $schema   The schema service; one over the other parts when none is given (Task AG16).
 	 */
 	public function __construct(
-		private readonly RepointResolver $products,
-		private readonly ProductRepository $catalog,
-		private readonly AmazonProductRepository $amazon,
-		private readonly SettingsRepository $settings,
-		private readonly BoxBuilder $builder,
-	) {}
+		RepointResolver $products,
+		ProductRepository $catalog,
+		AmazonProductRepository $amazon,
+		SettingsRepository $settings,
+		BoxBuilder $builder,
+		?EditorSchema $schema = null,
+	) {
+		$this->schema = $schema ?? new EditorSchema( $catalog, $amazon, $products, static fn( Product $product ): string => $builder->picture( $product, $settings->get() ) );
+	}
 
 	/**
 	 * Hooks into WordPress.
@@ -77,35 +89,23 @@ final class SchemaMarkup implements Module {
 		if ( null === $box ) {
 			return;
 		}
-		$product = $this->products->product( $box['id'] );
-		if ( null === $product ) {
+		$json = $this->schema->jsonld(
+			$box['id'],
+			(int) $post->ID,
+			array(
+				'review'    => $box['review'],
+				'pros_cons' => $box['pros_cons'],
+				'price'     => $box['price'],
+				'currency'  => $box['currency'],
+			),
+			new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) )
+		);
+		if ( null === $json ) {
 			return;
 		}
 
-		$fields   = $this->catalog->fields( (int) $product->id ) ?? ProductFields::from_array( array() );
-		$stored   = ProductType::Amazon === $product->type && '' !== $product->asin ? $this->amazon->find( $product->asin, $product->amazon_country ) : null;
-		$currency = '' !== $box['currency'] ? $box['currency'] : ( $stored->currency ?? 'USD' );
-		$price    = '' !== $box['price'] ? $box['price'] : $product->price;
-
-		$schema = SchemaBuilder::build(
-			$product->name,
-			$this->builder->picture( $product, $this->settings->get() ),
-			$price,
-			$currency,
-			$fields->shown_rating(),
-			$fields->lines( ProductFields::PROS_ID ),
-			$fields->lines( ProductFields::CONS_ID ),
-			(string) get_the_author_meta( 'display_name', (int) $post->post_author ),
-			$box['review'],
-			$box['pros_cons']
-		);
-
-		// The review of 2026-11-28: nothing in the second argument weakens the escaping. `<`, `>`, `&`, `'` and `"` all
-		// leave as unicode escapes, so no value can close the tag; slashes keep their backslash, as JSON allows.
-		$json = wp_json_encode( $schema, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
-
 		wp_print_inline_script_tag(
-			(string) $json,
+			$json,
 			array(
 				'type'  => 'application/ld+json',
 				'class' => 'affibloom-schema-markup-output',

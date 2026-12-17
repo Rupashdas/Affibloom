@@ -10,13 +10,13 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Fields\FieldsService;
+use Affibloom\Application\Box\RepointResolver;
 use Affibloom\Application\Groups\GroupService;
+use Affibloom\Application\Schema\EditorSchema;
 use Affibloom\Application\Shortcode\ShortcodeCodec;
 use Affibloom\Domain\Amazon\AmazonProductRepository;
-use Affibloom\Domain\Amazon\ShownPrice;
 use Affibloom\Domain\Fields\ProductFields;
 use Affibloom\Domain\Product\ProductRepository;
-use Affibloom\Domain\Product\ProductType;
 use DateTimeImmutable;
 use DateTimeZone;
 use Affibloom\Interface\Admin\Capabilities;
@@ -46,6 +46,13 @@ final class EditorController implements Module {
 	private ShortcodeCodec $codec;
 
 	/**
+	 * What the schema panel reads.
+	 *
+	 * @var EditorSchema
+	 */
+	private EditorSchema $schema;
+
+	/**
 	 * Builds the controller.
 	 *
 	 * @param ProductRepository       $products The products.
@@ -53,15 +60,18 @@ final class EditorController implements Module {
 	 * @param FieldsService           $fields   The products' fields, for the rating.
 	 * @param GroupService            $groups   The groups, between the block's ID and the shortcode's slug (Task 24C).
 	 * @param ShortcodeCodec|null     $codec    The shortcode codec; one over the groups when none is given (Task AG14).
+	 * @param EditorSchema|null       $schema   The schema service; one over the products when none is given (Task AG16). The panel reads only its numbers.
 	 */
 	public function __construct(
-		private ProductRepository $products,
-		private AmazonProductRepository $amazon,
+		ProductRepository $products,
+		AmazonProductRepository $amazon,
 		private FieldsService $fields,
 		private GroupService $groups,
 		?ShortcodeCodec $codec = null,
+		?EditorSchema $schema = null,
 	) {
-		$this->codec = $codec ?? new ShortcodeCodec( $groups );
+		$this->codec  = $codec ?? new ShortcodeCodec( $groups );
+		$this->schema = $schema ?? new EditorSchema( $products, $amazon, new RepointResolver( $products ), static fn(): string => '' );
 	}
 
 	/**
@@ -154,29 +164,12 @@ final class EditorController implements Module {
 	 * @return WP_REST_Response|WP_Error 200, or 404 for a product that is not published.
 	 */
 	public function schema( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$product = $this->products->get( (int) $request['product'] );
-		if ( null === $product ) {
+		$data = $this->schema->fields( (int) $request['product'], (int) $request['post'], new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) );
+		if ( null === $data ) {
 			return new WP_Error( 'affibloom_not_found', __( 'This product does not exist.', 'affibloom' ), array( 'status' => 404 ) );
 		}
-		$fields = $this->products->fields( (int) $product->id ) ?? ProductFields::from_array( array() );
-		$stored = ProductType::Amazon === $product->type && '' !== $product->asin ? $this->amazon->find( $product->asin, $product->amazon_country ) : null;
-		$price  = null !== $stored ? ShownPrice::of( $stored, new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) )->price : wp_strip_all_tags( $product->price );
-		$number = preg_match( '/\d[\d,]*(?:\.\d+)?/', $price, $found ) ? (float) str_replace( ',', '', $found[0] ) : null;
-		$post   = get_post( (int) $request['post'] );
-		$lines  = static fn( int $id ): array => array_values( array_filter( array_map( 'trim', $fields->lines( $id ) ), static fn( string $line ): bool => '' !== $line ) );
 
-		return new WP_REST_Response(
-			array(
-				'data' => array(
-					'author'   => null === $post ? '' : (string) get_the_author_meta( 'display_name', (int) $post->post_author ),
-					'price'    => null === $number ? '' : number_format( $number, 2, '.', '' ),
-					'currency' => null !== $stored && '' !== $stored->currency ? $stored->currency : 'USD',
-					'rating'   => $fields->shown_rating(),
-					'pros'     => $lines( ProductFields::PROS_ID ),
-					'cons'     => $lines( ProductFields::CONS_ID ),
-				),
-			)
-		);
+		return new WP_REST_Response( array( 'data' => $data ) );
 	}
 
 	/**

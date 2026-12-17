@@ -125,7 +125,7 @@ final class AbilitiesModuleTest extends TestCase {
 			}
 		);
 		$codec   = static fn() => throw new LogicException( 'not in this test' );
-		$catalog = new Catalog( array( new DisplayAbilities( $codec, $codec ) ) );
+		$catalog = new Catalog( array( new DisplayAbilities( $codec, $codec, $codec, $codec ) ) );
 
 		( new AbilitiesModule( $catalog, self::runner(), static fn(): bool => true ) )->register_abilities();
 
