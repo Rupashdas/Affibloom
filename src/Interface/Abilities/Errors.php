@@ -48,6 +48,15 @@ final class Errors {
 	}
 
 	/**
+	 * The user may not see or do what was asked; the code and status are the ones the REST routes answer with.
+	 *
+	 * @param string $message What is refused, in a sentence.
+	 */
+	public static function forbidden( string $message ): AbilityFailure {
+		return new AbilityFailure( 'rest_forbidden', $message, 403 );
+	}
+
+	/**
 	 * The input is not one the ability can act on (a key is missing, or too many are given).
 	 *
 	 * @param string $message What to change, in a sentence.

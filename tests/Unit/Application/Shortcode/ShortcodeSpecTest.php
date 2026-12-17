@@ -129,4 +129,64 @@ final class ShortcodeSpecTest extends TestCase {
 			$this->assertFalse( $kinds[ $kind ]['block'], $kind );
 		}
 	}
+
+	/** @return list<string> The names BoxOverrides::from_shortcode reads (the one parser every product kind goes through). */
+	private static function read_by_from_shortcode(): array {
+		$code = (string) file_get_contents( dirname( __DIR__, 4 ) . '/src/Domain/Box/BoxOverrides.php' );
+		$code = substr( $code, (int) strpos( $code, 'function from_shortcode' ), (int) strpos( $code, 'function hides' ) - (int) strpos( $code, 'function from_shortcode' ) );
+		preg_match_all( "/\\\$text\(\s*'([a-z_]+)'\s*\)/", $code, $found );
+
+		return array_values( array_unique( $found[1] ) );
+	}
+
+	public function test_each_product_kind_lists_exactly_the_names_its_render_path_reads(): void {
+		// DisplayRequest::of builds the full BoxOverrides for every product kind, and ShortcodeRenderer::view hands them to
+		// BoxBuilder::applied(), whatever the kind: tracking_id and primary_url retag and relink the button, title names the
+		// link's text, image_alt is the picture's alt text.
+		$overrides = self::read_by_from_shortcode();
+		$this->assertGreaterThan( 25, count( $overrides ), 'The scan found too few names; it no longer reads from_shortcode.' );
+		$target = array( 'id', 'slug', 'amazon_url', 'geni_url', 'type' );
+		$extra  = array(
+			// SchemaMarkup reads the schema_* names for the single box.
+			'single' => array( 'schema_review', 'schema_pros_cons', 'schema_price', 'schema_price_currency' ),
+			// DisplayRequest::of reads button_type.
+			'button' => array( 'button_type' ),
+			// templates/front/image.php line 18 prints $view->image_alt, which is the image_alt override.
+			'image'  => array(),
+			// ShortcodeRenderer::view (Link) reads label, then the title override.
+			'link'   => array( 'label' ),
+			// ShortcodeRenderer::inline reads value and the image_* names; templates/front/field.php prints them.
+			'field'  => array( 'value', 'image_size', 'image_class', 'image_align', 'image_width', 'image_height' ),
+		);
+		foreach ( $extra as $kind => $names ) {
+			$listed = array();
+			foreach ( ShortcodeSpec::attributes() as $row ) {
+				if ( in_array( $kind, $row['kinds'], true ) ) {
+					$listed[] = $row['name'];
+				}
+			}
+			$this->assertEqualsCanonicalizing( array_merge( $target, $overrides, $names ), $listed, $kind );
+		}
+	}
+
+	public function test_block_kinds_are_exactly_the_kinds_the_block_loses_nothing_of(): void {
+		foreach ( ShortcodeSpec::attributes() as $row ) {
+			$expected = array();
+			foreach ( $row['kinds'] as $kind ) {
+				$sample = 'toggle' === $row['type'] ? OverrideCatalog::stored_value( $row['name'] ) : 'x';
+				if ( array_key_exists( $kind, OverrideCatalog::all() ) && array() === ShortcodeFormat::lost( $kind, array( $row['name'] => $sample ) ) ) {
+					$expected[] = $kind;
+				}
+			}
+			$this->assertSame( $expected, $row['block_kinds'], $row['name'] );
+		}
+	}
+
+	public function test_the_target_names_are_marked_and_the_group_aliases_say_what_they_stand_for(): void {
+		$targets = array( 'type', 'id', 'group', 'categories', 'category', 'table_id' );
+		foreach ( ShortcodeSpec::attributes() as $row ) {
+			$this->assertSame( in_array( $row['name'], $targets, true ), $row['target'], $row['name'] );
+			$this->assertSame( in_array( $row['name'], array( 'categories', 'category' ), true ) ? 'group' : '', $row['alias_of'], $row['name'] );
+		}
+	}
 }

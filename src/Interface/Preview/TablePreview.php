@@ -61,11 +61,13 @@ final class TablePreview {
 			return null;
 		}
 
+		$frame = PreviewFrame::of( $this->assets, $this->icons, $this->display->current()->advanced(), true );
+
 		return array(
 			'html'   => $this->displays->table( $view ),
-			'styles' => array_merge( $this->assets->stylesheets( $this->display->current()->advanced() ), array( $this->assets->table_stylesheet() ) ),
-			'root'   => $this->assets->head_css() . "\n" . $this->icons->preview_css(),
-			'script' => $this->assets->phone_script(),
+			'styles' => $frame['styles'],
+			'root'   => $frame['root'],
+			'script' => $frame['script'],
 		);
 	}
 }

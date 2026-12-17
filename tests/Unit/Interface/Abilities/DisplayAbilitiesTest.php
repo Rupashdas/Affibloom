@@ -51,7 +51,7 @@ final class DisplayAbilitiesTest extends TestCase {
 		);
 		$this->products = new InMemoryProductRepository();
 		$this->groups   = new GroupService( new InMemoryGroupRepository(), $this->products );
-		$this->slug   = $this->groups->create( 'Best shoes', '' )->slug;
+		$this->slug     = $this->groups->create( 'Best shoes', '' )->slug;
 	}
 
 	/** @return list<Ability> */
@@ -457,6 +457,19 @@ final class DisplayAbilitiesTest extends TestCase {
 		$this->assertEqualsCanonicalizing( array_keys( $ability->output_schema['properties'] ), $ability->output_schema['required'] );
 	}
 
+	public function test_the_reference_marks_the_target_rows_and_the_group_aliases(): void {
+		$answer = $this->run_ability( 'affibloom/shortcode-reference' );
+		$rows   = array_column( $answer['attributes'], null, 'name' );
+
+		foreach ( array( 'type', 'id', 'group', 'categories', 'category', 'table_id' ) as $name ) {
+			$this->assertTrue( $rows[ $name ]['target'], $name );
+		}
+		$this->assertFalse( $rows['badge']['target'] );
+		$this->assertSame( array( 'group', 'group', '' ), array( $rows['categories']['alias_of'], $rows['category']['alias_of'], $rows['group']['alias_of'] ) );
+		$this->assertContains( 'target', $this->ability( 'affibloom/shortcode-reference' )->output_schema['properties']['attributes']['items']['required'] );
+		$this->assertStringContainsString( 'never from attributes', $this->ability( 'affibloom/build-shortcode' )->description );
+	}
+
 	public function test_render_takes_text_or_a_block_a_post_and_nothing_else(): void {
 		$name   = 'affibloom/render-display';
 		$schema = $this->ability( $name )->input_schema;
@@ -785,9 +798,18 @@ final class DisplayAbilitiesTest extends TestCase {
 			$id,
 			ProductFields::from_array(
 				array(
-					array( 'field' => ProductFields::RATING_ID, 'value' => '4.5' ),
-					array( 'field' => ProductFields::PROS_ID, 'value' => 'Light' ),
-					array( 'field' => ProductFields::CONS_ID, 'value' => 'Loud' ),
+					array(
+						'field' => ProductFields::RATING_ID,
+						'value' => '4.5',
+					),
+					array(
+						'field' => ProductFields::PROS_ID,
+						'value' => 'Light',
+					),
+					array(
+						'field' => ProductFields::CONS_ID,
+						'value' => 'Loud',
+					),
 				)
 			)
 		);

@@ -286,4 +286,14 @@ final class DisplayRendererTest extends TestCase {
 		$this->assertSame( "https://site.test/wp-admin/admin.php?page=affibloom-product&id={$product}", $renderer->render_text( "[affibloom id=\"{$product}\"]", 0, true )['edit_url'] );
 		$this->assertSame( '', $renderer->render_text( "[affibloom type=\"button\" id=\"{$product}\"]", 0, false )['edit_url'] );
 	}
+
+	public function test_a_display_the_block_would_lose_an_attribute_of_still_has_its_edit_url(): void {
+		$product  = $this->kit->product( 'Boots' );
+		$renderer = $this->renderer();
+		$url      = "https://site.test/wp-admin/admin.php?page=affibloom-product&id={$product}";
+
+		$this->assertSame( $url, $renderer->render_text( "[affibloom id=\"{$product}\" tracking_id=\"me-20\"]", 0, true )['edit_url'] );
+		$this->assertSame( '', $renderer->render_text( "[affibloom id=\"{$product}\" tracking_id=\"me-20\"]", 0, false )['edit_url'] );
+		$this->assertSame( '', $renderer->render_text( "[affibloom type=\"link\" id=\"{$product}\" tracking_id=\"me-20\"]", 0, true )['edit_url'] );
+	}
 }

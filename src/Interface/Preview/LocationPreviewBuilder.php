@@ -9,11 +9,8 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Preview;
 
-use Affibloom\Application\Display\DisplayPresentation;
 use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\Locations\LocationPreview;
-use Affibloom\Domain\Display\DisplayType;
-use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Interface\Front\BoxAssets;
 use Affibloom\Interface\IconStyles;
 use Closure;
@@ -48,7 +45,6 @@ final class LocationPreviewBuilder {
 	 *
 	 * @param LocationPreview        $preview  The location and its paragraph.
 	 * @param DisplaySettingsService $display  The Display settings, for the frame's styles.
-	 * @param SettingsRepository     $settings The site's settings: its custom CSS.
 	 * @param BoxAssets              $assets   The box's stylesheets and phone script.
 	 * @param IconStyles             $icons    The site's icon CSS.
 	 * @param Closure(int): bool     $can_read Whether the user may read a host post (HostAccess::can_read).
@@ -56,7 +52,6 @@ final class LocationPreviewBuilder {
 	public function __construct(
 		private readonly LocationPreview $preview,
 		private readonly DisplaySettingsService $display,
-		private readonly SettingsRepository $settings,
 		private readonly BoxAssets $assets,
 		private readonly IconStyles $icons,
 		private readonly Closure $can_read,
@@ -83,15 +78,15 @@ final class LocationPreviewBuilder {
 		$title = get_the_title( $row->host_id );
 
 		if ( $found['display'] ) {
-			$display = $this->display->current();
+			$frame = PreviewFrame::of( $this->assets, $this->icons, $this->display->current()->advanced() );
 
 			return array(
 				'kind'   => 'display',
 				'title'  => $title,
 				'html'   => self::draw( $row->url ),
-				'styles' => $this->assets->stylesheets( $display->advanced() ),
-				'script' => $this->assets->phone_script(),
-				'root'   => BoxAssets::head_style( DisplayPresentation::root( $display->config( DisplayType::single() ), $display->columns(), true ), $this->settings->get()->string( 'custom_css' ) ) . "\n" . $this->icons->preview_css(),
+				'styles' => $frame['styles'],
+				'script' => $frame['script'],
+				'root'   => $frame['root'],
 			);
 		}
 

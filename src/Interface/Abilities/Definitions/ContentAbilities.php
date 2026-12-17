@@ -11,7 +11,6 @@ namespace Affibloom\Interface\Abilities\Definitions;
 
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
-use Affibloom\Interface\Abilities\AbilityFailure;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
@@ -86,7 +85,7 @@ final class ContentAbilities implements AbilityDefinitions {
 					try {
 						$found = ( $this->preview )()->preview( (int) ( $input['id'] ?? 0 ) );
 					} catch ( HostNotReadable ) {
-						throw new AbilityFailure( 'rest_forbidden', __( 'You cannot view the post this location is in.', 'affibloom' ), 403 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						throw Errors::forbidden( __( 'You cannot view the post this location is in.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 					}
 					if ( null === $found ) {
 						throw Errors::not_found( 'affibloom_location_not_found', __( 'This location is no longer in the index.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.

@@ -20,16 +20,16 @@ use InvalidArgumentException;
  * The one place `[affibloom …]` becomes a display and a display becomes text (Phase A design 4.2, Task AG14). `read()` is
  * what the block's shortcode box (`POST /editor/shortcode`) and the extension API's `block_for_shortcode` always did; `build()`
  * is its inverse, for the agents: a kind, a target and attributes become the shortcode, the block that draws the same
- * when the block can, and the Shortcode block when it cannot, saying which and why. A value holding `"` or `]` is refused:
- * WordPress's shortcode parser has no way to escape either.
+ * when the block can, and the Shortcode block when it cannot, saying which and why. A value holding `"`, `]` or a backslash is
+ * refused: WordPress's shortcode parser has no way to escape the first two and unescapes the third.
  */
 final class ShortcodeCodec {
 
 	/** The names the target fields (`kind`, `product`, `group`, `table`) write; an agent does not give them as attributes. */
 	private const TARGET_NAMES = array( 'type', 'id', 'group', 'categories', 'category', 'table_id' );
 
-	/** What a shortcode value cannot hold, or what would end the block comment it travels in. */
-	private const FORBIDDEN = array( '"', ']', '<!--', '-->' );
+	/** What a shortcode value cannot hold (WordPress's parser has no escape for `"` or `]`, and strips a backslash's escape: `\t` reads back as a tab), or what would end the block comment it travels in. */
+	private const FORBIDDEN = array( '"', ']', '\\', '<!--', '-->' );
 
 	/** The name core gives the Product box block. */
 	private const BLOCK = 'affibloom/product-box';
@@ -261,7 +261,7 @@ final class ShortcodeCodec {
 	 *
 	 * @param string $name  The attribute.
 	 * @param mixed  $value What was given.
-	 * @throws InvalidArgumentException For a value that is not text or a number, or that holds `"`, `]` or a comment's end.
+	 * @throws InvalidArgumentException For a value that is not text or a number, or that holds `"`, `]`, a backslash or a comment's end.
 	 */
 	private function value( string $name, mixed $value ): string {
 		if ( ! is_string( $value ) && ! is_int( $value ) ) {
@@ -270,7 +270,7 @@ final class ShortcodeCodec {
 		$text = trim( (string) $value );
 		foreach ( self::FORBIDDEN as $bad ) {
 			if ( str_contains( $text, $bad ) ) {
-				throw new InvalidArgumentException( sprintf( /* translators: %s: attribute name */ __( 'The value of %s holds a double quote, a closing bracket or an HTML comment mark, which a shortcode cannot carry. Leave it out or reword it.', 'affibloom' ), $name ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				throw new InvalidArgumentException( sprintf( /* translators: %s: attribute name */ __( 'The value of %s holds a double quote, a closing bracket, a backslash or an HTML comment mark, which a shortcode cannot carry. Leave it out or reword it.', 'affibloom' ), $name ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 			}
 		}
 
@@ -322,7 +322,7 @@ final class ShortcodeCodec {
 			$slug = trim( (string) ( $spec['group'] ?? '' ) );
 			foreach ( self::FORBIDDEN as $bad ) {
 				if ( str_contains( $slug, $bad ) ) {
-					throw new InvalidArgumentException( __( 'The group holds a double quote, a closing bracket or an HTML comment mark, which a shortcode cannot carry.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					throw new InvalidArgumentException( __( 'The group holds a double quote, a closing bracket, a backslash or an HTML comment mark, which a shortcode cannot carry.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 				}
 			}
 			if ( '' === $slug || null === $this->groups->id_by_slug( $slug ) ) {

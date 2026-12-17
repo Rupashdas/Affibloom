@@ -102,7 +102,8 @@ final class DisplayRenderer {
 		$drawn     = array(
 			'html'      => $this->in_post( $post_id, static fn(): string => $shortcode( shortcode_parse_atts( $inner[1] ?? '' ) ) ),
 			'shortcode' => $text,
-			'edit_url'  => '',
+			// A display the block would lose an attribute of still names its product or table: its page opens as for the block.
+			'edit_url'  => null === $display ? '' : $this->edit_url( $this->codec->block_attributes( $display ), $can_edit_products ),
 		);
 
 		return $this->framed( $drawn, self::is_table( $attributes['type'] ?? '' ) );

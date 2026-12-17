@@ -297,6 +297,7 @@ use Affibloom\Interface\Rest\DisplayPreviewController;
 use Affibloom\Interface\Rest\EditorController;
 use Affibloom\Interface\HostAccess;
 use Affibloom\Interface\Preview\LocationPreviewBuilder;
+use Affibloom\Interface\Preview\PreviewFrame;
 use Affibloom\Interface\Preview\ProductPreviewBuilder;
 use Affibloom\Interface\Rest\ProductPreviewController;
 use Affibloom\Interface\Rest\IconsController;
@@ -901,7 +902,7 @@ final class Plugin {
 		$product_preview = new ProductPreviewBuilder( $products, new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css );
 		// The ability only reads: its preview never asks a page (a geni.us button stays as typed).
 		$ability_preview  = new ProductPreviewBuilder( $this->offline_product_service(), new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css );
-		$location_preview = new LocationPreviewBuilder( new LocationPreview( new TableLinkLocationRepository(), new PostContentSource( $this->host_query(), $this->settings_repository(), self::builders() ) ), $display, $this->settings_repository(), $box_assets, $icon_css, HostAccess::can_read( ... ) );
+		$location_preview = new LocationPreviewBuilder( new LocationPreview( new TableLinkLocationRepository(), new PostContentSource( $this->host_query(), $this->settings_repository(), self::builders() ) ), $display, $box_assets, $icon_css, HostAccess::can_read( ... ) );
 		$display_html     = new DisplayHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_html, $box_assets );
 		// The block draws its Button and Image displays through the shortcode (Task 23C).
 		$renderer      = new ShortcodeRenderer( new PostTypeProductRepository(), new RepointResolver( new PostTypeProductRepository() ), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $groups, $this->table_service() );
@@ -926,11 +927,7 @@ final class Plugin {
 				return $block->render( null === $type ? $attributes : $type->prepare_attributes_for_render( $attributes ) );
 			},
 			static fn( array|string $attributes ): string => $fresh_shortcode()->render( $attributes ),
-			static fn( bool $table ): array => array(
-				'styles' => array_merge( $box_assets->stylesheets( $display->current()->advanced() ), $table ? array( $box_assets->table_stylesheet() ) : array() ),
-				'script' => $box_assets->phone_script(),
-				'root'   => $box_assets->head_css() . "\n" . $icon_css->preview_css(),
-			)
+			static fn( bool $table ): array => PreviewFrame::of( $box_assets, $icon_css, $display->current()->advanced(), $table )
 		);
 
 		return array(

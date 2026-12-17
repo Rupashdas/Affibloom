@@ -11,13 +11,11 @@ namespace Affibloom\Interface\Preview;
 
 use Affibloom\Application\Box\BoxBuilder;
 use Affibloom\Application\Box\BoxFields;
-use Affibloom\Application\Display\DisplayPresentation;
 use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Domain\Amazon\AmazonProductRepository;
 use Affibloom\Domain\Box\BoxOverrides;
-use Affibloom\Domain\Display\DisplayType;
 use Affibloom\Domain\Fields\FieldRepository;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Domain\Product\ProductType;
@@ -84,11 +82,13 @@ final class ProductPreviewBuilder {
 			$amazon
 		);
 
+		$frame = PreviewFrame::of( $this->assets, $this->icons, $display->advanced() );
+
 		return array(
 			'html'   => $this->html->render( $view ),
-			'styles' => $this->assets->stylesheets( $display->advanced() ),
-			'script' => $this->assets->phone_script(),
-			'root'   => BoxAssets::head_style( DisplayPresentation::root( $display->config( DisplayType::single() ), $display->columns(), true ), $this->settings->get()->string( 'custom_css' ) ) . "\n" . $this->icons->preview_css(),
+			'styles' => $frame['styles'],
+			'script' => $frame['script'],
+			'root'   => $frame['root'],
 		);
 	}
 }

@@ -208,7 +208,10 @@ final class ShortcodeCodecTest extends TestCase {
 		$this->assertSame( 'shortcode', $built['form'] );
 		$this->assertSame( 'The Product box block cannot draw a link display, so it is added as a Shortcode block.', $built['reason'] );
 		$this->assertSame( array(), $built['dropped'] );
-		foreach ( array( 'field' => array( 'value' => 'price' ), 'ai-text' => array( 'prompt' => 'Best shoes?' ) ) as $kind => $attributes ) {
+		foreach ( array(
+			'field'   => array( 'value' => 'price' ),
+			'ai-text' => array( 'prompt' => 'Best shoes?' ),
+		) as $kind => $attributes ) {
 			$built = $this->codec()->build(
 				array(
 					'kind'       => $kind,
@@ -262,13 +265,13 @@ final class ShortcodeCodecTest extends TestCase {
 				'attributes' => array(
 					'theme'   => 'Lab',
 					'columns' => '3',
-					'badge'   => 'x',
+					'limit'   => '4',
 				),
 			)
 		);
 
 		$this->assertSame( '[affibloom id="7" type="button" theme="Lab"]', $built['shortcode'] );
-		$this->assertSame( array( 'columns', 'badge' ), $built['dropped'] );
+		$this->assertSame( array( 'columns', 'limit' ), $built['dropped'] );
 		$this->assertSame( 'block', $built['form'] );
 	}
 
@@ -405,7 +408,61 @@ final class ShortcodeCodecTest extends TestCase {
 	}
 
 	public function test_a_block_is_written_back_as_text_by_group_slug(): void {
-		$this->assertSame( '[affibloom type="grid" group="' . $this->slug . '" columns="3"]', $this->codec()->text( array( 'type' => 'grid', 'groupId' => $this->group_id, 'overrides' => array( 'columns' => '3' ) ) ) );
+		$this->assertSame(
+			'[affibloom type="grid" group="' . $this->slug . '" columns="3"]',
+			$this->codec()->text(
+				array(
+					'type'      => 'grid',
+					'groupId'   => $this->group_id,
+					'overrides' => array( 'columns' => '3' ),
+				)
+			)
+		);
 		$this->assertSame( '', $this->codec()->text( array() ) );
+	}
+
+	public function test_the_attributes_the_renderer_reads_for_a_kind_are_kept_not_dropped(): void {
+		$cases = array(
+			array( 'button', array( 'tracking_id' => 'me-20' ) ),
+			array( 'button', array( 'primary_url' => 'https://example.test/a' ) ),
+			array(
+				'link',
+				array(
+					'title'       => 'Boots',
+					'primary_url' => 'https://example.test/a',
+				),
+			),
+			array( 'image', array( 'image_alt' => 'A boot' ) ),
+			array( 'field', array( 'tracking_id' => 'me-20' ) ),
+		);
+		foreach ( $cases as list( $kind, $attributes ) ) {
+			$built = $this->codec()->build(
+				array(
+					'kind'       => $kind,
+					'product'    => 7,
+					'attributes' => $attributes,
+				)
+			);
+
+			$this->assertSame( array(), $built['dropped'], $kind );
+			foreach ( $attributes as $name => $value ) {
+				$this->assertStringContainsString( $name . '="' . $value . '"', $built['shortcode'], $kind );
+			}
+		}
+	}
+
+	public function test_a_value_with_a_backslash_is_refused_because_the_parser_would_eat_it(): void {
+		try {
+			$this->codec()->build(
+				array(
+					'kind'       => 'single',
+					'product'    => 7,
+					'attributes' => array( 'title' => 'C:\\temp' ),
+				)
+			);
+			$this->fail( 'Accepted a backslash.' );
+		} catch ( InvalidArgumentException $e ) {
+			$this->assertStringContainsString( 'title', $e->getMessage() );
+		}
 	}
 }

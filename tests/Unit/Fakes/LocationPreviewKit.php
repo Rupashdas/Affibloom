@@ -79,6 +79,6 @@ final class LocationPreviewKit {
 			}
 		);
 
-		return new LocationPreviewBuilder( new LocationPreview( $rows, $content ), $display, $settings, $assets, new IconStyles( $icons ), Closure::fromCallable( $can_read ) );
+		return new LocationPreviewBuilder( new LocationPreview( $rows, $content ), $display, $assets, new IconStyles( $icons ), Closure::fromCallable( $can_read ) );
 	}
 }

@@ -23,13 +23,63 @@ use Affibloom\Domain\Shortcode\GroupAttributes;
  * the block keeps a name is asked of `ShortcodeFormat::lost()`, so none of it can drift from what the renderer reads; the
  * rest, which no class lists, is written once here. `ShortcodeSpecTest` fails when the renderer reads a name this lacks.
  *
+ * Each row also says whether it names the display's target (`target`: `type`, `id`, `group`, `categories`, `category`,
+ * `table_id`; an agent gives those as `kind`, `product`, `group` or `table`, never as attributes) and, for the two names
+ * that stand for `group`, which (`alias_of`).
+ *
  * Types: `string`, `integer`, `url`, `enum` (a closed list in `values`), and `toggle` (`values` holds the one that
  * switches it off or on; the renderer takes other texts too, such as a price, but the block keeps only that one).
  */
 final class ShortcodeSpec {
 
+	/** The names that write the display's target, which `build-shortcode` takes from its `kind`, `product`, `group` and `table`. */
+	private const TARGETS = array( 'type', 'id', 'group', 'categories', 'category', 'table_id' );
+
+	/** The names that stand for the `group` target (GroupAttributes::slug walks all three). */
+	private const GROUP_ALIASES = array( 'categories', 'category' );
+
 	/**
-	 * The attributes that name no override and no target, by the kinds they apply to (Lasso's table, runtime audit 4.1).
+	 * The names BoxOverrides::from_shortcode reads. DisplayRequest::of builds those overrides for every product kind and
+	 * ShortcodeRenderer::view passes them to BoxBuilder::applied(), which retags the link (`tracking_id`), relinks it
+	 * (`primary_url`) and so on, whatever the kind; the link takes its text from `title`, and templates/front/image.php
+	 * prints `image_alt`. `ShortcodeSpecTest` fails when this list and from_shortcode differ.
+	 */
+	private const OVERRIDES = array(
+		'badge',
+		'description',
+		'title',
+		'title_url',
+		'title_type',
+		'image_url',
+		'image_alt',
+		'theme',
+		'primary_url',
+		'primary_text',
+		'secondary_url',
+		'secondary_text',
+		'tracking_id',
+		'disclosure_text',
+		'anchor_id',
+		'link_id',
+		'style',
+		'origin',
+		'price',
+		'prime',
+		'basis_price',
+		'rating',
+		'pros',
+		'cons',
+		'pros_label',
+		'cons_label',
+		'field',
+		'fields',
+		'show_pros_cons',
+		'sitestripe',
+		'sitestripe_style',
+	);
+
+	/**
+	 * The attributes that name no override and no target, by the kinds that read them (Lasso's table, runtime audit 4.1).
 	 * Each is `array( kinds, type, values )`.
 	 */
 	private const OTHER = array(
@@ -66,14 +116,14 @@ final class ShortcodeSpec {
 	/**
 	 * The attributes, by name.
 	 *
-	 * @var array<string, array{name: string, kinds: list<string>, type: string, values: list<string>, block: bool, block_kinds: list<string>}>|null
+	 * @var array<string, array{name: string, kinds: list<string>, type: string, values: list<string>, block: bool, block_kinds: list<string>, target: bool, alias_of: string}>|null
 	 */
 	private static ?array $all = null;
 
 	/**
 	 * Every attribute, in the order the reference lists them: the target, the overrides in Lasso's order, then the rest.
 	 *
-	 * @return list<array{name: string, kinds: list<string>, type: string, values: list<string>, block: bool, block_kinds: list<string>}>
+	 * @return list<array{name: string, kinds: list<string>, type: string, values: list<string>, block: bool, block_kinds: list<string>, target: bool, alias_of: string}>
 	 */
 	public static function attributes(): array {
 		return array_values( self::table() );
@@ -83,7 +133,7 @@ final class ShortcodeSpec {
 	 * One attribute, or null for a name the shortcode does not read.
 	 *
 	 * @param string $name The attribute's name.
-	 * @return array{name: string, kinds: list<string>, type: string, values: list<string>, block: bool, block_kinds: list<string>}|null
+	 * @return array{name: string, kinds: list<string>, type: string, values: list<string>, block: bool, block_kinds: list<string>, target: bool, alias_of: string}|null
 	 */
 	public static function find( string $name ): ?array {
 		return self::table()[ $name ] ?? null;
@@ -135,7 +185,7 @@ final class ShortcodeSpec {
 	/**
 	 * The catalogue, built once.
 	 *
-	 * @return array<string, array{name: string, kinds: list<string>, type: string, values: list<string>, block: bool, block_kinds: list<string>}>
+	 * @return array<string, array{name: string, kinds: list<string>, type: string, values: list<string>, block: bool, block_kinds: list<string>, target: bool, alias_of: string}>
 	 */
 	private static function table(): array {
 		if ( null !== self::$all ) {
@@ -155,6 +205,8 @@ final class ShortcodeSpec {
 				'values'      => $values,
 				'block'       => false,
 				'block_kinds' => array(),
+				'target'      => in_array( $name, self::TARGETS, true ),
+				'alias_of'    => in_array( $name, self::GROUP_ALIASES, true ) ? 'group' : '',
 			);
 		};
 
@@ -200,6 +252,13 @@ final class ShortcodeSpec {
 			$add( $name, $row[0], $row[1], $row[2] );
 		}
 		$add( 'value', array( DisplayKind::Field->value ), 'enum', array_map( static fn( FieldPart $part ): string => $part->value, FieldPart::cases() ) );
+
+		// Every product kind reads the overrides: they all go through BoxBuilder::applied().
+		$kinds = array_map( static fn( DisplayKind $kind ): string => $kind->value, DisplayKind::cases() );
+		foreach ( self::OVERRIDES as $name ) {
+			$have                   = array_merge( $rows[ $name ]['kinds'] ?? array(), $product );
+			$rows[ $name ]['kinds'] = array_values( array_intersect( $kinds, $have ) );
+		}
 
 		// Whether the block keeps a name is the block's own rule (ShortcodeFormat::lost), asked of each kind it draws.
 		foreach ( $rows as $name => $row ) {
