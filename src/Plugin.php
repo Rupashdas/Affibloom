@@ -105,6 +105,8 @@ use Affibloom\Application\Products\GeniusCleanupService;
 use Affibloom\Application\Products\LinkNormaliser;
 use Affibloom\Application\Products\LinkResolver;
 use Affibloom\Application\Products\ProductInput;
+use Affibloom\Application\Products\OfflinePages;
+use Affibloom\Application\Products\PageFetcher;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Settings\LinkDefaultsService;
@@ -686,12 +688,28 @@ final class Plugin {
 	 * The product use cases: the add flow, the product page, the REST routes and the abilities share one.
 	 */
 	private function product_service(): ProductService {
-		if ( null === $this->product_service ) {
-			$resolver              = new LinkResolver( new WpPageFetcher() );
-			$links                 = new LinkNormaliser( $resolver, $this->settings_repository(), new TableVariantRepository() );
-			$this->product_service = new ProductService( new PostTypeProductRepository(), $resolver, $this->settings_repository(), new ProductInput( $links ), $links, $this->amazon_data(), new TableLinkLocationRepository(), $this->cloaked_redirect()->product_at( ... ), new WpCronProductLinkChecks( LinkCheckCron::PRODUCT ) );
-		}
+		$this->product_service ??= $this->build_product_service( new WpPageFetcher() );
 		return $this->product_service;
+	}
+
+	/**
+	 * The use cases for the preview-product ability: the same, over a resolver that never fetches, so a read keeps a
+	 * geni.us button as typed and no request goes out (the REST preview keeps resolving).
+	 */
+	private function offline_product_service(): ProductService {
+		return $this->build_product_service( new OfflinePages() );
+	}
+
+	/**
+	 * The product use cases over a page fetcher.
+	 *
+	 * @param PageFetcher $pages What reads a link's page.
+	 */
+	private function build_product_service( PageFetcher $pages ): ProductService {
+		$resolver = new LinkResolver( $pages );
+		$links    = new LinkNormaliser( $resolver, $this->settings_repository(), new TableVariantRepository() );
+
+		return new ProductService( new PostTypeProductRepository(), $resolver, $this->settings_repository(), new ProductInput( $links ), $links, $this->amazon_data(), new TableLinkLocationRepository(), $this->cloaked_redirect()->product_at( ... ), new WpCronProductLinkChecks( LinkCheckCron::PRODUCT ) );
 	}
 
 	/**
@@ -763,11 +781,9 @@ final class Plugin {
 			// F5 R53: Lasso's lasso_display_v2_frontend_enabled under Affibloom's name decides the engine last.
 			static fn( bool $customised ): bool => (bool) apply_filters( 'affibloom_display_advanced_enabled', $customised )
 		);
-		$notice   = new Notice();
-		$resolver = new LinkResolver( new WpPageFetcher() );
-		$links    = new LinkNormaliser( $resolver, $this->settings_repository(), new TableVariantRepository() );
-		$catalog  = $this->catalog();
-		$data     = $this->amazon_data();
+		$notice  = new Notice();
+		$catalog = $this->catalog();
+		$data    = $this->amazon_data();
 		// A post's tied links, read once per request for both render-time filters (Tasks 35H, 35J).
 		$rendered   = new RenderedLinks( new TableLinkLocationRepository(), new PostTypeProductRepository() );
 		$cloaked    = $this->cloaked_redirect();
@@ -797,6 +813,8 @@ final class Plugin {
 		$box_builder     = new BoxBuilder( plugin_dir_url( $this->file ) . 'assets/front/images/no-thumbnail.webp', static fn( string $url ): int => url_to_postid( $url ), null, $public_links->for( ... ), new TableVariantRepository() );
 		$box_html        = new BoxHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_assets );
 		$product_preview = new ProductPreviewBuilder( $products, new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css );
+		// The ability only reads: its preview never asks a page (a geni.us button stays as typed).
+		$ability_preview = new ProductPreviewBuilder( $this->offline_product_service(), new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css );
 		$display_html    = new DisplayHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_html, $box_assets );
 		// The block draws its Button and Image displays through the shortcode (Task 23C).
 		$renderer  = new ShortcodeRenderer( new PostTypeProductRepository(), new RepointResolver( new PostTypeProductRepository() ), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $groups, $this->table_service() );
@@ -872,7 +890,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $product_preview ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(

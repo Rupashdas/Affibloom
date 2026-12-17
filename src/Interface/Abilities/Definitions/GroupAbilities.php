@@ -73,6 +73,7 @@ final class GroupAbilities implements AbilityDefinitions {
 					'properties'           => array(
 						'search' => array(
 							'type'        => 'string',
+							'maxLength'   => 200,
 							'description' => __( 'Part of a group name; spaces match anything.', 'affibloom' ),
 						),
 					) + Schemas::paging( GroupService::PER_PAGE, 50 ),

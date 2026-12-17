@@ -70,6 +70,7 @@ final class FieldAbilities implements AbilityDefinitions {
 					'properties'           => array(
 						'search' => array(
 							'type'        => 'string',
+							'maxLength'   => 200,
 							'description' => __( 'Part of a field name; spaces match anything.', 'affibloom' ),
 						),
 						'for'    => array(
@@ -79,6 +80,7 @@ final class FieldAbilities implements AbilityDefinitions {
 						),
 						'omit'   => array(
 							'type'        => 'array',
+							'maxItems'    => 100,
 							'items'       => $int,
 							'default'     => array(),
 							'description' => __( 'Field ids to leave out.', 'affibloom' ),

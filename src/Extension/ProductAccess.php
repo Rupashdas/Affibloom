@@ -139,7 +139,7 @@ final class ProductAccess {
 	 * @param string $slug The slug.
 	 */
 	public function holder( string $slug ): int {
-		return $this->lookup->find( array( 'slug' => $slug ) )->id ?? 0;
+		return $this->lookup->find( array( 'slug' => $slug ), true )->id ?? 0;
 	}
 
 	/**
@@ -150,7 +150,7 @@ final class ProductAccess {
 	 * @param string $url The link.
 	 */
 	public function with_link( string $url ): int {
-		return $this->lookup->find( array( 'url' => $url ) )->id ?? 0;
+		return $this->lookup->find( array( 'url' => $url ), true )->id ?? 0;
 	}
 
 	/**

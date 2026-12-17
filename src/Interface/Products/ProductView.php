@@ -14,6 +14,7 @@ use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\LinkHealth\AlertDismissals;
+use Affibloom\Application\LinkHealth\IssueRow;
 use Affibloom\Application\LinkHealth\LinkIssueQuery;
 use Affibloom\Application\Locations\LocationCounts;
 use Affibloom\Application\Products\TrackingOffer;
@@ -29,8 +30,6 @@ use Affibloom\Domain\Product\ProductType;
 use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Interface\PublicLinks;
 use Affibloom\Interface\ShortcodeText;
-use DateTimeImmutable;
-use DateTimeZone;
 
 /**
  * Everything the product page knows about a product, as plain data (Phase A, Task AG7): the REST fields, and beside them
@@ -160,19 +159,7 @@ final class ProductView {
 	 * @return array{issue_type: string, checked_url: string, detection_date: string, resolved: bool, resolved_at: string, last_checked_at: string}|null
 	 */
 	private static function issue_row( ?LinkIssue $issue ): ?array {
-		if ( null === $issue ) {
-			return null;
-		}
-		$text = static fn( ?DateTimeImmutable $time ): string => null === $time ? '' : $time->setTimezone( new DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
-
-		return array(
-			'issue_type'      => $issue->issue_type,
-			'checked_url'     => $issue->checked_url,
-			'detection_date'  => $text( $issue->detection_date ),
-			'resolved'        => $issue->resolved,
-			'resolved_at'     => $text( $issue->resolved_at ),
-			'last_checked_at' => $text( $issue->last_checked_at ),
-		);
+		return null === $issue ? null : IssueRow::of( $issue );
 	}
 
 	/**

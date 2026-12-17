@@ -55,7 +55,7 @@ final class LocationServiceTest extends TestCase {
 			)
 		);
 
-		$listing = $service->listing( 5, ' boots ', 'asc', 2, 1_800_000_000 );
+		$listing = $service->listing( 5, ' boots ', 'asc', 2, 1_800_000_000, static fn(): bool => true );
 
 		self::assertSame( array( array( 5, 'boots', 'asc', 2, 10 ) ), $rows->asked );
 		self::assertSame(
@@ -91,8 +91,44 @@ final class LocationServiceTest extends TestCase {
 		self::assertSame( array( 'items', 'total', 'page', 'per_page', 'pages' ), array_keys( $listing ) );
 	}
 
+	public function test_listing_hides_the_title_and_address_of_a_post_the_caller_cannot_read(): void {
+		$rows          = new InMemoryLinkLocations();
+		$rows->located = new LocationPage(
+			array(
+				new LocationHost( 7, 'Secret draft', 'draft', 'https://site.test/?p=7', array( new ProductLocation( 31, 'Text', 'https://www.example.com/boots', 'buy' ), new ProductLocation( 32, 'Image', 'https://www.example.com/boots' ) ) ),
+				new LocationHost( 9, 'Socks', 'publish', 'https://site.test/socks/', array( new ProductLocation( 40, 'Grid', 'affibloom/product-box {}' ) ) ),
+			),
+			2,
+			1
+		);
+		$asked         = array();
+
+		$listing = ( new LocationService( $rows ) )->listing(
+			5,
+			'',
+			'',
+			1,
+			1_800_000_000,
+			static function ( int $post ) use ( &$asked ): bool {
+				$asked[] = $post;
+				return 9 === $post;
+			}
+		);
+
+		self::assertSame( array( 7, 9 ), $asked );
+		self::assertSame(
+			array(
+				array( 31, 7, '', '' ),
+				array( 32, 7, '', '' ),
+				array( 40, 9, 'Socks', 'https://site.test/socks/' ),
+			),
+			array_map( static fn( array $row ): array => array( $row['id'], $row['post_id'], $row['title'], $row['url'] ), $listing['items'] )
+		);
+		self::assertSame( array( 2, 1 ), array( $listing['total'], $listing['pages'] ) );
+	}
+
 	public function test_listing_an_empty_product_is_one_empty_page(): void {
-		$listing = ( new LocationService( new InMemoryLinkLocations() ) )->listing( 5, '', '', 1, 1_800_000_000 );
+		$listing = ( new LocationService( new InMemoryLinkLocations() ) )->listing( 5, '', '', 1, 1_800_000_000, static fn(): bool => true );
 
 		self::assertSame(
 			array(

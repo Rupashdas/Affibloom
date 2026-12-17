@@ -316,6 +316,7 @@ final class ProductAbilitiesTest extends TestCase {
 	}
 
 	public function test_locations_are_asked_with_cleaned_input_and_answer_their_schema(): void {
+		Functions\when( 'current_user_can' )->justReturn( true );
 		$product                       = $this->product();
 		$this->kit->locations->located = new LocationPage( array( new LocationHost( 7, 'Best boots', 'publish', 'https://site.test/best-boots/', array( new ProductLocation( 31, 'Text', 'https://www.example.com/boots', 'buy' ) ) ) ), 11, 2 );
 
@@ -333,6 +334,34 @@ final class ProductAbilitiesTest extends TestCase {
 		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'affibloom/list-product-locations' )->output_schema, $answer ) );
 		$this->assertSame( 4, $answer['items'][0]['clicks_30d'] );
 		$this->assertSame( array( 11, 2, 10, 2 ), array( $answer['total'], $answer['page'], $answer['per_page'], $answer['pages'] ) );
+	}
+
+	public function test_locations_hide_the_title_and_address_of_a_post_the_user_cannot_read(): void {
+		$read = array();
+		Functions\when( 'current_user_can' )->alias(
+			static function ( string $cap, int ...$args ) use ( &$read ): bool {
+				if ( 'read_post' === $cap ) {
+					$read[] = $args[0];
+					return 9 === $args[0];
+				}
+				return true;
+			}
+		);
+		$product                       = $this->product();
+		$this->kit->locations->located = new LocationPage(
+			array(
+				new LocationHost( 7, 'Secret draft', 'draft', 'https://site.test/?p=7', array( new ProductLocation( 31, 'Text', 'https://www.example.com/boots', 'buy' ) ) ),
+				new LocationHost( 9, 'Socks', 'publish', 'https://site.test/socks/', array( new ProductLocation( 40, 'Grid', 'affibloom/product-box {}' ) ) ),
+			),
+			2,
+			1
+		);
+
+		$answer = $this->run_ability( array( 'id' => $product->id ), 'affibloom/list-product-locations' );
+
+		$this->assertSame( array( 7, 9 ), $read );
+		$this->assertSame( array( array( 7, '', '' ), array( 9, 'Socks', 'https://site.test/socks/' ) ), array_map( static fn( array $row ): array => array( $row['post_id'], $row['title'], $row['url'] ), $answer['items'] ) );
+		$this->assertSame( 2, $answer['total'] );
 	}
 
 	public function test_an_empty_list_answers_its_schema_and_an_unknown_product_is_a_404(): void {
@@ -446,7 +475,7 @@ final class ProductAbilitiesTest extends TestCase {
 		$error = $this->run_ability( array( 'id' => 4242 ), 'affibloom/preview-product' );
 
 		$this->assertInstanceOf( WP_Error::class, $error );
-		$this->assertSame( 'affibloom_not_found', $error->get_error_code() );
+		$this->assertSame( 'affibloom_product_not_found', $error->get_error_code() );
 		$this->assertSame( 404, $error->get_error_data()['status'] );
 	}
 }

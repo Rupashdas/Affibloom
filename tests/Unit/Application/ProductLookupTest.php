@@ -59,6 +59,23 @@ final class ProductLookupTest extends TestCase {
 		}
 	}
 
+	public function test_a_retired_product_is_not_found_by_any_key(): void {
+		$saved = $this->save(
+			'Boots',
+			'https://www.example.com/boots',
+			array(
+				'slug'      => 'boots',
+				'old_slugs' => array( 'old-boots' ),
+			)
+		);
+		$this->products->retire( $saved, 99 );
+		$lookup = $this->lookup();
+
+		foreach ( array( array( 'id' => $saved->id ), array( 'slug' => 'boots' ), array( 'slug' => 'old-boots' ) ) as $key ) {
+			$this->assertNull( $lookup->find( $key ), json_encode( $key ) );
+		}
+	}
+
 	public function test_nothing_found_is_null(): void {
 		$this->save( 'Boots', 'https://www.example.com/boots', array( 'slug' => 'boots' ) );
 		$lookup = $this->lookup();

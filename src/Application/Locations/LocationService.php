@@ -12,6 +12,7 @@ namespace Affibloom\Application\Locations;
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Domain\LinkIndex\LinkLocationRepository;
 use Affibloom\Domain\LinkIndex\LocationPage;
+use Closure;
 
 /**
  * The pages of a product's Locations tab (F12 L4-L9, D22, D23; Task 36B): ten host posts a page, by title (Lasso's
@@ -55,24 +56,26 @@ final class LocationService {
 	 * One page of the places that use the product, a row to a place, each with its clicks (what an agent reads; the tab
 	 * itself draws the same page from page() and clicks()).
 	 *
-	 * @param int    $product_id The product.
-	 * @param string $search     What was typed.
-	 * @param string $order      'asc', 'desc', or '' for the title descending.
-	 * @param int    $page       The page asked for.
-	 * @param int    $now        Now, as a Unix time.
+	 * @param int                $product_id The product.
+	 * @param string             $search     What was typed.
+	 * @param string             $order      'asc', 'desc', or '' for the title descending.
+	 * @param int                $page       The page asked for.
+	 * @param int                $now        Now, as a Unix time.
+	 * @param Closure(int): bool $can_read Whether the caller may read a host post; a post they may not has no title and no address in the answer (its rows stay, so the totals and pages are right).
 	 * @return array{items: list<array{id: int, post_id: int, title: string, url: string, type: string, clicks_30d: int}>, total: int, page: int, per_page: int, pages: int}
 	 */
-	public function listing( int $product_id, string $search, string $order, int $page, int $now ): array {
+	public function listing( int $product_id, string $search, string $order, int $page, int $now, Closure $can_read ): array {
 		$found  = $this->page( $product_id, $search, $order, $page );
 		$clicks = $this->clicks( $found, $now );
 		$items  = array();
 		foreach ( $found->items as $host ) {
+			$readable = $can_read( $host->id );
 			foreach ( $host->places as $place ) {
 				$items[] = array(
 					'id'         => $place->id,
 					'post_id'    => $host->id,
-					'title'      => $host->title,
-					'url'        => $host->url,
+					'title'      => $readable ? $host->title : '',
+					'url'        => $readable ? $host->url : '',
 					'type'       => $place->kind(),
 					'clicks_30d' => $clicks[ $place->id ] ?? 0,
 				);

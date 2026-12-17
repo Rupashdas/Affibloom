@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Extension;
 
 use Affibloom\Application\LinkHealth\AlertDismissals;
+use Affibloom\Application\LinkHealth\IssueRow;
 use Affibloom\Domain\LinkHealth\LinkIssue;
 use Affibloom\Domain\LinkHealth\LinkIssueRepository;
 use Affibloom\Domain\Product\ProductRepository;
@@ -24,7 +25,7 @@ use InvalidArgumentException;
  */
 final class IssueAccess {
 
-	private const TIME = 'Y-m-d H:i:s';
+	private const TIME = IssueRow::TIME;
 
 	/**
 	 * Builds the access.
@@ -44,14 +45,7 @@ final class IssueAccess {
 	public function get( int $product ): ?array {
 		$issue = $this->issues->get( $product );
 
-		return null === $issue ? null : array(
-			'issue_type'      => $issue->issue_type,
-			'checked_url'     => $issue->checked_url,
-			'detection_date'  => self::text( $issue->detection_date ),
-			'resolved'        => $issue->resolved,
-			'resolved_at'     => self::text( $issue->resolved_at ),
-			'last_checked_at' => self::text( $issue->last_checked_at ),
-		);
+		return null === $issue ? null : IssueRow::of( $issue );
 	}
 
 	/**
@@ -127,14 +121,5 @@ final class IssueAccess {
 		$time = '' === $text || str_starts_with( $text, '0000' ) ? false : DateTimeImmutable::createFromFormat( self::TIME, $text, new DateTimeZone( 'UTC' ) );
 
 		return false === $time ? null : $time;
-	}
-
-	/**
-	 * A time as text, or ''.
-	 *
-	 * @param DateTimeImmutable|null $time The time.
-	 */
-	private static function text( ?DateTimeImmutable $time ): string {
-		return null === $time ? '' : $time->setTimezone( new DateTimeZone( 'UTC' ) )->format( self::TIME );
 	}
 }

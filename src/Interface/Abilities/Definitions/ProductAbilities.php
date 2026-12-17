@@ -75,14 +75,17 @@ final class ProductAbilities implements AbilityDefinitions {
 					),
 					'url'     => array(
 						'type'        => 'string',
+						'maxLength'   => 2000,
 						'description' => __( "The product's primary link; case, a trailing slash and \"&amp;\" do not matter.", 'affibloom' ),
 					),
 					'slug'    => array(
 						'type'        => 'string',
+						'maxLength'   => 200,
 						'description' => __( "The product's cloaked-link slug, or one it had before.", 'affibloom' ),
 					),
 					'asin'    => array(
 						'type'        => 'string',
+						'maxLength'   => 10,
 						'description' => __( "An Amazon product's ASIN.", 'affibloom' ),
 					),
 					'country' => array(
@@ -131,7 +134,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/list-product-locations',
 			__( 'List where a product is used', 'affibloom' ),
-			__( 'Lists the places on the site that use one product, ten a page, one row to a place: its id, the post it is in (post_id, title, address), how it appears (text, image, single, grid, list, gallery or table) and its clicks in the last 30 days. Sorted by post title, newest-first by default; order "asc" sorts A to Z. search narrows by post title. Read-only. An unknown product is a 404.', 'affibloom' ),
+			__( 'Lists the places on the site that use one product, ten posts a page, one row to a place: its id, the post it is in (post_id, title, address), how it appears (text, image, single, grid, list, gallery or table) and its clicks in the last 30 days. total and pages count posts, not places: items has one row for each place, so a post that uses the product twice has two rows. Sorted by post title, Z to A by default; order "asc" sorts A to Z. search matches post titles, link anchor text and link URLs. A post you may not read has an empty title and address. Reading a product named "Amazon" renames it to the name stored from Amazon, as opening it in the admin does. Read-only. An unknown product is a 404.', 'affibloom' ),
 			Category::Products,
 			Toolset::Main,
 			Annotations::read(),
@@ -147,6 +150,7 @@ final class ProductAbilities implements AbilityDefinitions {
 					),
 					'search' => array(
 						'type'        => 'string',
+						'maxLength'   => 200,
 						'description' => __( 'Part of a post title.', 'affibloom' ),
 					),
 					'order'  => array(
@@ -185,7 +189,8 @@ final class ProductAbilities implements AbilityDefinitions {
 					trim( sanitize_text_field( is_string( $input['search'] ?? null ) ? $input['search'] : '' ) ),
 					is_string( $input['order'] ?? null ) ? $input['order'] : '',
 					max( 1, (int) ( $input['page'] ?? 1 ) ),
-					( $this->now )()
+					( $this->now )(),
+					static fn( int $post ): bool => current_user_can( 'read_post', $post )
 				);
 			},
 			array( 'rest:GET /products/(?P<id>\d+)/locations' )
@@ -242,7 +247,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/preview-product',
 			__( 'Preview a product box', 'affibloom' ),
-			__( 'Draws a product\'s real box as the site shows it, with changes that are not saved: send the id and any of the fields the product page saves (name, button_text, price, description, features, buttons and so on; the link and groups are not drawn). Answers html (the box), styles (stylesheet addresses), script (the phone-layout script) and root (the CSS block the box needs). Nothing is saved, and an Amazon product is drawn with its stored Amazon data, nothing asked of Amazon. Changes that would not save (an empty name) draw the stored product. Read-only. An unknown product is a 404.', 'affibloom' ),
+			__( 'Draws a product\'s real box as the site shows it, with changes that are not saved: send the id and any of the fields the product page saves (name, button_text, price, description, features, buttons and so on; the link and groups are not drawn). Answers html (the box), styles (stylesheet addresses), script (the phone-layout script) and root (the CSS block the box needs). Nothing is saved, and an Amazon product is drawn with its stored Amazon data, nothing asked of Amazon. Changes that would not save (an empty name) draw the stored product. A link in buttons is kept as typed, never followed. Reading a product named "Amazon" renames it to the name stored from Amazon, as opening it in the admin does. Read-only. An unknown product is a 404.', 'affibloom' ),
 			Category::Products,
 			Toolset::Main,
 			Annotations::read(),
@@ -277,7 +282,7 @@ final class ProductAbilities implements AbilityDefinitions {
 				try {
 					return ( $this->preview )()->preview( (int) ( $input['id'] ?? 0 ), array_diff_key( $input, array( 'id' => true ) ) );
 				} catch ( ProductNotFound ) {
-					throw Errors::not_found( 'affibloom_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					throw Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 				}
 			},
 			array( 'rest:POST /products/(?P<id>\d+)/preview' )

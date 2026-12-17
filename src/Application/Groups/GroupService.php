@@ -58,16 +58,7 @@ final class GroupService {
 		$groups = $this->list( $term, $page, $per_page );
 
 		return array(
-			'items'    => array_map(
-				static fn( Group $group ): array => array(
-					'id'          => $group->id,
-					'name'        => wp_specialchars_decode( $group->name, ENT_QUOTES ),
-					'slug'        => $group->slug,
-					'description' => $group->description,
-					'count'       => $group->count,
-				),
-				$groups->items
-			),
+			'items'    => array_map( self::row( ... ), $groups->items ),
 			'total'    => $groups->total,
 			'page'     => $groups->current(),
 			'per_page' => $groups->per_page,
@@ -111,18 +102,28 @@ final class GroupService {
 		}
 
 		return array(
-			'group'    => array(
-				'id'          => $group->id,
-				'name'        => wp_specialchars_decode( $group->name, ENT_QUOTES ),
-				'slug'        => $group->slug,
-				'description' => $group->description,
-				'count'       => $group->count,
-			),
+			'group'    => self::row( $group ),
 			'products' => $products,
 			'total'    => $total,
 			'page'     => $page,
 			'per_page' => self::PER_PAGE,
 			'pages'    => $pages,
+		);
+	}
+
+	/**
+	 * A group as an agent reads it, its name decoded.
+	 *
+	 * @param Group $group The group.
+	 * @return array{id: int, name: string, slug: string, description: string, count: int}
+	 */
+	private static function row( Group $group ): array {
+		return array(
+			'id'          => $group->id,
+			'name'        => wp_specialchars_decode( $group->name, ENT_QUOTES ),
+			'slug'        => $group->slug,
+			'description' => $group->description,
+			'count'       => $group->count,
 		);
 	}
 

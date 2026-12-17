@@ -34,23 +34,38 @@ final class ProductLookup {
 	/**
 	 * The product a key names; the first of id, url, slug and asin that is given.
 	 *
-	 * @param array{id?: int, url?: string, slug?: string, asin?: string, country?: string} $key How the product is named.
+	 * @param array{id?: int, url?: string, slug?: string, asin?: string, country?: string} $key         How the product is named.
+	 * @param bool                                                                          $retired_too Whether a retired product answers at its slug and link too, as the extension API's addresses do; by id it never does.
 	 */
-	public function find( array $key ): ?Product {
+	public function find( array $key, bool $retired_too = false ): ?Product {
 		if ( isset( $key['id'] ) ) {
 			return $this->service->get( (int) $key['id'] );
 		}
 		if ( isset( $key['url'] ) ) {
-			return $this->with_link( $key['url'] );
+			return $this->published( $this->with_link( $key['url'] ), $retired_too );
 		}
 		if ( isset( $key['slug'] ) ) {
-			return $this->at_slug( $key['slug'] );
+			return $this->published( $this->at_slug( $key['slug'] ), $retired_too );
 		}
 		if ( isset( $key['asin'] ) ) {
-			return $this->amazon( $key['asin'], $key['country'] ?? '' );
+			return $this->published( $this->amazon( $key['asin'], $key['country'] ?? '' ), $retired_too );
 		}
 
 		return null;
+	}
+
+	/**
+	 * A hit of the slug and link searches, read again by id: those also match a retired product, which by id is gone.
+	 *
+	 * @param Product|null $found       What the search found.
+	 * @param bool         $retired_too Keep a retired hit.
+	 */
+	private function published( ?Product $found, bool $retired_too ): ?Product {
+		if ( $retired_too ) {
+			return $found;
+		}
+
+		return null === $found ? null : $this->service->get( (int) $found->id );
 	}
 
 	/**

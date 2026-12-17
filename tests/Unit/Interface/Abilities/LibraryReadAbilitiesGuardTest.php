@@ -170,6 +170,9 @@ final class LibraryReadAbilitiesGuardTest extends TestCase {
 		if ( is_string( $value ) && isset( $schema['maxLength'] ) && strlen( $value ) > $schema['maxLength'] ) {
 			$out[] = "$at: too long";
 		}
+		if ( is_array( $value ) && isset( $schema['maxItems'] ) && count( $value ) > $schema['maxItems'] ) {
+			$out[] = "$at: too many items";
+		}
 		if ( is_array( $value ) && in_array( 'object', $types, true ) ) {
 			foreach ( $schema['required'] ?? array() as $name ) {
 				if ( ! array_key_exists( $name, $value ) ) {
@@ -317,6 +320,25 @@ final class LibraryReadAbilitiesGuardTest extends TestCase {
 		}
 	}
 
+	public function test_free_text_and_lists_have_ceilings(): void {
+		$text   = array(
+			array( 'affibloom/list-groups', 'search', 200 ),
+			array( 'affibloom/list-fields', 'search', 200 ),
+			array( 'affibloom/list-product-locations', 'search', 200 ),
+			array( 'affibloom/get-product', 'url', 2000 ),
+			array( 'affibloom/get-product', 'slug', 200 ),
+			array( 'affibloom/get-product', 'asin', 10 ),
+		);
+		$extras = array( 'affibloom/list-product-locations' => array( 'id' => 1 ) );
+		foreach ( $text as list( $name, $key, $max ) ) {
+			$base = $extras[ $name ] ?? array();
+			$this->assertTrue( $this->accepts( $name, $base + array( $key => str_repeat( 'a', $max ) ) ), "$name $key at $max" );
+			$this->assertFalse( $this->accepts( $name, $base + array( $key => str_repeat( 'a', $max + 1 ) ) ), "$name $key over $max" );
+		}
+		$this->assertTrue( $this->accepts( 'affibloom/list-fields', array( 'omit' => range( 1, 100 ) ) ) );
+		$this->assertFalse( $this->accepts( 'affibloom/list-fields', array( 'omit' => range( 1, 101 ) ) ), 'omit over 100' );
+	}
+
 	public function test_ids_are_required_and_positive_where_one_is_asked_for(): void {
 		foreach ( array( 'affibloom/get-group', 'affibloom/get-field', 'affibloom/list-product-locations', 'affibloom/preview-product' ) as $name ) {
 			$this->assertFalse( $this->accepts( $name, array() ), "$name without an id" );
@@ -446,7 +468,7 @@ final class LibraryReadAbilitiesGuardTest extends TestCase {
 			'get-field'              => array( 'affibloom/get-field', array( 'id' => 4242 ), 'affibloom_not_found', 'That field does not exist.' ),
 			'get-product'            => array( 'affibloom/get-product', array( 'id' => 4242 ), 'affibloom_product_not_found', 'This product does not exist.' ),
 			'list-product-locations' => array( 'affibloom/list-product-locations', array( 'id' => 4242 ), 'affibloom_product_not_found', 'This product does not exist.' ),
-			'preview-product'        => array( 'affibloom/preview-product', array( 'id' => 4242 ), 'affibloom_not_found', 'This product does not exist.' ),
+			'preview-product'        => array( 'affibloom/preview-product', array( 'id' => 4242 ), 'affibloom_product_not_found', 'This product does not exist.' ),
 		);
 	}
 
