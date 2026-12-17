@@ -11,8 +11,7 @@ namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Application\Groups\GroupService;
-use Affibloom\Domain\Display\ShortcodeFormat;
-use Affibloom\Domain\Shortcode\ShortcodeAttributes;
+use Affibloom\Application\Shortcode\ShortcodeCodec;
 use Affibloom\Domain\Amazon\AmazonProductRepository;
 use Affibloom\Domain\Amazon\ShownPrice;
 use Affibloom\Domain\Fields\ProductFields;
@@ -44,19 +43,30 @@ use WP_REST_Server;
 final class EditorController implements Module {
 
 	/**
+	 * Reads and writes `[affibloom …]` text.
+	 *
+	 * @var ShortcodeCodec
+	 */
+	private ShortcodeCodec $codec;
+
+	/**
 	 * Builds the controller.
 	 *
 	 * @param ProductRepository       $products The products.
 	 * @param AmazonProductRepository $amazon   The stored Amazon data, for the price and currency.
 	 * @param FieldsService           $fields   The products' fields, for the rating.
 	 * @param GroupService            $groups   The groups, between the block's ID and the shortcode's slug (Task 24C).
+	 * @param ShortcodeCodec|null     $codec    The shortcode codec; one over the groups when none is given (Task AG14).
 	 */
 	public function __construct(
 		private ProductRepository $products,
 		private AmazonProductRepository $amazon,
 		private FieldsService $fields,
 		private GroupService $groups,
-	) {}
+		?ShortcodeCodec $codec = null,
+	) {
+		$this->codec = $codec ?? new ShortcodeCodec( $groups );
+	}
 
 	/**
 	 * Hooks into WordPress.
@@ -228,12 +238,8 @@ final class EditorController implements Module {
 	 * @return WP_REST_Response|WP_Error 200 { type, productId, groupId, tableId, overrides }; 400 affibloom_invalid_display.
 	 */
 	public function shortcode( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$text    = trim( (string) $request['text'] );
-		$display = preg_match( '/^\[affibloom(\s[^\]]*)?\]$/', $text, $inner )
-			? ShortcodeFormat::read( ShortcodeAttributes::repaired( shortcode_parse_atts( $inner[1] ?? '' ) ) )
-			: null;
-		$group   = null === $display || '' === $display['group'] ? null : $this->groups->id_by_slug( $display['group'] );
-		if ( null === $display || ( '' !== $display['group'] && null === $group ) ) {
+		$display = $this->codec->read( (string) $request['text'] );
+		if ( null === $display ) {
 			return new WP_Error( 'affibloom_invalid_display', __( 'This display cannot be drawn.', 'affibloom' ), array( 'status' => 400 ) );
 		}
 
@@ -242,7 +248,7 @@ final class EditorController implements Module {
 				'data' => array(
 					'type'      => $display['type'],
 					'productId' => $display['product'],
-					'groupId'   => $group ?? 0,
+					'groupId'   => $display['group_id'],
 					'tableId'   => $display['table'],
 					'overrides' => (object) $display['overrides'],
 				),
@@ -276,15 +282,6 @@ final class EditorController implements Module {
 	 * @param array<string, mixed> $attributes The block's attributes.
 	 */
 	private function shortcode_text( array $attributes ): string {
-		$type  = is_string( $attributes['type'] ?? null ) ? $attributes['type'] : '';
-		$group = is_numeric( $attributes['groupId'] ?? null ) ? $this->groups->get( (int) $attributes['groupId'] ) : null;
-
-		return ShortcodeFormat::format(
-			$type,
-			is_numeric( $attributes['productId'] ?? null ) ? (int) $attributes['productId'] : 0,
-			null === $group ? '' : $group->slug,
-			is_array( $attributes['overrides'] ?? null ) ? $attributes['overrides'] : array(),
-			is_numeric( $attributes['tableId'] ?? null ) ? (int) $attributes['tableId'] : 0
-		);
+		return $this->codec->text( $attributes );
 	}
 }

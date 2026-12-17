@@ -78,10 +78,13 @@ final class AbilitiesModule implements Module {
 					'output_schema'       => $ability->output_schema,
 					'execute_callback'    => $this->runner->execute( $ability ),
 					'permission_callback' => $this->runner->permit( $ability ),
-					'meta'                => array(
-						'annotations'  => $ability->annotations->to_array(),
-						'show_in_rest' => true,
-						'mcp'          => array( 'public' => Toolset::Migration !== $ability->toolset ),
+					'meta'                => array_replace_recursive(
+						array(
+							'annotations'  => $ability->annotations->to_array(),
+							'show_in_rest' => true,
+							'mcp'          => array( 'public' => Toolset::Migration !== $ability->toolset ),
+						),
+						$ability->meta
 					),
 				)
 			);

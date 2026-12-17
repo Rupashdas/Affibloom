@@ -78,6 +78,7 @@ use Affibloom\Application\Amazon\PriceRefreshService;
 use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Application\Box\BoxBuilder;
 use Affibloom\Application\Shortcode\DisplayPreload;
+use Affibloom\Application\Shortcode\ShortcodeCodec;
 use Affibloom\Application\Shortcode\ShortcodeRenderer;
 use Affibloom\Application\Box\RepointResolver;
 use Affibloom\Application\Amazon\AmazonSearchService;
@@ -252,6 +253,7 @@ use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Catalog as AbilityCatalog;
 use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
+use Affibloom\Interface\Abilities\Definitions\DisplayAbilities;
 use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
@@ -469,6 +471,13 @@ final class Plugin {
 	 * @var TableData|null
 	 */
 	private ?TableData $table_data = null;
+
+	/**
+	 * Reads and writes `[affibloom]` text (Task AG14); shared by the editor route, the extension API and the abilities.
+	 *
+	 * @var ShortcodeCodec|null
+	 */
+	private ?ShortcodeCodec $shortcode_codec = null;
 
 	/**
 	 * The redirect for cloaked links, shared by the front end and the product service; built on first use.
@@ -811,6 +820,15 @@ final class Plugin {
 	}
 
 	/**
+	 * The shortcode codec, over the groups.
+	 */
+	private function shortcode_codec(): ShortcodeCodec {
+		$this->shortcode_codec ??= new ShortcodeCodec( $this->group_service() );
+
+		return $this->shortcode_codec;
+	}
+
+	/**
 	 * Groups.
 	 */
 	private function group_service(): GroupService {
@@ -956,7 +974,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec() ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(
@@ -970,7 +988,7 @@ final class Plugin {
 				)
 			),
 			// Task LM1: helper plugins get the extension API on plugins_loaded.
-			new ReadyAction( new Api( AFFIBLOOM_VERSION, $this->navigation(), $extensions, new ProductAccess( $products, new PostTypeProductRepository(), ( new WpPostDates() )->set( ... ), ( new WpPostDates() )->get( ... ) ), new SettingsAccess( $settings ), new DisplayAccess( $display ), new FieldAccess( $fields ), new GroupAccess( $groups ), new AmazonAccess( new TableAmazonProductRepository() ), new ViewAccess( $views, new OptionTourState(), $this->bulk_sync(), SiteStripeNotice::dismissed( ... ), SiteStripeNotice::dismiss( ... ) ), new VariantAccess( $variants, new PostTypeProductRepository() ), new IssueAccess( new TableLinkIssueRepository(), new PostMetaAlertDismissals(), new PostTypeProductRepository() ), new TableAccess( new PostTypeTableRepository(), fn ( int $field ): bool => null !== $this->table_service()->field( $field ), new PostTypeProductRepository() ), new OpportunityAccess( new TableLinkLocationRepository() ), new BlockAccess( $groups ), new AiTextAccess( new AiTextService( new OptionAiTextRepository() ) ), new ClickAccess( new TableClickStore() ) ) ),
+			new ReadyAction( new Api( AFFIBLOOM_VERSION, $this->navigation(), $extensions, new ProductAccess( $products, new PostTypeProductRepository(), ( new WpPostDates() )->set( ... ), ( new WpPostDates() )->get( ... ) ), new SettingsAccess( $settings ), new DisplayAccess( $display ), new FieldAccess( $fields ), new GroupAccess( $groups ), new AmazonAccess( new TableAmazonProductRepository() ), new ViewAccess( $views, new OptionTourState(), $this->bulk_sync(), SiteStripeNotice::dismissed( ... ), SiteStripeNotice::dismiss( ... ) ), new VariantAccess( $variants, new PostTypeProductRepository() ), new IssueAccess( new TableLinkIssueRepository(), new PostMetaAlertDismissals(), new PostTypeProductRepository() ), new TableAccess( new PostTypeTableRepository(), fn ( int $field ): bool => null !== $this->table_service()->field( $field ), new PostTypeProductRepository() ), new OpportunityAccess( new TableLinkLocationRepository() ), new BlockAccess( $groups, $this->shortcode_codec() ), new AiTextAccess( new AiTextService( new OptionAiTextRepository() ) ), new ClickAccess( new TableClickStore() ) ) ),
 			// F38 N1, D13 (Tasks ON6, ON7): the wizard opens by itself once on a new site, and Go to Dashboard ends it.
 			new SetupRedirect( new SetupState( new OptionSetupFlag() ) ),
 			new SetupController( new SetupState( new OptionSetupFlag() ) ),
@@ -996,7 +1014,7 @@ final class Plugin {
 			// F35 R24, R25, D11 (Task AM1): products for the Amazon links in posts, every five minutes while on.
 			new AmazonImportCron( new AmazonImport( new TableLinkLocationRepository(), $products, new PostTypeProductRepository(), new AmazonShortLinks( new TableAmazonShortLinkRepository(), new LinkResolver( new WpPageFetcher() ) ), new TrackingIdLearning( $this->settings_repository() ) ), new AmazonImportSchedule(), new OptionLock( 'affibloom_amazon_import_lock', 5 * 60 ), $this->settings_repository() ),
 			new ElementorWidget( plugin_dir_path( $this->file ), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $editor_assets, $box_assets ),
-			new EditorController( new PostTypeProductRepository(), new TableAmazonProductRepository(), $fields, $groups ),
+			new EditorController( new PostTypeProductRepository(), new TableAmazonProductRepository(), $fields, $groups, $this->shortcode_codec() ),
 			new AmazonController( $amazon, $data, $this->bulk_sync(), $search ),
 			new SettingsRestController( new LinkDefaultsService( new PostTypeProductRepository() ), $settings, $display, $amazon, $genius, $this->template() ),
 			new HelpTips( $settings ),

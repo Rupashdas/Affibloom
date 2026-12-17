@@ -32,6 +32,7 @@ final class Ability {
 	 * @param Closure(array<string, mixed>): bool                 $permission    Whether the current user may call it.
 	 * @param Closure(array<string, mixed>): array<string, mixed> $execute       Does the work; throws on failure.
 	 * @param list<string>                                        $covers        Ledger keys, e.g. 'rest:GET /db-status'.
+	 * @param array<string, mixed>                                $meta          Ability meta merged over the defaults (annotations, `show_in_rest`, `mcp.public`); a resource sets `mcp.type` and `mcp.uri`.
 	 */
 	public function __construct(
 		public readonly string $name,
@@ -45,5 +46,6 @@ final class Ability {
 		public readonly Closure $permission,
 		public readonly Closure $execute,
 		public readonly array $covers = array(),
+		public readonly array $meta = array(),
 	) {}
 }

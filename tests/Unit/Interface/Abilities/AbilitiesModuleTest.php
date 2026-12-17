@@ -3,6 +3,7 @@ namespace Affibloom\Tests\Unit\Interface\Abilities;
 
 use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Interface\Abilities\AbilitiesModule;
+use Affibloom\Interface\Abilities\Definitions\DisplayAbilities;
 use Affibloom\Interface\Abilities\Catalog;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
 use Affibloom\Interface\Abilities\Runner;
@@ -113,5 +114,29 @@ final class AbilitiesModuleTest extends TestCase {
 		( new AbilitiesModule( self::catalog(), self::runner(), static fn(): bool => true ) )->register_abilities();
 
 		$this->assertSame( 'affibloom_agents_off', $args['execute_callback']( null )->get_error_code() );
+	}
+
+	public function test_an_ability_s_meta_is_merged_over_the_defaults_so_a_resource_keeps_its_annotations_and_public_flag(): void {
+		Functions\when( '__' )->returnArg();
+		$registered = array();
+		Functions\when( 'wp_register_ability' )->alias(
+			static function ( string $name, array $args ) use ( &$registered ): void {
+				$registered[ $name ] = $args;
+			}
+		);
+		$codec   = static fn() => throw new LogicException( 'not in this test' );
+		$catalog = new Catalog( array( new DisplayAbilities( $codec ) ) );
+
+		( new AbilitiesModule( $catalog, self::runner(), static fn(): bool => true ) )->register_abilities();
+
+		$resource = $registered['affibloom/shortcode-reference']['meta'];
+		$this->assertSame( 'resource', $resource['mcp']['type'] );
+		$this->assertSame( 'affibloom://reference/shortcode', $resource['mcp']['uri'] );
+		$this->assertTrue( $resource['mcp']['public'] );
+		$this->assertTrue( $resource['show_in_rest'] );
+		$this->assertTrue( $resource['annotations']['readonly'] );
+		// A tool sets none of these, so MCP's default (a tool) applies.
+		$tool = $registered['affibloom/build-shortcode']['meta'];
+		$this->assertSame( array( 'public' => true ), $tool['mcp'] );
 	}
 }

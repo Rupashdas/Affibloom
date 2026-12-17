@@ -22,6 +22,7 @@ enum Category: string {
 	case Reports  = 'affibloom-reports';
 	case Tables   = 'affibloom-tables';
 	case Content  = 'affibloom-content';
+	case Displays = 'affibloom-displays';
 
 	/**
 	 * The category's name, as WordPress lists it.
@@ -35,6 +36,7 @@ enum Category: string {
 			self::Reports => __( 'Affibloom reports', 'affibloom' ),
 			self::Tables => __( 'Affibloom tables', 'affibloom' ),
 			self::Content => __( 'Affibloom content', 'affibloom' ),
+			self::Displays => __( 'Affibloom displays', 'affibloom' ),
 		};
 	}
 
@@ -50,6 +52,7 @@ enum Category: string {
 			self::Reports => __( 'The Dashboard\'s figures: the library at a glance, clicks, saved views and the background jobs running.', 'affibloom' ),
 			self::Tables => __( 'Comparison tables: their products, rows and cells, and the posts that show them.', 'affibloom' ),
 			self::Content => __( 'The posts and pages that hold Affibloom links and displays, and where each stands.', 'affibloom' ),
+			self::Displays => __( 'The [affibloom] shortcode and the Product box block: reading and writing them, and what they accept.', 'affibloom' ),
 		};
 	}
 }

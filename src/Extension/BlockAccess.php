@@ -10,8 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Extension;
 
 use Affibloom\Application\Groups\GroupService;
-use Affibloom\Domain\Display\ShortcodeFormat;
-use Affibloom\Domain\Shortcode\ShortcodeAttributes;
+use Affibloom\Application\Shortcode\ShortcodeCodec;
 
 /**
  * What the extension API may do with the Product box block (`affibloom/product-box`): turn `[affibloom …]`'s
@@ -21,11 +20,21 @@ use Affibloom\Domain\Shortcode\ShortcodeAttributes;
 final class BlockAccess {
 
 	/**
+	 * What reads `[affibloom …]`.
+	 *
+	 * @var ShortcodeCodec
+	 */
+	private ShortcodeCodec $codec;
+
+	/**
 	 * Builds the access.
 	 *
-	 * @param GroupService $groups The groups, for a group display's ID.
+	 * @param GroupService        $groups The groups, for a group display's ID.
+	 * @param ShortcodeCodec|null $codec  The codec; one over the groups when none is given.
 	 */
-	public function __construct( private GroupService $groups ) {}
+	public function __construct( GroupService $groups, ?ShortcodeCodec $codec = null ) {
+		$this->codec = $codec ?? new ShortcodeCodec( $groups );
+	}
 
 	/**
 	 * The block's attributes for a display named by `[affibloom …]`'s attributes, and the names it would lose; null for
@@ -35,31 +44,11 @@ final class BlockAccess {
 	 * @return array{attributes: array<string, mixed>, lost: list<string>}|null
 	 */
 	public function from_shortcode( array $attributes ): ?array {
-		$repaired = ShortcodeAttributes::repaired( $attributes );
-		$display  = ShortcodeFormat::read( $repaired );
-		if ( null === $display ) {
-			return null;
-		}
-		$group = '' === $display['group'] ? 0 : $this->groups->id_by_slug( $display['group'] );
-		if ( null === $group ) {
-			return null;
-		}
+		$display = $this->codec->read_attributes( $attributes );
 
-		// The block saves only what differs from its defaults (block.json: IDs 0, no overrides), as the editor does.
-		$block = array_filter(
-			array(
-				'type'      => $display['type'],
-				'productId' => $display['product'],
-				'groupId'   => $group,
-				'tableId'   => $display['table'],
-				'overrides' => $display['overrides'],
-			),
-			static fn ( mixed $value ): bool => 0 !== $value && array() !== $value
-		);
-
-		return array(
-			'attributes' => $block + ShortcodeFormat::schema( $repaired ),
-			'lost'       => ShortcodeFormat::lost( $display['type'], $repaired ),
+		return null === $display ? null : array(
+			'attributes' => $this->codec->block_attributes( $display ),
+			'lost'       => $display['lost'],
 		);
 	}
 }
