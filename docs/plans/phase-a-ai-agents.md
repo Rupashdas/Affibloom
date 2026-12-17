@@ -16,7 +16,7 @@
 
 ## Status
 
-Planned 2026-12-18. Batch A.1 (AG0, AG1) done 2026-12-18; A.2 (AG2) next. Runs after Phase 9 (live since 2026-12-02); it touches no cutover work.
+Part 1 (AG0–AG4) done and signed off 2026-12-18. Part 2 (AG5–AG27, the 38 read abilities) planned 2026-12-18, below; batch A.3 (AG5) next. Runs after Phase 9 (live since 2026-12-02); it touches no cutover work.
 
 ## Changes to the design's Phase 0–1 list, and why
 
@@ -395,3 +395,375 @@ and schemas in core's list (no data); `CatalogRules` does not check `output_sche
 ## Exit check for this part
 
 `source .local/env.sh && composer lint && composer analyse && composer test:unit` in one command; one pass through `.github/pull_request_template.md`; `progress.md`'s Phase A row and "Next up". Then Rupash signs off, and part 2 (design Phase 2: use cases out of the REST controllers, with characterization tests first) is planned in this file.
+
+---
+
+# Part 2: the read-only abilities, each with the service it needs (design Phases 2 and 3a)
+
+> **How to run this part:** Manager–Worker (Rupash, 2026-12-18): one `implementer` per task, in order (every task edits `src/Plugin.php`, so tasks never run side by side); after each batch a `test-engineer`, then `code-reviewer` and `wp-security-auditor` in parallel; at most two fix rounds; the Manager checks each report and runs the commands itself. This replaces part 1's "inline, no subagents" note. Every other shared rule above still applies.
+
+**Goal:** an agent can read everything Affibloom knows (products, groups, fields, tables, displays, opportunities, reports, settings, Amazon status, logs) through 38 read-only abilities, each calling the same service the screen or REST route uses.
+
+**Architecture:** each task takes one entry point's logic out of a REST controller, screen or front-end class into a service, **pins the current answer with characterization tests first**, points the old caller at the service, then adds the ability that is the service's second caller. Rupash chose this pairing over the design's "all extractions first" order (2026-12-18): it follows overview rules 4 and 5, and agents gain abilities task by task.
+
+**Spec:** design sections 4.2, 4.3, 5.1–5.8 (the R rows), 7 (Phases 2 and 3a). Code maps behind this part: four explorer reports (2026-12-18), summarised in the rulings below.
+
+## Changes to the design for part 2, and why
+
+| Design says | Here | Why |
+|---|---|---|
+| Phase 2 extracts every service, then Phase 3 adds abilities | Each extraction is paired with its ability; part 2 = the 3a reads | Rupash's choice. The riskiest extractions (`ProductSave`, `SettingsSave`) come with their write abilities in part 3. |
+| 3a includes `lookup-amazon-item` | Part 3e | It spends Amazon quota; `RateGuard` arrives there. |
+| `get-system-status` gains queue, quota and SiteStripe state | Part 3g, unchanged | As planned in part 1. |
+| Services in `Application/` | Preview and render builders live in `src/Interface/Preview/` | They need `BoxHtml`, `BoxAssets`, `IconStyles` (Interface/Front). The REST controller and the ability are both Interface callers, so nothing points outward. |
+| `Tables/TableView` | `Tables/TableData` | `Domain\Table\TableView` (layout enum) already exists. |
+| `Exports/CsvBuilder` for three exports | Only the products export moves (`CsvBuilder`) | `IssueLinksExport::rows` and `ContentExport::rows` are already Application services that guard cells. |
+| Every list takes `per_page` up to 50 | Lists whose query has a fixed page size (opportunities 10, product locations 10, group members, field products 10, table places 6) keep it and report `per_page`; the others take `per_page` 1–50 | Changing five fixed-size SQL queries is a behaviour change on the screens; a smaller page only means more calls. Revisit if agents struggle. |
+| `get-product` by `id`, `url`, `slug` or `asin` | Optional properties, "exactly one" checked in the callback (400 `affibloom_invalid_input`) | A root `oneOf` makes Claude Code drop the tool (global constraint). |
+| `list-products` permission IB with basic columns | P only | The Dashboard route is P. Authors' product search (`GET /products`) stays an editor feature. |
+| `list-opportunities` rows carry dismissed state | Dismissed links are left out, as on the screen | The query filters `is_ignored = 0`; an include-dismissed option comes with `set-opportunity-dismissed` (3d). |
+| `inspect-post-links` P | P and `edit_post` on the post | It reads a post's rendered links; the same rule as `get-schema-preview` for a post. |
+| Structured errors, per-ability `meta` (part 1 final review) | AG5 (errors), AG14 (meta) | Their first callers: `get-group` not found, the `shortcode-reference` resource. |
+
+**Reads that write or wake today**, and what the ability does:
+
+| Today | Ability |
+|---|---|
+| `BulkAddService::progress()` dispatches the job | New `status()` without dispatch; `progress()` = `status()` + dispatch (REST unchanged) |
+| `BulkSyncService::status()` dispatches the job | New `peek()` without dispatch, the same split |
+| `ProductService::get` renames a product named "Amazon" to its stored name | Accepted: a one-time repair the screen also triggers; noted in the ability's description |
+| `IconService::all()` stores the site-CSS icon set on first call | Accepted: once per site, as the Display tab does |
+| `BoxAssets::late_enqueue`, `AffibloomShortcode::$drawn` during a render | Harmless under REST (the request ends); the preview payload comes from `BoxAssets` helpers, never `wp_styles` |
+
+## Global constraints (part 2, in addition to part 1's)
+
+- **Characterization first.** Before any code moves, tests pin today's answer of the route, screen data or method being moved. They pass on the old code (that is the point: they are not RED tests), and they pass unchanged after the move. An assertion edited during the move is a behaviour change and needs a ruling.
+- **REST and screens unchanged.** Same keys, order, status codes, error codes and HTML.
+- **A read never wakes a job, sends a request or spends quota.** Abilities in this part are `Annotations::read()`.
+- **Lists** answer `{items, total, page, per_page, pages}`; `page` ≥ 1; `per_page` 1–50 where allowed (see the rulings).
+- **Not found** answers 404 with the code the screen's REST neighbour already uses (`affibloom_not_found`, `affibloom_product_not_found`, `affibloom_table_not_found`).
+- **No HTML** in output except `render-display` and the `preview-*` abilities (`html`, `styles`, `script`, `root`), and rich-text fields stored as HTML (`description`, `disclosure`).
+- **Output schemas are checked** for every ability with the `SystemStatusOutputSchemaTest` checker (move it to a shared test helper on its second use, AG5).
+- **Ledger:** each task moves every `pending` key the ledger maps to its abilities into their `covers`, and adds no new key.
+- **Categories:** a `Category` case is added with its first ability (`affibloom-products`, `-groups`, `-fields`, `-tables`, `-displays`, `-content`, `-reports`, `-amazon`, `-settings`).
+- **Toolset:** design 5.1–5.6 abilities are `Toolset::Main`; `get-amazon-status` and 5.8 are `Toolset::Admin`; the two resources are `Main`.
+- **Local check per task:** agent access on, `LOCAL_WP_CLI=.local/wp-cli/wp-cli-3.0.1.phar bash tools/local-wp.sh ability run affibloom/<name> --user=magnumdev1 --input='<json>'` answers as expected; access back off.
+
+## Review Focus (part 2)
+
+1. **A read that wakes a job.** `get-bulk-add-status` and `get-amazon-status` during a run schedule no event and call no `spawn_cron`. → AG8 `BulkAddServiceTest::test_status_does_not_wake_the_job`, AG25 `BulkSyncServiceTest::test_peek_does_not_wake_the_job`.
+2. **Secrets in output.** `get-settings` answers only `SettingsService::FIELDS` keys; `get-amazon-status` never holds `credential_id` or `secret`; `get-logs` lines pass the agent-log redaction. → AG22 `SettingsAbilitiesTest::test_only_the_screens_fields_are_answered`, AG25 `AmazonAbilitiesTest::test_the_credentials_are_never_answered`, AG24 `LogReaderTest::test_secret_looking_text_is_redacted`.
+3. **Permission per ability:** an Editor below the Permission role is refused P and S abilities; an Author may use IB abilities (`list-groups`, `render-display`, `parse-`/`build-shortcode`, `get-schema-preview` for a product) but not for a post they cannot edit. → each task's `*_permission_*` tests; AG27 matrix.
+4. **Answers too big for an agent** (Claude Code: 25k tokens): `per_page` capped at 50, `get-logs` at 200 lines, `export-data` paged in both formats. → AG18 `ExportAbilitiesTest::test_csv_is_paged`, AG24 `LogReaderTest::test_a_tail_is_capped`.
+5. **Rendering outside a page:** with no global post, `render-display` answers html and its styles (no PHP warning) and the REST previews answer what they answered before. → AG13 characterization tests, AG15 `DisplayRendererTest::test_no_global_post_is_needed`.
+
+## Batches
+
+| Batch | Tasks | Abilities |
+|---|---|---|
+| A.3 Library reads | AG5–AG9 | list-groups, get-group, list-fields, get-field, get-product, list-product-locations, get-bulk-add-status, preview-product |
+| A.4 Dashboard and reports | AG10, AG11 | list-products, get-dashboard-summary, get-click-report, list-saved-views, list-jobs |
+| A.5 Tables and displays | AG12–AG16 | list-tables, get-table, list-table-locations, preview-table, preview-location, parse-shortcode, build-shortcode, shortcode-reference, render-display, get-schema-preview |
+| A.6 Content and links | AG17–AG21 | list-opportunities, list-link-issues, export-data, list-posts-using-affibloom, detect-affiliate-network, resolve-cloaked-link, inspect-post-links |
+| A.7 Settings, Amazon, guide, check | AG22–AG27 | get-settings, get-display-settings, preview-display, list-icons, get-link-index-status, get-logs, get-amazon-status, guide |
+
+
+**Every task's steps** follow this shape; a task lists only what differs:
+1. Characterization tests (named in the task) → run → PASS on today's code.
+2. Move the logic into the service; point the old caller at it; promote services shared for the first time to memoised `Plugin.php` getters (`??=`) → same tests PASS, unedited.
+3. Ability tests: schema accepts no/valid input and rejects bad input; permission allowed/refused; the service is called with cleaned input; the answer passes the output-schema checker; not found → the 404 → run → FAIL.
+4. The definition (one `Definitions/<Area>Abilities.php` per category), wired in `Plugin`'s catalog list → PASS.
+5. Ledger keys moved → `composer test:unit` PASS; `composer lint`, `composer analyse` clean.
+6. Local check (above).
+7. Commit: the task's message.
+
+---
+
+## Task AG5: `list-groups` and `get-group`
+
+**Files:** `src/Application/Groups/GroupService.php` (`listing`, `detail`), `src/Interface/Rest/GroupsController.php` (`list` calls `listing`), `src/Interface/Admin/GroupScreen.php` (calls `detail`), `src/Interface/Abilities/{Errors,Permissions,Category,Runner}.php`, new `src/Interface/Abilities/AbilityFailure.php`, new `Definitions/GroupAbilities.php`, `src/Plugin.php`; tests `tests/Unit/Interface/Rest/GroupsControllerTest.php` (new), `GroupServiceTest`, new `GroupAbilitiesTest`, `RunnerTest`, a shared `tests/Unit/Interface/Abilities/OutputSchema.php` helper (from `SystemStatusOutputSchemaTest`).
+
+**Interfaces:**
+- `GroupService::listing( SearchTerm $term, int $page, int $per_page ): array{items: list<array{id:int,name:string,slug:string,description:string,count:int}>, total:int, page:int, per_page:int, pages:int}` (names decoded with `wp_specialchars_decode`, as the controller does).
+- `GroupService::detail( int $id, int $page ): ?array{group: array{id,name,slug,description,count}, products: list<array{id:int,name:string,url:string,image_url:string,position:int}>, total:int, page:int, per_page:int, pages:int}` (members in display order, 10 a page).
+- `final class AbilityFailure extends RuntimeException { __construct( string $code, string $message, int $status, array $data = array() ) }`: the one exception an ability may throw on purpose. `Runner::execute` turns it into `WP_Error( code, message, data + ['status' => status] )` and logs `refused <code>`; any other `Throwable` stays `affibloom_failed`.
+- `Errors::not_found( string $code, string $message ): AbilityFailure` (factory used by abilities).
+- `Permissions::products()`, `Permissions::insert_boxes()` (closures over `Capabilities::PRODUCTS` / `INSERT_BOXES`).
+- `CatalogRules` also checks every `output_schema` for `$ref`, `allOf`, `not` and `const` (part 1's deferred minor; its callers are this part's 38 output schemas).
+
+**Characterization:** `GroupsControllerTest::test_the_list_answers_items_term_page_total_and_url` (keys and order; `&amp;` decoded; html via a fake `Template`), `::test_per_page_is_capped_at_fifty`, `::test_an_author_may_list`. `GroupServiceTest::test_members_come_in_display_order_and_skip_unpublished`.
+
+**Abilities:** `list-groups` (IB, Main, Category::Groups): input `search` string, `page` ≥1, `per_page` 1–50 (default 10). `get-group` (P): input `id` ≥1 required, `page`; unknown → 404 `affibloom_not_found` "This group does not exist." Tests: `RunnerTest::test_an_ability_failure_reaches_the_agent_with_its_code_and_status`, `::test_an_ability_failure_is_logged_as_a_refusal`, `GroupAbilitiesTest::test_*` per step 3.
+
+**Commit:** "Let AI agents list and read groups"
+
+## Task AG6: `list-fields` and `get-field`
+
+**Files:** `src/Application/Fields/FieldsService.php` (`catalog`, `detail`), `src/Interface/Rest/FieldsController.php` (`list`, `library` delegate; `field()` moves into the service as `FieldsService::row( Field ): array`), `src/Interface/Admin/FieldScreen.php`, new `Definitions/FieldAbilities.php`, `Plugin.php`; tests `FieldsControllerTest` (new), `FieldsServiceTest`, `FieldAbilitiesTest`. The list-paging schema fragment and the paged output fragment become `src/Interface/Abilities/Schemas.php` (`Schemas::paging( int $default, int $max ): array`, `Schemas::page_of( array $item ): array`) on this second use; AG5's definitions switch to it.
+
+**Interfaces:** `FieldsService::catalog( string $search, int $page, int $per_page, bool $for_table, list<int> $omit ): array{items: list<array{id,name,type,type_label,description,built_in:bool,usage:int}>, total, page, per_page, pages}`; `FieldsService::detail( int $id, int $page ): ?array{field: array{…same row}, products: list<array{id,name,url}>, total, page, per_page, pages}` (10 a page; out-of-range page clamped to the last, as the screen does).
+
+**Characterization:** `FieldsControllerTest::test_the_library_leaves_out_table_fields_unless_asked` (the six), `::test_omit_drops_ids`, `::test_the_library_items_shape`, `::test_the_list_answers_html_term_page_total_url`; `FieldsServiceTest::test_products_using_clamps_a_page_past_the_end`.
+
+**Abilities:** `list-fields` (P, Category::Fields): `search`, `page`, `per_page` 1–50, `for` enum `product|table` (default `product`), `omit` array of int. `get-field` (P): `id` required, `page`; unknown → 404 `affibloom_not_found` "That field does not exist."
+
+**Commit:** "Let AI agents list and read fields"
+
+## Task AG7: `get-product`
+
+**Files:** new `src/Application/Products/{ProductView,ProductLookup,TrackingOffer}.php`, new `src/Application/Variants/VariantUrls.php`; `src/Interface/Rest/ProductResource.php` (`full` delegates to `ProductView::fields`), `src/Interface/Admin/ProductScreen.php` (`tracking_offer` and the view data from the services), `src/Interface/Admin/VariantRows.php` (delegates to `VariantUrls`), `src/Extension/ProductAccess.php` (`with_link`, `holder` delegate to `ProductLookup`); new `Definitions/ProductAbilities.php`, `Plugin.php` (memoised `product_service()`, `public_links()`, `group_service()`, `fields_service()`, `link_issue_query()` made `??=`); tests `ProductResourceTest`, `TrackingOfferTest`, `VariantUrlsTest`, `ProductLookupTest`, `ProductViewTest`, `ProductAbilitiesTest`.
+
+**Interfaces:**
+- `ProductLookup::find( array{id?:int,url?:string,slug?:string,asin?:string,country?:string} $key ): ?Product` — id: `ProductService::get`; url: `AffiliateUrl` key → `find_by_url_key`; slug: `find_by_slug ?? find_by_old_slug`; asin: `ProductRepository::find_amazon( asin, country ?: the site's default country )`. Published products only, as `get`.
+- `ProductView::fields( Product $p, array $groups, ?PublicLinks $links ): array` (today's `ProductResource::full`, same keys and order) and `ProductView::of( Product $p, int $now ): array` = `fields` + `field_rows`, `variants` (`VariantUrls`), `issue` (broken, out_of_stock, amazon_unchecked, dismissed_until), `amazon` (stored row or null), `clicks_30d`, `locations_count`, `tracking_offer`, `shortcodes` (`ShortcodeText::product`).
+- `TrackingOffer::for( Product $p, string $site_tag ): ?array{tag:string, settings_tab:string}` (the screen builds its link from `settings_tab`).
+- `VariantUrls::rows( Product $p, list<Variant> $variants, string $home ): list<array{id:int,name:string,key:string,url:string}>`.
+
+**Characterization:** `ProductResourceTest::test_full_keys_and_order`, `::test_public_link_with_and_without_links`, `::test_the_name_keeps_its_entities`; `TrackingOfferTest::test_an_amazon_product_is_offered_its_tag_only_when_the_site_has_none` (pinned through the screen's data before the move); `VariantRowsTest::test_each_variant_gets_its_url`; `ProductAccessTest` (existing) unchanged.
+
+**Ability:** `get-product` (P, Category::Products): `id`, `url`, `slug`, `asin`, `country` (2-letter, only with `asin`); none or more than one → 400 `affibloom_invalid_input`; not found or not published → 404 `affibloom_product_not_found` "This product does not exist." Description says a product named "Amazon" is renamed to its stored name when read. Tests include `test_each_way_of_naming_finds_the_same_product` and `test_two_keys_are_refused`.
+
+**Commit:** "Let AI agents read a product in full"
+
+## Task AG8: `list-product-locations` and `get-bulk-add-status`
+
+**Files:** `src/Application/Locations/LocationService.php` (`listing`), `src/Interface/Rest/LocationsController.php`, `src/Application/Products/BulkAddService.php` (`status`), `Definitions/ProductAbilities.php`, `Plugin.php`; tests `LocationsControllerTest` (new), `LocationServiceTest`, `BulkAddServiceTest`, `ProductAbilitiesTest`.
+
+**Interfaces:** `LocationService::listing( int $product, string $search, string $order, int $page, int $now ): array{items: list<array{id:int,post_id:int,title:string,url:string,type:string,clicks_30d:int}>, total, page, per_page, pages}` (10 a page; take the row fields from `LocationRow`); `BulkAddService::status(): array{running:bool, percent:int, done:int, total:int}` with no dispatch; `progress()` becomes `status()` plus the dispatch while running, answering the same two keys as today.
+
+**Characterization:** `LocationsControllerTest::test_the_answer_keys_and_the_404`, `::test_order_maps_asc_and_anything_else_to_desc`; `BulkAddServiceTest` existing two tests unchanged. RED tests: `test_status_does_not_wake_the_job` (Review Focus 1).
+
+**Abilities:** `list-product-locations` (P): `id` required, `search`, `order` enum `''|asc|desc`, `page`; unknown product → 404 `affibloom_product_not_found`. `get-bulk-add-status` (P): no input; `{running, percent, done, total}`.
+
+**Commit:** "Let AI agents see where a product is used and how a bulk add is going"
+
+## Task AG9: `preview-product`
+
+**Files:** new `src/Interface/Preview/ProductPreviewBuilder.php` (the body of `ProductPreviewController::preview`), `src/Interface/Rest/ProductPreviewController.php` (keeps the `field_args()` filtering and the 404 mapping), `Definitions/ProductAbilities.php`, `Plugin.php`; tests `ProductPreviewControllerTest` (new), `ProductPreviewBuilderTest`, `ProductAbilitiesTest`.
+
+**Interfaces:** `ProductPreviewBuilder::preview( int $id, array $changes ): array{html:string, styles:list<string>, script:string, root:string}`; throws `ProductNotFound`.
+
+**Characterization:** `ProductPreviewControllerTest::test_a_product_previews_with_html_styles_script_and_root`, `::test_an_amazon_product_brings_its_stored_data`, `::test_invalid_changes_fall_back_to_the_stored_product`, `::test_url_and_groups_are_ignored`, `::test_a_missing_product_is_404`.
+
+**Ability:** `preview-product` (P): `id` required plus the `ProductsController::field_args()` keys except `url` and `groups` (same types); nothing saved.
+
+**Commit:** "Let AI agents preview a product's box with unsaved changes"
+
+## Task AG10: `list-products` and `get-dashboard-summary`
+
+**Files:** new `src/Application/Dashboard/{DashboardQuery,DashboardFilters,DashboardRows}.php`; `src/Interface/Rest/DashboardController.php` (`products` parses, calls the query, renders), `src/Interface/Admin/DashboardScreen.php` (same); new `Definitions/ReportAbilities.php` (Category::Reports) and `ProductAbilities.php`; `Plugin.php` (memoised `click_report()`, `location_counts()`, `opportunity_service()`, `saved_views()`, `per_page()`); tests `DashboardControllerTest` (new), `DashboardQueryTest`, `ReportAbilitiesTest`, `ProductAbilitiesTest`.
+
+**Interfaces:**
+- `DashboardFilters::from_input( array $raw, GroupService $groups ): self` (readonly: term, link_kind, group, post_id, tab, order, placement, tables, page, per_page); `PerPage::choose` stays in the controller and screen (it writes user meta); the ability passes `per_page` itself.
+- `DashboardQuery::rows( DashboardFilters $f, int $now ): DashboardRows` (the page, ids, and per id: alerts, groups, public link, locations, clicks, opportunities; plus `known`, `listing`, `order`, `sort_downgraded`, `library`, `counts`).
+- `DashboardQuery::summary( int $now ): array{library:int, counts:array{broken:int,out_of_stock:int,opportunities:int,warm_up:bool,amazon_api:bool}, clicks_30d:int, jobs:list<array{name:string,done:int,total:int,line:string}>}`. (Notices stay out: their state is in the Admin layer; part 3g.)
+
+**Characterization (before the move):** `DashboardControllerTest::test_the_answer_keys`, `::test_group_minus_one_is_not_in_a_group_and_an_unknown_group_is_all`, `::test_post_id_placements_and_table_filters_reach_the_list`, `::test_each_orderby_and_its_tab_fallback`, `::test_the_alert_tab_filters`, `::test_counts_follow_the_filters`, `::test_an_author_is_refused`. `ClickReportTest::test_total_counts_thirty_days`.
+
+**Abilities:** `list-products` (P): `search`, `link_type` enum, `group` ≥ −1, `placements` enum, `comparison_table` enum, `post_id`, `orderby` enum, `order` enum, `filter` enum (`AlertListing::TABS`), `page`, `per_page` 1–50; items = `ProductView::fields` + `alerts`, `groups`, `locations`, `clicks_30d`, `opportunity_count`; plus `counts` and `library`. `get-dashboard-summary` (P): no input.
+
+**Commit:** "Let AI agents search the product library like the Dashboard"
+
+## Task AG11: `get-click-report`, `list-saved-views`, `list-jobs`
+
+**Files:** `src/Application/Shell/JobBoard.php` (`rows()`), `src/Interface/Rest/JobsController.php` (uses `rows()`), `Definitions/ReportAbilities.php`, `Plugin.php` (memoised `job_board()`); tests `JobsControllerTest` (new), `ClickReportTest`, `ReportAbilitiesTest`.
+
+**Interfaces:** `JobBoard::rows(): list<array{name:string,done:int,total:int,line:string}>`. The other two compose existing calls in the definition: `ClickReport::total/totals_for/by_location` + `ImportedClicks::imported`; `SavedViewService::list( user )` → `SavedView::to_stored()`.
+
+**Characterization:** `JobsControllerTest::test_the_answer_is_count_and_jobs`; `ClickReportTest::test_by_location_counts_thirty_days`.
+
+**Abilities:** `get-click-report` (P): `product_ids` array of int (max 50), `location_ids` array of int (max 50); answers `days` (30), `total`, `products{id: {clicks, imported}}`, `locations{id: clicks}`. `list-saved-views` (P): no input; the acting user's views. `list-jobs` (P): no input.
+
+**Commit:** "Let AI agents read clicks, saved views and running jobs"
+
+## Task AG12: `list-tables`, `get-table`, `list-table-locations`
+
+**Files:** new `src/Application/Tables/TableData.php`; `src/Interface/Rest/TablesController.php` (`list` and `places` shape through it); new `Definitions/TableAbilities.php` (Category::Tables); `Plugin.php` (`table_service()` memoised; its inner `FieldsService`/`GroupService` from the shared getters); tests `TablesControllerTest` (new), `TableDataTest`, `TableAbilitiesTest`.
+
+**Interfaces:** `TableData::list( SearchTerm $term, int $page, int $per_page ): array{items: list<array{id,title,style,theme,product_count,locations}>, total, page, per_page, pages}`; `TableData::of( int $id ): ?array{id,title,style,theme,show_headers,show_field_name,revision:int,products:list<array{id,name,badge,amazon_price}>,rows:list<array{id,fields:list<array{id,name,kind}>}>,values:array<string,array<string,string>>}` (button cells decoded from their JSON); `TableData::places( int $id, int $page ): ?array{items: list<array{post_id,title,edit_url,url}>, total, page, per_page, pages}` (6 a page, the clamp kept; `edit_url` only when the user may edit that post).
+
+**Characterization:** `TablesControllerTest::test_the_list_answer`, `::test_places_answer_titles_links_and_the_clamp`, `::test_an_unknown_table_is_404`; `TableServiceTest::test_change_with_a_stale_revision_is_refused_and_a_save_bumps_it` (pins the revision `get-table` reports).
+
+**Abilities:** `list-tables` (P or IB): `search`, `page`, `per_page`. `get-table` (P): `id`; 404 `affibloom_table_not_found`. `list-table-locations` (P): `id`, `page`.
+
+**Commit:** "Let AI agents read comparison tables"
+
+## Task AG13: `preview-table` and `preview-location`
+
+**Files:** move `src/Interface/Rest/TablePreview.php` to `src/Interface/Preview/TablePreview.php`; new `src/Interface/Preview/LocationPreviewBuilder.php` (from `LocationPreviewController`: the kses list, `draw`, `new_tab`, the payload); both controllers delegate; `Definitions/TableAbilities.php`, new `Definitions/ContentAbilities.php` (Category::Content); `Plugin.php`; tests `TablePreviewTest` (new), `LocationPreviewControllerTest` (new), `ContentAbilitiesTest`, `TableAbilitiesTest`.
+
+**Interfaces:** `TablePreview::of( int $id ): ?array{html,styles,root,script}` (unchanged); `LocationPreviewBuilder::preview( int $location ): ?array{html,styles,root,script,title}`; the builder passes the host post to the renderer (today it renders with no post; pin today's output first, then the change is a ruling: a box knows its post).
+
+**Characterization:** `TablePreviewTest::test_a_table_previews_with_its_frame`, `::test_a_gone_table_is_null`; `LocationPreviewControllerTest::test_a_link_shows_its_paragraph_with_links_opening_in_a_new_tab`, `::test_disallowed_tags_are_stripped`, `::test_a_display_is_drawn_from_its_markup`, `::test_a_gone_row_is_404`.
+
+**Abilities:** `preview-table` (P): `id`. `preview-location` (P): `id` (a location row id).
+
+**Commit:** "Let AI agents preview a table and a link in its place"
+
+## Task AG14: `parse-shortcode`, `build-shortcode`, `shortcode-reference`
+
+**Files:** new `src/Application/Shortcode/{ShortcodeCodec,ShortcodeSpec}.php`; `src/Interface/Rest/EditorController.php` (`shortcode`, `shortcode_text` delegate), `src/Extension/BlockAccess.php` (`from_shortcode` delegates); `src/Interface/Abilities/{Ability,AbilitiesModule}.php` (an optional `array $meta` on `Ability`, merged over the defaults, so a resource sets `mcp.type = resource` and `mcp.uri`); new `Definitions/DisplayAbilities.php` (Category::Displays); `Plugin.php`; tests `EditorControllerTest` (new), `BlockAccessTest` (new), `ShortcodeCodecTest`, `ShortcodeSpecTest`, `DisplayAbilitiesTest`, `AbilitiesModuleTest`.
+
+**Interfaces:**
+- `ShortcodeSpec`: the one catalogue of every `[affibloom]` attribute (name, kinds it applies to, type, allowed values, block-expressible or not), built from `DisplayKind`, `Address`, `BoxOverrides::from_shortcode`, `GroupAttributes`, `FieldPart`/`InlineValue` and `OverrideCatalog`; `docs/features/AG/audit/runtime.md` §3 (the 62 names) is the checklist. `ShortcodeSpecTest::test_every_attribute_the_renderer_reads_is_listed` greps those classes for `$attributes['…']`.
+- `ShortcodeCodec::read( string $text ): ?array{type,product,group_id,table,overrides,schema,lost}` (today's `BlockAccess::from_shortcode` + the controller's regex); `ShortcodeCodec::build( array $spec ): array{shortcode:string, block_markup:string, form:'block'|'shortcode', reason:string, dropped:list<string>}`; values with `"` or `]` are refused, not escaped.
+
+**Characterization:** `EditorControllerTest::test_shortcode_text_reads_as_the_block`, `::test_bad_text_is_400`, `::test_an_unknown_group_slug_is_400`; `BlockAccessTest::test_lost_attributes_are_listed`. Then RED: `ShortcodeCodecTest::test_build_then_read_gives_the_same_display` for every `OverrideCatalog::all()` type; `::test_a_link_kind_falls_back_to_a_shortcode_block_with_its_reason`.
+
+**Abilities:** `parse-shortcode` (IB): `text` required. `build-shortcode` (IB): `kind` enum, `product`/`group`/`table` target, `attributes` object (checked against `ShortcodeSpec`; unknown names → 400 naming them). `shortcode-reference` (IB, resource `affibloom://reference/shortcode`): no input; the catalogue.
+
+**Commit:** "Let AI agents read and write Affibloom shortcodes"
+
+## Task AG15: `render-display`
+
+**Files:** new `src/Interface/Preview/DisplayRenderer.php` (from `EditorController::preview` + `edit_url`, and the TablePreview payload recipe for styles); `EditorController::preview` delegates (its answer keeps exactly `{html, shortcode, edit_url}`); `Definitions/DisplayAbilities.php`; `Plugin.php`; tests `EditorControllerTest`, `DisplayRendererTest`, `DisplayAbilitiesTest`.
+
+**Interfaces:** `DisplayRenderer::render( array $block_attributes, int $post_id, bool $can_edit_products ): ?array{html,styles,script,root,shortcode,edit_url}` (null when `DisplayRequest::names_display` refuses); shortcode text input goes through `ShortcodeCodec::read` first. Kinds the block cannot express (`link`, `field`, `ai-text`, `image-link`) render through `AffibloomShortcode::render( shortcode_parse_atts(...) )`.
+
+**Characterization:** `EditorControllerTest::test_preview_answers_html_shortcode_and_edit_url`, `::test_edit_url_is_empty_without_products_permission`, `::test_an_unnamed_display_is_400`.
+
+**Ability:** `render-display` (IB; +`edit_post` when `post_id` is given): `shortcode` string or `block` object (one of them), `post_id`. Tests include `DisplayRendererTest::test_no_global_post_is_needed` and `::test_a_link_kind_renders_from_shortcode_text`.
+
+**Commit:** "Let AI agents render any Affibloom display"
+
+## Task AG16: `get-schema-preview`
+
+**Files:** new `src/Application/Schema/EditorSchema.php` (`EditorController::schema`'s numbers, and `SchemaMarkup::print`'s body as `jsonld`); `EditorController::schema` and `SchemaMarkup::print` delegate (the `wp_json_encode` flags kept); `Definitions/DisplayAbilities.php`; tests `EditorControllerTest`, `SchemaMarkupTest`, `EditorSchemaTest`, `DisplayAbilitiesTest`.
+
+**Interfaces:** `EditorSchema::fields( int $product, int $post, DateTimeImmutable $now ): ?array{author,price,currency,rating,pros,cons}`; `EditorSchema::jsonld( int $product, int $post, array $flags, DateTimeImmutable $now ): ?string`.
+
+**Characterization:** `EditorControllerTest::test_schema_price_currency_and_the_usd_fallback`, `::test_a_post_needs_edit_post`; `SchemaMarkupTest::test_the_printed_json_ld` (output byte-identical, flags included).
+
+**Ability:** `get-schema-preview` (IB; +`edit_post` for `post`): `product` required, `post`; answers the fields and the `json_ld` string.
+
+**Commit:** "Let AI agents see the review schema a display prints"
+
+## Task AG17: `list-opportunities`
+
+**Files:** new `src/Application/Opportunities/OpportunityQueryBuilder.php` (the `OpportunitiesScreen::query/filter/page` statics and the controller's per-kind `match`); `OpportunitiesScreen`, `OpportunitiesController`, `ContentExportController` delegate; `Definitions/ContentAbilities.php`; `Plugin.php` (memoised `opportunity_service()`); tests `OpportunityQueryBuilderTest`, `OpportunitiesControllerTest` (new), `ContentAbilitiesTest`.
+
+**Interfaces:** `OpportunityQueryBuilder::query( string $kind, string $search, string $orderby, string $order, int $page, int $product = 0 ): OpportunityQuery`; `::filter( string $show, string $post_type, int $category, int $min_clicks ): ContentFilter`; `::page( OpportunityQuery $q, string $domain, ContentFilter $f, int $post, int $now ): OpportunityPage`; `::rows( OpportunityPage $page, string $kind ): list<array>` (data per kind: link rows `{row_id, post_id, post_title, url, anchor, suggested_product}`, domains `{domain, count}`, content `{post_id, title, links, clicks}`, post links).
+
+**Characterization:** `OpportunitiesScreenTest::test_query_falls_back_to_links`, `::test_the_product_filter_applies_to_links_only`, `::test_orderby_and_order_are_cleaned`, `::test_content_filter_defaults`; `OpportunitiesControllerTest::test_each_kind_answers_its_keys`.
+
+**Ability:** `list-opportunities` (P): `kind` enum (`links|domains|domain_links|content|post_links`), `search`, `orderby`, `order`, `page`, `product` (links), `domain` (domain_links, `^[a-z0-9.-]+$`, required for that kind), `post` (post_links), `show`, `content_type`, `category`, `min_clicks`; 10 a page.
+
+**Commit:** "Let AI agents list link and content opportunities"
+
+## Task AG18: `list-link-issues` and `export-data`
+
+**Files:** `src/Application/LinkHealth/IssueLinksExport.php` (`page`); new `src/Application/Exports/CsvBuilder.php` (from `ProductsExportController::rows/cell` and `CsvResponse::row`); `ProductsExportController`, `DashboardExportController`, `CsvResponse` delegate; `Definitions/ReportAbilities.php`; `Plugin.php` (memoised `issue_links_export()`, `content_export()`); tests `ProductsExportControllerTest` (new), `CsvResponseTest` (new), `IssueLinksExportTest`, `ReportAbilitiesTest`.
+
+**Interfaces:** `IssueLinksExport::page( DashboardFilters $f, string $tab, int $page, int $per_page ): array{items, total, page, per_page, pages}` (the 24 columns as named keys); `CsvBuilder::product_rows(): Generator<list<string>>`, `CsvBuilder::cell( mixed $v ): string`, `CsvBuilder::csv( iterable $rows ): string`.
+
+**Characterization:** `ProductsExportControllerTest::test_the_header_is_the_full_product_keys`, `::test_cells_turn_bools_arrays_and_nulls_into_text`, `::test_more_than_a_hundred_products_are_all_written`, `::test_trashed_products_are_left_out`; `CsvResponseTest::test_quoting`, `::test_the_exported_count_header`.
+
+**Abilities:** `list-link-issues` (P): `filter` enum `broken|out_of_stock` required, the Dashboard filters, `orderby`, `order`, `page`, `per_page`. `export-data` (P): `dataset` enum (`products|broken-links|out-of-stock|content-opportunities`), `format` enum `json|csv`, the dataset's filters, `page`, `per_page` 1–50 in both formats (`csv` answers `{csv, total, page, pages}` with the header on every page). Test `ExportAbilitiesTest::test_csv_is_paged`.
+
+**Commit:** "Let AI agents list link issues and export data"
+
+## Task AG19: `list-posts-using-affibloom` and `detect-affiliate-network`
+
+**Files:** `src/Application/Uninstall/PostsUsingAffibloom.php` (`page`), `src/Infrastructure/WordPress/IndexPostsUsingAffibloom.php` (`OFFSET`; `first` = `page( 0, … )`); new `src/Application/Monetize/NetworkDetection.php` (from `LinksCommand::detected`), `LinksCommand` delegates; `Definitions/ContentAbilities.php`; tests `IndexPostsUsingAffibloomTest` (with a `$wpdb` fake, as other Infrastructure tests do), `LinksCommandTest` (new), `NetworkDetectionTest`, `ContentAbilitiesTest`.
+
+**Interfaces:** `PostsUsingAffibloom::page( int $offset, int $limit ): array{ids: list<int>, total: int}`; `NetworkDetection::detect( string $url ): ?array{network:array{slug,name}, is_amazon:bool, auto_detected:bool, affiliate_id:string, advertiser_id:string, deep_link:string, domain:string}`.
+
+**Characterization:** `IndexPostsUsingAffibloomTest::test_first_asks_for_the_newest_hosts`; `LinksCommandTest::test_detect_prints_the_network_and_ids`, `::test_amazon_is_ruled_out`.
+
+**Abilities:** `list-posts-using-affibloom` (P): `page`, `per_page` 1–50; items `{id, title, type, status, edit_url (only if the user may edit it), url}`. `detect-affiliate-network` (P): `url` required (max 2,000 characters).
+
+**Commit:** "Let AI agents list the posts that use Affibloom and identify affiliate links"
+
+## Task AG20: `resolve-cloaked-link`
+
+**Files:** new `src/Application/Cloak/CloakTargetPreview.php` (`CloakedLinkRedirect::target`, `product_at_path`, and `request()` made pure over a given URI); `CloakedLinkRedirect` delegates; `Definitions/ContentAbilities.php`; tests `CloakedLinkRedirectTest` (new), `CloakTargetPreviewTest`, `ContentAbilitiesTest`.
+
+**Interfaces:** `CloakTargetPreview::resolve( string $uri, string $referer = '' ): ?array{product:int, destination:string, final_url:string, status:int, robots:bool}`.
+
+**Characterization:** `CloakedLinkRedirectTest::test_a_prefix_from_the_history_still_resolves`, `::test_a_post_slug_wins`, `::test_a_variant_slug_goes_to_its_url`, `::test_a_retired_product_goes_to_its_target`, `::test_the_query_keeps_fifty_named_parameters`.
+
+**Ability:** `resolve-cloaked-link` (P): `url` (full cloaked URL or path) or `slug`, `query`, `referer`; unknown → 404 `affibloom_not_found`.
+
+**Commit:** "Let AI agents see where a cloaked link goes"
+
+## Task AG21: `inspect-post-links`
+
+**Files:** new `src/Interface/Preview/PostLinkInspector.php`; `LinkAttributesFilter` (`printed` callable with a host id), `DisplayRenderFilter` (the SiteStripe step callable with a host id and no `do_shortcode` side effect in inspection), `BoxDetector::post_holds_box` public, `ClickScript::would_load( string $html, int $post ): bool` (no enqueue); the front-end filters keep calling them with `get_the_ID()`; `Definitions/ContentAbilities.php`; tests `LinkAttributesFilterTest`, `DisplayRenderFilterTest` (new), `ClickScriptTest`, `PostLinkInspectorTest`, `ContentAbilitiesTest`.
+
+**Interfaces:** `PostLinkInspector::inspect( int $post ): array{links: list<array{href,rel,target,product,original_url,cloaked:bool}>, sitestripe: list<array{from,to}>, box_css:bool, click_script:bool}`.
+
+**Characterization:** `LinkAttributesFilterTest::test_a_tied_link_gets_rel_target_and_id`; `DisplayRenderFilterTest::test_a_sitestripe_image_becomes_a_box`, `::test_a_sitestripe_iframe_becomes_a_shortcode`, `::test_the_setting_turns_it_off`.
+
+**Ability:** `inspect-post-links` (P + `edit_post`): `post` required; 404 when the post does not exist.
+
+**Commit:** "Let AI agents inspect a post's links as readers get them"
+
+## Task AG22: `get-settings` and `get-display-settings`
+
+**Files:** `src/Application/Settings/SettingsService.php` (`fields(): array` exposes `FIELDS`); new `Definitions/SettingsAbilities.php` (Category::Settings, Toolset::Admin); tests `SettingsServiceTest`, `SettingsAbilitiesTest`, `DisplaySettingsServiceTest`.
+
+**Characterization:** `SettingsServiceTest::test_the_fields_per_tab`; `DisplaySettingsServiceTest::test_the_price_follows_show_price`.
+
+**Abilities:** `get-settings` (S): `tab` optional enum; per tab each field `{value, default, type, allowed}`, plus `choices {post_types, custom_fields, has_acf}` (`DetectionChoices`). Only `fields()` keys are answered (`test_only_the_screens_fields_are_answered`). `get-display-settings` (S): `DisplaySettingsService::current()->to_array()` + the display-tab keys.
+
+**Commit:** "Let AI agents read the settings"
+
+## Task AG23: `preview-display`
+
+**Files:** new `src/Interface/Preview/DisplayPreviewBuilder.php` (from `DisplayPreviewController`: `preview`, `grid`, `list`, `samples`, `hidden`, `unsaved`); the controller keeps request parsing and the "missing switch is off" reading; `Definitions/SettingsAbilities.php`; tests `DisplayPreviewControllerTest` (new), `DisplayPreviewBuilderTest`, `SettingsAbilitiesTest`.
+
+**Interfaces:** `DisplayPreviewBuilder::build( DisplayType $type, array $display, array $settings, bool $missing_switch_is_off ): array{html,styles,script,root}`. REST passes `true` (today), the ability `false` (design 4.2's keep mode).
+
+**Characterization:** `DisplayPreviewControllerTest::test_single_grid_and_list_each_preview`, `::test_unsaved_disclosure_reads_a_missing_switch_as_off`.
+
+**Ability:** `preview-display` (S): `type` enum `single|grid|list`, `display` object, `settings` object (`disclosure_text`, `show_disclosure_grid`).
+
+**Commit:** "Let AI agents preview display settings before saving"
+
+## Task AG24: `list-icons`, `get-link-index-status`, `get-logs`
+
+**Files:** `src/Application/LinkIndex/LinkIndexStatus.php` (`details`), new `src/Application/Logs/LogReader.php`, `src/Interface/Admin/IconChoices.php` (unchanged; called by the ability), `Definitions/SettingsAbilities.php`, `Plugin.php`; tests `LinkIndexStatusTest` (new), `LogReaderTest`, `IconChoicesTest` (new), `SettingsAbilitiesTest`.
+
+**Interfaces:** `LinkIndexStatus::details( int $now ): array{status,done,total,eta,last_updated,links_indexed,tied,hosts,products,by_type:array<string,int>}`; `LogReader::tail( LogType $type, int $lines, int $offset ): array{lines:list<string>, total:int, has_more:bool}` (newest first; lines passed through `AgentLog`'s whitespace collapse and the redaction of `secret=`, `credential`, `Authorization:` values; at most 200).
+
+**Characterization:** `LinkIndexStatusTest::test_figures_idle_running_and_never_indexed`; `IconChoicesTest::test_the_listing_shape`.
+
+Tests: `LogReaderTest::test_a_tail_is_capped`, `::test_secret_looking_text_is_redacted`.
+
+**Abilities:** `list-icons` (S): no input; `{class, name, src, imported, missing}`. `get-link-index-status` (S): no input. `get-logs` (S): `type` enum of `LogType` values, `lines` 1–200 (default 50), `offset`; plus `logging_enabled`.
+
+**Commit:** "Let AI agents read icons, the link index state and the logs"
+
+## Task AG25: `get-amazon-status`
+
+**Files:** new `src/Application/Amazon/AmazonStatus.php` (with the failure messages from `AmazonController::sync_status/sync_reason`, which then delegates), `BulkSyncService` (`peek`), `PriceRefreshService` (`status`), new `Definitions/AmazonAbilities.php` (Category::Amazon, Toolset::Admin), `Plugin.php`; tests `AmazonControllerTest` (new), `BulkSyncServiceTest`, `PriceRefreshServiceTest`, `AmazonStatusTest`, `AmazonAbilitiesTest`.
+
+**Interfaces:** `AmazonStatus::read( int $user, int $now ): array{credentials:array{state,refusal,partner_tag,version,has_credential_id,has_secret}, countries, default_country, quota_left_today:int, quota_reserve:int, bulk_sync:array{…,pending_count:int,pending_ids:list<int> (first 50),dismissed_by_me:bool}, import:array, price_refresh:array}`; `BulkSyncService::peek(): array` (today's `status()` without dispatch; `status()` = `peek()` + dispatch); `PriceRefreshService::status(): array` (reads its run state only).
+
+**Characterization:** `AmazonControllerTest::test_bulk_sync_status_answer_and_reasons`; `BulkSyncServiceTest` existing tests unchanged. RED: `test_peek_does_not_wake_the_job`, `AmazonAbilitiesTest::test_the_credentials_are_never_answered` (the JSON holds neither stored value).
+
+**Ability:** `get-amazon-status` (P): no input.
+
+**Commit:** "Let AI agents read Amazon's connection, quota and sync state"
+
+## Task AG26: the `guide` resource
+
+**Files:** `Definitions/DisplayAbilities.php` or a new `GuideAbilities.php`; the text in `src/Interface/Abilities/guide.md` (plain English: what products, groups, fields, tables, displays, cloaking, opportunities and link health are; which ability answers common requests, naming only abilities that exist at the time, checked by a test); tests `GuideAbilitiesTest::test_every_ability_the_guide_names_exists`.
+
+**Ability:** `guide` (IB, resource `affibloom://guide`): no input; `{text}`.
+
+**Commit:** "Give AI agents a guide to Affibloom"
+
+## Task AG27: End to end, and the part's inventory
+
+**Files:** `docs/reviews/entry-points.md` (the Abilities table gains the 38 rows: ability, who may call, toolset, annotations), `docs/developer.md` if the section needs a line, `docs/admin-guide.md` (one paragraph: what agents can read).
+
+- [ ] **Step 1: Permission matrix** (`tests/Unit/Interface/Abilities/PermissionMatrixTest.php`): for every ability in the catalog, an administrator, an Editor with Permission = Administrator, and an Author get the expected yes/no from its permission callback (P, S, IB, +EP).
+- [ ] **Step 2: REST and WP-CLI** on Local, agent access on: `wp ability list` shows the 39 Affibloom abilities; each of the 38 runs once with a sample input (a scripted loop, under 100 calls), answers without error and matches its output schema (core validates it).
+- [ ] **Step 3: MCP with the Application Password** (the path part 1 left to Rupash): Rupash connects his own client to `http://plugin-dev.local/wp-json/mcp/mcp-adapter-default-server` with his `mcp-test` Application Password (he types it into the client himself; it is never given to the Manager or written anywhere) and asks: "List my Affibloom groups", "Show me product <id> in full", "Render the shortcode for my first table", "What does Amazon's connection look like?". Each is answered from the abilities. The AI Agents log shows one `ok` line per call.
+- [ ] **Step 4:** agent access back off; `composer lint && composer analyse && composer test:unit`; Rupash may revoke `mcp-test`.
+- [ ] **Step 5: Commit** — "List the read abilities in the entry-point inventory"
+
+## Exit check for part 2
+
+The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped to a part-2 ability; a fresh whole-part review on the most capable model over the part's range. Then Rupash signs off, and part 3 (3b library writes onward, with `ProductSave` and `SettingsSave`) is planned here.

@@ -31,12 +31,12 @@ Every phase is planned in full; **gate 4 was given for the whole plan on 2026-11
 | 8 | Hardening and documentation | 37A-37D, 38, TL3, TL4, TL6, TL7, ON5-ON9, 39, 39A, GF1-GF7 | — | **Done**; exit check passed and signed off 2026-11-22 (deviation 154). Gap fixes GF1-GF7 (deviation 156) done 2026-11-23 |
 | M | Affibloom Lasso Migrator (separate plugin; after 8, before 9) | LM1, 25A-25D, 26A-26Q, LM2-LM10, LM6A, 29A-29E | — | **Done** (Batches M.1-M.20); exit check passed and signed off 2026-11-24 |
 | 9 | Staging rollout and cutover | 40, 41 | 1: 42 | **Task 41 done: live moved to Affibloom 1.0.12 on 2026-12-02** (runbook log; second staging run and audit before it, deviation 175); Task 42 (monitoring, `cutover/monitoring.md`) started. Task 40 done, signed off 2026-11-24. Release builds for the cutover: Affibloom 1.0.0 and the migrator 1.0.0 (2026-11-26; rc.2 and 0.2.0 before them). Tasks 41-42: the user migrates the live site by hand (deviation 166); runbook and monitoring record written, steps ticked as the user reports them |
-| A | AI agents: Abilities API and MCP (design `features/AG/design.md`, approved 2026-12-18) | — | AG0-AG4 (part 1); parts 2+ to plan | **Part 1 done 2026-12-18** (`plans/phase-a-ai-agents.md`): AG0 Local site on this checkout; AG1 the catalog and its coverage manifest (182 entry points, 3 excluded); AG2 the "AI agents" switch and the first ability, `affibloom/get-system-status`; AG3 the AI Agents log; AG4 checked through REST, WP-CLI 3.0.1 and MCP Adapter 0.7.4. Awaiting sign-off; part 2 (design Phase 2) to plan |
+| A | AI agents: Abilities API and MCP (design `features/AG/design.md`, approved 2026-12-18) | — | AG0-AG4 (part 1); parts 2+ to plan | **Part 1 done 2026-12-18** (`plans/phase-a-ai-agents.md`): AG0 Local site on this checkout; AG1 the catalog and its coverage manifest (182 entry points, 3 excluded); AG2 the "AI agents" switch and the first ability, `affibloom/get-system-status`; AG3 the AI Agents log; AG4 checked through REST, WP-CLI 3.0.1 and MCP Adapter 0.7.4. Signed off by Rupash 2026-12-18. Part 2 (AG5–AG27: 38 read abilities, each with the service it needs) planned 2026-12-18 |
 
 ## Next up
 
-0. **Phase A part 1 done 2026-12-18; waiting for the user's sign-off.** Then part 2 (design Phase 2: use cases out of the
-   REST controllers, characterization tests first) is planned in `plans/phase-a-ai-agents.md`.
+0. **Phase A part 1 done and signed off 2026-12-18.** Part 2 planned in `plans/phase-a-ai-agents.md` (AG5–AG27, the
+   38 read abilities, each paired with the service it needs); waiting for Rupash's review of the plan, then batch A.3.
 1. **Phase 3 signed off 2026-11-16** (exit check passed: F5 90/90, F6, F7, F8, F16, F29, C1, F30, F31; F9 too).
    React admin dropped (2026-11-16): the admin stays PHP. **One save behaviour done 2026-11-17** (deviation 143): every
    settings screen saves over REST and stays on the page. Display switches Single/Grid/List in place (deviation 144).
