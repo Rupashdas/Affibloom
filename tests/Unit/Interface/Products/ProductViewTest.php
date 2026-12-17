@@ -126,4 +126,17 @@ final class ProductViewTest extends TestCase {
 
 		$this->assertNull( $kit->view()->of( $product, self::NOW )['tracking_offer'] );
 	}
+
+	public function test_a_product_with_no_clicks_or_places_answers_zero(): void {
+		$kit     = new ProductViewKit();
+		$product = $this->save( $kit );
+
+		$view = $kit->view()->of( $product, self::NOW );
+
+		$this->assertSame( 0, $view['clicks_30d'] );
+		$this->assertSame( 0, $view['locations_count'] );
+		$this->assertSame( array(), $view['field_rows'] );
+		$this->assertSame( array(), $view['variants'] );
+		$this->assertSame( array(), $view['groups'] );
+	}
 }

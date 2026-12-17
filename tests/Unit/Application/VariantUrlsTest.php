@@ -32,4 +32,43 @@ final class VariantUrlsTest extends TestCase {
 
 		$this->assertStringContainsString( 'tag=site-20', $rows[0]['url'] );
 	}
+
+	public function test_each_row_is_exactly_its_variant_and_the_address_it_gives_out(): void {
+		$product = Product::draft( 'Item', AffiliateUrl::from_string( 'https://www.example.com/x' ), Settings::from_array( array() ) );
+
+		$rows = VariantUrls::rows(
+			$product,
+			array(
+				new Variant( 7, 1, 'Red', 'red', VariantKind::Permalink ),
+				new Variant( 8, 1, 'Plain', '', VariantKind::Permalink ),
+			),
+			'https://site.test'
+		);
+
+		$this->assertSame(
+			array(
+				array(
+					'id'   => 7,
+					'name' => 'Red',
+					'key'  => 'red',
+					'url'  => 'https://site.test/red/',
+				),
+				array(
+					'id'   => 8,
+					'name' => 'Plain',
+					'key'  => '',
+					'url'  => $product->url->value(),
+				),
+			),
+			$rows
+		);
+	}
+
+	public function test_an_amazon_variant_replaces_the_tag_of_the_products_link(): void {
+		$product = Product::draft( 'Item', AffiliateUrl::from_string( 'https://www.amazon.com/dp/B0TEST0001?tag=old-20' ), Settings::from_array( array() ) )->with( array( 'type' => ProductType::Amazon ) );
+
+		$rows = VariantUrls::rows( $product, array( new Variant( 9, 1, 'Site', 'site-20', VariantKind::AmazonTag ) ), 'https://site.test' );
+
+		$this->assertSame( 'https://www.amazon.com/dp/B0TEST0001?tag=site-20', $rows[0]['url'] );
+	}
 }
