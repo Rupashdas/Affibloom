@@ -140,7 +140,7 @@ final class ReportAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/get-click-report',
 			__( 'Get the click report', 'affibloom' ),
-			__( 'Clicks on affiliate links in the last 30 days (days is 30): total is every published product\'s clicks. Ask for up to 50 product_ids to get products, keyed by product id, each with clicks (last 30 days) and imported (clicks brought in from another plugin, counted for 30 days after the import), and up to 50 location_ids (from list-product-locations) to get locations, keyed by location id, with clicks. Read-only and by id: it names no post. An id that has no clicks answers 0. Use list-products for each product\'s clicks_30d on a page.', 'affibloom' ),
+			__( 'Clicks on affiliate links in the last 30 days (days is 30): total is every published product\'s clicks. Ask for up to 50 product_ids to get products, keyed by product id, each with clicks (every click in the last 30 days, the imported ones included) and imported (the part of clicks that was brought in from another plugin, counted for 30 days after the import; never add it to clicks), and up to 50 location_ids (from list-product-locations) to get locations, keyed by location id, with clicks. Read-only and by id: it names no post. An id that has no clicks answers 0. Use list-products for each product\'s clicks_30d on a page.', 'affibloom' ),
 			Category::Reports,
 			Toolset::Main,
 			Annotations::read(),
@@ -163,8 +163,14 @@ final class ReportAbilities implements AbilityDefinitions {
 						'additionalProperties' => array(
 							'type'       => 'object',
 							'properties' => array(
-								'clicks'   => $int,
-								'imported' => $int,
+								'clicks'   => array(
+									'type'        => 'integer',
+									'description' => __( 'Every click in the last 30 days, the imported ones included.', 'affibloom' ),
+								),
+								'imported' => array(
+									'type'        => 'integer',
+									'description' => __( 'The part of clicks that came from an import; already counted in clicks, never add it.', 'affibloom' ),
+								),
 							),
 							'required'   => array( 'clicks', 'imported' ),
 						),

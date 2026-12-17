@@ -71,7 +71,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/list-products',
 			__( 'List products', 'affibloom' ),
-			__( 'Lists the products in the library as the Dashboard does, one page at a time, most recently changed first unless orderby says otherwise. Each row has the product\'s fields (id, name, url, type, asin, button, display and disclosure settings, slug, public_link, groups) plus alerts (kind: broken, out-of-stock, checked, pending or none; since; days), locations (how many places use it; 0 may only mean the link index has not finished yet, see locations_known), clicks_30d and opportunity_count (link opportunities; posts on the opportunities filter, rows elsewhere). Also answers total (products matching), library (all products), counts (products with broken links, out of stock and with opportunities among the matches) and the page, per_page and pages. Filters: search (name, link or button link; spaces match anything), link_type, group (0 all, -1 in no group, otherwise a group id; an unknown group means all), placements, comparison_table, post_id (one product), filter (the alert tab) and orderby with order (opportunity_count sorts the opportunities filter only; elsewhere the default order is kept). Read-only: it never changes the page size the Dashboard remembers, and asks Amazon for nothing. Use get-product for one product in full.', 'affibloom' ),
+			__( 'Lists the products in the library as the Dashboard does, one page at a time, most recently changed first unless orderby says otherwise. Each row has the product\'s fields (id, name, url, type, asin, button, display and disclosure settings, slug, public_link, groups) plus alerts (kind: broken, out-of-stock, checked, pending or none; since; days), locations (how many places use it; 0 may only mean the link index has not finished yet, see locations_known), clicks_30d and opportunity_count (link opportunities; posts on the opportunities filter, rows elsewhere). Also answers total (products matching), library (all products), counts (products with broken links, out of stock and with opportunities among the matches) and the page, per_page and pages. Filters: search (name, link or button link; spaces match anything), link_type, group (0 all, -1 in no group, otherwise a group id; an unknown group means all), placements, comparison_table, post_id (one product), filter (the alert tab) and orderby with order (opportunity_count sorts the opportunities filter only; elsewhere the default order is kept). The answer says the sort and tab it used (orderby, order, filter) and sort_downgraded, true when the opportunities sort was asked outside its filter and the default order was used instead. Read-only: it never changes the page size the Dashboard remembers, and asks Amazon for nothing. Use get-product for one product in full.', 'affibloom' ),
 			Category::Products,
 			Toolset::Main,
 			Annotations::read(),
@@ -145,6 +145,22 @@ final class ProductAbilities implements AbilityDefinitions {
 					'library'         => $int,
 					'counts'          => ReportAbilities::counts_schema(),
 					'locations_known' => array( 'type' => 'boolean' ),
+					'orderby'         => array(
+						'type'        => 'string',
+						'description' => __( 'The column the list is sorted by as applied; "" for most recently changed first.', 'affibloom' ),
+					),
+					'order'           => array(
+						'type'        => 'string',
+						'description' => __( 'asc or desc as applied; "" with the default order.', 'affibloom' ),
+					),
+					'filter'          => array(
+						'type'        => 'string',
+						'description' => __( 'The alert tab as applied; "" for all products (an unknown tab is all products).', 'affibloom' ),
+					),
+					'sort_downgraded' => array(
+						'type'        => 'boolean',
+						'description' => __( 'True when orderby was opportunity_count outside the opportunities filter, so the default order was used instead.', 'affibloom' ),
+					),
 				)
 			),
 			Permissions::products(),
@@ -195,6 +211,10 @@ final class ProductAbilities implements AbilityDefinitions {
 					'library'         => $rows->library,
 					'counts'          => $rows->counts,
 					'locations_known' => $rows->known,
+					'orderby'         => $filters->order->column,
+					'order'           => $filters->order->direction,
+					'filter'          => $rows->listing->tab,
+					'sort_downgraded' => $rows->sort_downgraded,
 				);
 			},
 			array( 'rest:GET /dashboard/products', 'rest:GET /products' )

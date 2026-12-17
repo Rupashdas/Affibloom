@@ -271,6 +271,16 @@ final class ReportAbilitiesTest extends TestCase {
 		}
 	}
 
+	public function test_the_click_report_says_imported_is_part_of_clicks(): void {
+		$ability = $this->ability( 'get-click-report' );
+		$product = $ability->output_schema['properties']['products']['additionalProperties']['properties'];
+
+		$this->assertStringContainsString( 'imported ones included', $ability->description );
+		$this->assertStringContainsString( 'never add it to clicks', $ability->description );
+		$this->assertStringContainsString( 'imported ones included', $product['clicks']['description'] );
+		$this->assertStringContainsString( 'already counted in clicks', $product['imported']['description'] );
+	}
+
 	public function test_the_click_report_input_has_ceilings(): void {
 		$props = $this->ability( 'get-click-report' )->input_schema['properties'];
 

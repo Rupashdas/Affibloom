@@ -82,6 +82,12 @@ final class DashboardQueryTest extends TestCase {
 		$this->assertSame( 25, $f->per_page );
 	}
 
+	public function test_a_missing_or_zero_page_size_is_the_default_one(): void {
+		$this->assertSame( 10, $this->kit->query()->filters( array() )->per_page );
+		$this->assertSame( 10, $this->filters( array( 'per_page' => 0 ) )->per_page );
+		$this->assertSame( 25, $this->filters( array( 'per_page' => 25 ) )->per_page );
+	}
+
 	public function test_a_group_is_kept_while_it_exists_and_minus_one_means_none(): void {
 		$this->assertSame( 5, $this->filters( array( 'group' => 5 ) )->group );
 		$this->assertSame( -1, $this->filters( array( 'group' => -1 ) )->group );

@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Application\Dashboard;
 
 use Affibloom\Application\Groups\GroupService;
+use Affibloom\Application\Products\ProductService;
 use Affibloom\Domain\Product\LinkKind;
 use Affibloom\Domain\Product\ListOrder;
 use Affibloom\Domain\Product\Placement;
@@ -55,7 +56,8 @@ final class DashboardFilters {
 	/**
 	 * The filters for values that are already cleaned (the search by sanitize_text_field, keys by sanitize_key).
 	 *
-	 * The page size is taken as given: the screen and the route pass the one PerPage chose, the ability its own.
+	 * The page size is taken as given: the screen and the route pass the one PerPage chose, the ability its own; a missing
+	 * one, or one below 1, is the default page size.
 	 *
 	 * @param array<string, mixed> $raw    s, link_type, group, post_id, filter, orderby, order, placements, comparison_table, paged, per_page.
 	 * @param GroupService         $groups Tells whether a group still exists.
@@ -79,7 +81,7 @@ final class DashboardFilters {
 			Placement::from_input( $text( 'placements' ) ),
 			TableFilter::from_input( $text( 'comparison_table' ) ),
 			max( 1, $whole( 'paged' ) ),
-			$whole( 'per_page' )
+			0 < $whole( 'per_page' ) ? $whole( 'per_page' ) : ProductService::PER_PAGE_DEFAULT
 		);
 	}
 }

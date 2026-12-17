@@ -549,7 +549,8 @@ final class ProductAbilitiesTest extends TestCase {
 
 		$answer = $this->run_ability( array( 'per_page' => 1 ), 'affibloom/list-products' );
 
-		$this->assertSame( array( 'items', 'total', 'page', 'per_page', 'pages', 'library', 'counts', 'locations_known' ), array_keys( $answer ) );
+		$this->assertSame( array( 'items', 'total', 'page', 'per_page', 'pages', 'library', 'counts', 'locations_known', 'orderby', 'order', 'filter', 'sort_downgraded' ), array_keys( $answer ) );
+		$this->assertSame( array( '', '', '', false ), array( $answer['orderby'], $answer['order'], $answer['filter'], $answer['sort_downgraded'] ) );
 		$this->assertSame( array( 2, 1, 1, 2, 2 ), array( $answer['total'], $answer['page'], $answer['per_page'], $answer['pages'], $answer['library'] ) );
 		$this->assertCount( 1, $answer['items'] );
 		$row = $answer['items'][0];
@@ -602,6 +603,43 @@ final class ProductAbilitiesTest extends TestCase {
 		$this->assertSame( array( 'Socks' ), array_column( $found['items'], 'name' ) );
 		$this->assertSame( 1, $found['total'] );
 		$this->assertSame( 2, $found['library'], 'The library is the whole library, whatever is searched for.' );
+	}
+
+	public function test_list_products_says_the_sort_and_tab_it_used_and_when_it_downgraded_the_sort(): void {
+		Functions\when( 'current_user_can' )->justReturn( true );
+		$this->product();
+		$schema = $this->ability( 'affibloom/list-products' )->output_schema;
+
+		$kept = $this->run_ability(
+			array(
+				'orderby' => 'clicks',
+				'order'   => 'asc',
+				'filter'  => 'broken-links',
+			),
+			'affibloom/list-products'
+		);
+		$this->assertSame( array( 'clicks', 'asc', 'broken-links', false ), array( $kept['orderby'], $kept['order'], $kept['filter'], $kept['sort_downgraded'] ) );
+		$this->assertSame( array(), OutputSchema::violations( $schema, $kept ) );
+
+		$downgraded = $this->run_ability(
+			array(
+				'orderby' => 'opportunity_count',
+				'order'   => 'desc',
+			),
+			'affibloom/list-products'
+		);
+		$this->assertSame( array( '', '', '', true ), array( $downgraded['orderby'], $downgraded['order'], $downgraded['filter'], $downgraded['sort_downgraded'] ) );
+		$this->assertSame( array(), OutputSchema::violations( $schema, $downgraded ) );
+
+		$tab = $this->run_ability(
+			array(
+				'orderby' => 'opportunity_count',
+				'order'   => 'desc',
+				'filter'  => 'opportunities',
+			),
+			'affibloom/list-products'
+		);
+		$this->assertSame( array( 'opportunity_count', 'desc', 'opportunities', false ), array( $tab['orderby'], $tab['order'], $tab['filter'], $tab['sort_downgraded'] ) );
 	}
 
 	public function test_list_products_never_writes_the_per_page_the_dashboard_remembers(): void {
