@@ -196,4 +196,27 @@ final class DashboardQueryTest extends TestCase {
 		);
 		$this->assertSame( array(), $this->kit->query( false )->summary( 1797588000 )['jobs'], 'No job board, no jobs.' );
 	}
+
+	public function test_rows_hand_every_filter_to_the_list_and_to_the_tabs_counts(): void {
+		$f = $this->filters(
+			array(
+				's'                => 'boots',
+				'link_type'        => 'amazon',
+				'group'            => 5,
+				'post_id'          => 9,
+				'placements'       => 'has_placements',
+				'comparison_table' => 'in_table',
+			)
+		);
+
+		$this->kit->query()->rows( $f, 1797588000 );
+
+		$list = $this->asked[0];
+		$this->assertSame( array( 'boots', 'amazon', 5, 9, 'has_placements', 'in_table' ), array( $list[0]->text(), $list[1]->value, $list[4], $list[5], $list[7]->value, $list[9]->value ), 'The list is filtered by all of them.' );
+		$counts = array_values( array_filter( $this->asked, static fn( array $call ): bool => 0 === $call[3] ) );
+		$this->assertNotSame( array(), $counts, 'The tabs\' counts were read.' );
+		foreach ( $counts as $call ) {
+			$this->assertSame( array( 'boots', 'amazon', 5, 9, 'has_placements', 'in_table' ), array( $call[0]->text(), $call[1]->value, $call[4], $call[5], $call[7]->value, $call[9]->value ), 'The counts follow the search and the filters.' );
+		}
+	}
 }
