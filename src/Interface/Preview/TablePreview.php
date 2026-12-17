@@ -7,7 +7,7 @@
 
 declare( strict_types=1 );
 
-namespace Affibloom\Interface\Rest;
+namespace Affibloom\Interface\Preview;
 
 use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\Shortcode\ShortcodeRenderer;

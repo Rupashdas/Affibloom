@@ -20,20 +20,22 @@ use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Abilities\Toolset;
+use Affibloom\Interface\Preview\TablePreview;
 use Closure;
 
 /**
- * Reading comparison tables (Phase A design 5.4; Task AG12): the list the Tables screen and the editor's "Choose a
- * Table" show, one table as the builder holds it, and the posts a table is shown in.
+ * Reading comparison tables (Phase A design 5.4; Tasks AG12, AG13): the list the Tables screen and the editor's "Choose a
+ * Table" show, one table as the builder holds it, the posts a table is shown in, and the table as readers see it.
  */
 final class TableAbilities implements AbilityDefinitions {
 
 	/**
 	 * Builds the definitions.
 	 *
-	 * @param Closure(): TableData $data Builds the reader when an ability runs.
+	 * @param Closure(): TableData    $data    Builds the reader when an ability runs.
+	 * @param Closure(): TablePreview $preview Builds the preview when an ability runs.
 	 */
-	public function __construct( private Closure $data ) {}
+	public function __construct( private Closure $data, private Closure $preview ) {}
 
 	/**
 	 * The abilities.
@@ -227,6 +229,46 @@ final class TableAbilities implements AbilityDefinitions {
 					return $places;
 				},
 				array( 'rest:GET /tables/(?P<id>\d+)/locations' )
+			),
+			new Ability(
+				'affibloom/preview-table',
+				__( 'Preview a comparison table', 'affibloom' ),
+				__( 'Draws a comparison table as readers see it, the same drawing the builder\'s Preview Table shows. Answers its html, the stylesheet addresses (styles), the :root and icon CSS (root) and the phone script address (script) a frame needs to show it. Read-only. An unknown id is a 404.', 'affibloom' ),
+				Category::Tables,
+				Toolset::Main,
+				Annotations::read(),
+				array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'default'              => array(),
+					'properties'           => array(
+						'id' => $id + array( 'description' => __( "The table's id, from list-tables.", 'affibloom' ) ),
+					),
+					'required'             => array( 'id' ),
+				),
+				array(
+					'type'       => 'object',
+					'properties' => array(
+						'html'   => $text,
+						'styles' => array(
+							'type'  => 'array',
+							'items' => $text,
+						),
+						'root'   => $text,
+						'script' => $text,
+					),
+					'required'   => array( 'html', 'styles', 'root', 'script' ),
+				),
+				Permissions::products(),
+				function ( array $input ): array {
+					$frame = ( $this->preview )()->of( (int) ( $input['id'] ?? 0 ) );
+					if ( null === $frame ) {
+						throw Errors::not_found( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					}
+
+					return $frame;
+				},
+				array( 'rest:GET /tables/(?P<id>\d+)/preview' )
 			),
 		);
 	}

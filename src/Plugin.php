@@ -251,6 +251,7 @@ use Affibloom\Infrastructure\WordPress\OptionAgentSwitch;
 use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Catalog as AbilityCatalog;
+use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
 use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
@@ -284,12 +285,13 @@ use Affibloom\Interface\Rest\ProductsController;
 use Affibloom\Interface\Rest\ProductsExportController;
 use Affibloom\Interface\Rest\LocationPreviewController;
 use Affibloom\Interface\Rest\LocationsController;
-use Affibloom\Interface\Rest\TablePreview;
+use Affibloom\Interface\Preview\TablePreview;
 use Affibloom\Interface\Rest\TablesController;
 use Affibloom\Interface\Rest\VariantsController;
 use Affibloom\Interface\Rest\DisplayPreviewController;
 use Affibloom\Interface\Rest\EditorController;
 use Affibloom\Interface\HostAccess;
+use Affibloom\Interface\Preview\LocationPreviewBuilder;
 use Affibloom\Interface\Preview\ProductPreviewBuilder;
 use Affibloom\Interface\Rest\ProductPreviewController;
 use Affibloom\Interface\Rest\IconsController;
@@ -876,11 +878,13 @@ final class Plugin {
 		$box_html        = new BoxHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_assets );
 		$product_preview = new ProductPreviewBuilder( $products, new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css );
 		// The ability only reads: its preview never asks a page (a geni.us button stays as typed).
-		$ability_preview = new ProductPreviewBuilder( $this->offline_product_service(), new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css );
-		$display_html    = new DisplayHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_html, $box_assets );
+		$ability_preview  = new ProductPreviewBuilder( $this->offline_product_service(), new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css );
+		$location_preview = new LocationPreviewBuilder( new LocationPreview( new TableLinkLocationRepository(), new PostContentSource( $this->host_query(), $this->settings_repository(), self::builders() ) ), $display, $this->settings_repository(), $box_assets, $icon_css, HostAccess::can_read( ... ) );
+		$display_html     = new DisplayHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_html, $box_assets );
 		// The block draws its Button and Image displays through the shortcode (Task 23C).
-		$renderer  = new ShortcodeRenderer( new PostTypeProductRepository(), new RepointResolver( new PostTypeProductRepository() ), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $groups, $this->table_service() );
-		$shortcode = new AffibloomShortcode(
+		$renderer      = new ShortcodeRenderer( new PostTypeProductRepository(), new RepointResolver( new PostTypeProductRepository() ), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $groups, $this->table_service() );
+		$table_preview = new TablePreview( $renderer, $display_html, $box_assets, $icon_css, $display );
+		$shortcode     = new AffibloomShortcode(
 			$renderer,
 			$box_html,
 			$display_html,
@@ -910,7 +914,7 @@ final class Plugin {
 			new GaTag( $this->settings_repository() ),
 			new ClickRetentionCron( new ClickRetention( new TableClickStore() ) ),
 			new ClicksController( new ClickTracker( new PostTypeProductRepository(), new WpPostDirectory(), new TableClickStore(), new TransientRepeatGuard(), $this->settings_repository() ) ),
-			new LocationPreviewController( new LocationPreview( new TableLinkLocationRepository(), new PostContentSource( $this->host_query(), $this->settings_repository(), self::builders() ) ), $display, $this->settings_repository(), $box_assets, $icon_css, HostAccess::can_read( ... ) ),
+			new LocationPreviewController( $location_preview ),
 			new DisplayPreviewController( $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, plugin_dir_url( $this->file ) . 'assets/admin/images/', $icon_css, $display_html ),
 			$shortcode,
 			new DisplayPreloadFilter( new DisplayPreload( new PostTypeProductRepository(), new TableAmazonProductRepository() ) ),
@@ -952,7 +956,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data() ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(
@@ -1005,7 +1009,7 @@ final class Plugin {
 			new TablePostType( Capabilities::PRODUCTS ),
 			// F25 R60, D15 (Task T17): a product deleted for good leaves its tables.
 			new TableProductHooks( $this->table_service() ),
-			new TablesController( $this->table_service(), $this->template(), new TablePreview( $renderer, $display_html, $box_assets, $icon_css, $display ), $choices, $this->table_data() ),
+			new TablesController( $this->table_service(), $this->template(), $table_preview, $choices, $this->table_data() ),
 			new ContentExportController( $this->content_export() ),
 			new LocationsController( $products, $this->location_service(), $this->template() ),
 			new ProductLinkSearch( $this->public_links(), new PostTypeProductRepository() ),

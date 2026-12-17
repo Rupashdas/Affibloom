@@ -11,24 +11,28 @@ use Affibloom\Interface\Abilities\Definitions\TableAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\Fakes\TableKit;
+use Affibloom\Tests\Unit\Fakes\TablePreviewKit;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 use LogicException;
 use WP_Error;
 
 /**
- * Phase A, Task AG12: list-tables, get-table and list-table-locations.
+ * Phase A, Tasks AG12 and AG13: list-tables, get-table, list-table-locations and preview-table.
  */
 final class TableAbilitiesTest extends TestCase {
 
 	private TableKit $kit;
+	private TablePreviewKit $frame;
 
 	/** @var list<int> The posts the acting user may not read. */
 	private array $hidden = array();
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->kit = new TableKit();
+		$this->kit   = new TableKit();
+		$this->frame = new TablePreviewKit( $this->kit );
+		TablePreviewKit::stub();
 		Functions\when( '__' )->returnArg();
 		Functions\when( 'sanitize_text_field' )->returnArg();
 		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
@@ -41,7 +45,7 @@ final class TableAbilitiesTest extends TestCase {
 	private function abilities(): array {
 		$data = new TableData( $this->kit->service(), fn( int $post ): bool => ! in_array( $post, $this->hidden, true ), static fn(): bool => true );
 
-		return ( new TableAbilities( static fn() => $data ) )->abilities();
+		return ( new TableAbilities( static fn() => $data, fn() => $this->frame->preview() ) )->abilities();
 	}
 
 	private function ability( string $name ): Ability {
@@ -67,8 +71,8 @@ final class TableAbilitiesTest extends TestCase {
 		return (int) $this->kit->service()->create( $name, TableStyle::Column )->id;
 	}
 
-	public function test_the_three_abilities_and_what_they_cover(): void {
-		$this->assertCount( 3, $this->abilities() );
+	public function test_the_four_abilities_and_what_they_cover(): void {
+		$this->assertCount( 4, $this->abilities() );
 		foreach ( $this->abilities() as $ability ) {
 			$this->assertSame( Category::Tables, $ability->category );
 			$this->assertSame( Toolset::Main, $ability->toolset );
@@ -77,6 +81,7 @@ final class TableAbilitiesTest extends TestCase {
 		$this->assertSame( array( 'rest:GET /tables' ), $this->ability( 'affibloom/list-tables' )->covers );
 		$this->assertSame( array( 'ext:Api::table' ), $this->ability( 'affibloom/get-table' )->covers );
 		$this->assertSame( array( 'rest:GET /tables/(?P<id>\d+)/locations' ), $this->ability( 'affibloom/list-table-locations' )->covers );
+		$this->assertSame( array( 'rest:GET /tables/(?P<id>\d+)/preview' ), $this->ability( 'affibloom/preview-table' )->covers );
 		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
 	}
 
@@ -92,7 +97,7 @@ final class TableAbilitiesTest extends TestCase {
 	}
 
 	public function test_the_other_two_require_an_id_from_one(): void {
-		foreach ( array( 'affibloom/get-table', 'affibloom/list-table-locations' ) as $name ) {
+		foreach ( array( 'affibloom/get-table', 'affibloom/list-table-locations', 'affibloom/preview-table' ) as $name ) {
 			$schema = $this->ability( $name )->input_schema;
 
 			$this->assertFalse( $schema['additionalProperties'] );
@@ -101,6 +106,7 @@ final class TableAbilitiesTest extends TestCase {
 		}
 		$this->assertSame( 1, $this->ability( 'affibloom/list-table-locations' )->input_schema['properties']['page']['minimum'] );
 		$this->assertArrayNotHasKey( 'page', $this->ability( 'affibloom/get-table' )->input_schema['properties'] );
+		$this->assertArrayNotHasKey( 'page', $this->ability( 'affibloom/preview-table' )->input_schema['properties'] );
 	}
 
 	public function test_list_tables_is_for_product_managers_and_box_placers_the_others_for_product_managers(): void {
@@ -114,11 +120,16 @@ final class TableAbilitiesTest extends TestCase {
 		$this->assertTrue( ( $this->ability( 'affibloom/list-tables' )->permission )( array() ) );
 		$this->assertFalse( ( $this->ability( 'affibloom/get-table' )->permission )( array( 'id' => 1 ) ) );
 		$this->assertFalse( ( $this->ability( 'affibloom/list-table-locations' )->permission )( array( 'id' => 1 ) ) );
+		$this->assertFalse( ( $this->ability( 'affibloom/preview-table' )->permission )( array( 'id' => 1 ) ) );
 
 		$can = array( 'affibloom_products' );
 		$this->assertTrue( ( $this->ability( 'affibloom/list-tables' )->permission )( array() ) );
 		$this->assertTrue( ( $this->ability( 'affibloom/get-table' )->permission )( array( 'id' => 1 ) ) );
 		$this->assertTrue( ( $this->ability( 'affibloom/list-table-locations' )->permission )( array( 'id' => 1 ) ) );
+		$this->assertTrue( ( $this->ability( 'affibloom/preview-table' )->permission )( array( 'id' => 1 ) ) );
+
+		$can = array( 'edit_posts' );
+		$this->assertFalse( ( $this->ability( 'affibloom/preview-table' )->permission )( array( 'id' => 1 ) ) );
 
 		$can = array( 'read' );
 		$this->assertFalse( ( $this->ability( 'affibloom/list-tables' )->permission )( array() ) );
@@ -217,8 +228,21 @@ final class TableAbilitiesTest extends TestCase {
 		$this->assertSame( '', $first['items'][5]['title'] );
 	}
 
-	public function test_an_unknown_table_is_a_404_for_both_reads(): void {
-		foreach ( array( 'affibloom/get-table', 'affibloom/list-table-locations' ) as $name ) {
+	public function test_the_preview_answers_the_frame_and_matches_its_output_schema(): void {
+		$id      = $this->table( 'Shoes' );
+		$ability = $this->ability( 'affibloom/preview-table' );
+
+		$answer = $this->run_ability( 'affibloom/preview-table', array( 'id' => $id ) );
+
+		$this->assertIsArray( $answer );
+		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $answer ) );
+		$this->assertEqualsCanonicalizing( array_keys( $ability->output_schema['properties'] ), $ability->output_schema['required'] );
+		$this->assertSame( $this->frame->preview()->of( $id ), $answer );
+		$this->assertStringStartsWith( 'TABLE affibloom-display-table', $answer['html'] );
+	}
+
+	public function test_an_unknown_table_is_a_404_for_all_three_reads_that_take_one(): void {
+		foreach ( array( 'affibloom/get-table', 'affibloom/list-table-locations', 'affibloom/preview-table' ) as $name ) {
 			$result = $this->run_ability( $name, array( 'id' => 99 ) );
 
 			$this->assertInstanceOf( WP_Error::class, $result );
@@ -238,20 +262,20 @@ final class TableAbilitiesTest extends TestCase {
 		$this->run_ability( 'affibloom/list-tables', array() );
 		$this->run_ability( 'affibloom/get-table', array( 'id' => $id ) );
 		$this->run_ability( 'affibloom/list-table-locations', array( 'id' => $id ) );
+		$this->run_ability( 'affibloom/preview-table', array( 'id' => $id ) );
 
 		$this->assertSame( $before, serialize( array( $this->kit->tables->stored, $this->kit->products->get( $boot ) ) ) );
 	}
 
 	public function test_the_reader_is_built_only_when_called(): void {
 		$built     = 0;
-		$abilities = ( new TableAbilities(
-			static function () use ( &$built ) {
-				++$built;
-				throw new LogicException( 'built' );
-			}
-		) )->abilities();
+		$fail      = static function () use ( &$built ) {
+			++$built;
+			throw new LogicException( 'built' );
+		};
+		$abilities = ( new TableAbilities( $fail, $fail ) )->abilities();
 
-		$this->assertCount( 3, $abilities );
+		$this->assertCount( 4, $abilities );
 		$this->assertSame( 0, $built );
 	}
 }

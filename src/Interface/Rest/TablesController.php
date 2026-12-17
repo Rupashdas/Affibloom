@@ -25,6 +25,7 @@ use Affibloom\Domain\Table\TableTheme;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\IconChoices;
 use Affibloom\Interface\Admin\TablesScreen;
+use Affibloom\Interface\Preview\TablePreview;
 use Affibloom\Interface\Template;
 use Affibloom\Module;
 use Closure;

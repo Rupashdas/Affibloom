@@ -20,7 +20,6 @@ return array(
 	),
 	'pending'  => array(
 		// Design 6.1: REST.
-		'rest:GET /locations/(?P<id>\d+)/preview'         => 'affibloom/preview-location',
 		'rest:POST /display-preview'                      => 'affibloom/preview-display',
 		'rest:POST /editor/preview'                       => 'affibloom/render-display',
 		'rest:GET /editor/schema'                         => 'affibloom/get-schema-preview',
@@ -63,7 +62,6 @@ return array(
 		'rest:POST /opportunities/intros/(?P<box>[a-z]+)' => 'affibloom/dismiss-notice',
 		'rest:GET /amazon-import'                         => 'affibloom/get-amazon-status',
 		'rest:POST /amazon-import/dismiss'                => 'affibloom/dismiss-notice',
-		'rest:GET /tables/(?P<id>\d+)/preview'            => 'affibloom/preview-table',
 		'rest:POST /tables/(?P<id>\d+)/clone'             => 'affibloom/clone-table',
 		'rest:PUT /tables/(?P<id>\d+)/order'              => 'affibloom/reorder-table',
 		'rest:POST /tables/(?P<id>\d+)/groups/(?P<group>[A-Za-z0-9_-]+)/fields/(?P<field>\d+)/move' => 'affibloom/move-table-field',

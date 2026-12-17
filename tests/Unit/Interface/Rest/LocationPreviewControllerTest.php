@@ -1,22 +1,10 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Rest;
 
-use Affibloom\Application\Display\DisplaySettingsService;
-use Affibloom\Application\Icons\IconService;
-use Affibloom\Application\Icons\SiteIcons;
-use Affibloom\Application\LinkIndex\ContentSource;
-use Affibloom\Domain\LinkIndex\HostContent;
-use Affibloom\Application\Locations\LocationPreview;
-use Affibloom\Domain\Icons\IconRepository;
-use Affibloom\Domain\Icons\IconSet;
+use Affibloom\Domain\LinkIndex\DisplayType;
 use Affibloom\Domain\LinkIndex\LinkLocation;
-use Affibloom\Infrastructure\WordPress\BoxDetector;
-use Affibloom\Interface\Front\BoxAssets;
-use Affibloom\Interface\IconStyles;
 use Affibloom\Interface\Rest\LocationPreviewController;
-use Affibloom\Tests\Unit\Fakes\InMemoryDisplaySettingsRepository;
-use Affibloom\Tests\Unit\Fakes\InMemoryLinkLocations;
-use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
+use Affibloom\Tests\Unit\Fakes\LocationPreviewKit;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 use WP_Error;
@@ -31,50 +19,123 @@ final class LocationPreviewControllerTest extends TestCase {
 
 	protected function setUp(): void {
 		parent::setUp();
-		Functions\when( '__' )->returnArg();
-		Functions\when( 'get_the_title' )->justReturn( 'Secret draft' );
-		Functions\when( 'esc_url' )->returnArg();
-		Functions\when( 'esc_html' )->returnArg();
-		Functions\when( 'wp_kses' )->returnArg();
-		Functions\when( 'is_admin' )->justReturn( true );
-		Functions\when( 'wp_get_custom_css' )->justReturn( '' );
-		Functions\when( 'do_shortcode' )->returnArg();
-		Functions\when( 'add_query_arg' )->alias( static fn( string $key, string $value, string $url ): string => $url . '?' . $key . '=' . $value );
+		LocationPreviewKit::stub();
 	}
 
-	private function controller( callable $can_read ): LocationPreviewController {
-		$rows = new InMemoryLinkLocations();
-		$rows->replace_host( 7, array( new LinkLocation( 7, 'https://site.test/?p=7', 'content', 0, 5, 'shortcode', 'Single', '[affibloom id="5"]', md5( 'x' ) ) ) );
-		$content  = new class() implements ContentSource {
-			public function read( int $host_id ): ?HostContent {
-				return null;
+	/**
+	 * @param array<string, string> $sources What the host post holds, by source (none: the content is gone).
+	 */
+	private function controller( callable $can_read, ?LinkLocation $row = null, array $sources = array() ): LocationPreviewController {
+		return new LocationPreviewController( LocationPreviewKit::builder( $can_read, $row, $sources ) );
+	}
+
+	/** A text link in host 7's content. */
+	private static function link( string $anchor = 'this' ): LinkLocation {
+		return new LinkLocation( host_id: 7, host_url: 'https://site.test/?p=7', source: 'content', occurrence: 1, product_id: 5, link_type: 'product', display_type: DisplayType::TEXT, url: 'https://x.test/a', url_md5: md5( 'a' ), anchor_text: $anchor );
+	}
+
+	/** The link tests need WordPress's HTML parser; read from the install the plugin sits in, or from WP_ROOT. */
+	private static function use_the_tag_processor(): void {
+		$includes = affibloom_test_wp_includes();
+		if ( null === $includes ) {
+			self::markTestSkipped( 'WordPress\'s HTML parser is read from the install the plugin sits in, or from WP_ROOT.' );
+		}
+		if ( ! class_exists( \WP_HTML_Tag_Processor::class, false ) ) {
+			require_once $includes . 'class-wp-token-map.php';
+			foreach ( array( 'html5-named-character-references', 'class-wp-html-attribute-token', 'class-wp-html-span', 'class-wp-html-text-replacement', 'class-wp-html-decoder', 'class-wp-html-tag-processor' ) as $file ) {
+				require_once $includes . 'html-api/' . $file . '.php';
 			}
-		};
-		$settings = new InMemorySettingsRepository();
-		$display  = new DisplaySettingsService( new InMemoryDisplaySettingsRepository(), $settings );
-		$dir      = sys_get_temp_dir() . '/affibloom-location-preview-test/';
-		if ( ! is_dir( $dir . 'assets/front' ) ) {
-			mkdir( $dir . 'assets/front', 0777, true );
 		}
-		foreach ( array( 'box.css', 'box-layout.css', 'box-layout.js' ) as $file ) {
-			touch( $dir . 'assets/front/' . $file, 1000 );
-		}
-		$assets = new BoxAssets( $dir, 'https://site.test/', '0.1.0', $display, $settings, new BoxDetector() );
-		$icons  = new IconService(
-			new class() implements IconRepository {
-				public function load(): ?IconSet {
-					return new IconSet( array() );
-				}
-				public function save( IconSet $set ): void {}
-			},
-			new class() implements SiteIcons {
-				public function found(): array {
-					return array();
-				}
+		Functions\when( 'wp_has_noncharacters' )->justReturn( false );
+		Functions\when( 'esc_attr' )->alias( 'htmlspecialchars' );
+		Functions\when( 'wp_kses_uri_attributes' )->justReturn( array( 'href', 'src' ) );
+	}
+
+	public function test_a_link_shows_its_paragraph_with_links_opening_in_a_new_tab(): void {
+		self::use_the_tag_processor();
+		$answer = $this->controller( static fn( int $post ): bool => true, self::link(), array( 'content' => '<p>Read <a href="https://x.test/a">this</a> and <a href="https://x.test/b">that</a> today</p>' ) )->preview( new WP_REST_Request( array( 'id' => 1 ) ) );
+
+		$this->assertSame( array( 'kind', 'host', 'html' ), array_keys( $answer->get_data() ) );
+		$this->assertSame( 'link', $answer->get_data()['kind'] );
+		$this->assertSame( 'Secret draft', $answer->get_data()['host'] );
+		$this->assertSame(
+			'Read <a rel="noopener noreferrer" target="_blank" href="https://x.test/a" class="affibloom-preview__hit">this</a> and <a rel="noopener noreferrer" target="_blank" href="https://x.test/b">that</a> today',
+			$answer->get_data()['html']
+		);
+	}
+
+	public function test_a_link_the_content_no_longer_holds_is_rebuilt_from_the_row(): void {
+		self::use_the_tag_processor();
+		$answer = $this->controller( static fn( int $post ): bool => true, self::link( 'this & that' ) )->preview( new WP_REST_Request( array( 'id' => 1 ) ) );
+
+		$this->assertSame( '<a rel="noopener noreferrer" target="_blank" class="affibloom-preview__hit" href="https://x.test/a">this &amp; that</a>', $answer->get_data()['html'] );
+	}
+
+	public function test_disallowed_tags_are_stripped(): void {
+		self::use_the_tag_processor();
+		$kept = array();
+		Functions\when( 'wp_kses' )->alias(
+			static function ( string $html, array $allowed ) use ( &$kept ): string {
+				$kept = array_map( static fn( $attributes ): array => array_keys( $attributes ), $allowed );
+				return strip_tags( $html, '<' . implode( '><', array_keys( $allowed ) ) . '>' );
 			}
 		);
+		$content = '<p>Read <script>alert(1)</script><img src="x"> <a href="https://x.test/a">this</a> <strong>now</strong></p>';
 
-		return new LocationPreviewController( new LocationPreview( $rows, $content ), $display, $settings, $assets, new IconStyles( $icons ), \Closure::fromCallable( $can_read ) );
+		$answer = $this->controller( static fn( int $post ): bool => true, self::link(), array( 'content' => $content ) )->preview( new WP_REST_Request( array( 'id' => 1 ) ) );
+
+		$this->assertSame(
+			array(
+				'a'      => array( 'href', 'class', 'title' ),
+				'strong' => array(),
+				'b'      => array(),
+				'em'     => array(),
+				'i'      => array(),
+				'code'   => array(),
+				'br'     => array(),
+			),
+			$kept
+		);
+		$this->assertStringNotContainsString( '<script', $answer->get_data()['html'] );
+		$this->assertStringNotContainsString( '<img', $answer->get_data()['html'] );
+		$this->assertStringContainsString( '<strong>now</strong>', $answer->get_data()['html'] );
+	}
+
+	public function test_a_display_is_drawn_from_its_markup(): void {
+		$drawn = array();
+		Functions\when( 'do_shortcode' )->alias(
+			static function ( string $markup ) use ( &$drawn ): string {
+				$drawn[] = $markup;
+				return 'SHORTCODE ' . $markup;
+			}
+		);
+		Functions\when( 'do_blocks' )->alias(
+			static function ( string $markup ) use ( &$drawn ): string {
+				$drawn[] = $markup;
+				return 'BLOCK';
+			}
+		);
+		$display = static fn( string $markup ): LinkLocation => new LinkLocation( 7, 'https://site.test/?p=7', 'content', 0, 5, 'shortcode', 'Single', $markup, md5( $markup ) );
+		$answer  = fn( string $markup ) => $this->controller( static fn( int $post ): bool => true, $display( $markup ) )->preview( new WP_REST_Request( array( 'id' => 1 ) ) )->get_data();
+
+		$shortcode = $answer( ' [affibloom id="5"] ' );
+		$this->assertSame( array( 'kind', 'host', 'html', 'styles', 'script', 'root' ), array_keys( $shortcode ) );
+		$this->assertSame( 'display', $shortcode['kind'] );
+		$this->assertSame( 'SHORTCODE [affibloom id="5"]', $shortcode['html'] );
+		$this->assertSame( array( 'https://site.test/assets/front/box.css' ), array_map( static fn( string $url ): string => explode( '?', $url )[0], $shortcode['styles'] ) );
+		$this->assertStringStartsWith( 'https://site.test/assets/front/box-layout.js?ver=', $shortcode['script'] );
+
+		$this->assertSame( 'BLOCK', $answer( 'affibloom/product-box {"productId":5}' )['html'] );
+		$this->assertSame( array( '[affibloom id="5"]', '<!-- wp:affibloom/product-box {"productId":5} /-->' ), $drawn );
+		$this->assertSame( '<code>not a &lt;display&gt;</code>', $answer( 'not a <display>' )['html'] );
+	}
+
+	public function test_a_gone_row_is_404(): void {
+		$answer = $this->controller( static fn( int $post ): bool => true )->preview( new WP_REST_Request( array( 'id' => 99 ) ) );
+
+		$this->assertInstanceOf( WP_Error::class, $answer );
+		$this->assertSame( 'affibloom_location_not_found', $answer->get_error_code() );
+		$this->assertSame( array( 'status' => 404 ), $answer->get_error_data() );
 	}
 
 	public function test_a_location_in_a_post_the_user_cannot_read_is_refused_with_403(): void {
