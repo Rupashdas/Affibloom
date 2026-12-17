@@ -13,7 +13,6 @@ use Affibloom\Application\Fields\FieldBuiltIn;
 use Affibloom\Application\Fields\FieldInUse;
 use Affibloom\Application\Fields\FieldNotFound;
 use Affibloom\Application\Fields\FieldsService;
-use Affibloom\Domain\Fields\Field;
 use Affibloom\Domain\InvalidField;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\FieldsUrl;
@@ -234,7 +233,7 @@ final class FieldsController implements Module {
 		return new WP_REST_Response(
 			array(
 				'data' => array(
-					'items' => array_map( array( self::class, 'field' ), $page->items ),
+					'items' => array_map( array( $this->fields, 'row' ), $page->items ),
 					'total' => $page->total,
 					'page'  => $page->page,
 					'pages' => $page->pages,
@@ -258,7 +257,7 @@ final class FieldsController implements Module {
 
 		// The Fields screen's form goes to the list with the toast (Lasso's behaviour, F26 D18); the product page's dialog
 		// ignores the address and shows its library.
-		$data                = self::field( $field );
+		$data                = $this->fields->row( $field );
 		$data['redirect_to'] = add_query_arg( 'affibloom_notice', 'field-saved', FieldsUrl::to( '', 1 ) );
 
 		return new WP_REST_Response( array( 'data' => $data ), 201 );
@@ -280,7 +279,7 @@ final class FieldsController implements Module {
 			return FieldError::from( $error );
 		}
 
-		return new WP_REST_Response( array( 'data' => self::field( $field ) ) );
+		return new WP_REST_Response( array( 'data' => $this->fields->row( $field ) ) );
 	}
 
 	/**
@@ -309,21 +308,5 @@ final class FieldsController implements Module {
 	 */
 	private static function missing(): WP_Error {
 		return new WP_Error( 'affibloom_not_found', __( 'That field does not exist.', 'affibloom' ), array( 'status' => 404 ) );
-	}
-
-	/**
-	 * A field as the dialog shows it.
-	 *
-	 * @param Field $field The field.
-	 * @return array{id: int, name: string, type: string, type_label: string, description: string}
-	 */
-	public static function field( Field $field ): array {
-		return array(
-			'id'          => $field->id,
-			'name'        => $field->name,
-			'type'        => $field->type->value,
-			'type_label'  => $field->type->label(),
-			'description' => $field->description,
-		);
 	}
 }

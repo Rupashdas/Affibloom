@@ -17,6 +17,7 @@ enum Category: string {
 
 	case System = 'affibloom-system';
 	case Groups = 'affibloom-groups';
+	case Fields = 'affibloom-fields';
 
 	/**
 	 * The category's name, as WordPress lists it.
@@ -25,6 +26,7 @@ enum Category: string {
 		return match ( $this ) { // phpcs:ignore PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext -- an enum method; the sniff reads this enum as plain code (as in Permission).
 			self::System => __( 'Affibloom system', 'affibloom' ),
 			self::Groups => __( 'Affibloom groups', 'affibloom' ),
+			self::Fields => __( 'Affibloom fields', 'affibloom' ),
 		};
 	}
 
@@ -35,6 +37,7 @@ enum Category: string {
 		return match ( $this ) { // phpcs:ignore PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext -- an enum method; the sniff reads this enum as plain code (as in Permission).
 			self::System => __( "Affibloom's version, requirements, database and background work.", 'affibloom' ),
 			self::Groups => __( 'Groups of products, and the products in each, in display order.', 'affibloom' ),
+			self::Fields => __( 'The custom fields products can carry, and the products that have each.', 'affibloom' ),
 		};
 	}
 }

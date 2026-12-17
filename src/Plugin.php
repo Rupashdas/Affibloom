@@ -245,6 +245,7 @@ use Affibloom\Infrastructure\WordPress\OptionAgentSwitch;
 use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Catalog as AbilityCatalog;
+use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
 use Affibloom\Interface\Abilities\Runner as AbilityRunner;
@@ -747,7 +748,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(

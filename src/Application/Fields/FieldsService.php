@@ -18,6 +18,7 @@ use Affibloom\Domain\Fields\FieldUsageRepository;
 use Affibloom\Domain\Fields\ProductField;
 use Affibloom\Domain\Fields\ProductFields;
 use Affibloom\Domain\InvalidField;
+use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductPage;
 use Affibloom\Domain\Product\ProductRepository;
 
@@ -63,6 +64,92 @@ final class FieldsService {
 	 */
 	public function library( string $search, int $page, int $per_page = self::PER_PAGE, bool $table = false, array $exclude = array() ): FieldPage {
 		return $this->library->load()->search( $search, $page, $per_page, ! $table, $exclude );
+	}
+
+	/**
+	 * A field as the product page's dialog shows it.
+	 *
+	 * @param Field $field The field.
+	 * @return array{id: int, name: string, type: string, type_label: string, description: string}
+	 */
+	public function row( Field $field ): array {
+		return array(
+			'id'          => $field->id,
+			'name'        => $field->name,
+			'type'        => $field->type->value,
+			'type_label'  => $field->type->label(),
+			'description' => $field->description,
+		);
+	}
+
+	/**
+	 * One page of the library as plain data, for an agent: each field as the dialog shows it, with whether it is built in
+	 * and how many products have it. The same page library() answers.
+	 *
+	 * @param string    $search    What was typed.
+	 * @param int       $page      From 1.
+	 * @param int       $per_page  Fields a page.
+	 * @param bool      $for_table A table's library, which includes the table-only fields.
+	 * @param list<int> $omit      The fields left out.
+	 * @return array{items: list<array{id: int, name: string, type: string, type_label: string, description: string, built_in: bool, usage: int}>, total: int, page: int, per_page: int, pages: int}
+	 */
+	public function catalog( string $search, int $page, int $per_page, bool $for_table, array $omit ): array {
+		$found = $this->library( $search, $page, $per_page, $for_table, $omit );
+		$usage = $this->usage->usage();
+
+		return array(
+			'items'    => array_map( fn( Field $field ): array => $this->entry( $field, $usage->of( $field->id ) ), $found->items ),
+			'total'    => $found->total,
+			'page'     => $found->page,
+			'per_page' => $found->per_page,
+			'pages'    => $found->pages,
+		);
+	}
+
+	/**
+	 * A field and one page of the published products that have it (the Links tab), as plain data; null when there is no such
+	 * field. Ten a page; a page past the end answers the last page.
+	 *
+	 * @param int $id   The field's ID.
+	 * @param int $page From 1.
+	 * @return array{field: array{id: int, name: string, type: string, type_label: string, description: string, built_in: bool, usage: int}, products: list<array{id: int, name: string, url: string}>, total: int, page: int, per_page: int, pages: int}|null
+	 */
+	public function detail( int $id, int $page ): ?array {
+		$field = $this->get( $id );
+		if ( null === $field ) {
+			return null;
+		}
+		$found = $this->products_using( $id, $page );
+
+		return array(
+			'field'    => $this->entry( $field, $this->usage_of( $id ) ),
+			'products' => array_map(
+				static fn( Product $product ): array => array(
+					'id'   => (int) $product->id,
+					'name' => $product->name,
+					'url'  => $product->url->value(),
+				),
+				$found->items
+			),
+			'total'    => $found->total,
+			'page'     => $found->page,
+			'per_page' => $found->per_page,
+			'pages'    => $found->pages(),
+		);
+	}
+
+	/**
+	 * A field's row with whether it is built in and how many products have it.
+	 *
+	 * @param Field $field The field.
+	 * @param int   $usage How many products have it.
+	 * @return array{id: int, name: string, type: string, type_label: string, description: string, built_in: bool, usage: int}
+	 */
+	private function entry( Field $field, int $usage ): array {
+		return $this->row( $field ) + array(
+			'built_in' => $field->built_in,
+			'usage'    => $usage,
+		);
 	}
 
 	/**

@@ -17,6 +17,7 @@ use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Abilities\Toolset;
 use Closure;
 
@@ -39,13 +40,13 @@ final class GroupAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		$int    = array( 'type' => 'integer' );
-		$text   = array( 'type' => 'string' );
-		$page   = array(
+		$int   = array( 'type' => 'integer' );
+		$text  = array( 'type' => 'string' );
+		$id    = array(
 			'type'    => 'integer',
 			'minimum' => 1,
 		);
-		$group  = array(
+		$group = array(
 			'type'       => 'object',
 			'properties' => array(
 				'id'          => $int,
@@ -55,12 +56,6 @@ final class GroupAbilities implements AbilityDefinitions {
 				'count'       => $int,
 			),
 			'required'   => array( 'id', 'name', 'slug', 'description', 'count' ),
-		);
-		$paging = array(
-			'total'    => $int,
-			'page'     => $int,
-			'per_page' => $int,
-			'pages'    => $int,
 		);
 
 		return array(
@@ -76,29 +71,13 @@ final class GroupAbilities implements AbilityDefinitions {
 					'additionalProperties' => false,
 					'default'              => array(),
 					'properties'           => array(
-						'search'   => array(
+						'search' => array(
 							'type'        => 'string',
 							'description' => __( 'Part of a group name; spaces match anything.', 'affibloom' ),
 						),
-						'page'     => $page + array( 'default' => 1 ),
-						'per_page' => array(
-							'type'    => 'integer',
-							'minimum' => 1,
-							'maximum' => 50,
-							'default' => GroupService::PER_PAGE,
-						),
-					),
+					) + Schemas::paging( GroupService::PER_PAGE, 50 ),
 				),
-				array(
-					'type'       => 'object',
-					'properties' => array(
-						'items' => array(
-							'type'  => 'array',
-							'items' => $group,
-						),
-					) + $paging,
-					'required'   => array( 'items', 'total', 'page', 'per_page', 'pages' ),
-				),
+				Schemas::page_of( $group ),
 				Permissions::insert_boxes(),
 				fn( array $input ): array => ( $this->groups )()->listing(
 					SearchTerm::from_input( sanitize_text_field( is_string( $input['search'] ?? null ) ? $input['search'] : '' ) ),
@@ -119,31 +98,25 @@ final class GroupAbilities implements AbilityDefinitions {
 					'additionalProperties' => false,
 					'default'              => array(),
 					'properties'           => array(
-						'id'   => $page + array( 'description' => __( "The group's id, from list-groups.", 'affibloom' ) ),
-						'page' => $page + array( 'default' => 1 ),
+						'id'   => $id + array( 'description' => __( "The group's id, from list-groups.", 'affibloom' ) ),
+						'page' => Schemas::page(),
 					),
 					'required'             => array( 'id' ),
 				),
-				array(
-					'type'       => 'object',
-					'properties' => array(
-						'group'    => $group,
-						'products' => array(
-							'type'  => 'array',
-							'items' => array(
-								'type'       => 'object',
-								'properties' => array(
-									'id'        => $int,
-									'name'      => $text,
-									'url'       => $text,
-									'image_url' => $text,
-									'position'  => $int,
-								),
-								'required'   => array( 'id', 'name', 'url', 'image_url', 'position' ),
-							),
+				Schemas::page_of(
+					array(
+						'type'       => 'object',
+						'properties' => array(
+							'id'        => $int,
+							'name'      => $text,
+							'url'       => $text,
+							'image_url' => $text,
+							'position'  => $int,
 						),
-					) + $paging,
-					'required'   => array( 'group', 'products', 'total', 'page', 'per_page', 'pages' ),
+						'required'   => array( 'id', 'name', 'url', 'image_url', 'position' ),
+					),
+					'products',
+					array( 'group' => $group )
 				),
 				Permissions::products(),
 				function ( array $input ): array {
