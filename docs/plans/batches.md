@@ -248,3 +248,14 @@ same rules apply; checks run in the migrator's folder.
 | 9.1 | 40 |
 | 9.2 | 41 |
 | 9.3 | 42 |
+
+## Phase A (AI agents: Abilities API and MCP; part 1 = design Phases 0–1, planned 2026-12-18)
+
+The plan is `phase-a-ai-agents.md`; the design is `../features/AG/design.md`. Part 2 (design Phase 2 on) is cut into
+batches when it is planned.
+
+| Batch | Tasks |
+|---|---|
+| A.1 | AG0, AG1 |
+| A.2 | AG2 (alone: 40+ plan lines) |
+| A.3 | AG3, AG4 |
