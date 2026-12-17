@@ -62,6 +62,70 @@ final class ContentExport {
 	public function rows( OpportunityQuery $query, ContentFilter $filter, int $now ): Generator {
 		yield CsvRow::HEADERS;
 
+		$id       = 0;
+		$contexts = array();
+		foreach ( $this->anchors( $query, $filter, $now ) as $anchor ) {
+			if ( (int) $anchor['post']['host_id'] !== $id ) {
+				$id       = (int) $anchor['post']['host_id'];
+				$contexts = $this->contexts( $id );
+			}
+			yield $this->line( $anchor['post'], $anchor['link'], $anchor['categories'], $contexts, $anchor['suggested'] )->cells();
+		}
+	}
+
+	/**
+	 * One page of the anchors as data, for an agent: each line under the file's headers, as stored (nothing guarded for a
+	 * spreadsheet), in the file's order. Only the page's posts have their stored content read.
+	 *
+	 * @param OpportunityQuery $query    The search and sort.
+	 * @param ContentFilter    $filter   The filter bar.
+	 * @param int              $now      Now, as a Unix time.
+	 * @param int              $page     The page, from 1.
+	 * @param int              $per_page Anchors a page.
+	 * @return array{items: list<array<string, string>>, total: int, page: int, per_page: int, pages: int}
+	 */
+	public function page( OpportunityQuery $query, ContentFilter $filter, int $now, int $page, int $per_page ): array {
+		$page     = max( 1, $page );
+		$per_page = max( 1, $per_page );
+		$skip     = ( $page - 1 ) * $per_page;
+		$total    = $this->count( $query, $filter, $now );
+		$items    = array();
+		$id       = 0;
+		$contexts = array();
+		foreach ( $this->anchors( $query, $filter, $now ) as $anchor ) {
+			if ( $skip > 0 ) {
+				--$skip;
+				continue;
+			}
+			if ( (int) $anchor['post']['host_id'] !== $id ) {
+				$id       = (int) $anchor['post']['host_id'];
+				$contexts = $this->contexts( $id );
+			}
+			$items[] = $this->line( $anchor['post'], $anchor['link'], $anchor['categories'], $contexts, $anchor['suggested'] )->values();
+			if ( count( $items ) >= $per_page ) {
+				break;
+			}
+		}
+
+		return array(
+			'items'    => $items,
+			'total'    => $total,
+			'page'     => $page,
+			'per_page' => $per_page,
+			'pages'    => max( 1, (int) ceil( $total / $per_page ) ),
+		);
+	}
+
+	/**
+	 * Each anchor the file holds, in its order, without the post's stored content: the posts are read once in Content's
+	 * order, their links and categories a chunk of posts at a time.
+	 *
+	 * @param OpportunityQuery $query  The search and sort.
+	 * @param ContentFilter    $filter The filter bar.
+	 * @param int              $now    Now, as a Unix time.
+	 * @return Generator<int, array{post: array<string, string>, link: array<string, string>, categories: string, suggested: array{id: int, title: string}|null}>
+	 */
+	private function anchors( OpportunityQuery $query, ContentFilter $filter, int $now ): Generator {
 		$suggestions = $this->opportunities->suggestions();
 		foreach ( array_chunk( $this->opportunities->export_posts( $query, $filter, ClickReport::since( $now ) ), self::BATCH ) as $posts ) {
 			$ids        = array_map( static fn( array $post ): int => (int) $post['host_id'], $posts );
@@ -72,12 +136,13 @@ final class ContentExport {
 			}
 			foreach ( $posts as $post ) {
 				$id = (int) $post['host_id'];
-				if ( ! isset( $links[ $id ] ) ) {
-					continue;
-				}
-				$contexts = $this->contexts( $id );
-				foreach ( $links[ $id ] as $link ) {
-					yield $this->line( $post, $link, $categories[ $id ] ?? '', $contexts, $suggestions[ $link['domain'] ] ?? null )->cells();
+				foreach ( $links[ $id ] ?? array() as $link ) {
+					yield array(
+						'post'       => $post,
+						'link'       => $link,
+						'categories' => $categories[ $id ] ?? '',
+						'suggested'  => $suggestions[ $link['domain'] ] ?? null,
+					);
 				}
 			}
 		}

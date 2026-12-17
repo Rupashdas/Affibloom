@@ -9,11 +9,9 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Rest;
 
+use Affibloom\Application\Exports\CsvBuilder;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Products\ProductService;
-use Affibloom\Domain\Export\SpreadsheetCell;
-use Affibloom\Domain\Product\LinkKind;
-use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Module;
 use Generator;
@@ -25,12 +23,10 @@ use WP_REST_Server;
  * as `affibloom-products-<Y-m-d>.csv`, through the same writer as the alert tabs' export (CsvResponse, deviation 149).
  * The columns are ProductResource::full()'s keys, in its order, so a field added there is exported too; switches are
  * 1 or 0, lists (buttons, groups) JSON, every cell guarded against spreadsheet formulas. No credential or key is a
- * product field, so none can be a column. Products are read 100 at a time.
+ * product field, so none can be a column. Products are read 100 at a time. The rows come from CsvBuilder, which the
+ * export-data ability shares (Phase A, Task AG18).
  */
 final class ProductsExportController implements Module {
-
-	/** Products read per page. */
-	private const PAGE = 100;
 
 	/**
 	 * Builds the controller.
@@ -72,41 +68,11 @@ final class ProductsExportController implements Module {
 	}
 
 	/**
-	 * The header row, then one row per product.
+	 * The header row, then one row per product (CsvBuilder).
 	 *
 	 * @return Generator<int, list<string>>
 	 */
 	private function rows(): Generator {
-		$header = null;
-		$page   = 1;
-		do {
-			$list   = $this->products->list( SearchTerm::from_input( '' ), LinkKind::All, $page, self::PAGE );
-			$groups = $this->groups->for_products( array_map( static fn( $product ): int => (int) $product->id, $list->items ) );
-			foreach ( $list->items as $product ) {
-				$values = $this->fields->full( $product, $groups[ (int) $product->id ] ?? array() );
-				if ( null === $header ) {
-					$header = array_keys( $values );
-					yield $header;
-				}
-				yield array_map( array( self::class, 'cell' ), array_values( $values ) );
-			}
-			++$page;
-		} while ( $page <= $list->pages() );
-	}
-
-	/**
-	 * One field as a CSV cell.
-	 *
-	 * @param mixed $value The field.
-	 */
-	private static function cell( mixed $value ): string {
-		$text = match ( true ) {
-			is_bool( $value )  => $value ? '1' : '0',
-			is_array( $value ) => (string) wp_json_encode( $value ),
-			null === $value    => '',
-			default            => (string) $value,
-		};
-
-		return SpreadsheetCell::guard( $text );
+		return ( new CsvBuilder( $this->products, $this->groups, $this->fields->full( ... ) ) )->product_rows();
 	}
 }

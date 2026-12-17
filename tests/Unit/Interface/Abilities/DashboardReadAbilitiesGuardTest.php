@@ -105,7 +105,10 @@ final class DashboardReadAbilitiesGuardTest extends TestCase {
 				static fn(): ClickReport => new ClickReport( $store ),
 				static fn(): ImportedClicks => $old,
 				static fn(): SavedViewService => new SavedViewService( $repo ),
-				fn() => $this->kit->job_board()
+				fn() => $this->kit->job_board(),
+				$never,
+				$never,
+				$never
 			) )->abilities()
 		);
 		$named     = array();

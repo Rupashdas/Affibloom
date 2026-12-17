@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Application\LinkHealth;
 
+use Affibloom\Application\Dashboard\DashboardFilters;
 use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Domain\Export\SpreadsheetCell;
 use Affibloom\Domain\LinkHealth\AlertListing;
@@ -48,6 +49,7 @@ final class IssueLinksExport {
 	 * @param FieldsService                                $fields    The custom fields.
 	 * @param Closure(list<int>): array<int, list<string>> $groups    Each product's group names.
 	 * @param Closure(list<int>): array<int, int>          $locations Each product's location count.
+	 * @param LinkIssueQuery                               $alerts    The tab and the sort, with the grace days.
 	 */
 	public function __construct(
 		private ProductRepository $products,
@@ -55,6 +57,7 @@ final class IssueLinksExport {
 		private FieldsService $fields,
 		private Closure $groups,
 		private Closure $locations,
+		private LinkIssueQuery $alerts,
 	) {}
 
 	/**
@@ -70,27 +73,70 @@ final class IssueLinksExport {
 	 */
 	public function rows( SearchTerm $term, LinkKind $link_kind, int $group, AlertListing $listing, Placement $placement = Placement::Any, TableFilter $tables = TableFilter::Any ): Generator {
 		yield self::COLUMNS;
-		$library = $this->fields->all();
-		$page    = 1;
+		$page = 1;
 		do {
 			$list = $this->products->page( $term, $link_kind, $page, self::PAGE, $group, 0, $listing, $placement, new ListOrder(), $tables );
-			$ids  = array_map( static fn( Product $product ): int => (int) $product->id, $list->items );
-			$rows = $this->issues->rows( $ids );
-			$tags = ( $this->groups )( $ids );
-			$used = ( $this->locations )( $ids );
-			foreach ( $list->items as $product ) {
-				$id     = (int) $product->id;
-				$custom = array();
-				foreach ( $this->fields->fields( $id )?->all() ?? array() as $value ) {
-					$field = $library->find( $value->field_id );
-					if ( null !== $field ) {
-						$custom[] = $field->type->value . ' >> ' . $field->name . ' >> ' . $value->value;
-					}
-				}
-				yield array_map( array( SpreadsheetCell::class, 'guard' ), self::row( $product, $rows[ $id ] ?? null, $tags[ $id ] ?? array(), implode( '||', $custom ), $used[ $id ] ?? 0 ) );
+			foreach ( $this->lines( $list->items ) as $line ) {
+				yield array_map( array( SpreadsheetCell::class, 'guard' ), $line );
 			}
 			++$page;
 		} while ( $list->current() * self::PAGE < $list->total && array() !== $list->items );
+	}
+
+	/**
+	 * One page of the list as data, for an agent: each product's 24 columns under their names, as stored (nothing
+	 * guarded for a spreadsheet), in the list's order. The sort is the one asked for, as the download takes it.
+	 *
+	 * @param DashboardFilters $f        What was asked for (the search, the filters and the sort).
+	 * @param string           $tab      AlertListing::BROKEN or AlertListing::OUT_OF_STOCK.
+	 * @param int              $page     The page, from 1.
+	 * @param int              $per_page Products a page.
+	 * @return array{items: list<array<string, string>>, total: int, page: int, per_page: int, pages: int}
+	 */
+	public function page( DashboardFilters $f, string $tab, int $page, int $per_page ): array {
+		$listing = $this->alerts->listing( $f->asked->direction_of( ListOrder::ALERT ), $tab );
+		$list    = $this->products->page( $f->term, $f->link_kind, max( 1, $page ), max( 1, $per_page ), $f->group, 0, $listing, $f->placement, new ListOrder(), $f->tables );
+		$items   = array();
+		foreach ( $this->lines( $list->items ) as $line ) {
+			$items[] = array_combine( self::COLUMNS, $line );
+		}
+
+		return array(
+			'items'    => $items,
+			'total'    => $list->total,
+			'page'     => $list->page,
+			'per_page' => $list->per_page,
+			'pages'    => $list->pages(),
+		);
+	}
+
+	/**
+	 * The unguarded row of each product on a page, in order; the product's issue, groups, fields and locations read once
+	 * for the page.
+	 *
+	 * @param list<Product> $items The products.
+	 * @return list<list<string>>
+	 */
+	private function lines( array $items ): array {
+		$library = $this->fields->all();
+		$ids     = array_map( static fn( Product $product ): int => (int) $product->id, $items );
+		$rows    = $this->issues->rows( $ids );
+		$tags    = ( $this->groups )( $ids );
+		$used    = ( $this->locations )( $ids );
+		$lines   = array();
+		foreach ( $items as $product ) {
+			$id     = (int) $product->id;
+			$custom = array();
+			foreach ( $this->fields->fields( $id )?->all() ?? array() as $value ) {
+				$field = $library->find( $value->field_id );
+				if ( null !== $field ) {
+					$custom[] = $field->type->value . ' >> ' . $field->name . ' >> ' . $value->value;
+				}
+			}
+			$lines[] = self::row( $product, $rows[ $id ] ?? null, $tags[ $id ] ?? array(), implode( '||', $custom ), $used[ $id ] ?? 0 );
+		}
+
+		return $lines;
 	}
 
 	/**

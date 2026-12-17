@@ -57,6 +57,20 @@ final class CsvRow {
 	}
 
 	/**
+	 * The cells as text under their headers, in the headers' order, not guarded: for a reader that is not a spreadsheet.
+	 *
+	 * @return array<string, string>
+	 */
+	public function values(): array {
+		$values = array();
+		foreach ( self::HEADERS as $header ) {
+			$values[ $header ] = (string) ( $this->values[ $header ] ?? '' );
+		}
+
+		return $values;
+	}
+
+	/**
 	 * Lasso's `normalize_anchor_text()`: HTML entities decoded, tags (and script or style bodies) stripped, runs of
 	 * white space made one space, trimmed.
 	 *

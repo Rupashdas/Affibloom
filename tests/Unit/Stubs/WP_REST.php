@@ -80,6 +80,23 @@ if ( ! class_exists( 'WP_REST_Response', false ) ) {
 		public function get_status() {
 			return $this->status;
 		}
+
+		/** @var array<string, string> */
+		public $headers = array();
+
+		/**
+		 * @param string $key   The header.
+		 * @param string $value Its value.
+		 * @return void
+		 */
+		public function header( $key, $value ) {
+			$this->headers[ $key ] = $value;
+		}
+
+		/** @return array<string, string> */
+		public function get_headers() {
+			return $this->headers;
+		}
 	}
 }
 

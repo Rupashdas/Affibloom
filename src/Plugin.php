@@ -17,6 +17,7 @@ use Affibloom\Application\Monetize\AffiliateDetector;
 use Affibloom\Application\Monetize\AmazonImport;
 use Affibloom\Application\Monetize\AmazonImportStatusService;
 use Affibloom\Application\Monetize\AmazonShortLinks;
+use Affibloom\Application\Exports\CsvBuilder;
 use Affibloom\Application\Opportunities\ContentExport;
 use Affibloom\Application\Opportunities\IntroBoxes;
 use Affibloom\Application\Opportunities\OpportunityQueryBuilder;
@@ -442,6 +443,27 @@ final class Plugin {
 	 * @var OpportunityService|null
 	 */
 	private ?OpportunityService $opportunity_service = null;
+
+	/**
+	 * The broken and out-of-stock lists as rows, shared by the download and the abilities; built on first use.
+	 *
+	 * @var IssueLinksExport|null
+	 */
+	private ?IssueLinksExport $issue_links_export = null;
+
+	/**
+	 * Content Opportunities' export, shared by the download and the abilities; built on first use.
+	 *
+	 * @var ContentExport|null
+	 */
+	private ?ContentExport $content_export = null;
+
+	/**
+	 * The products export, for the export-data ability; built on first use.
+	 *
+	 * @var CsvBuilder|null
+	 */
+	private ?CsvBuilder $csv_builder = null;
 
 	/**
 	 * This editor's saved views; built on first use.
@@ -996,7 +1018,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time() ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time() ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(
@@ -1056,17 +1078,7 @@ final class Plugin {
 			new ClassicLinkSearch( new PostTypeProductRepository(), $this->public_links() ),
 			new DashboardController( $products, $per_page, $views, $this->template(), $groups, $this->public_links(), $this->link_issue_query(), $this->location_counts(), $this->click_report(), $this->opportunity_service() ),
 			new ProductsExportController( $products, $groups, new ProductResource( $this->public_links() ) ),
-			new DashboardExportController(
-				new IssueLinksExport(
-					new PostTypeProductRepository(),
-					new TableLinkIssueRepository(),
-					$fields,
-					static fn( array $ids ): array => array_map( static fn( array $named ): array => array_map( static fn( $group ): string => wp_specialchars_decode( $group->name, ENT_QUOTES ), $named ), $groups->for_products( $ids ) ),
-					static fn( array $ids ): array => ( new TableLinkLocationRepository() )->counts_for( $ids )
-				),
-				$this->link_issue_query(),
-				$groups
-			),
+			new DashboardExportController( $this->issue_links_export(), $this->link_issue_query(), $groups ),
 			new BulkAddCron( $bulk ),
 			new AmazonBulkSyncCron( $this->bulk_sync() ),
 			new GeniusCleanupCron( $genius ),
@@ -1252,11 +1264,39 @@ final class Plugin {
 	 * Content Opportunities' Export CSV (F22 R57-R61; Task O9).
 	 */
 	private function content_export(): ContentExport {
-		return new ContentExport(
+		$this->content_export ??= new ContentExport(
 			new TableOpportunityRepository(),
 			new PostContentSource( $this->host_query(), $this->settings_repository(), self::builders() ),
 			static fn( int $id ): string => ProductScreen::url( $id )
 		);
+
+		return $this->content_export;
+	}
+
+	/**
+	 * The broken and out-of-stock lists as rows (F11 R28; Task 31D; Phase A, Task AG18).
+	 */
+	private function issue_links_export(): IssueLinksExport {
+		$groups                     = $this->group_service();
+		$this->issue_links_export ??= new IssueLinksExport(
+			new PostTypeProductRepository(),
+			new TableLinkIssueRepository(),
+			$this->fields_service(),
+			static fn( array $ids ): array => array_map( static fn( array $named ): array => array_map( static fn( $group ): string => wp_specialchars_decode( $group->name, ENT_QUOTES ), $named ), $groups->for_products( $ids ) ),
+			static fn( array $ids ): array => ( new TableLinkLocationRepository() )->counts_for( $ids ),
+			$this->link_issue_query()
+		);
+
+		return $this->issue_links_export;
+	}
+
+	/**
+	 * The products export's rows, for the export-data ability (the download builds the same from its own services).
+	 */
+	private function csv_builder(): CsvBuilder {
+		$this->csv_builder ??= new CsvBuilder( $this->product_service(), $this->group_service(), ( new ProductResource( $this->public_links() ) )->full( ... ) );
+
+		return $this->csv_builder;
 	}
 
 	/**

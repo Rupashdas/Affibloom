@@ -68,12 +68,8 @@ return array(
 		'rest:PATCH /tables/(?P<id>\d+)'                  => 'affibloom/update-table',
 		'rest:DELETE /tables/(?P<id>\d+)'                 => 'affibloom/delete-table',
 		'rest:POST /tables'                               => 'affibloom/create-table',
-		'rest:GET /opportunities/content/export'          => 'affibloom/export-data',
 		'rest:POST /dashboard/views'                      => 'affibloom/save-view',
 		'rest:DELETE /dashboard/views/(?P<id>[A-Za-z0-9_-]{1,64})' => 'affibloom/delete-view',
-		// Also list-link-issues (the same rows as data).
-		'rest:GET /dashboard/export'                      => 'affibloom/export-data',
-		'rest:GET /products/export'                       => 'affibloom/export-data',
 		'rest:POST /setup/done'                           => 'affibloom/dismiss-notice',
 		'rest:POST /tour/done'                            => 'affibloom/dismiss-notice',
 		'rest:POST /icons'                                => 'affibloom/add-icon',
