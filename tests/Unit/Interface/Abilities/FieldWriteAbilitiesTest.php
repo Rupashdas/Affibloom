@@ -377,6 +377,26 @@ final class FieldWriteAbilitiesTest extends TestCase {
 		$this->assertSame( $saved, $this->kit->tables->stored );
 	}
 
+	public function test_a_field_tables_use_is_refused_without_any_write_and_stays_in_the_library(): void {
+		$id = $this->field();
+		$this->table( 'Hats', array( $id ) );
+		$saves = $this->library->saves;
+
+		$this->assertRefused( $this->call( 'delete-field', array( 'id' => $id, 'confirm' => true ) ), 'affibloom_field_in_table', 409 );
+
+		$this->assertSame( $saves, $this->library->saves );
+		$this->assertNotNull( $this->service()->get( $id ) );
+	}
+
+	public function test_a_missing_field_a_table_still_lists_is_404_without_any_write(): void {
+		$this->table( 'Ghost', array( 4242 ) );
+		$saves = $this->library->saves;
+
+		$this->assertRefused( $this->call( 'delete-field', array( 'id' => 4242, 'confirm' => true ) ), 'affibloom_not_found', 404 );
+
+		$this->assertSame( $saves, $this->library->saves );
+	}
+
 	public function test_delete_of_a_built_in_or_product_field_is_refused_before_the_table_rule(): void {
 		$this->table( 'Spec', array( 99990 ) );
 		$this->assertRefused( $this->call( 'delete-field', array( 'id' => 99990, 'confirm' => true ) ), 'affibloom_field_built_in', 409 );

@@ -1771,7 +1771,7 @@ Suggested approach:
 
 - [ ] Done
 
-Deleting a field a comparison table shows drops that column from the table without warning (`FieldsService::delete` counts only products). `affibloom/delete-field` already refuses it (409 `affibloom_field_in_table`, the tables listed by id and title). Refuse it on the Fields screen and in REST the same way, and decide what the Extension's `delete_field` does.
+Deleting a field a comparison table shows drops that column from the table without warning (`FieldsService::delete` counts only products). `affibloom/delete-field` already refuses it (409 `affibloom_field_in_table`, the tables listed by id and title). Refuse it on the Fields screen and in REST the same way. The Extension has no field delete (`src/Extension/Api.php` has only `create_field` and `rename_field`), so nothing to do there.
 
 ### 3. No cap on created fields
 
@@ -1783,13 +1783,25 @@ The field library is one option loaded on every product, table and Fields reques
 
 - [ ] Done
 
-`name`, `id` and `s` are not capped on the REST route. Cap them as `save-view` does (80, 64 and 200).
+`id` and `s` are stored uncapped. `name` is refused over 80 characters only after cleaning (422, from `SavedViews::with`). Add schema caps to the route for `name`, `id` and `s` (80, 64 and 200), as `save-view` does, so an over-length value is a 400 up front.
 
 ### 5. The screen's add-to-groups route skips a group it cannot create
 
 - [ ] Done
 
-`POST /products/groups` silently skips a new group name it cannot create. Refuse it or report it, as `add-products-to-groups` does.
+`POST /products/groups` silently drops a new group name it cannot create, and also an integer id of a missing group (`GroupService::resolve_name` and `resolve` leave them out and the call still answers success). Refuse an over-length name up front, as `add-products-to-groups` does, and report any other name or id that could not be used.
+
+Note: `add-products-to-groups` itself still skips a name WordPress refuses for a reason other than length (`resolve_names` leaves out a name when the group cannot be made, and the call fails only if no group is left at all). Report those too.
+
+Also, the route's `groups` argument has no `items` type, and `GroupService::resolve_one( int|string )` runs under `strict_types`, so a float, boolean or array item reaches it and may be a 500 (TypeError) instead of a 400. Give `groups` items the type `integer` or `string` (with length caps) in the route schema.
+
+### 6. Field ids are reused
+
+- [ ] Done
+
+`FieldLibrary::create` takes the highest existing field id plus one (`array_reduce` over the created fields, from 100). If the highest field is deleted while a table still holds its values (hidden values that `remove_group` and `remove_field` keep), the next field created gets that id, and `Table::add_field` reuses `$values[ $product ][ $field ]`, so the new field can show or inherit the old values.
+
+Suggested fix: never reuse a field id (keep a counter that only goes up), or drop a deleted field's values from every table when it is deleted.
 
 ## Cross-check: every write in the design and the audit, and where it lands
 

@@ -4,6 +4,7 @@ namespace Affibloom\Tests\Unit\Application\Tables;
 use Affibloom\Application\Tables\TableData;
 use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Domain\Table\StartingLayout;
+use Affibloom\Domain\Table\Table;
 use Affibloom\Domain\Table\TableStyle;
 use Affibloom\Tests\Unit\Fakes\TableKit;
 use Affibloom\Tests\Unit\TestCase;
@@ -135,6 +136,21 @@ final class TableDataTest extends TestCase {
 			$data['buttons'][ $boot ][ StartingLayout::PRIMARY_BUTTON ]
 		);
 		$this->assertArrayNotHasKey( StartingLayout::PRICE, $data['buttons'][ $boot ] );
+	}
+
+	public function test_using_field_finds_a_table_past_the_first_page(): void {
+		for ( $number = 1; $number <= 52; ++$number ) {
+			$this->kit->tables->save( new Table( null, 'Table ' . $number, groups: array( array( 'id' => 'g', 'fields' => array( 51 === $number || 52 === $number ? 777 : 1 ) ) ) ) );
+		}
+
+		$this->assertSame(
+			array(
+				array( 'id' => 51, 'title' => 'Table 51' ),
+				array( 'id' => 52, 'title' => 'Table 52' ),
+			),
+			$this->data()->using_field( 777 )
+		);
+		$this->assertSame( array(), $this->data()->using_field( 888 ) );
 	}
 
 	public function test_an_unknown_table_is_null_for_both_reads(): void {
