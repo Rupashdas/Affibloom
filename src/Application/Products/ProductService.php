@@ -155,6 +155,18 @@ final class ProductService {
 	}
 
 	/**
+	 * The Primary URL a published product has, as stored, or '' when there is no such product. Unlike get(), it renames
+	 * nothing and stores nothing, so a call that is refused afterwards has changed nothing.
+	 *
+	 * @param int $id Post ID.
+	 */
+	public function stored_url( int $id ): string {
+		$product = $id > 0 ? $this->products->get( $id ) : null;
+
+		return null === $product ? '' : $product->url->value();
+	}
+
+	/**
 	 * Delete This Link on the product page (Task 17A; F1 requirements 11, X3, D33): the product is deleted for good, as
 	 * Lasso's lasso_delete_post( id, true ). Only a published product can be deleted, and only while no post uses it
 	 * (F12 L14-L16, D26; F1 D34: block only; Task 36E): ProductInUse otherwise.

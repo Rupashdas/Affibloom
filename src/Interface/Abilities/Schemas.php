@@ -94,7 +94,7 @@ final class Schemas {
 	public static function confirm(): array {
 		return array(
 			'type'        => 'boolean',
-			'description' => __( 'Set to true only after the user agreed; the refusal without it lists what would change.', 'affibloom' ),
+			'description' => __( 'Set to true only after the user agreed. Without it nothing is written, and the refusal says what the call would change when that can be known in advance.', 'affibloom' ),
 		);
 	}
 

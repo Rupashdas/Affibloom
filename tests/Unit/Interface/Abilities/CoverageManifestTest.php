@@ -53,17 +53,53 @@ final class CoverageManifestTest extends TestCase {
 	}
 
 	public function test_the_ledger_names_only_entry_points_that_exist(): void {
-		$ledger    = self::ledger();
-		$inventory = array_flip( self::inventory() );
-		$unknown   = array();
-		foreach ( array_merge( array_keys( self::covered() ), array_keys( $ledger['excluded'] ), array_keys( $ledger['pending'] ) ) as $key ) {
-			// `new:<ability>` marks an ability that covers no existing entry point (restore-products undoes a trash REST never could).
-			if ( ! isset( $inventory[ $key ] ) && ! str_starts_with( $key, 'new:' ) ) {
+		$ledger = self::ledger();
+		$covers = array();
+		foreach ( self::catalog()->all() as $ability ) {
+			$covers[ $ability->name ] = $ability->covers;
+		}
+
+		self::assertSame(
+			array(),
+			self::unknown_keys( array_flip( self::inventory() ), array_merge( array_keys( $ledger['excluded'] ), array_keys( $ledger['pending'] ) ), $covers ),
+			'Not an entry point (renamed or removed?)'
+		);
+	}
+
+	/**
+	 * The keys that are no entry point. `new:<ability>` is allowed in that ability's own covers and nowhere else: it marks
+	 * an ability that covers no existing entry point (restore-products undoes a trash REST never could).
+	 *
+	 * @param array<string, mixed>         $inventory   The entry points, as array keys.
+	 * @param list<string>                 $ledger_keys The keys of the ledger's excluded and pending lists.
+	 * @param array<string, list<string>>  $covers      Each ability's covers, by ability name.
+	 * @return list<string>
+	 */
+	private static function unknown_keys( array $inventory, array $ledger_keys, array $covers ): array {
+		$unknown = array();
+		foreach ( $ledger_keys as $key ) {
+			if ( ! isset( $inventory[ $key ] ) ) {
 				$unknown[] = $key;
 			}
 		}
+		foreach ( $covers as $name => $keys ) {
+			foreach ( $keys as $key ) {
+				if ( ! isset( $inventory[ $key ] ) && 'new:' . substr( $name, strlen( 'affibloom/' ) ) !== $key ) {
+					$unknown[] = $key;
+				}
+			}
+		}
 
-		self::assertSame( array(), $unknown, 'Not an entry point (renamed or removed?)' );
+		return $unknown;
+	}
+
+	public function test_a_new_key_is_allowed_only_in_its_own_abilitys_covers(): void {
+		$inventory = array( 'rest:GET /x' => 0 );
+
+		self::assertSame( array(), self::unknown_keys( $inventory, array(), array( 'affibloom/restore-products' => array( 'new:restore-products', 'rest:GET /x' ) ) ) );
+		self::assertSame( array( 'new:something-else' ), self::unknown_keys( $inventory, array(), array( 'affibloom/restore-products' => array( 'new:something-else' ) ) ), "Another ability's new: key." );
+		self::assertSame( array( 'new:restore-products' ), self::unknown_keys( $inventory, array(), array( 'affibloom/other' => array( 'new:restore-products' ) ) ), 'A new: key in the wrong ability.' );
+		self::assertSame( array( 'new:restore-products' ), self::unknown_keys( $inventory, array( 'new:restore-products' ), array() ), 'A new: key in the ledger.' );
 	}
 
 	public function test_every_excluded_entry_point_says_why(): void {

@@ -52,7 +52,7 @@ final class Runner {
 	 * 1. `dry_run: true` answers the `preview` and never runs `execute`; no `confirm` is needed, and the dry run wins when
 	 *    `confirm: true` is also sent. An ability with no preview refuses it with a 400.
 	 * 2. `Confirm::Always` needs `confirm: true`; `Confirm::When` needs it only when its check lists something.
-	 * 3. A missing `confirm` is a 400 `affibloom_confirm_required` that lists what would change; nothing is written.
+	 * 3. A missing `confirm` is a 400 `affibloom_confirm_required`; nothing is written. Its data lists what would change when that is known in advance (`confirm_key` for `When`, the preview's figures for `Always`).
 	 * 4. A quota-spending ability then meets `RateGuard`: background work is refused at the quota reserve and when the job
 	 *    slots are full, with a 429. A dry run never does.
 	 * 5. Otherwise `execute` runs, and an error it throws becomes a `WP_Error`.

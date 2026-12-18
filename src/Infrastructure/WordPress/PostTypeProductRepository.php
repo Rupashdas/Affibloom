@@ -511,33 +511,40 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * Brings a trashed product back (Task AG32): through wp_untrash_post(), so `untrashed_post` fires and the link index
-	 * reads the product again, with the status forced to publish (WordPress would restore a draft: the Dashboard's trash
-	 * writes no `_wp_trash_meta_status`). The slug is put back as revive() does: the trash gave it a __trashed suffix and
-	 * kept the old one in _wp_desired_post_slug, which is read first and set if WordPress has not already.
+	 * Brings a trashed product back (Task AG32): through wp_untrash_post(), so WordPress's `untrashed_post` fires (the link
+	 * index's hook indexes host types only, so a product, which is not one, is not read again by it). The status is forced
+	 * to publish when WordPress has no earlier one (it would restore a draft: the Dashboard's trash writes no
+	 * `_wp_trash_meta_status`); a trash that recorded one, as wp_trash_post() does, keeps it. The slug is put back as
+	 * revive() does: the trash gave it a __trashed suffix and kept the old one in _wp_desired_post_slug, which is read
+	 * first and set if WordPress has not already, as best effort once the product is out of the trash. A retired
+	 * product's repoint pointer goes.
 	 *
 	 * @param int $id A product's ID.
-	 * @return bool False when it is not a trashed product, or WordPress refused it.
+	 * @return bool False when it is not a trashed product, or WordPress refused it; true once it is out of the trash.
 	 */
 	public function untrash( int $id ): bool {
 		$post = $id > 0 ? get_post( $id ) : null;
 		if ( ! $post instanceof WP_Post || ProductPostType::NAME !== $post->post_type || 'trash' !== $post->post_status ) {
 			return false;
 		}
-		$slug    = (string) get_post_meta( $id, '_wp_desired_post_slug', true );
-		$publish = static fn(): string => 'publish';
-		add_filter( 'wp_untrash_post_status', $publish );
+		$slug = (string) get_post_meta( $id, '_wp_desired_post_slug', true );
+		// WordPress's own earlier status when a trash recorded one (wp_trash_post() does); publish only when it did not.
+		$publish = static fn( $status, $post_id ): string => '' === (string) get_post_meta( (int) $post_id, '_wp_trash_meta_status', true ) ? 'publish' : (string) $status;
+		// Last in line, so no other filter changes it; removed at the same priority.
+		add_filter( 'wp_untrash_post_status', $publish, PHP_INT_MAX, 2 );
 		try {
 			$result = wp_untrash_post( $id );
 		} finally {
-			remove_filter( 'wp_untrash_post_status', $publish );
+			remove_filter( 'wp_untrash_post_status', $publish, PHP_INT_MAX );
 		}
 		if ( ! $result ) {
 			return false;
 		}
-		// WordPress puts the desired slug back itself when a post leaves the trash; this makes sure, as revive() does.
+		// The product is out of the trash from here on, so what follows cannot make this answer false.
+		// WordPress puts the desired slug back itself when a post leaves the trash; this makes sure, as revive() does. A
+		// slug that cannot be set stays as WordPress left it: best effort, as no logger is reachable from here.
 		if ( '' !== $slug && (string) get_post_field( 'post_name', $id ) !== $slug ) {
-			$named = wp_update_post(
+			wp_update_post(
 				wp_slash(
 					array(
 						'ID'        => $id,
@@ -546,11 +553,10 @@ final class PostTypeProductRepository implements ProductRepository {
 				),
 				true
 			);
-			if ( is_wp_error( $named ) ) {
-				return false;
-			}
 		}
 		delete_post_meta( $id, '_wp_desired_post_slug' );
+		// A retired product that comes back no longer points at its old target (F1 D42), as revive() clears it.
+		delete_post_meta( $id, '_affibloom_repointed_to' );
 
 		return true;
 	}

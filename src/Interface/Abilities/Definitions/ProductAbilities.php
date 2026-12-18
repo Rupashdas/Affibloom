@@ -15,11 +15,13 @@ use Affibloom\Application\Locations\LocationService;
 use Affibloom\Application\Products\BulkAddService;
 use Affibloom\Application\Products\DuplicateLink;
 use Affibloom\Application\Products\ProductAdd;
+use Affibloom\Application\Products\ProductInUse;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Application\Products\ProductRestore;
 use Affibloom\Application\Products\ProductSave;
 use Affibloom\Application\Products\ProductService;
+use Affibloom\Application\Products\RepointRefused;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\AbilityFailure;
@@ -44,6 +46,7 @@ use Affibloom\Interface\Preview\ProductPreviewBuilder;
 use Affibloom\Interface\Products\ProductView;
 use Affibloom\Interface\Rest\ProductsController;
 use Closure;
+use RuntimeException;
 
 /**
  * Reading a product (Phase A design 5.2; Tasks AG7 to AG9): everything the product page knows, found by id, link, slug or ASIN; where it is used; how a bulk add is going; how its box looks with changes not yet saved. And editing one (Task AG30).
@@ -1000,7 +1003,15 @@ final class ProductAbilities implements AbilityDefinitions {
 			Permissions::products(),
 			function ( array $input ): array {
 				$id = (int) ( $input['id'] ?? 0 );
-				( $this->products )()->delete( $id );
+				try {
+					( $this->products )()->delete( $id );
+				} catch ( ProductInUse | ProductNotFound $known ) {
+					// Answered by the Runner's own table (409 with the ids, 404).
+					throw $known;
+				} catch ( RuntimeException ) {
+					// The storage refused: REST's 500, not the generic failure.
+					throw Errors::not_deleted(); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
 
 				return array(
 					'id'      => $id,
@@ -1020,7 +1031,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/repoint-product',
 			__( 'Retire a product in favour of another', 'affibloom' ),
-			__( 'Retires one product in favour of another that already has the link, as "This Product Already Exists" does on the screen (update-product answers 409 with both products when a new link belongs to another one): the product id is retired, its boxes draw the product to instead, and its places and cloaked address keep working; no post is changed. Send id (the product to retire), to (the product that keeps the link) and confirm: true after the user agreed (without it nothing is changed and the answer is a 400). It is refused with a 400 and nothing changed when the two are the same, either is not a published product, or to has no link of its own. Answers retired (the id retired) and to.', 'affibloom' ),
+			__( 'Retires one product in favour of another that already has the link, as "This Product Already Exists" does on the screen (update-product answers 409 with both products when a new link belongs to another one): the product id is retired, its boxes draw the product to instead, and its places and cloaked address keep working; no post is changed. Send id (the product to retire), to (the product that keeps the link) and confirm: true after the user agreed (without it nothing is changed and the answer is a 400). It is refused with a 400 and nothing changed when the two are the same, either is not a published product, or to has no link of its own. It is also refused with a 400 when two published products share a link: the link belongs to the one with the lower id, so a repoint toward the higher one is refused. Answers retired (the id retired) and to.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, false, false ),
 			array(
@@ -1055,9 +1066,18 @@ final class ProductAbilities implements AbilityDefinitions {
 				$from    = (int) ( $input['id'] ?? 0 );
 				$to      = (int) ( $input['to'] ?? 0 );
 				$service = ( $this->products )();
-				// The screen sends the link the person typed; here it is the link of the product that keeps it, which that product owns by definition.
-				$target = $service->get( $to );
-				$kept   = $service->repoint( $from, $to, null === $target ? '' : $target->url->value() );
+				// The screen sends the link the person typed; here it is the link of the product that keeps it, read as stored
+				// (get() would rename a product called "Amazon" before repoint() has made its own checks).
+				try {
+					$kept = $service->repoint( $from, $to, $service->stored_url( $to ) );
+				} catch ( RepointRefused $refused ) {
+					$failure = Errors::from( $refused );
+					if ( 'repoint_mismatch' !== $refused->reason || null === $failure ) {
+						throw $refused;
+					}
+					// The screen's sentence is about a URL typed there; the agent sent none.
+					throw new AbilityFailure( $failure->error_code, __( 'Another product owns the target\'s link, so this repoint cannot be done.', 'affibloom' ), $failure->status, $failure->data ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
 
 				return array(
 					'retired' => $from,

@@ -118,6 +118,13 @@ final class Errors {
 	}
 
 	/**
+	 * The storage refused to delete a product, as ProductsController::delete() answers it: 500 `affibloom_not_deleted`.
+	 */
+	public static function not_deleted(): AbilityFailure {
+		return self::answer( new WP_Error( 'affibloom_not_deleted', __( 'Could not delete. Please try again.', 'affibloom' ), array( 'status' => 500 ) ) );
+	}
+
+	/**
 	 * The REST answer for an exception an Application service throws, or null when it is not one the REST layer answers
 	 * (the Runner then answers `affibloom_failed`). One table: each row is the code, status and data the controller named
 	 * in its comment gives today, and the same words. A controller whose logic moves switches to this map.

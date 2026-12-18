@@ -1,21 +1,26 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
+use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Application\Products\LinkNormaliser;
 use Affibloom\Application\Products\LinkResolver;
 use Affibloom\Application\Products\ProductInput;
 use Affibloom\Application\Products\ProductRestore;
 use Affibloom\Application\Products\ProductService;
+use Affibloom\Domain\Amazon\AmazonProduct;
 use Affibloom\Domain\LinkIndex\LinkLocation;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\Product;
+use Affibloom\Domain\Product\ProductType;
 use Affibloom\Domain\Settings\Settings;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Runner;
+use Affibloom\Tests\Unit\Fakes\FakeAmazonCatalog;
 use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
 use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
+use Affibloom\Tests\Unit\Fakes\InMemoryCredentials;
 use Affibloom\Tests\Unit\Fakes\InMemoryLinkLocations;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
 use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
@@ -35,6 +40,9 @@ final class ProductLifecycleAbilitiesTest extends TestCase {
 
 	private InMemoryLinkLocations $locations;
 
+	/** What Amazon data the service has; none unless a test stores some. */
+	private ?InMemoryAmazonProducts $amazon_rows = null;
+
 	/** @var list<string> The capabilities the acting user holds. */
 	private array $caps = array( 'affibloom_products' );
 
@@ -53,7 +61,8 @@ final class ProductLifecycleAbilitiesTest extends TestCase {
 		$settings = new InMemorySettingsRepository();
 		$resolver = new LinkResolver( new FakePageFetcher() );
 		$links    = new LinkNormaliser( $resolver, $settings );
-		$service  = new ProductService( $this->products, $resolver, $settings, new ProductInput( $links ), $links, InMemoryAmazonProducts::without_amazon(), $this->locations );
+		$amazon   = null === $this->amazon_rows ? InMemoryAmazonProducts::without_amazon() : new AmazonDataService( new InMemoryCredentials(), new FakeAmazonCatalog(), $this->amazon_rows, $this->products );
+		$service  = new ProductService( $this->products, $resolver, $settings, new ProductInput( $links ), $links, $amazon, $this->locations );
 		$restore  = new ProductRestore( $this->products );
 		$never    = static function (): never {
 			throw new LogicException( 'Not used by the lifecycle abilities.' );
@@ -363,6 +372,59 @@ final class ProductLifecycleAbilitiesTest extends TestCase {
 		$this->assertNull( $this->products->get( $mine ) );
 		$this->assertNotNull( $this->products->get( $other ) );
 		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'repoint-product' )->output_schema, $answer ) );
+	}
+
+	public function test_delete_answers_rests_500_when_the_storage_refuses(): void {
+		$id                     = $this->product( 'Stuck' );
+		$this->products->deletes = false;
+
+		$answer = $this->call( 'delete-product', array( 'id' => $id, 'confirm' => true ) );
+
+		$this->assertInstanceOf( WP_Error::class, $answer );
+		$this->assertSame( 'affibloom_not_deleted', $answer->get_error_code() );
+		$this->assertSame( 'Could not delete. Please try again.', $answer->get_error_message() );
+		$this->assertSame( 500, $answer->get_error_data()['status'] );
+		$this->assertSame( array(), $this->products->deleted );
+	}
+
+	public function test_a_refused_repoint_does_not_rename_the_target_it_read(): void {
+		$this->amazon_rows = new InMemoryAmazonProducts();
+		$this->amazon_rows->save( new AmazonProduct( 'B0STUBITEM', 'us', 'Mikasa V200W', '', 'USD', 'b', 'm', 'https://m.media-amazon.com/x.jpg', false, '', 0, '', array(), 'lasso', '2026-11-09 00:11:00' ) );
+		$target = (int) $this->products->save(
+			Product::draft( 'Amazon', AffiliateUrl::from_string( 'https://www.amazon.com/dp/B0STUBITEM' ), Settings::from_array( array() ) )->with(
+				array(
+					'type'           => ProductType::Amazon,
+					'asin'           => 'B0STUBITEM',
+					'amazon_country' => 'us',
+				)
+			)
+		)->id;
+
+		$answer = $this->call( 'repoint-product', array( 'id' => 999, 'to' => $target, 'confirm' => true ) );
+
+		$this->assertInstanceOf( WP_Error::class, $answer );
+		$this->assertSame( 'affibloom_repoint_refused', $answer->get_error_code() );
+		$this->assertSame( 'Amazon', $this->products->get( $target )?->name, 'Reading the target for a refused repoint renames nothing.' );
+	}
+
+	public function test_repoint_toward_the_higher_of_two_products_sharing_a_link_is_refused_in_plain_words(): void {
+		$first  = $this->product( 'First' );
+		$second = (int) $this->products->save( Product::draft( 'Second', AffiliateUrl::from_string( 'https://www.example.com/first' ), Settings::from_array( array() ) )->with( array( 'slug' => 'second' ) ) )->id;
+		$third  = $this->product( 'Third' );
+		$before = $this->store();
+
+		$answer = $this->call( 'repoint-product', array( 'id' => $third, 'to' => $second, 'confirm' => true ) );
+
+		$this->assertInstanceOf( WP_Error::class, $answer );
+		$this->assertSame( 'affibloom_repoint_refused', $answer->get_error_code() );
+		$this->assertSame( 400, $answer->get_error_data()['status'] );
+		$this->assertStringContainsString( 'Another product owns the target', $answer->get_error_message() );
+		$this->assertStringNotContainsString( 'URL', $answer->get_error_message() );
+		$this->assertSame( $before, $this->store() );
+
+		$kept = $this->call( 'repoint-product', array( 'id' => $third, 'to' => $first, 'confirm' => true ) );
+		$this->assertSame( array( 'retired' => $third, 'to' => $first ), $kept );
+		$this->assertStringContainsString( 'share a link', $this->ability( 'repoint-product' )->description );
 	}
 
 	/** @return array<string, array{int, int}> A product that is missing is 999; "mine" and "other" are filled in by the test. */
