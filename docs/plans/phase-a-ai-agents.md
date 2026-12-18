@@ -16,7 +16,7 @@
 
 ## Status
 
-Part 1 (AG0–AG4) done and signed off 2026-12-18. Part 2 (AG5–AG27, the 38 read abilities) built 2026-12-18 (`238e465..1efa752`): every batch tested, reviewed and audited, whole-part review fixes done; waiting for AG27 step 3 (Rupash's own MCP client) and Rupash's sign-off. Runs after Phase 9 (live since 2026-12-02); it touches no cutover work.
+Part 1 (AG0–AG4) done and signed off 2026-12-18. Part 2 (AG5–AG27, the 38 read abilities) built 2026-12-18 (`238e465..1efa752`): every batch tested, reviewed and audited, whole-part review fixes done. On 2026-12-18 Rupash made the integration connector-neutral (design section 0): no Affibloom MCP servers, every ability usable through any Abilities-API connector. AG27 step 3 is replaced by part 3's end-to-end task (AG57). **Part 3 (AG28–AG58: cleanup, the 67 writes and the Migrator check) was approved by Rupash on 2026-12-18 and is being built batch by batch; he reviews each batch before the next starts.** Runs after Phase 9 (live since 2026-12-02); it touches no cutover work.
 
 ## Changes to the design's Phase 0–1 list, and why
 
@@ -353,7 +353,7 @@ The inputs and conditions most likely to bite a person, each pinned by a test in
 - [x] **Step 1: REST.** Agent access on (`bash tools/local-wp.sh option update affibloom_agent_access 1`). In the browser pane, signed in as the admin: `http://plugin-dev.local/wp-json/wp-abilities/v1/abilities/affibloom/get-system-status` shows the schemas and `annotations.readonly: true`; `…/get-system-status/run` (GET, no `input`) answers the status object. Signed out: refused (401). Agent access off: 403 `affibloom_agents_off`.
 - [x] **Step 2: WP-CLI 3.0** (download with Rupash's word: the `wp-cli.phar` 3.x release from `github.com/wp-cli/wp-cli/releases`, into `.local/`). `LOCAL_WP_CLI=.local/wp-cli.phar bash tools/local-wp.sh ability run affibloom/get-system-status --user="$ADMIN"` (the script's `LOCAL_WP_CLI` override; `ADMIN` as in AG2 step 6) → the status JSON. If 3.0 is not available, record that in the *Note* and rely on step 1.
 - [x] **Step 3: MCP Adapter** (install with Rupash's word, from WordPress.org: `bash tools/local-wp.sh plugin install mcp-adapter --activate`). Then MCP Inspector (`npx @modelcontextprotocol/inspector`, with his word) against `http://plugin-dev.local/wp-json/mcp/mcp-adapter-default-server`, Basic auth with the Application Password: `mcp-adapter-discover-abilities` lists `affibloom/get-system-status`; `mcp-adapter-execute-ability` with `{"ability_name": "affibloom/get-system-status", "parameters": {}}` returns the status. Agent access off: the error text names the switch.
-- [ ] **Step 4: One real client (optional, Rupash's machine):** `claude mcp add --transport http affibloom-dev http://plugin-dev.local/wp-json/mcp/mcp-adapter-default-server --header "Authorization: Basic <base64 of user:app-password>"`, then ask Claude Code "What's the health of Affibloom on my dev site?". It calls the ability and answers from it.
+- [ ] **Step 4: One real client (optional, Rupash's machine):** `claude mcp add --transport http affibloom-dev "http://plugin-dev.local/?rest_route=/mcp/mcp-adapter-default-server" --header "Authorization: Basic <base64 of user:app-password>"`, then ask Claude Code "What's the health of Affibloom on my dev site?". It calls the ability and answers from it.
 - [x] **Step 5: The inventory rows,** then `composer test:unit` (DocsCoverageTest and the coverage manifest still pass); agent access back off; the Application Password revoked if it was made only for this.
 *Note (2026-12-18):* steps 1–3 run on Local. REST through Rupash's signed-in Chrome (`wp.apiFetch`): the schemas
 with `annotations` readonly/idempotent, GET `/run` the 11-key status, signed out 401 `rest_ability_cannot_execute`,
@@ -760,10 +760,916 @@ Tests: `LogReaderTest::test_a_tail_is_capped`, `::test_secret_looking_text_is_re
 
 - [ ] **Step 1: Permission matrix** (`tests/Unit/Interface/Abilities/PermissionMatrixTest.php`): for every ability in the catalog, an administrator, an Editor with Permission = Administrator, and an Author get the expected yes/no from its permission callback (P, S, IB, +EP).
 - [ ] **Step 2: REST and WP-CLI** on Local, agent access on: `wp ability list` shows the 39 Affibloom abilities; each of the 38 runs once with a sample input (a scripted loop, under 100 calls), answers without error and matches its output schema (core validates it).
-- [ ] **Step 3: MCP with the Application Password** (the path part 1 left to Rupash): Rupash connects his own client to `http://plugin-dev.local/wp-json/mcp/mcp-adapter-default-server` with his `mcp-test` Application Password (he types it into the client himself; it is never given to the Manager or written anywhere) and asks: "List my Affibloom groups", "Show me product <id> in full", "Render the shortcode for my first table", "What does Amazon's connection look like?". Each is answered from the abilities. The AI Agents log shows one `ok` line per call.
+- [x] **Step 3: superseded (2026-12-18)** by AG57, which runs reads, writes and deletes through Easy MCP alone and MCP Adapter alone. Old text: **MCP with the Application Password** (the path part 1 left to Rupash): Rupash connects his own client to `http://plugin-dev.local/?rest_route=/mcp/mcp-adapter-default-server` (plugin-dev has plain permalinks, so `/wp-json/` serves the home page) with his `mcp-test` Application Password (he types it into the client himself; it is never given to the Manager or written anywhere) and asks: "List my Affibloom groups", "Show me product <id> in full", "Render the shortcode for my first table", "What does Amazon's connection look like?". Each is answered from the abilities. The AI Agents log shows one `ok` line per call.
 - [ ] **Step 4:** agent access back off; `composer lint && composer analyse && composer test:unit`; Rupash may revoke `mcp-test`.
 - [ ] **Step 5: Commit** — "List the read abilities in the entry-point inventory"
 
 ## Exit check for part 2
 
 The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped to a part-2 ability; a fresh whole-part review on the most capable model over the part's range. Then Rupash signs off, and part 3 (3b library writes onward, with `ProductSave` and `SettingsSave`) is planned here.
+
+
+---
+
+# Part 3 (design §0 and Phases 2–3b–3h): cleanup and the 67 write abilities
+
+> **How to run this part:** the Manager–Worker system, batch by batch, as part 2 ran. Each task: `implementer`, then `test-engineer`, then `code-reviewer` and `wp-security-auditor` in parallel, then at most two fix rounds. The Manager re-runs the key command, and the task commit follows. Nothing is pushed. Commits carry Rupash's name only, with no trailer.
+
+**Approved** by Rupash on 2026-12-18, together with the design revision, the three test users and the database export and restore on plugin-dev.
+- **Commits:** local commits per task. Nothing is pushed.
+- **Order:** after each batch, stop and report. The next batch starts only when Rupash says so.
+- **Release:** there is no separate 1.0.14. The front-end template fix (`ad848bc`) ships with this work in the next version, after part 3. Its test stays green throughout, and the changelog lists it when that release is prepared. No version bump and no zip until Rupash asks.
+- **AG58 step 4** (a full Lasso migration) is skipped by Rupash's decision and is reported as not run.
+
+**Goal:** everything Affibloom can do is doable through **any** MCP connector that supports the WordPress Abilities API. Two connectors are tested: Easy MCP AI and the MCP Adapter. Affibloom depends on neither.
+
+**Architecture:** the same as part 2. Each task first pins today's answer with characterization tests. It then moves logic still sitting in a controller, CLI command, cron class or Extension adapter into an Application service, and points the old caller at that service. Last, it adds the ability as the service's second caller. Abilities never copy a rule; they call the code the screens call.
+
+**Spec:** design §0 (wins), §4.2, §4.3, §5.1–5.9 (the W and D rows), §6. Code maps behind this part: five explorer reports (2026-12-18), summarised in the rulings below.
+
+## What part 3 delivers
+
+| | Count |
+|---|---|
+| Read abilities already built (parts 1–2) | 39 |
+| Write abilities in §5.1–5.8 | 60 |
+| − `reset-intro-boxes` (screen-only preference, Rupash) | −1 |
+| + migration abilities (§5.9), now ordinary abilities | +8 |
+| **Write abilities built in this part** | **67** |
+| **Catalog at the end** | **106** |
+
+Every entry point the audit found is covered:
+- **REST, CLI, cron and Extension API:** each of the coverage ledger's 126 `pending` keys maps to one of the 67 (checked 2026-12-18: 64 distinct abilities, all in this part).
+- **The 3 writes with no ledger key:** `restore-products` (new), and `repair-database` and `run-cleanup-task` (screen- and cron-side). Their tasks add the keys.
+- **Design §6 (screens, front end, services):** every ability it names is built or in this part, except `reset-intro-boxes`.
+
+The full cross-check is the table at the end of this part.
+
+## Changes to the design for part 3, and why
+
+| Design says | Here | Why |
+|---|---|---|
+| Affibloom servers, toolsets, `requiresUserInteraction`, "Allow AI agents" | Removed in AG28 | Design §0 (Rupash) |
+| `guide`, `shortcode-reference` are MCP resources | Plain abilities (type `tool`) in AG28 | MCP Adapter's default server skips resources (`DiscoverAbilitiesAbility.php:93-98`) |
+| Migration toolset off by default, admin switch | Ordinary abilities, `manage_options`, all destructive + `confirm` | §0; six features are reachable only there |
+| `RateGuard` on `wp_pre_execute_ability` | Inside the `Runner`, built in AG31 (its first caller, `create-products`) | Part 1 ruling stands; nothing exists yet (`RESERVE` is checked only by the hourly price refresh) |
+| `set-group-products` reuses `GroupAccess::set_members` (Extension) | Moves to `GroupService::set_members` (Application); the Extension calls it | Layering; today it is non-atomic (remove, add each, reorder). The service checks every product first |
+| `set-product-fields` "`add_rating_field` gives 3.5" | Dropped | No such code; the rating row always stays first (`ProductFields.php:47`) |
+| `update-product` `dry_run` "what would change" | `dry_run` runs `ProductService::check` only and says so | `check()` runs `validated()` only: no duplicate, revival or rename preview |
+| 409 `affibloom_table_changed` "with the current revision" | The ability adds `data.revision` (read after the refusal); REST unchanged | Not implemented today (`TablesController.php:361, 687`) |
+| `create-field` refuses the 5 built-in kinds | Its schema enum lists only `FieldType::choosable()` | `FieldsService::create` accepts any kind today (pre-existing; REST unchanged, see the findings list) |
+| `update-group`, `update-field` partial | New `GroupService::change` / `FieldsService::change` merge unsent keys from the stored row | REST wipes an omitted group description and refuses a name-only field PATCH (`invalid_type`); REST unchanged |
+| `lookup-amazon-item` R | W O Q (§0) | It spends shared quota |
+| `check-links` ledger key → `check-product-link` | `--product` → `check-product-link`; `--all` → `run-background-task` (`link_check_pass`) | One key, two operations: both abilities list it in `covers` |
+| `ext:Api::dismiss_issue` → `import-link-issue` (§5.9) | → `dismiss-product-alert` (ledger) with an optional `until`, `manage_options` only for a custom date | The ledger's mapping; a custom date is the migration feature |
+| `ext:Api::set_product_domain` → `import-product` | → `migrate-product-meta` (ledger); `import-product` also takes `domain` | Both paths reach it |
+| `manage-ai-text` "plus a list of stored prompts" | New `AiTextService::all()` | No such method today |
+
+## Pre-existing weaknesses found while mapping (not caused by this work)
+
+Each is fixed where an ability needs the same code; the rest are listed for Rupash.
+
+| Weakness | Where | In this part |
+|---|---|---|
+| Extension `trash_product`, `date_product`, `dismiss_issue`, `import_clicks` accept **any post ID**, not only Affibloom products | `ProductAccess.php:273-277`, `WpPostDates.php:26-41`, `IssueAccess.php:97-100`, `ClickAccess.php:47-52` | They refuse an ID that is not an Affibloom product. Any status passes (AG32, AG33, AG53, AG54; AG58) |
+| Extension `retire_product` accepts any `to`, so a pointer can dangle | `ProductAccess.php:248-254` | It refuses a `to` that is not 0, is the product itself, or is not an Affibloom product. It stays a plain retire, not a repoint (AG53, design §4.2) |
+| Extension `save_settings` saves `permission` and `delete_data_on_uninstall` with no capability check | `SettingsService::import` via `SettingsAccess.php:45-47` | **Not a gap; unchanged** (design §0 rule 5). A calling plugin runs in-process and could write the option itself. The Migrator saves `permission` this way from WP-CLI, where no user is signed in. Abilities and REST keep the administrator-only rule |
+| `create-field` accepts built-in-only kinds | `FieldsService.php:175` | The ability refuses them; REST: Rupash's call |
+| `delete-group` counts only published members; drafts lose membership silently | `TermGroupRepository.php:171-185` | The description says so; REST: Rupash's call |
+| A rejected product save can still have revived a trashed product | `ProductService.php:386-388` | Recorded; not changed (same on the screen) |
+
+## Global constraints (part 3, in addition to parts 1 and 2)
+
+- **Connector-neutral:** no code names, detects or calls a connector. Every ability is registered on `wp_abilities_api_init` with `show_in_rest: true` and `mcp.public: true`, and keeps the default `mcp.type`. A `CatalogRules` check enforces all three.
+- **Security in the ability:**
+  - Each ability has its own `permission_callback` (`Permissions::products()`, `::settings()`, `::insert_boxes()`, new `::admin()` = `manage_options`).
+  - Per-object checks match REST: `edit_post` on the host for opportunity writes, and on the product for `dismiss-product-alert`.
+  - The permission check runs before any service is built.
+- **Annotations are honest:**
+  - `readonly` only when nothing is written and no quota is spent.
+  - `destructive` when data is deleted, overwritten in bulk, or the action skips the screens' rules (migration).
+  - `idempotent` when a repeat call changes nothing more.
+  - `open_world` when it makes an HTTP request.
+  - When a call needs `confirm: true` follows "Confirm and dry run" below.
+- **Errors as REST answers them:** each Application exception an ability can meet maps to the REST code, status and `data` through one `Errors::from( Throwable )` (AG29). A controller whose logic moves switches to the same map in that task, pinned by its characterization tests.
+- **Partial updates:** a key not sent is not changed, everywhere. Whole-list writes (`set-group-products`, `set-product-variants`, `set-product-fields`, `put-table`) say "replaces the whole list" in their description.
+- **No HTML in write output:** `redirect_to`, `html` and admin URLs are REST concerns. Abilities answer data (IDs, the saved object, counts, `revision`).
+- **Quota and jobs** go through `RateGuard` (AG31):
+  - Interactive spenders may use the reserve: `create-products`, `update-product`, `search-amazon`, `lookup-amazon-item`, `refresh-product-amazon`, `check-product-link`.
+  - Background ones are refused with 429 `affibloom_quota_low` at or below `GuardedCatalog::RESERVE`: `start-bulk-add`, `start-amazon-bulk-sync`, `run-due-jobs`, `create-products-from-detected-links`, and `run-background-task` with `amazon_import` or `price_refresh`.
+  - A full `JobSlots` answers 429 `affibloom_busy`.
+  - Every spender answers `quota_left_today`.
+- **Secrets:** the Amazon secret and credential ID are write-only input. They are never in output, and never in the agent log, which logs no input.
+- **Confirm and dry run: one rule for every write** (design §4.3; built in AG29; pinned by `RunnerTest`):
+  - **Declared per ability.** Each `Ability` declares `Confirm::Always`, `Confirm::When` (with a check closure: input → the list of items the call would remove or change) or `Confirm::Never`, and optionally a `preview` closure.
+  - **Schema.** `confirm` and `dry_run` are optional booleans and never in `required`. `confirm` is present unless the policy is `Never`; `dry_run` is present if and only if `preview` is set. `CatalogRules` checks both, replacing part 1's "required boolean `confirm`" rule, which no built ability uses yet.
+  - **Runner order**, after the input schema and the permission callback:
+    1. `dry_run: true` → `preview`, never `execute`. No `confirm` needed. The answer carries `dry_run: true` and the `would_*` figures.
+    2. Otherwise `Always` needs `confirm: true`. `When` runs its check and needs `confirm: true` only when the list is not empty.
+    3. A missing `confirm` → 400 `affibloom_confirm_required`. Nothing is written, and `data.would_remove` or `data.would_change` holds the list (for `Always` with a preview, the preview's figures).
+    4. `execute`.
+  - **`dry_run: true` with `confirm: true`:** the dry run wins.
+  - **A preview only reads.** It calls a separate read method (`count_affected`, `cleanup_count`, `check`), never the write method with a flag. Each dry-run ability has a test that its preview calls no write method, plus a before-and-after check on plugin-dev.
+  - **Policies:**
+    - `Always`: trash-products, delete-product, repoint-product, delete-group, delete-field, delete-view, delete-table, remove-table-product, remove-table-row, reset-display-settings, apply-link-default-to-all, remove-icon, run-cleanup-task and the 8 migration abilities.
+    - `When`: set-group-products, set-product-variants, set-product-fields (an existing item dropped), and update-settings (`permission` or `delete_data_on_uninstall` changed).
+    - Every other write: `Never`.
+  - **Annotations:** `destructive` for `Always`, and for `When` that guards a removal; update-settings stays not destructive.
+- **The Extension API stays a trusted code API** (design §0 rule 5):
+  - No capability check is added to it, and nothing moved into a shared service checks the current user, so Extension calls keep working with no signed-in user (WP-CLI, cron).
+  - Each method keeps its signature, answer and exception contract (`InvalidArgumentException`, "field: reason" or "No product N."). The Affibloom Lasso Migrator catches exactly that and reports it per row.
+  - An Extension method changes only to stop data damage. AG58 lists every change and tests the Migrator against them; `ExtensionContractTest` (AG58 step 1, written in batch C.1) fails on any other change.
+- **Ledger:** each task moves its keys from `pending` to its abilities' `covers`. At AG57, `pending` is empty.
+- **Local check per task**, now with no switch to turn on:
+
+  ```
+  LOCAL_WP_CLI=.local/wp-cli/wp-cli-3.0.1.phar bash tools/local-wp.sh ability run affibloom/<name> --user=magnumdev1 --input='<json>'
+  ```
+
+  Writes run only against the sample data (product 116, group 6, table 117, post 118) or rows the task creates and deletes again.
+
+## Review Focus (part 3)
+
+1. **A destructive call without `confirm: true`** changes nothing, whoever calls it and through whichever path. → `RunnerTest::test_an_unconfirmed_destructive_call_runs_no_service` (exists); each destructive ability's `*_without_confirm_*` test; AG57 through both connectors.
+2. **A user without the right capability** is refused every write, including through a connector:
+   - an Author for P and S writes;
+   - an Editor while Permission is Administrator;
+   - a Products user for S writes and for `manage_options` keys and abilities.
+
+   → each task's permission tests; AG56 matrix (106 abilities × 4 users); AG57 live.
+3. **A partial update wipes data:** an `update-group` without `description`, an `update-settings` with one switch, or an `update-display-settings` with one element keeps everything not sent. → AG34 `GroupAbilitiesTest::test_an_update_without_description_keeps_it`, AG46 `SettingsSaveTest::test_keep_mode_keeps_unsent_switches` and `::test_display_keep_mode_merges_elements_and_phone_layout`.
+4. **A stale table revision** gets 409 with the current revision and writes nothing. → AG37 `TableWriteAbilitiesTest::test_a_stale_revision_answers_the_current_one`.
+5. **Quota running low:** a background spender at the reserve is refused before any job starts, and an interactive one still runs. → AG31 `RateGuardTest::test_background_work_stops_at_the_reserve`, `::test_a_person_may_use_the_reserve`.
+6. **A migration run with no signed-in user** (WP-CLI) keeps working: no Extension method starts refusing what the Migrator 1.0.10 sends. → `ExtensionContractTest` (AG58 step 1, every task) and the AG58 live diff.
+
+## Batches
+
+| Batch | Tasks | Abilities |
+|---|---|---|
+| C.1 Cleanup and write groundwork | AG58 steps 1–2 (baseline, before AG28), AG28, AG29 | — |
+| C.2 Products | AG30–AG33 | update-product, create-products, start-bulk-add, trash-products, restore-products, delete-product, repoint-product, set-product-variants, set-product-fields, dismiss-product-alert |
+| C.3 Groups, fields, views | AG34–AG36 | create-group, update-group, delete-group, add-group-products, remove-group-products, set-group-products, add-products-to-groups, create-field, update-field, delete-field, save-view, delete-view |
+| C.4 Tables | AG37–AG40 | create-table, update-table, clone-table, delete-table, add-table-products, remove-table-product, set-table-product-badge, add-table-row, remove-table-row, add-table-row-field, remove-table-row-field, move-table-field, reorder-table, set-table-cell |
+| C.5 Content and link health | AG41, AG42 | set-opportunity-dismissed, assign-opportunity-product, create-products-from-detected-links, check-product-link, run-due-jobs |
+| C.6 Amazon | AG43–AG45 | search-amazon, lookup-amazon-item, refresh-product-amazon, start-amazon-bulk-sync, validate-amazon-credentials, set-default-tracking-id |
+| C.7 Settings | AG46–AG49 | update-settings, update-display-settings, reset-display-settings, apply-link-default-to-all, add-icon, remove-icon, rebuild-link-index |
+| C.8 System | AG50–AG52 | run-background-task, run-cleanup-task, repair-database, run-upgrade, dismiss-notice |
+| C.9 Migration | AG53–AG55 | import-product, migrate-product-meta, import-amazon-data, import-link-issue, import-clicks, set-original-link, manage-ai-text, put-table |
+| C.10 Proof | AG58 steps 3–5, AG56, AG57 | the Migrator against the new code, the matrix, docs, both connectors, low-permission users |
+
+**Every write task's steps** (a task lists only what differs):
+1. Characterization tests (named) → PASS on today's code.
+2. Move the logic into the service and point the old caller at it → the same tests PASS, unedited.
+3. Ability tests → FAIL. They cover:
+   - schema: accepts valid input, rejects bad input;
+   - permission: allowed and refused;
+   - `confirm` for destructive abilities;
+   - the service is called with cleaned input;
+   - output passes the output-schema checker;
+   - each refusal → its REST code and status.
+4. The definition, registered in the catalog → PASS.
+5. Ledger keys moved; then `composer test:unit`, `composer lint` and `composer analyse` are clean.
+6. Local check (above).
+7. Commit: the task's message.
+
+---
+
+## Task AG28: Cleanup — no servers, no toolsets, no switch, resources become tools
+
+**Removes:**
+- `src/Interface/Abilities/Toolset.php`, the `toolset` argument of `Ability` and its 39 uses in `Definitions/*`, and the Toolset rules in `tests/Unit/Interface/Abilities/CatalogRules.php` (per-server counts, name length per server). Names stay ≤ 64 characters as `mcp-adapter-execute-ability`/`wp_ability_<name>`: a rule checks `strlen('wp_ability_' . name) <= 64`.
+- `src/Application/Agents/AgentSwitch.php`, `src/Infrastructure/WordPress/OptionAgentSwitch.php` (+ test), the `Runner`'s switch check (`Runner.php:57-61`) and constructor argument, `Errors::agents_off`, the wiring at `Plugin.php:1107-1108`, the `affibloom_agent_access` row in `DataInventory.php:49` and `docs/developer.md:379`. Never released, so no upgrade step.
+- `mcp_adapter_active`: `Plugin.php:671-672`, `SystemStatus.php:18,39,55,77`, `SystemAbilities.php:78,80`, `SystemStatusTest.php:102`.
+- `mcp.type = resource`, `uri` and `mimeType` from `GuideAbilities.php:89-93` and `DisplayAbilities.php:295-299`; their tests (`DisplayAbilitiesTest:178-182`, `GuideAbilitiesTest:93-97`, `AbilitiesModuleTest:133-140`, `AgentReadAbilitiesGuardTest:603-604`) now assert type `tool` (absent).
+- `guide.md` lines 17 and 59 (the switch). The guide is checked for any connector-specific instruction (none expected; no Easy MCP REST-tool text was ever committed).
+
+**Keeps and enforces:** `AbilitiesModule.php:85` sets `mcp.public = true` for **every** ability, and `show_in_rest = true`. A new `CatalogRules` rule: every ability's merged meta has `show_in_rest === true`, `mcp.public === true` and no `mcp.type` other than `tool`, and an ability's own `meta` may not override `annotations` (part 2 note). Comments naming the MCP Adapter (`Annotations.php:14-15`, `Schemas.php:79`, `Errors.php:15`, `AbilitiesModule.php:17`) are reworded to "connectors".
+
+**Tests:** `AbilitiesModuleTest::test_abilities_register_with_no_connector_installed` (no `WP\MCP` class, no Easy MCP: all 39 registered); `::test_every_ability_is_public_and_shown_in_rest`; `RunnerTest::test_an_ability_runs_with_no_switch_option_at_all`; `SystemStatusTest` without the field; the 25 test doubles of `AgentSwitch` removed.
+
+**Docs:** `docs/reviews/entry-points.md:187-189` (no switch, no Adapter tools), `docs/developer.md`, `docs/admin-guide.md` paragraph: "Any MCP connector that supports the WordPress Abilities API (for example Easy MCP AI or the MCP Adapter) lists Affibloom's abilities; what a user may do follows Settings → Permissions."
+
+**Commit:** "Make the abilities connector-neutral: no toolsets, no agent switch"
+
+## Task AG29: Write groundwork — one error map, admin permission, write conventions
+
+**Files:** `src/Interface/Abilities/{Errors,Permissions,Schemas}.php`, `tests/Unit/Interface/Abilities/CatalogRules.php`; move the catalog list out of `Plugin.php:1106` into new `src/Interface/Abilities/AbilityCatalogFactory.php` (part 2 note: `Plugin.php` would pass 1,800 lines with 67 more closures); tests `ErrorsTest`, `CatalogRulesTest`, `AbilityCatalogFactoryTest`.
+
+**Interfaces:**
+- `Errors::from( Throwable $e ): ?AbilityFailure`: maps the Application exceptions writes meet to today's REST answers, so the `Runner` turns them into `WP_Error` (unknown → `null` → `affibloom_failed`, as now):
+  - `InvalidField` → 422 `affibloom_invalid_field` + `data.fields` (`FieldError.php:27-38`)
+  - `ProductNotFound` / `GroupNotFound` / `ViewNotFound` → 404 with the code REST uses
+  - `ProductInUse` → 409 `affibloom_in_use` + `ids`
+  - `DuplicateLink` → 409 `affibloom_duplicate` + `from`/`to`
+  - `TableChanged` → 409 `affibloom_table_changed`
+  - `TableRuleBroken` → the status and code of `TablesController::broken()` (`TablesController.php:703-716`)
+  - `TableInUse` → 409 `affibloom_table_in_use`
+  - `SearchRefused`, `RefreshFailed`, `BulkSyncRefused`, `CredentialsNotValidated`, `BulkAddRunning` → as `AmazonController`/`BulkAddController` map them
+  - `InvalidArgumentException` from the Extension adapters → 422 `affibloom_invalid_input` with its message
+
+  Each later task adds the rows it needs. The map is a table in one class, and the controllers that move call it.
+- `Permissions::admin(): Closure` (`manage_options`), `Permissions::products_and_edit_post( string $post_key ): Closure` (the input key naming the post).
+- `enum Confirm { Always; When; Never }`. `Ability` gains `Confirm $confirm = Confirm::Never`, `?Closure $confirm_check = null` (`array $input → list<array<string, mixed>>`, the items the call would remove or change), `string $confirm_key = 'would_remove'` (or `would_change`), and `?Closure $preview = null` (`array $input → array`).
+- `Runner::execute` applies the rule in "Global constraints". The old `annotations->destructive` check becomes `Confirm::Always`. `Errors::confirm_required( array $data = array() )` puts the list under `data`.
+- `Schemas::confirm(): array` and `Schemas::dry_run(): array` (optional boolean fragments), `Schemas::ids( int $max ): array` (1–max positive ints, unique), `Schemas::revision(): array`.
+- `CatalogRules`, new rules:
+  - `readonly` ⇒ not `destructive` and not `open_world` with quota;
+  - a quota spender (a `quota` flag on `Ability`, `bool $spends_quota = false`) ⇒ `open_world`, and its output has `quota_left_today`;
+  - a write's output schema has no `html` property;
+  - `confirm` in the schema ⇔ policy not `Never`; `dry_run` in the schema ⇔ `preview` set; neither in `required`; `destructive` ⇒ policy `Always` or `When`.
+
+**Tests:**
+- `RunnerTest::test_a_dry_run_calls_preview_and_never_execute`
+- `::test_a_dry_run_needs_no_confirm`
+- `::test_dry_run_wins_over_confirm`
+- `::test_always_without_confirm_writes_nothing`
+- `::test_when_with_an_empty_list_needs_no_confirm`
+- `::test_when_refusal_lists_the_items_and_writes_nothing`
+- `CatalogRulesTest` cases for each new rule.
+
+**Commit:** "Prepare abilities for writes: one error map, admin permission, write rules"
+
+## Task AG30: `update-product` (`ProductSave`)
+
+**Files:** new `src/Application/Products/ProductSave.php`; `src/Interface/Rest/ProductsController.php` (`update` delegates, lines 243-304); no change to `src/Extension/ProductAccess.php`: `update_product` already calls `ProductService::update`, and delegating to `ProductSave` would change its exception from `InvalidArgumentException` to `DuplicateLink`, which the Migrator does not catch; `Definitions/ProductAbilities.php`; `AbilityCatalogFactory`; tests `ProductsControllerUpdateTest` (new), `ProductSaveTest`, `ProductWriteAbilitiesTest`.
+
+**Interfaces:** `ProductSave::save( int $id, array $fields, ?array $groups, bool $dry_run ): array{product: array, warnings: list<string>}`:
+- It runs `ProductService::update`, then `GroupService::set_for_product` when `$groups` is given (IDs or new names, as the controller sanitises them today).
+- It runs the slug-conflict check (`WpSlugConflicts`) and fires `do_action( 'affibloom_slug_conflict', … )`.
+- It throws `DuplicateLink` with the offer.
+- `$dry_run` runs `ProductService::check` only.
+- The answer's `product` is `ProductView::fields`.
+
+**Characterization:** `ProductsControllerUpdateTest::test_groups_are_saved_after_the_product`, `::test_a_slug_conflict_warns_and_fires_the_hook`, `::test_a_duplicate_link_answers_the_offer`, `::test_unsent_fields_are_kept`, `::test_invalid_fields_answer_422_with_fields`.
+
+**Ability:** `update-product`:
+- **Annotations:** W I; open world and quota (a new Amazon URL fetches the item); P.
+- **Input:** `id` (required); any of the product fields `ProductService::update` accepts, typed one by one; `groups` (`ids` int[] and/or `names` string[]); `dry_run` (preview: `ProductService::check`).
+- **Output:** `product`, `warnings`, `quota_left_today`.
+- **Refusals:** 404 `affibloom_not_found`, 409 `affibloom_duplicate` (offer: use `repoint-product`), 422 fields.
+- The description notes the "Amazon"-name repair.
+
+**Commit:** "Let AI agents edit a product with the screen's rules"
+
+## Task AG31: `create-products` and `start-bulk-add` (`ProductAdd`, `RateGuard`)
+
+**Files:** new `src/Application/Products/ProductAdd.php`, new `src/Interface/Abilities/RateGuard.php`; `ProductsController::create/create_selected` (462-522) delegate; `BulkAddController::start`; `Runner.php` (calls `RateGuard` for `spends_quota` abilities before the service); tests `ProductsControllerCreateTest` (new), `ProductAddTest`, `RateGuardTest`, `ProductWriteAbilitiesTest`.
+
+**Interfaces:**
+- `ProductAdd::from_url( string $url_or_asin ): array{id:int, duplicate:bool}`.
+- `ProductAdd::from_selections( int $user, list<string> $asins ): array{ids: list<int>, failed: list<array{asin:string, reason:string}>}`: a partial success is reported, not hidden; it is not atomic today either.
+- `RateGuard::check( bool $background ): ?AbilityFailure`: `GuardedCatalog::left_today() <= RESERVE` and `$background` → 429 `affibloom_quota_low`; a full `JobSlots` → 429 `affibloom_busy`.
+- `Ability` gains `bool $background = false`.
+
+**Characterization:** `ProductsControllerCreateTest::test_a_known_link_answers_200_duplicate`, `::test_a_new_link_answers_201`, `::test_selections_keep_earlier_adds_when_one_fails`, `::test_an_empty_selection_is_400`.
+
+**Abilities:**
+- `create-products`:
+  - **Annotations:** W O Q; P.
+  - **Input:** `url` (link or bare ASIN), or `search_selections` (1–10 ASINs from this user's last `search-amazon`). Exactly one of the two, else 400.
+  - **Output:** `ids`, `duplicate`, `failed`, `quota_left_today`.
+  - The description says an existing link is renamed and moved to newest, as on the screen.
+- `start-bulk-add`:
+  - **Annotations:** W O Q, background; P.
+  - **Input:** `urls` (1–10; more are refused with 422, not dropped as REST does silently), `dry_run` (counts the Amazon links that would spend quota).
+  - **Output:** `total`, `quota_left_today`.
+  - 409 `affibloom_bulk_running`. Progress is the existing `get-bulk-add-status`.
+
+**Commit:** "Let AI agents add products, one by one or in bulk, within the Amazon quota"
+
+## Task AG32: `trash-products`, `restore-products`, `delete-product`, `repoint-product` (`ProductRestore`)
+
+**Files:** new `src/Application/Products/ProductRestore.php`; `ProductService` (`trash`, `delete`, `repoint` unchanged); `PostTypeProductRepository` (an `untrash( int $id )` that publishes and re-indexes through the existing `untrashed_post` hook); `ProductAccess::trash` refuses an ID that is not an Affibloom product through a new `ProductRepository::is_product( int $id ): bool` (post type `affibloom_product`, any status but `auto-draft`), with today's message "Could not trash product N."; `list-products` gains `status` (`published` default, `trash`, `retired`; P); tests `ProductRestoreTest`, `ProductAccessTest::test_trash_refuses_a_post_that_is_not_a_product`, `ProductWriteAbilitiesTest`, `ListProductsStatusTest`.
+
+**Interfaces:** `ProductRestore::restore( list<int> $ids ): array{restored: list<int>, skipped: list<array{id:int, reason:string}>}`. It acts only on trashed Affibloom products and restores the desired slug (as `revive` does).
+
+**Characterization:** `ProductsControllerDeleteTest::test_in_use_refuses_all_or_nothing`, `::test_unpublished_ids_are_skipped`, `::test_delete_removes_the_product_from_tables_and_variants` (hooks), `::test_repoint_checks_the_owner`.
+
+**Abilities:**
+- `trash-products`:
+  - **Annotations:** W D; P.
+  - **Input:** `ids` (1–50), `confirm`.
+  - **Output:** `trashed`.
+  - 409 `affibloom_in_use` + `ids`. The description says `restore-products` undoes it.
+- `restore-products`:
+  - **Annotations:** W I; P.
+  - **Input:** `ids` (1–50).
+  - **Output:** `restored`, `skipped`.
+- `delete-product`:
+  - **Annotations:** D (permanent); P.
+  - **Input:** `id`, `confirm`.
+  - **Output:** `id`, `deleted`.
+  - The description says it is permanent and also removes the product from every table and its variants.
+- `repoint-product`:
+  - **Annotations:** D; P.
+  - **Input:** `id`, `to`, `confirm`.
+  - **Output:** `retired`, `to`.
+  - 400 `affibloom_repoint_refused`.
+
+**Ledger:** adds `new:restore-products` to `covers`.
+
+**Commit:** "Let AI agents trash, restore, delete and repoint products"
+
+## Task AG33: `set-product-variants`, `set-product-fields`, `dismiss-product-alert`
+
+**Files:** new `src/Application/Variants/VariantInput.php`, `src/Application/Products/ProductFieldRowsInput.php`, `src/Application/LinkHealth/AlertDismissal.php`. `VariantsController` and `VariantAccess::set` both use `VariantInput` (today VariantAccess duplicates the cleaning). `ProductFieldsController::update/attach/detach` use `ProductFieldRowsInput`. `FieldAccess::set_rows` is unchanged: it keeps `FieldValue::clean` only, because the WordPress sanitisers would change migrated values (they strip tags and collapse whitespace). `ProductAlertsController::dismiss` and `IssueAccess::dismiss` use `AlertDismissal`. `IssueAccess` keeps its own `bar()` name check and passes `until` on. Tests: three characterization files, three service tests, `ProductWriteAbilitiesTest`.
+
+**Interfaces:**
+- `VariantInput::clean( list<array> $rows ): list<array{name:string, key:string}>`.
+- `ProductFieldRowsInput::clean( list<array> $rows, array<int, Field> $fields ): list<array>`.
+- `AlertDismissal::dismiss( int $product, string $type, ?int $until = null ): int`: today's type check, and an existence check through `ProductRepository::is_product` (any status). It has no capability check. The ability allows `until` only for `manage_options` users; the Extension passes it as today.
+
+**Abilities:**
+- `set-product-variants`:
+  - **Annotations:** D I; P.
+  - **Confirm:** `Confirm::When`. The check lists the existing variants (`key`, `name`) the new list drops.
+  - **Input:** `id`, `variants` (whole list), `confirm`.
+  - **Output:** `variants`, `count`. No `html`.
+  - 422 fields.
+- `set-product-fields`:
+  - **Annotations:** D I; P.
+  - **Confirm:** `Confirm::When`. The check lists the existing rows (`field`, `name`) the new list drops.
+  - **Input:** `id`, `rows` (whole list, in order: `field`, `value`, `visible`, `show_name`), `confirm`.
+  - **Output:** `rows`.
+  - It covers the REST attach, update and detach routes and `/editor/schema/rating`.
+- **Tests:**
+  - `ProductWriteAbilitiesTest::test_dropping_a_variant_needs_confirm_and_lists_it`
+  - `::test_dropping_a_field_row_needs_confirm_and_lists_it`
+  - `::test_a_list_that_only_adds_or_reorders_needs_no_confirm`
+  - `::test_an_unconfirmed_drop_changes_nothing`
+- `dismiss-product-alert`:
+  - **Annotations:** W I; P and `edit_post` on the product.
+  - **Input:** `id`, `type` (`broken`, `out_of_stock`), `until` (ISO date; `manage_options` only, else 403).
+  - **Output:** `dismiss_until`.
+
+**Commit:** "Let AI agents set variants, field rows and alert dismissals"
+
+## Task AG34: Group writes (7)
+
+**Files:** `src/Application/Groups/GroupService.php` (new `change( int $id, array $partial )` and `set_members( int $id, list<int> $products )`, moved from `GroupAccess::set_members`, which now delegates); `GroupsController`; new `Definitions/GroupAbilities.php` writes; tests `GroupsControllerWriteTest`, `GroupServiceTest`, `GroupWriteAbilitiesTest`.
+
+**Interfaces:**
+- `GroupService::change( int $id, array{name?:string, description?:string} $partial ): Group`: unsent keys are read from the stored group.
+- `GroupService::set_members( int $id, list<int> $products ): list<int>`: it checks every product is published first, then replaces and orders the members. `GroupAccess::set_members` calls it and keeps its exception and message ("No group N, or a product that is not published."). Its only change is all or nothing: a refused call leaves the group as it was.
+
+**Abilities:**
+
+| Ability | Annotations | Input | Output | Notes |
+|---|---|---|---|---|
+| `create-group` | W | `name`, `description` | `id` | 422 if the name is blank |
+| `update-group` | W I | `id`, `name`?, `description`? | the group | Partial |
+| `delete-group` | D | `id`, `confirm` | `id` | 409 `affibloom_group_in_use`; the description says only published products block it |
+| `add-group-products` | W | `id`, `products` (1–50) | `added`, `already` | Members already in the group are listed under `already`, not refused |
+| `remove-group-products` | W I | `id`, `products` | `removed` | |
+| `set-group-products` | D I | `id`, `products` (whole list, in order), `confirm` | `members` | Covers the REST reorder routes and `set_group_members`. `Confirm::When`: the check lists the members (`id`, `name`) the new list drops. Test `GroupWriteAbilitiesTest::test_dropping_a_member_needs_confirm_and_lists_it` |
+| `add-products-to-groups` | W | `products` (1–50), `group_ids` int[], `new_group_names` string[] | `groups`, `updated` | Kept apart, so a number is never turned into a group name |
+
+All are P.
+
+**Commit:** "Let AI agents create, edit and fill groups"
+
+## Task AG35: Field writes (3)
+
+**Files:** `FieldsService` (new `change( int $id, array $partial )`); `FieldsController`; `FieldAccess::rename` uses `change`; `Definitions/FieldAbilities.php`; tests.
+
+**Abilities** (all P):
+- `create-field`: W. `name`, `type` (enum = `FieldType::choosable()`), `description`. Output: the field row.
+- `update-field`: W I. `id`, `name`?, `type`?, `description`?; partial; built-in fields take `name` only, other keys give 422.
+- `delete-field`: D. `id`, `confirm`. Refusals: 409 `affibloom_field_built_in`, 409 `affibloom_field_in_use` (trashed products count).
+
+**Commit:** "Let AI agents create, rename and delete fields"
+
+## Task AG36: `save-view`, `delete-view`
+
+**Files:** new `src/Application/Dashboard/SavedViewInput.php` (from `DashboardController::save_view` 315-345: filter choice with group existence check). `DashboardController` uses it. `ViewAccess::save` is unchanged: the Migrator saves views through it, and a group check there would refuse or alter views whose group has gone. Tests.
+
+**Abilities** (both P):
+- `save-view`: W. `name` (≤ 80), `id`? (replace), the filters `list-products` takes. Output: `id`. 409 `affibloom_too_many_views` at 30.
+  - Unlike REST, it does **not** change the user's per-page preference (a screen side effect).
+- `delete-view`: D. `id`, `confirm`.
+
+**Commit:** "Let AI agents save and delete Dashboard views"
+
+## Task AG37: Table lifecycle — `create-table`, `update-table`, `clone-table`, `delete-table`
+
+**Files:** `TablesController` (create, update, clone, delete keep their code; the `write()` map moves to `Errors::from`); `Definitions/TableAbilities.php`; tests `TablesControllerWriteTest` (characterization), `TableWriteAbilitiesTest`.
+
+**Revision rule (every builder write in AG37–AG40):** `revision` is required, taken from `get-table`. On `TableChanged` the ability reads the table and answers 409 `affibloom_table_changed` with `data.revision`; nothing is written. Writes answer the new `revision`.
+
+**Abilities** (all P):
+- `create-table`: W. `title`, `style` (enum). Output: `id`, `revision`.
+- `update-table`: W I. `id`, `revision`, any of `title`, `style`, `theme` (enum of `TableTheme`), `show_headers`, `show_field_name`. Output: the settings and `revision`.
+- `clone-table`: W. `id`. Output: `id` (title gets " - Copy").
+- `delete-table`: D (permanent). `id`, `confirm`. 409 `affibloom_table_in_use`.
+
+**Commit:** "Let AI agents create, change, copy and delete tables"
+
+## Task AG38: Table products — `add-table-products`, `remove-table-product`, `set-table-product-badge` (`TableCellInput`)
+
+**Files:** new `src/Application/Tables/TableCellInput.php`. It takes `TableCellValue::clean` (`Interface/Rest/TableCellValue.php:30-41`), the button JSON parse (`TablesController.php:503-521`) and the badge cleaning (`ProductInput::icon_markup`). `TablesController` and the abilities both use it; `TableCellValue` is removed once unused. Tests.
+
+**Abilities** (all P):
+- `add-table-products`: W. `id`, `revision`, `product` or `group` (exactly one). Output: `revision`, `product_count`, `skipped` (group members already in the table).
+- `remove-table-product`: D. `id`, `revision`, `product`, `confirm`. The description says its cells go, and the whole layout when it is the last product.
+- `set-table-product-badge`: W I. `id`, `revision`, `product`, `badge`.
+
+**Commit:** "Let AI agents put products in tables and badge them"
+
+## Task AG39: Table rows — `add-table-row`, `remove-table-row`, `add-table-row-field`, `remove-table-row-field`, `move-table-field`, `reorder-table`
+
+**Files:** `Definitions/TableAbilities.php`; tests. The service methods exist: `add_line`, `remove_group`, `add_field`, `remove_field`, `move_field`, `order`.
+
+**Abilities** (all P; every one takes `id` and `revision`):
+- `add-table-row`: W. Output: `row` (the new id), `revision`.
+- `remove-table-row`: D. `row`, `confirm`.
+- `add-table-row-field`: W. `row`, `field`. Refusals: 409 `field_exists` or `no_products`; 404 for a missing row.
+- `remove-table-row-field`: W. `row`, `field` (values kept).
+- `move-table-field`: W. `row`, `field`, `to_row`, `position`.
+- `reorder-table`: W I. Exactly one of `products` (int[]), `rows` (string[]), `cell` (`{row, fields}`).
+
+A missing row answers 404 `affibloom_table_row_missing` from the ability. REST keeps its `affibloom_table_field_missing` code, recorded as a finding.
+
+**Commit:** "Let AI agents shape a table's rows and fields"
+
+## Task AG40: `set-table-cell`
+
+**Abilities:** `set-table-cell`: W I; P. Input: `id`, `revision`, `product`, `field`, and `value` (string) or `button` (`{text, url}`) for button fields. Output: `revision`, `value`. Refusals: 422 for an empty button text or a missing Secondary URL; 404 `affibloom_table_cell_missing`.
+
+**Commit:** "Let AI agents fill table cells"
+
+## Task AG41: Opportunities — `set-opportunity-dismissed`, `assign-opportunity-product`, `create-products-from-detected-links`
+
+**Files:**
+- `OpportunityService`: new `row_for( int $post, string $url ): ?int`. `OpportunityAccess::tie/untie/dismiss` are unchanged. They are the migration operations: a link tied by post and URL across every row it has, without the screen's published-product and in-content rules. The Migrator's link conversion and its revert call them. The abilities use the screen's rules through `OpportunityService`.
+- New `src/Application/Monetize/AutoDetectRun.php`: the cron body (`AutoDetectCron::run`: setting check, 5-minute `OptionLock`, batch of 100). `AutoDetectCron` calls it.
+- Tests: `OpportunitiesControllerWriteTest`, `OpportunityAccessTest`, `AutoDetectRunTest`, `ContentWriteAbilitiesTest`.
+
+**Interfaces:** `AutoDetectRun::run(): array{created:int, locked:bool, off:bool}`.
+
+**Abilities:**
+- `set-opportunity-dismissed`:
+  - **Annotations:** W I.
+  - **Permission:** P and `edit_post` on the host post.
+  - **Input:** `row`, or `post` + `url`; `dismissed` (bool).
+- `assign-opportunity-product`:
+  - **Annotations:** W I.
+  - **Permission:** P and `edit_post` on the host post.
+  - **Input:** `row`, or `post` + `url`; `product` (0 = undo).
+  - **Refusals:** 404 `gone`, 409 `in_content`, 422 `no_product`. Post content is never edited.
+- `create-products-from-detected-links`:
+  - **Annotations:** W O Q, background; P.
+  - **Output:** `created`, `quota_left_today`. 409 `affibloom_busy` when locked; 409 `affibloom_auto_detect_off` when the setting is off.
+
+**Commit:** "Let AI agents act on link opportunities"
+
+## Task AG42: `check-product-link`, `run-due-jobs`
+
+**Files:** `LinkCheckService::check` (exists); the CLI's result wording stays in `CheckLinksCommand`. New `src/Application/Jobs/DueJobsRun.php`: the controller's `{status, message, ran}` logic, which `JobsController` now calls. Tests.
+
+**Abilities** (both P):
+- `check-product-link`:
+  - **Annotations:** W O Q (Amazon items).
+  - **Input:** `id`.
+  - **Output:** `result` (`ok`, `broken`, `out_of_stock`, `not_sent`, `skipped`), `issue`, `since`, `quota_left_today`.
+  - A first failure schedules the second check in an hour, as cron does.
+- `run-due-jobs`:
+  - **Annotations:** W O Q, background.
+  - **Input:** `limit` (1–3).
+  - **Output:** `ran`, `cron_works`.
+  - The description says it runs only when WP-Cron is broken.
+
+**Commit:** "Let AI agents check a link now and run stuck jobs"
+
+## Task AG43: `search-amazon`, `lookup-amazon-item` (`AmazonResults`, `AmazonLookup`)
+
+**Files:**
+- New `src/Application/Amazon/AmazonResults.php`: `search_item` shaping, `AmazonController.php:209-219`.
+- New `src/Application/Amazon/AmazonLookup.php`: the CLI-only checks from `AmazonCommand.php:79-101` (ASIN, store, not set up, refused) and `--raw`. `AmazonCommand` calls it; its printing stays in the CLI.
+- Tests: `AmazonControllerSearchTest`, `AmazonCommandTest`, `AmazonLookupTest`, `AmazonWriteAbilitiesTest`.
+
+**Abilities:**
+- `search-amazon`:
+  - **Annotations:** W O Q; P.
+  - **Input:** `keywords`, `page` (1–10).
+  - **Output:** `items` (asin, title, image, price, url), `page`, `has_more`, `quota_left_today`.
+  - The description says results are kept for an hour for `create-products`.
+- `lookup-amazon-item`:
+  - **Annotations:** W O Q; P (`raw`: S).
+  - **Input:** `asin`, `country`?, `cached_only`, `raw`, `resources` (array) or `all_resources`.
+  - **Output:** the normalised item, `raw`?, `quota_left_today`.
+  - `cached_only` makes no Amazon call. It covers `ext:Api::amazon_product`.
+
+**Commit:** "Let AI agents search Amazon and look up an item"
+
+## Task AG44: `refresh-product-amazon`, `start-amazon-bulk-sync`
+
+**Files:** `AmazonResults` gains the refresh shaping and the error map (`AmazonController.php:295-326`); `AmazonController` delegates; tests.
+
+**Abilities** (both P):
+- `refresh-product-amazon`:
+  - **Annotations:** W O Q.
+  - **Input:** `id`.
+  - **Output:** name, renamed, image_url, features, price, out_of_stock, last_updated, `quota_left_today`.
+  - **Refusals:** 404, 422 `not_amazon`, 409 `not_configured`, 502 `failed` (with the kind, e.g. Throttled).
+  - The description says the data is stored even when the image is missing (502 `no_image`).
+- `start-amazon-bulk-sync`:
+  - **Annotations:** W O Q, background.
+  - **Input:** `dry_run` (pending count, quota needed).
+  - **Output:** `AmazonStatus::sync_answer` + `quota_left_today`.
+  - **Refusals:** 409 running or not configured; 400 nothing pending.
+
+**Commit:** "Let AI agents refresh Amazon data and start a bulk sync"
+
+## Task AG45: `validate-amazon-credentials`, `set-default-tracking-id`
+
+**Abilities:**
+- `validate-amazon-credentials`:
+  - **Annotations:** W O; S.
+  - **Input:** `credential_id`, `secret`, `partner_tag`, `version`, `country`.
+  - **Output:** `state`, `message`, never the secret or credential ID.
+  - **Refusals:** 422 missing, 401 rejected, 503 unavailable.
+  - Cleaning as `AmazonController.php:337-344`, moved into `AmazonResults::credentials_input`.
+  - Test: `AmazonWriteAbilitiesTest::test_the_secret_is_in_no_output_and_no_log_line`.
+- `set-default-tracking-id`:
+  - **Annotations:** W I; S.
+  - **Input:** `tracking_id`.
+  - **Output:** `tracking_id`.
+  - A refusal (REST answers 200 `tracking-refused`) becomes 422 `affibloom_invalid_tracking_id`.
+
+**Commit:** "Let AI agents connect Amazon and set the tracking ID"
+
+## Task AG46: `update-settings`, `update-display-settings` (`SettingsSave`)
+
+**Files:** new `src/Application/Settings/SettingsSave.php`, from `SettingsRestController::save_tab` (165-209) and `save_display` (219-238). `SettingsRestController` uses it in **off** mode (unchanged) and the abilities in **keep** mode. `SettingsAccess::save` (Extension) keeps calling `SettingsService::import` and is unchanged: the Migrator saves `permission` through it from WP-CLI. Tests: `SettingsRestControllerSaveTest` (characterization), `SettingsSaveTest`, `SettingsWriteAbilitiesTest`.
+
+**Interfaces:** `SettingsSave::tab( string $tab, array $values, bool $keep_missing, bool $is_admin ): array{saved: list<string>, refused: list<string>, notice: string}`. It contains:
+- the admin-only keys (`permission`, `delete_data_on_uninstall`): refused for a non-admin. `$is_admin` comes from the caller (REST and the ability pass `current_user_can( 'manage_options' )`), so `SettingsSave` itself never reads the current user;
+- the geni.us switch, the credentials save for `amazon`/`setup_amazon`, the scan-scope rebuild, and `affibloom_settings_saved`.
+
+`SettingsSave::display( string $type, array $values, bool $keep_missing, bool $clear_phone_overrides ): array` merges `elements` and the phone layout with the current config in keep mode.
+
+**Abilities** (both S):
+- `update-settings`:
+  - **Annotations:** W I.
+  - **Input:** `tab` (enum), `values` (object whose keys are checked against the tab's fields in the callback, refused keys listed).
+  - **Output:** `saved`, `refused`.
+  - The admin-only keys need `manage_options`: 403 `affibloom_admin_only`, not a silent keep. This check comes before the confirm check.
+  - **Confirm:** `Confirm::When`. Changing `permission` or `delete_data_on_uninstall` to a value different from the stored one needs `confirm: true`. The refusal lists `would_change: [{key, from, to}]`.
+  - **Tests:**
+    - `SettingsWriteAbilitiesTest::test_changing_permission_needs_confirm_and_lists_the_change`
+    - `::test_turning_on_delete_data_on_uninstall_needs_confirm`
+    - `::test_sending_the_stored_value_needs_no_confirm`
+    - `::test_a_non_admin_is_refused_before_confirm_is_asked`
+    - `::test_an_unconfirmed_change_writes_nothing`
+- `update-display-settings`:
+  - **Annotations:** W I.
+  - **Input:** `type` (single, grid, list), `values`, `clear_phone_overrides`.
+  - **Output:** `saved`, `refused`.
+
+**Commit:** "Let AI agents change settings without turning off what they did not mention"
+
+## Task AG47: `reset-display-settings`, `apply-link-default-to-all`
+
+**Files:** `LinkDefaultsService` gains `count_affected( string $key, bool $on ): int` for `dry_run` (a count query on `ProductRepository`). `SettingsRestController::reset_display` loses nothing; its reload URL stays REST's. Tests.
+
+**Abilities** (both S):
+- `reset-display-settings`: D. `confirm`. Output: `reset: true`. The description says it also resets shared display-tab keys such as `show_disclosure`.
+- `apply-link-default-to-all`: D, `Confirm::Always`, preview `LinkDefaultsService::count_affected`.
+  - Input: `key` (enum of `LinkDefaultsService::KEYS`), `on`, `dry_run`, `confirm`.
+  - Output: `updated`; for a dry run, `dry_run: true` and `would_update`.
+  - The refusal without `confirm` carries the preview's `would_update`.
+  - Tests:
+    - `SettingsWriteAbilitiesTest::test_link_default_dry_run_writes_nothing`: `ProductRepository::set_flag_for_all` is never called; on plugin-dev the products' flags are the same before and after.
+    - `::test_link_default_dry_run_with_confirm_still_writes_nothing`
+    - `::test_link_default_without_confirm_lists_the_count`
+
+**Commit:** "Let AI agents reset display settings and apply a link default to every product"
+
+## Task AG48: `add-icon`, `remove-icon` (`IconUpload`)
+
+**Files:** new `src/Application/Icons/IconUpload.php` (the attachment checks from `IconsController.php:99-103`: `read_post`, image, SVG/PNG/WebP); `IconsController` delegates; tests.
+
+**Abilities** (both S):
+- `add-icon`: W. `attachment_id`. Output: `class`. Refused icons: 422 `affibloom_icon_refused` (REST: 200 with a failure flag).
+- `remove-icon`: D. `class`, `confirm`. Refused: 422 `affibloom_icon_kept` (built-in or unknown).
+
+**Commit:** "Let AI agents add and remove button icons"
+
+## Task AG49: `rebuild-link-index`
+
+**Files:** `src/Application/LinkIndex/LinkIndexer.php`, `src/Application/LinkIndex/LinkIndexRebuild.php`, `Definitions/`; tests `LinkIndexerTest`, `LinkIndexRebuildTest`, `SettingsWriteAbilitiesTest`.
+
+**Interfaces:**
+- `LinkIndexer::scan( int $host_id ): ?array`: the read half of `index()`. It finds and classifies the post's links and writes nothing. `index( $host_id, $dry_run )` becomes `scan()` followed by the write, and with `$dry_run` it returns `scan()`. So the CLI's `--dry-run` keeps its output, pinned by `LinksCommandTest`.
+- `LinkIndexRebuild::preview_post( int $post_id ): LinkIndexStats`: built on `scan()` only. It is a separate read method, as the confirm and dry-run rule requires, and never calls `run_inline`.
+
+**Abilities:** `rebuild-link-index`: W; S; `Confirm::Never`; preview `LinkIndexRebuild::preview_post`.
+- **Input:** `scope` (`all`, `post`), `post_id` (with `post`), `dry_run`. A dry run needs `scope: post`; with `all` it answers 422 `affibloom_dry_run_needs_post`.
+- **Output:** `started`, or the post's figures; for a dry run, `dry_run: true` and `would_index` (the same figures).
+- **Tests:**
+  - `LinkIndexRebuildTest::test_preview_post_writes_nothing`: no repository write and no `affibloom_link_index_indexed` action. On plugin-dev, the post's index rows are the same before and after.
+  - `SettingsWriteAbilitiesTest::test_link_index_dry_run_writes_nothing`
+  - `::test_link_index_dry_run_with_scope_all_is_refused`
+- **Refusals:** 409 `affibloom_rebuild_running`.
+- Covers the REST route, `wp affibloom links`, and the cron start/batch hooks (they continue what this starts).
+
+**Commit:** "Let AI agents rebuild the link index"
+
+## Task AG50: `run-background-task`, `run-cleanup-task` (`RunNow`, `BackgroundTaskStatus`)
+
+**Files:**
+- New `src/Application/Jobs/RunNow.php`: one bounded pass per task, under the same lock, `JobSlots` and `CpuGuard` as its cron handler.
+- The handlers' guarded bodies move from `Interface/Cron/{AmazonImportCron,AmazonRefreshCron,LinkCheckCron,LinkIndexCron,GeniusCleanupCron,ClickRetentionCron}` and `Interface/Hooks/LogHooks::prune` into `RunNow` methods, and the cron classes call them.
+- New `src/Application/Jobs/BackgroundTaskStatus.php` (geni.us clean-up and auto-detect queues). `get-system-status` gains `queues`, `quota_left_today` and `sitestripe_notice` (design 5.8, deferred from part 1).
+- Tests: characterization per cron class, `RunNowTest`, `SystemWriteAbilitiesTest`, `SystemStatusTest`.
+
+**Interfaces:**
+- `RunNow::pass( string $task ): array{task:string, ran:bool, reason?:string, progress:array}` for `amazon_import`, `price_refresh`, `link_check_pass`, `link_index_daily`, `genius_cleanup`.
+- `RunNow::cleanup( string $task ): array{deleted:int}` and `RunNow::cleanup_count( string $task ): array{would_delete:int}`, for `click_retention` and `log_prune`. `cleanup_count` is a separate read method (`COUNT(*)` with the same cut-off; the matching log files listed, not removed), so the preview cannot write.
+
+**Abilities** (both S):
+- `run-background-task`:
+  - **Annotations:** W O Q, background for the Amazon tasks.
+  - **Input:** `task` (enum).
+  - **Output:** the pass result and `quota_left_today`.
+  - A held lock answers `ran: false, reason: "locked"`, not an error.
+- `run-cleanup-task`:
+  - **Annotations:** D; `Confirm::Always`; preview `RunNow::cleanup_count`.
+  - **Input:** `task`, `dry_run`, `confirm`.
+  - **Output:** `deleted`; for a dry run, `dry_run: true` and `would_delete`.
+  - **Tests:**
+    - `SystemWriteAbilitiesTest::test_cleanup_dry_run_writes_nothing`: no `DELETE` query and no file removed. On plugin-dev, the click table's row count and the log folder's files are the same before and after.
+    - `::test_cleanup_without_confirm_lists_the_count`
+
+**Ledger:** the 7 cron keys mapped to `run-background-task`; adds `cron:affibloom_daily#click_retention` and `#log_prune` notes to `run-cleanup-task`'s `covers`.
+
+**Commit:** "Let AI agents run one pass of a background job or a clean-up now"
+
+## Task AG51: `repair-database`, `run-upgrade`
+
+**Files:** new `src/Application/Shell/TableSetup.php` behind a port (`Domain/Schema/Tables`, implemented by `Infrastructure/Schema/AffibloomTables`): `repair(): list<array{table:string, result:string}>`, the loop in `DbStatusScreen.php:37-60`, which now calls it. `UpgradeCommand` keeps its printing; `Upgrader::run` exists. Tests.
+
+**Abilities:**
+- `repair-database`: W I; S. Output: one row per table.
+- `run-upgrade`: W; **M**. Output: `result` (`nothing`, `locked`, `done` + steps, `failed` + step + message). `failed` answers 500 `affibloom_upgrade_failed`.
+
+**Ledger:** adds `screen:db-status` to `repair-database`'s `covers`.
+
+**Commit:** "Let AI agents repair Affibloom's tables and run a pending upgrade"
+
+## Task AG52: `dismiss-notice`
+
+**Files:** `SiteStripeNotice::dismiss` and its state move to `src/Application/Shell/SiteStripeNotice.php` (the Admin class delegates). Tests.
+
+**Ability:** `dismiss-notice`: W I. Input `notice`:
+
+| `notice` | Calls | Permission |
+|---|---|---|
+| `amazon_bulk_sync` | `BulkSyncService::dismiss` | P |
+| `amazon_import` | `AmazonImportStatusService::dismiss` | P |
+| `sitestripe` | `SiteStripeNotice::dismiss` | S |
+| `intro_links`, `intro_domains`, `intro_content` | `IntroBoxes::hide` | P |
+| `dashboard_tour` | `TourState::finish` | P |
+| `setup_wizard` | `SetupState::finish` | S |
+
+The permission callback checks per notice. An unknown notice gives 400 (REST ignores unknown intro boxes).
+
+**Commit:** "Let AI agents dismiss Affibloom's notices"
+
+## Task AG53: `import-product`, `migrate-product-meta`
+
+**Common to AG53–AG55:**
+- **Permission:** `Permissions::admin()` (`manage_options`).
+- **Annotations:** D.
+- **Input:** `confirm` required.
+- **Description:** starts "Migration: skips the checks the screens make."
+- **Wrapping:** each wraps the Extension adapter (the only implementation). The adapter first gains the guard it lacks, so helper plugins get it too:
+  - the ID must be an Affibloom product (`ProductRepository::is_product`, any status: the Migrator dates trashed and retired products);
+  - `InvalidArgumentException` → 422 via `Errors::from`.
+
+**Abilities:**
+- `import-product`:
+  - **Input:** every `ProductAccess::import` field, `dates` (`created`, `modified`), `domain`.
+  - **Output:** `id`.
+  - It does not check duplicates, apply the tracking-tag rule or fetch anything, as today.
+- `migrate-product-meta`:
+  - **Input:** `id`, and any of `slug`, `old_slugs`, `cloak`, `created`, `modified`, `domain`, `retire_to` (a product ID).
+  - **Output:** the changed keys.
+  - `retire_to` (0 = retire with no pointer) calls `ProductAccess::retire`, the Extension's own path. That path now refuses a `to` that is not 0, is the product itself, or is not an Affibloom product (`is_product`). A retire with the screen's rules (owner check, locations moved) is `repoint-product`.
+  - **Why not `ProductService::repoint`:** it refuses `to = 0` and needs a typed link the target owns. The Migrator retires with no pointer whenever Lasso's target has no product (its `ProductsStep`), so routing the Extension through repoint would turn those rows into errors. Keeping one plain retire for the Extension and the ability keeps both on one path. Design §4.2 says the same.
+  - `date_product` (`WpPostDates::set`, wired in `Plugin.php`) refuses an ID that is not an Affibloom product, through `is_product` (any status).
+  - Tests:
+    - `ProductAccessTest::test_retire_accepts_no_pointer`
+    - `::test_retire_refuses_a_dangling_pointer`
+    - `::test_retire_refuses_itself`
+    - `::test_date_accepts_a_trashed_product`
+    - `::test_date_refuses_a_page`
+
+**Commit:** "Let administrators' AI agents import products and their history"
+
+## Task AG54: `import-amazon-data`, `import-link-issue`, `import-clicks`, `set-original-link`
+
+**Abilities** (M, D, `confirm`):
+- `import-amazon-data`:
+  - **Input:** `asin`, `country`, the stored fields.
+  - It stores the row as given, with source `imported`, as the Extension does today. There is no `complete()` check: imported rows can be partial, and a later refresh fills them.
+- `import-link-issue`:
+  - **Input:** `product`, `issue` (enum), `since`, `checked`.
+  - It refuses non-product IDs (as today: "No product N.").
+- `import-clicks`:
+  - **Input:** `product`, `clicks`.
+  - **Output:** `clicks`.
+  - The description says it replaces today's imported figure for that product and that the Dashboard counts it for 30 days.
+  - `ClickAccess::import` now refuses an ID that is not an Affibloom product (`is_product`, any status).
+- `set-original-link`:
+  - **Input:** `post`, `url`, `original`.
+  - **Output:** `updated` (0 when the index has no row; an existing original is kept).
+
+**Commit:** "Let administrators' AI agents import link history, clicks and original links"
+
+## Task AG55: `manage-ai-text`, `put-table`
+
+**Files:** `AiTextService::all(): list<array{key:string, text:string}>` (new); tests.
+
+**Abilities** (M, D, `confirm`):
+- `manage-ai-text`:
+  - **Input:** `action` (`list`, `get`, `store`), `prompt`, `text` (the ability cleans it with `wp_kses_post` before `AiTextService::store`, as it is drawn; the Extension's `store_ai_text` is unchanged).
+  - **Output:** `items`, or `text`.
+  - Ruling: kept as one ability as the design says, with `list` and `get` inside a D ability. They need `confirm` too, which costs a little friction and no risk.
+- `put-table`:
+  - **Input:** `id` (0 = new), the whole table (`TableAccess::put` keys).
+  - **Output:** `id`, `revision`.
+  - The description says it replaces the whole table with no revision check.
+  - It refuses unknown products and fields (today's checks). No new check is added: the Migrator writes tables through the same `TableAccess::put`.
+
+**Commit:** "Let administrators' AI agents manage stored AI texts and replace whole tables"
+
+## Task AG56: The whole catalog — permission matrix, guide, inventory
+
+**Files:** `tests/Unit/Interface/Abilities/PermissionMatrixTest.php` grows to all 106 abilities × 4 users:
+- an administrator;
+- an Editor while Permission = Editor (P and S);
+- an Editor while Permission = Administrator (nothing but IB);
+- an Author (IB only; never `edit_post` on others' posts).
+
+New `CatalogRulesTest::test_the_catalog_has_106_abilities_and_the_ledger_no_pending_key`.
+
+`src/Interface/Abilities/guide.md` gains a "Changing things" section: which ability for which request, `confirm` and `revision`, quota. It is kept in step by `GuideAbilitiesTest`. It says nothing about any one connector.
+
+Docs:
+- `docs/reviews/entry-points.md` gains the 67 rows (ability, who may call, annotations).
+- `docs/admin-guide.md`: what agents can change, and that the permission setting governs them.
+- `docs/developer.md`: the abilities section.
+- `readme.txt` FAQ: "Can AI agents manage Affibloom?", connector-neutral, no new external service.
+
+**Commit:** "List every ability and who may run it"
+
+## Task AG57: End to end through two connectors and a low-permission user
+
+Run on plugin-dev only. Agent-free: no switch exists any more.
+
+**Accounts:** three test users, created with WP-CLI on plugin-dev:
+- `agent-editor-low`: Editor while Permission = Administrator;
+- `agent-author`: Author;
+- `agent-subscriber`: Subscriber.
+
+They are created with Rupash's approval of this plan, get random passwords that are never used or shown, and are deleted in step 6.
+
+**How a connector is driven:** inside WordPress, through the connector's own request handler, as a given user, so no password is handled by the Manager:
+- Easy MCP: `Easy_MCP_AI\MCP\Server::handle_message()` with `tools/list` and `tools/call`;
+- MCP Adapter: `rest_do_request()` to its server route (`initialize`, then `tools/call` of `mcp-adapter-execute-ability`).
+
+Rupash then repeats a short real-client run of each with his own Application Password.
+
+- [ ] **Step 1: Easy MCP only.**
+  - MCP Adapter deactivated, Easy MCP active, Affibloom's abilities switched on in Easy MCP's tools screen.
+  - As `magnumdev1`, a scripted pass (under 150 calls) through `wp_ability_affibloom_*`:
+    - list products;
+    - create a product from a non-Amazon URL;
+    - update it (one field, others kept);
+    - add it to group 6;
+    - build a table (create, add product, add row, add field, set cell);
+    - get the table's shortcode;
+    - dismiss and restore an opportunity on post 118;
+    - trash and restore the product;
+    - delete the test table and product with `confirm: true`, and check the same calls without `confirm` are refused;
+    - one migration ability (`manage-ai-text` `list`).
+
+  Every answer matches its output schema. Every run is one `ok` line in the AI Agents log.
+- [ ] **Step 2: MCP Adapter only.** Easy MCP deactivated, Adapter active; the same pass through `mcp-adapter-execute-ability`. Also: `mcp-adapter-discover-abilities` lists all 106, `guide` and `shortcode-reference` included.
+- [ ] **Step 3: Low-permission users,** through each connector in turn:
+  - `agent-subscriber` and `agent-author` are refused every P, S and M ability, and `agent-author` may run IB reads only;
+  - `agent-editor-low` is refused P and S writes;
+  - a refused call changes nothing (row counts before and after) and is logged as `refused`.
+- [ ] **Step 4: No connector.** Both deactivated: `wp ability list` still shows the 106; `wp ability run affibloom/list-groups` answers.
+- [ ] **Step 5: Rupash's real client.** Rupash connects his own client to each connector in turn, with his own Application Password, which he types himself. He asks:
+  - "List my Affibloom groups."
+  - "Add <url> as a product and put it in Kitchen Picks."
+  - "Trash it, then bring it back."
+  - "Delete it."
+
+  Expected: the client or the ability asks for confirmation before the delete.
+- [ ] **Step 6: Clean up.**
+  - Delete the test users.
+  - Delete the sample data: product 116, group 6, table 117, post 118, and anything the run created (`post list --post_type=affibloom_product --post_status=any --format=count` = 0).
+  - Leave the connectors as Rupash wants them; Easy MCP stays active unless he says otherwise. Deleting either plugin is his call.
+- [ ] **Step 7:** `composer lint && composer analyse && composer test:unit`.
+- [ ] **Step 8: Commit** — "Record the end-to-end check through two connectors".
+
+## Task AG58: The Affibloom Lasso Migrator still works against the new code
+
+The Migrator 1.0.10 (`D:\wpplugins\affibloom-lasso-migrator-1.0.10.zip`) writes to Affibloom only through the Extension API.
+- **Entry points:** its screens (it checks `Api::capability()` itself) and WP-CLI with no signed-in user: `wp affibloom-lasso migrate|convert|stamps|blocks|css|finish|verify`.
+- **No cron of its own:** it schedules nothing. Affibloom's own cron also runs with no user, so the contract test covers both contexts.
+- **Its own error handling:** every write sits in a `try` that catches `InvalidArgumentException` and reports the row as an error (`ProductsStep`, `GroupsStep::apply`, `IssuesStep`, `ViewsStep`). Any other exception stops the run.
+
+**Methods it calls (58):** `ai_text`, `amazon_product`, `block_for_shortcode`, `bulk_sync_dismissed`, `bulk_sync_pending`, `check_product`, `create_field`, `create_group`, `date_product`, `dismiss_bulk_sync`, `dismiss_issue`, `dismiss_opportunity`, `dismiss_sitestripe_notice`, `display_settings`, `field_definitions`, `finish_tour`, `group_members`, `groups`, `import_amazon_product`, `import_clicks`, `import_link_issue`, `import_product`, `imported_clicks`, `issue_dismissed_until`, `link_issue`, `link_ties`, `opportunity_dismissed`, `original_link`, `product_address`, `product_at_slug`, `product_domain`, `product_field_rows`, `product_fields`, `product_variants`, `product_with_link`, `put_table`, `rename_field`, `retire_product`, `save_display`, `save_settings`, `save_view`, `set_group_members`, `set_original_link`, `set_product_address`, `set_product_domain`, `set_product_field_rows`, `set_product_variants`, `settings`, `sitestripe_notice_dismissed`, `store_ai_text`, `table`, `tie_link`, `tour_done`, `trash_product`, `untie_link`, `update_group`, `update_product`, `views`, plus `version`, `capability` and `add_page` at start-up.
+
+**Every behaviour change part 3 makes to them:**
+
+| Method | Change (task) | Effect on the Migrator 1.0.10 |
+|---|---|---|
+| `trash_product` | Refuses an ID that is not an Affibloom product, with today's message "Could not trash product N." (AG32) | None: it trashes only products it has just imported |
+| `date_product` | Refuses an ID that is not an Affibloom product (today it writes any post). Any status passes (AG53) | None: it dates its own products, also right after trashing or retiring them |
+| `dismiss_issue` | Refuses an ID that is not an Affibloom product. Any status passes; bar names and `until` as today (AG33) | None |
+| `import_clicks` | Refuses an ID that is not an Affibloom product. Any status passes (AG54) | None |
+| `retire_product` | Refuses a `to` that is not 0, is the product itself, or is not an Affibloom product. `to = 0` still works (AG53) | None in a normal run: `to` is 0 or a product from its own map. A map entry pointing at a product deleted since becomes an error row instead of a dangling pointer |
+| `set_group_members` | Checks every product before changing anything: all or nothing. Same exception and message (AG34) | None: it sends published products only. A refused call now leaves the group unchanged instead of half-changed |
+| `rename_field`, `set_product_variants` | The same logic, moved into `FieldsService::change` and `VariantInput` (AG35, AG33) | None (pinned by the contract test) |
+
+**Left unchanged on purpose**, though an earlier draft of this plan changed them:
+- `update_product`: `DuplicateLink` would replace `InvalidArgumentException`, which the Migrator does not catch.
+- `save_settings`: the administrator-only rule would refuse `permission` in WP-CLI runs.
+- `save_display`: kept with `save_settings` on `SettingsService::import`.
+- `save_view`: the group check would refuse or alter views.
+- `tie_link`, `untie_link`, `dismiss_opportunity`: the screen's rules would apply to ties the Migrator's link conversion and revert make.
+- `set_product_field_rows`: the sanitisers would change stored values.
+- `put_table`: a new cell check could refuse tables it builds today.
+- `import_amazon_product`: a completeness check would refuse partial rows.
+- `store_ai_text`: cleaning at store would change stored text.
+
+Every other method it calls is outside part 3's changes.
+
+**Files:** `tests/Unit/Extension/ExtensionContractTest.php` (new; the name avoids "Lasso", which `NoLassoInCoreTest` keeps out of `src/` only); `tools/extension-contract.php` (new live harness, outside `src/`).
+
+- [ ] **Step 1 (batch C.1, before AG28): contract test.**
+  - **What it pins:** for each of the 58 methods, its answer and its exception type and message, with no signed-in user (`get_current_user_id()` 0, `current_user_can()` false), twice: `wp_doing_cron()` false (WP-CLI) and true (cron).
+  - **Cases it includes:**
+    - `save_settings( 'general', ['permission' => 'editor'] )` returns no refusal;
+    - `retire_product( $id, 0 )` succeeds;
+    - `date_product` on a trashed product succeeds;
+    - `set_group_members` with an unpublished product throws `InvalidArgumentException`;
+    - `update_product` with another product's link throws `InvalidArgumentException` "url: already_exists";
+    - `tie_link` ties a link to a draft product.
+  - **Expected:** PASS on today's code.
+  - **Afterwards:** each later task that touches an Extension adapter may change only its row in the table above, each with a test named for the change (e.g. `::test_trash_product_refuses_a_page`).
+- [ ] **Step 2 (batch C.1, before AG28): live baseline on plugin-dev.**
+  - **Loading:** `tools/extension-contract.php` loads the Migrator's classes from the zip, extracted to a scratch folder outside the site. The Migrator is not installed or activated.
+  - **Calls:** it drives the Migrator's own 19 `Infrastructure/Affibloom/Api*` adapters with Affibloom's real `Api`, so every call goes through the Migrator's real code.
+  - **Runs:** through `wp eval-file`, without `--user`, once plain and once with `DOING_CRON` defined.
+  - **Data:** it works on products, groups, fields, a table, a view and a post that it creates.
+  - **Restore:** before the run, `wp db export` to a scratch file; afterwards, `wp db import` of that file, which restores every setting it saved (`permission` included).
+  - **Output:** each call's answer or exception goes to `baseline.json`.
+  - **Expected:** no PHP warning, and no exception other than the ones the harness provokes on purpose. Under 300 requests.
+- [ ] **Step 3 (after AG55): live run on the new code.** The same harness → `after.json`; `diff` against `baseline.json`. Expected: the only differences are the table's rows, which the harness provokes on purpose:
+  - `trash_product`, `date_product`, `dismiss_issue` and `import_clicks` on a page ID;
+  - `retire_product` with a deleted `to`;
+  - `set_group_members` with one unpublished product, after which the group's members are unchanged.
+- [ ] **Step 4 (skipped by Rupash on 2026-12-18; reported as not run): a full migration.** plugin-dev has no Lasso and no Lasso data, so a real migration cannot run there. If Rupash provides a Local site that has them:
+  - **Before part 3:** with no `--user`, run `wp affibloom-lasso migrate --dry-run`, then `migrate`, then `verify`, and keep the reports.
+  - **After part 3:** run the same three commands again on a fresh copy of that site and compare the reports.
+  - Otherwise this step is reported as not run, and steps 1–3 are the evidence.
+- [ ] **Step 5:** `composer lint && composer analyse && composer test:unit`.
+- [ ] **Step 6: Commit** "Pin the Extension API the Lasso Migrator relies on" (steps 1–2 commit with batch C.1 as "Pin the Extension API's behaviour before part 3").
+
+## Exit check for part 3
+
+- `CoverageManifestTest`: the ledger's `pending` list is empty, and 106 abilities are registered.
+- AG58: `ExtensionContractTest` passes, and the live diff shows only the listed changes.
+- A fresh whole-part review on the most capable model over the part's range, plus a `wp-security-auditor` pass over every ability's permission, schema and annotations.
+- Rupash signs off. Release notes and the version bump are a separate step, only when he asks.
+
+## Cross-check: every write in the design and the audit, and where it lands
+
+| Design row (§5) | Ability | Task |
+|---|---|---|
+| 5.1 products (10 writes) | create-products, update-product, trash-products, restore-products, delete-product, repoint-product, start-bulk-add, dismiss-product-alert, set-product-variants, set-product-fields | AG30–AG33 |
+| 5.2 groups (7) | create-group, update-group, delete-group, add-group-products, remove-group-products, set-group-products, add-products-to-groups | AG34 |
+| 5.3 fields (3) | create-field, update-field, delete-field | AG35 |
+| 5.4 tables (14) | create-table … set-table-cell | AG37–AG40 |
+| 5.5 content (3) | set-opportunity-dismissed, assign-opportunity-product, create-products-from-detected-links | AG41 |
+| 5.6 reports (4) | check-product-link, save-view, delete-view, run-due-jobs | AG36, AG42 |
+| 5.7 Amazon (6) | search-amazon, lookup-amazon-item, refresh-product-amazon, start-amazon-bulk-sync, validate-amazon-credentials, set-default-tracking-id | AG43–AG45 |
+| 5.8 settings and system (12 of 13) | update-settings, update-display-settings, reset-display-settings, apply-link-default-to-all, add-icon, remove-icon, rebuild-link-index, run-background-task, run-cleanup-task, repair-database, run-upgrade, dismiss-notice | AG46–AG52 |
+| 5.8 `reset-intro-boxes` | **not exposed** (Rupash) | — |
+| 5.9 migration (8) | import-product, migrate-product-meta, import-amazon-data, import-link-issue, import-clicks, set-original-link, manage-ai-text, put-table | AG53–AG55 |
+| **Total** | **67** | |
+
+| Audit source | Entry points | Landing |
+|---|---|---|
+| `audit/rest.md` write routes | every write route in the ledger (`rest:POST/PUT/PATCH/DELETE …`) | the ability the ledger names; all 64 names above |
+| `audit/runtime.md` WP-CLI | `amazon get`, `check-links`, `links`, `upgrade` | lookup-amazon-item; check-product-link + run-background-task; rebuild-link-index; run-upgrade |
+| `audit/runtime.md` cron (14 hooks) | bulk add, bulk sync, refresh, import, link check, link index, auto-detect, geni.us, daily clean-ups | start-bulk-add, start-amazon-bulk-sync, run-background-task, check-product-link, rebuild-link-index, create-products-from-detected-links, run-cleanup-task |
+| `audit/runtime.md` Extension API writes | every ledger `ext:` key | its ledger ability (migration ones in AG53–AG55) |
+| `audit/admin.md` non-REST actions | DB Status repair, intro-box reset | repair-database; reset-intro-boxes not exposed |
+| `audit/admin.md` UI-only features, reader click beacon, lifecycle | — | not exposed, design §5.10 |

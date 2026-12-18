@@ -1,6 +1,6 @@
 # Affibloom × MCP: full audit, design and implementation plan
 
-Status: **approved by Rupash on 2026-12-18.** Phases 0–1 are planned in `docs/plans/phase-a-ai-agents.md`; nothing is built yet.
+Status: **approved by Rupash on 2026-12-18; revised the same day to be connector-neutral (section 0, which wins wherever the rest of this document differs).** Parts 1 and 2 (the foundation and the 39 reads) are built; part 3 (cleanup and the 67 writes) is planned in `docs/plans/phase-a-ai-agents.md` and waits for Rupash's approval.
 Date: 2026-12-18. Plugin audited: Affibloom **1.0.13** (the copy on the Local site `plugin-dev`, the same code as `affibloom-1.0.13.zip`).
 Detailed audit reports (every route, action, method and setting, with file:line): `audit/` next to this file.
 
@@ -11,6 +11,66 @@ Detailed audit reports (every route, action, method and setting, with file:line)
 | `audit/runtime.md` | WP-CLI, cron, the front-end runtime, shortcodes (62 attributes), the block (42 attributes), editor integrations, hooks, lifecycle, the Extension API, the data model |
 | `audit/services.md` | The 334 public service methods and who calls them, how services are wired, the data model and its enums, error conventions |
 | `audit/mcp-research.md` | The Abilities API (WP 7.1/7.2), MCP Adapter 0.7.4, client setup for Claude Code, Codex, Antigravity and OpenCode, handling many tools, security |
+
+---
+
+## 0. Revision: connector-neutral abilities, no Affibloom MCP servers (2026-12-18)
+
+**Decision (Rupash, 2026-12-18):** Affibloom ships **WordPress abilities only**. It does not set up, run or configure any MCP server. Any MCP connector that supports the WordPress Abilities API can then reach all of Affibloom. Examples include Easy MCP AI, the official MCP Adapter, and the WordPress connectors already on Rupash's sites. **Goal:** everything Affibloom can do is doable through any such connector, not just one.
+
+**Why this works.** Both connectors were read in their source on plugin-dev (Easy MCP AI 2.7.1, MCP Adapter 0.7.4) and Easy MCP was run against the 39 read abilities:
+- **Easy MCP** turns every ability that `wp_get_abilities()` returns into a tool named `wp_ability_<name>` (`includes/tools/class-dynamic-tool-registrar.php`). It runs the ability's own input check, `permission_callback` and `execute` as the signed-in user, and needs no Affibloom code. Its admin switches tools on; by default it holds writes for the admin and asks before destructive ones, based on the ability's annotations.
+- **MCP Adapter**'s default server lists abilities with `meta.mcp.public = true` whose `meta.mcp.type` is `tool` (the default). It skips `resource` and `prompt` types (`includes/Abilities/DiscoverAbilitiesAbility.php:93-98`).
+- **Other connectors** may reach abilities through core's REST API (`wp-abilities/v1`), which needs `show_in_rest`.
+
+**Rules every ability follows from now on:**
+1. **No connector dependency.** Abilities register on `wp_abilities_api_init` whenever the Abilities API exists, whether or not any connector is installed. No Affibloom code names, detects or calls a connector.
+2. **Every ability is reachable by every kind of connector:** `meta.show_in_rest = true`, `meta.mcp.public = true` (all 106, the migration abilities included), and `meta.mcp.type` left at its default (`tool`).
+3. **Safety lives in the ability, never in the connector:**
+   - its own `permission_callback`, built on the same capability as the screen (`Permissions`);
+   - a strict `input_schema` and an `output_schema` checked by tests;
+   - honest annotations: `readonly`, `destructive`, `idempotent`, `open_world`;
+   - `confirm` and `dry_run` follow one rule, enforced by the `Runner` (§4.3 "Confirm and dry run"). A destructive ability, and a call that would remove existing items or change who may use Affibloom, runs only with `confirm: true`. The refusal lists what would be removed or changed. A `dry_run: true` call only reads and never needs `confirm`;
+   - quota-spending abilities pass `RateGuard`, and secrets never appear in output or the agent log.
+
+   A connector that asks for approval is a bonus; Affibloom never relies on it.
+4. **Reuse, never copy:** every ability calls the Application service the screen or REST route calls. Logic still inside a controller moves into a service first, pinned by characterization tests (as in part 2).
+5. **The Extension API stays a trusted code API.** It is how helper plugins, the Affibloom Lasso Migrator first among them, write to Affibloom, often from WP-CLI with no signed-in user.
+   - No capability check is added to it, and no shared service checks the current user: capability checks live in abilities and REST routes.
+   - Each method keeps its signature, answer and exception contract (`InvalidArgumentException`).
+   - A method changes only to stop it damaging data. Plan part 3, task AG58, lists every such change and tests the Migrator against them.
+
+**What this changes in the rest of this document:**
+
+| Part of this document | Now |
+|---|---|
+| §1 non-goal "The MCP Adapter does that" | Any connector does that; Affibloom names none. |
+| §3 approach A (Affibloom's own servers + default-server fallback) | Replaced by approach F below. |
+| §4 diagram, §4.1 `McpServers`, the two endpoints, transport gates, `requiresUserInteraction` | **Removed.** No Affibloom MCP server, endpoint or server setting exists. |
+| §4.1 / Ability `toolset` (`affibloom` / `affibloom-admin` / migration) | **Removed** (`Toolset` enum and every use). Abilities are grouped only by their `category`. |
+| §4.1 `AgentAccess`, "Allow AI agents" (option `affibloom_agent_access`, error `affibloom_agents_off`) | **Removed.** It was never released (added after 1.0.13), so no upgrade step is needed. Who may do what is decided by each ability's permission, as on the screens. |
+| §4.1 `AgentLog` | Kept: every `affibloom/*` run and refusal is logged, whichever connector made the call. |
+| §4.1 `RateGuard` | Kept, inside the `Runner`, for the abilities that spend Amazon quota or start background jobs. |
+| §4.3 "Confirmation" via `requiresUserInteraction` on the direct servers | Replaced by rule 3 and §4.3 "Confirm and dry run": `confirm: true` in the input, enforced by the `Runner`. |
+| §5 "server" labels on every table | Ignore them; there are no servers. |
+| §5.8 `guide` and `shortcode-reference` as MCP resources (`mcp.type = resource`, `affibloom://` URIs) | **Plain read abilities** (type `tool`), so every connector lists them. The Adapter's default server skips resources, and Easy MCP treats them as tools anyway. |
+| §5.8 `get-system-status` "agent access on/off, MCP Adapter present" | **Removed** (`mcp_adapter_active`, the agent-access field). The queue, quota and SiteStripe fields stay. |
+| §5.8 `reset-intro-boxes` | **Not exposed** (Rupash): a screen-only preference (bring back the Opportunities intro boxes); added to §5.10. |
+| §5.9 migration toolset, "off by default", hidden from MCP, setting `agent_migration_tools` | **All 8 are ordinary abilities**, `mcp.public = true`, with no switch. Permission `manage_options` only, and all 8 are `destructive` with `confirm: true`, because they skip the rules the screens enforce. They stay because six features are reachable **only** through them (§8): stored AI texts, "use original URL", old slugs, product dates and domain, imported clicks, custom alert dismiss-until. |
+| §5.7 `lookup-amazon-item` marked R | **Not** `readonly`: it spends shared Amazon quota. `open_world: true`. The same for `search-amazon`, which also stores results. |
+| §5.6 `delete-view` marked W | `destructive`: it deletes a saved view for good. |
+| §7 Phase 4 (servers, AI agents card, endpoint URLs, client snippets, `?rest_route=` notes) and the MCP-server parts of Phases 5–6 | **Removed.** Connector setup belongs to the connector. The admin guide gets one short connector-neutral paragraph. |
+| §7 Phase 5 verification | Replaced by the part 3 end-to-end task: read, write and delete through **Easy MCP alone** and through **MCP Adapter alone** (never both active), plus a low-permission user who must be refused everything outside their role. |
+
+**Approach F (chosen):** abilities for every operation, connector-neutral. One ability per user-meaningful operation, the same catalog as approach A (§5), without Affibloom's servers.
+- Gains: works with any Abilities-API connector, needs nothing installed to register, and adds no settings screen. With no transport or login of its own, the review surface is smaller.
+- Costs: Affibloom cannot tune how a connector shows its tools (e.g. tool limits per server). Agents see whatever the connector lists. With 106 abilities, a connector that caps tools at 100 must let the admin switch some off, which Easy MCP does.
+
+**The catalog after this revision: 106 abilities.**
+- 39 reads, built in parts 1–2.
+- 67 writes, planned in part 3: the 59 writes of §5.1–5.8, without `reset-intro-boxes`, plus the 8 migration abilities of §5.9.
+
+Section 6 maps every audited entry point to one of them. The coverage test (`CoverageManifestTest`) fails until the ledger's `pending` list is empty.
 
 ---
 
@@ -250,16 +310,51 @@ Each one moves logic that is in a controller today. Afterwards the controller ca
 
 Also: the ~20 services that exist only inside one controller's constructor become memoised getters in `Plugin.php`, so REST, admin and abilities share one instance and one definition.
 
+**Added in the 2026-12-18 revision** (from mapping each write's code path; plan part 3 gives the details):
+
+| New service or method (Application) | Moves logic out of | Used by abilities |
+|---|---|---|
+| `Amazon/AmazonLookup` | `AmazonCommand` (CLI): the ASIN, store, "not set up" and "refused" checks, and `--raw` | `lookup-amazon-item` |
+| `Monetize/AutoDetectRun` | `AutoDetectCron::run`: the setting check, the 5-minute lock, the batch of 100 | `create-products-from-detected-links` |
+| `Jobs/DueJobsRun` | `JobsController::run_due`: the cron-health check and answer | `run-due-jobs` |
+| `Dashboard/SavedViewInput` | `DashboardController::save_view` filter cleaning, including the check that the group exists. The Extension's `ViewAccess::save` is unchanged (rule 5) | `save-view` |
+| `Shell/TableSetup` | the DB Status screen's `Table::create` loop. This replaces the `Shell/SystemStatus` row above for repairs | `repair-database` |
+| `GroupService::change`, `::set_members` | `GroupAccess::set_members` (Extension). Partial update: a key not sent is kept | `update-group`, `set-group-products` |
+| `FieldsService::change` | the merge `FieldAccess::rename` does | `update-field` |
+| `OpportunityService::row_for` | (new) finds an index row by post and link, so abilities can be addressed like the Extension. `OpportunityAccess` keeps its own tie, untie and dismiss (rule 5): they are the migration operations, and the Migrator's link conversion and its revert depend on them | `set-opportunity-dismissed`, `assign-opportunity-product` |
+| `AiTextService::all` | (new) the list of stored prompts | `manage-ai-text` |
+| `LinkDefaultsService::count_affected` | (new) the count behind `dry_run` | `apply-link-default-to-all` |
+
+Where an ability wraps an Extension adapter (the migration abilities, §5.9), it calls the adapter's own code, so helper plugins and agents share one path. Under rule 5 the adapters change only to stop data damage:
+- `trash_product`, `date_product`, `dismiss_issue` and `import_clicks` refuse an ID that is not an Affibloom product. Any status passes, because the Migrator dates and dismisses trashed and retired products.
+- `retire_product` stays a plain retire. It now refuses a `to` that is not 0, is the product itself, or is not an Affibloom product, and still accepts `to = 0` ("retired with no pointer").
+  - It does **not** go through `ProductService::repoint`. Repoint refuses `to = 0` and needs a typed link owned by the target. The Migrator retires with no pointer whenever Lasso's target has no product, so going through repoint would turn those rows into errors.
+  - `migrate-product-meta` uses this same path. `repoint-product` is the ability with the screen's rules.
+- `set_group_members` checks every product before it changes anything (all or nothing), with the same exception and message.
+- `save_settings` is unchanged. It is not a security gap: a plugin calling it runs in-process and could write the option directly, and the Migrator checks the user on its own screens. The administrator-only rule for `permission` and `delete_data_on_uninstall` applies to abilities and REST.
+
 ### 4.3 Conventions every ability follows
 
 - **Naming:** `affibloom/<verb>-<noun>`, lowercase with hyphens. MCP tool names become `affibloom-<verb>-<noun>`; with client prefixes they stay under 64 characters.
 - **Output:** structured data only. HTML appears only where it is the point (render and preview tools return `html`, `styles`, `script`).
 - **Paging:** every list takes `page` and `per_page` (max 50) and returns `total` and `pages`, so answers stay under client limits (Claude Code: 25k tokens).
 - **Partial updates:** a field that is not sent is not changed. This applies everywhere: products, settings, display, tables.
-- **Dry run:** `dry_run: true` on mass or risky writes (`update-product`, `apply-link-default-to-all`, `rebuild-link-index`, `start-bulk-add`, `start-amazon-bulk-sync`, `run-cleanup-task`). It returns what would change and how much quota it would use, and writes nothing. `update-product` dry runs use `ProductService::check`.
-- **Confirmation:** destructive tools require `confirm: true` in the input and say "confirm with the user first" in the description.
-  - On the direct servers they set `meta.mcp._meta['anthropic/requiresUserInteraction'] = true`, so Claude Code asks on every call.
-  - Codex's `default_tools_approval_mode = "writes"` works from the `readonly` hints.
+- **Confirm and dry run (one rule; revised 2026-12-18):**
+  - **Declared per ability.** Each ability declares a confirm policy and, optionally, a `preview`:
+    - `Always`: the destructive abilities;
+    - `When`: a check that reads the current state and lists what this call would remove or change;
+    - `Never`.
+  - **Schema.** `confirm` and `dry_run` are optional booleans, never in `required`. `confirm` exists unless the policy is `Never`; `dry_run` exists only where there is a preview.
+  - **Runner, after the input schema and the permission check:**
+    1. `dry_run: true` calls the preview and never the execute callback. It needs no `confirm`, and wins over `confirm: true`. A preview only reads.
+    2. Otherwise, `Always` needs `confirm: true`. `When` needs it only when its check lists something.
+    3. Without it: 400 `affibloom_confirm_required`, nothing written, with `data.would_remove` or `data.would_change` listing the items.
+  - **`When` abilities:**
+    - `set-group-products`, `set-product-variants`, `set-product-fields`: when the new list drops existing members, variants or rows;
+    - `update-settings`: when it changes `permission` or `delete_data_on_uninstall`.
+  - **Dry-run abilities:** `update-product` (`ProductService::check`), `apply-link-default-to-all`, `rebuild-link-index` (post scope), `start-bulk-add`, `start-amazon-bulk-sync`, `run-cleanup-task`. They return what would change and the quota it would use.
+  - **Annotations.** `destructive` when the policy is `Always`, or `When` guarding a removal. A `When` that guards a sensitive change and deletes nothing (`update-settings`) is not destructive.
+  - **Descriptions** say when `confirm` is needed and tell the agent to ask the user first.
 - **Optimistic locking:** table writes take the `revision` from `get-table`. A stale one returns 409 `affibloom_table_changed` with the current revision.
 - **Quota:** tools that call Amazon are `open_world: true`, return `quota_left_today`, and respect the reserve (4.1 `RateGuard`).
 - **Secrets:** never output. Credentials state is `not-set-up` | `saved` | `validated` | `refused`, plus `has_credential_id` and `has_secret`. The secret is write-only input to `validate-amazon-credentials` and is redacted in the agent log.
@@ -290,8 +385,8 @@ Columns:
 | `get-bulk-add-status` | Progress of the bulk add | R | P | `BulkAddService::progress` (without waking the job) |
 | `preview-product` | Render the product's box with unsaved values; nothing saved | R | P | `ProductPreviewBuilder` |
 | `dismiss-product-alert` | Hide a broken-link or out-of-stock bar for 7 days | W I | P | `AlertDismissal` → `LinkIssueQuery::dismiss` |
-| `set-product-variants` | Replace the product's URL variants (name + slug or tracking ID) | W I | P | `VariantInput`, `VariantService::replace` |
-| `set-product-fields` | Set the product's custom-field rows in order (attach, detach, values, visible, show name); `add_rating_field` gives Lasso's default 3.5 rating | W I | P | `ProductFieldRowsInput`, `FieldsService::update/attach/detach` |
+| `set-product-variants` | Replace the product's URL variants (name + slug or tracking ID). Needs `confirm: true` when it drops an existing variant; the refusal lists them | D I | P | `VariantInput`, `VariantService::replace` |
+| `set-product-fields` | Set the product's custom-field rows in order (attach, detach, values, visible, show name); needs `confirm: true` when it drops an existing row; the refusal lists them (no `add_rating_field`: no such code, plan part 3) | D I | P | `ProductFieldRowsInput`, `FieldsService::update/attach/detach` |
 | `list-product-locations` | Where the product is used (posts, places, clicks), paged, searchable | R | P | `LocationService::page/clicks` |
 
 ### 5.2 Groups: `affibloom` server (9)
@@ -305,7 +400,7 @@ Columns:
 | `delete-group` | Delete a group with no published products | D | P | `GroupService::delete` |
 | `add-group-products` | Add products to a group, at the end | W | P | `GroupService::add` |
 | `remove-group-products` | Remove products from a group (not from the library) | W | P | `GroupService::remove` |
-| `set-group-products` | Set the full member list in order (reorder or replace) | W I | P | `GroupService::reorder`, `GroupAccess::set_members` |
+| `set-group-products` | Set the full member list in order (reorder or replace). Needs `confirm: true` when it drops an existing member; the refusal lists them | D I | P | `GroupService::set_members` (moved from `GroupAccess::set_members`, which now calls it) |
 | `add-products-to-groups` | Bulk: add up to 50 products to groups by ID or new name (creates them) | W | P | `GroupService::append` |
 
 ### 5.3 Fields: `affibloom` server (5)
@@ -393,25 +488,25 @@ Columns:
 | Ability | Does | Ann. | Perm. | Reuses |
 |---|---|---|---|---|
 | `get-settings` | Every setting of every tab (general, display, amazon, logs, import + support keys), with allowed values, defaults and the detection choices (post types, custom/ACF fields) | R | S | `SettingsService::current/tabs`, `DetectionChoices` |
-| `update-settings` | Change some settings of one tab; missing switches **kept**; returns refused keys. `permission` and `delete_data_on_uninstall` need M (refused with a clear error, not silently kept). Side effects as the screen: geni.us job, index rebuild on scan-scope change, credentials | W I | S (+M) | `SettingsSave` (import semantics) |
+| `update-settings` | Change some settings of one tab; missing switches **kept**; returns refused keys. `permission` and `delete_data_on_uninstall` need M (refused with a clear error, not silently kept), and changing either needs `confirm: true` (the refusal lists `key`, `from`, `to`). Side effects as the screen: geni.us job, index rebuild on scan-scope change, credentials | W I | S (+M) | `SettingsSave` (import semantics) |
 | `get-display-settings` | Single, grid and list settings (theme, palette, elements, density, layout, columns) + display-tab keys | R | S | `DisplaySettingsService::current/config` |
 | `update-display-settings` | Change one display type's settings and display-tab keys, partially (element flags and phone overrides not sent are kept); `clear_phone_overrides` = "Use desktop layout" | W I | S | `SettingsSave` → `DisplaySettingsService::update_type` |
 | `reset-display-settings` | Reset every Display setting to factory defaults | D | S | `DisplaySettingsService::reset`, `SettingsService::reset_tab` |
 | `preview-display` | Render sample box, grid or list with unsaved display values | R | S | `DisplayPreviewBuilder` |
-| `apply-link-default-to-all` | Set one link switch (new_tab, nofollow, sponsored, show_disclosure, link_cloaking, detect_opportunities) on **every** product; `dry_run` gives the count | W D | S | `LinkDefaultsService::apply_to_all` |
+| `apply-link-default-to-all` | Set one link switch (new_tab, nofollow, sponsored, show_disclosure, link_cloaking, detect_opportunities) on **every** product; `dry_run` gives the count and writes nothing; otherwise `confirm: true` | W D | S | `LinkDefaultsService::apply_to_all` |
 | `list-icons` | Button icons (site CSS + added) | R | S | `IconService::all` |
 | `add-icon` | Add an icon from a media-library image (SVG/PNG/WebP) | W | S | `IconUpload`, `IconService::add` |
 | `remove-icon` | Remove an added icon | D | S | `IconService::remove` |
 | `get-link-index-status` | Index figures, rebuild progress/ETA, counts by link type | R | S | `LinkIndexStatus::figures`, `LinkLocationRepository` stats |
 | `rebuild-link-index` | `scope: all` (background) or `post` (index one post now); `dry_run` | W | S | `LinkIndexRebuild::start/run_inline` |
 | `run-background-task` | Run one bounded pass now of: `amazon_import`, `price_refresh`, `link_check_pass`, `link_index_daily`, `genius_cleanup`; returns progress; the rest continues by cron | W O Q | S | `RunNow` → `AmazonImport::run`, `PriceRefreshService::tick/process`, `LinkCheckService::run_all/start_pass`, `LinkIndexRebuild::daily`, `GeniusCleanupService::run` |
-| `run-cleanup-task` | `click_retention` (delete clicks > 400 days) or `log_prune` (logs > 14 days) now | D | S | `ClickRetention::run`, `LogFiles::prune` |
+| `run-cleanup-task` | `click_retention` (delete clicks > 400 days) or `log_prune` (logs > 14 days) now; `dry_run` gives the count and writes nothing; otherwise `confirm: true` | D | S | `ClickRetention::run`, `LogFiles::prune` |
 | `get-logs` | Newest log lines of a log type (incl. the new agent log) | R | S | `LogFiles::newest` |
 | `get-system-status` | Version, requirements, WP-Cron health, upgrade pending or failed, update available, custom tables status, setup and tour state, SiteStripe notice state, status of every background queue (incl. geni.us clean-up and auto-detect), agent access on/off, MCP Adapter present, quota left | R | S | `SystemStatus`, `BackgroundTaskStatus`, `SiteStripeNotice` |
 | `repair-database` | Create or repair Affibloom's tables (as the DB Status page does on view) | W I | S | `SystemStatus` → `Table::create` |
 | `run-upgrade` | Run pending upgrade steps now | W | M | `Upgrader::run` (+ `UpgradeLock`) |
 | `dismiss-notice` | `notice`: amazon_bulk_sync, amazon_import, sitestripe, intro_links, intro_domains, intro_content, dashboard_tour, setup_wizard | W I | P (sitestripe, setup_wizard: S) | `BulkSyncService::dismiss`, `AmazonImportStatusService::dismiss`, `SiteStripeNotice` (moved to App), `IntroBoxes::hide`, `TourState::finish`, `SetupState::finish` |
-| `reset-intro-boxes` | Bring back the Opportunities intro boxes | W I | P | `IntroBoxes::reset` |
+| ~~`reset-intro-boxes`~~ | Not exposed (§0, §5.10): a screen-only preference | — | — | — |
 
 With the 3 admin Amazon tools from 5.7, the `affibloom-admin` server has 23 tools. The two resources below are served by both Affibloom servers and the default server.
 
@@ -429,7 +524,7 @@ These wrap the Extension API's raw import writes. They skip the normal rules on 
 | Ability | Wraps (Extension API) |
 |---|---|
 | `import-product` | `import_product` + `set_product_domain`: create a product from full field values with no HTTP. Moved here because it skips rules the screen enforces (no duplicate check against `allow_duplicates`, no tracking-tag rule, nothing fetched) |
-| `migrate-product-meta` | `set_product_address` (slug, old slugs, cloak), `date_product`, `set_product_domain`, `retire_product` |
+| `migrate-product-meta` | `set_product_address` (slug, old slugs, cloak), `date_product`, `set_product_domain`, `retire_product` (a plain retire, `to = 0` allowed; not `ProductService::repoint`, §4.2) |
 | `import-amazon-data` | `import_amazon_product` |
 | `import-link-issue` | `import_link_issue`, `dismiss_issue` with custom until |
 | `import-clicks` | `import_clicks` |
@@ -450,6 +545,7 @@ These wrap the Extension API's raw import writes. They skip the normal rules on 
 | Front-end rendering on page view (redirects, link rewriting, GA tag, JSON-LD output, asset loading) | Happens for readers, not operations. Agents configure them via settings and **verify** them with `resolve-cloaked-link`, `inspect-post-links`, `get-schema-preview`, `render-display`. |
 | Editor UI integrations (display modal, block sidebar, Classic button, Elementor widget, Rank Math analyser, location selector, command palette, core link search) | Human editor UIs. Their server operations are covered: product/group/table search (`list-*`), rendering (`render-display`), shortcode conversion (`parse-`/`build-shortcode`). Placing a display in a post is done with WordPress's post tools using `build-shortcode` output. |
 | Extension pages added by helper plugins (N12) | Owned by the helper plugin. |
+| `reset-intro-boxes` (bring back the Opportunities intro boxes) | A screen-only preference (Rupash, §0); nothing an agent needs to do. |
 
 ---
 
@@ -795,16 +891,20 @@ This is a project, not a small change.
 |---|---|---|
 | Use the Abilities API + official MCP Adapter | Rupash | Yes |
 | Coverage target | Rupash | 100% of features; exclusions only where 5.10 explains |
-| Bundle the Adapter or depend on it | Claude | Depend on it, **optionally** (soft): Affibloom works without it; abilities still register; no `Requires Plugins` header, so non-agent users are not forced to install it |
+| Bundle the Adapter or depend on it | Claude → Rupash (§0) | Neither: Affibloom depends on **no** connector. Abilities register with none installed; any Abilities-API connector (Easy MCP, MCP Adapter, others) reaches them |
 | Tool shape | Claude | One ability per user-meaningful operation (107), not per REST route |
-| Servers | Claude | Two direct-tool servers (<100 tools each, for Antigravity's reported cap) + the Adapter's default server as fallback |
+| Servers | Rupash (§0) | None. Affibloom ships abilities only; servers, endpoints, toolsets and the setup card are removed |
 | Partial-update meaning for settings | Claude | Missing switches are kept (Extension `import` semantics) |
 | Admin-only setting keys from a non-admin agent | Claude | Refuse with an error instead of silently keeping (REST keeps its current silent behaviour) |
-| Raw migration writes (incl. `import-product`) | Claude | Exposed as a separate toolset, **off by default**, admin-only. Features reachable only there (stored AI texts, "use original URL", old slugs, product dates and domain, imported clicks, custom alert dismiss-until) count as covered |
-| Agent access | Claude | Site switch **Allow AI agents**, off by default, admin-only |
+| Raw migration writes (incl. `import-product`) | Claude → Rupash (§0) | Ordinary abilities, `mcp.public`, no switch; `manage_options` only, `destructive` + `confirm: true`. Features reachable only there (stored AI texts, "use original URL", old slugs, product dates and domain, imported clicks, custom alert dismiss-until) count as covered |
+| Agent access | Claude → Rupash (§0) | No site switch (removed, never released). Each ability's own permission decides, as on the screens |
 | Quota reserve | Claude | Agent calls made for a user may use the 864-call reserve like a person's; background and bulk agent jobs may not |
 | Trash restore | Claude | Add `restore-products` (the only new feature), since agents could not otherwise undo a trash |
 | Reader click beacon | Claude | Not exposed |
 | Inserting displays into posts | Claude | Not in Affibloom; agents use WordPress post tools with `build-shortcode` output |
-| Agent activity log | Claude | Existing Affibloom log files (`LogType::Agent`), always on while agent access is on |
+| Agent activity log | Claude | Existing Affibloom log files (`LogType::Agent`), always on |
 | Permission oddities in REST (authors reading products, GET routes that write) | Claude | Abilities match the screens' permissions; GET-side writes are not copied |
+| Connector | Rupash (§0) | Any connector that supports the Abilities API; tested with Easy MCP alone and MCP Adapter alone |
+| Every ability public | Rupash (§0) | `show_in_rest` and `mcp.public` on all 106; `guide` and `shortcode-reference` are plain tools, not resources |
+| Approval | Rupash (§0) | Never left to the connector: permission, schemas, annotations and `confirm: true` live in each ability |
+| Write coverage | Rupash (§0) | All 59 writes plus the 8 migration abilities; only `reset-intro-boxes` stays out |
