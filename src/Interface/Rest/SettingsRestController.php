@@ -59,7 +59,7 @@ final class SettingsRestController implements Module {
 	public function __construct(
 		private LinkDefaultsService $defaults,
 		private SettingsService $settings,
-		private DisplaySettingsService $display,
+		DisplaySettingsService $display,
 		private CredentialsService $credentials,
 		GeniusCleanupService $genius,
 		private Template $template
@@ -240,8 +240,7 @@ final class SettingsRestController implements Module {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function reset_display( WP_REST_Request $request ): WP_REST_Response {
-		$this->display->reset();
-		$this->settings->reset_tab( 'display' );
+		$this->save->reset_display();
 
 		$type = DisplayType::from( sanitize_key( (string) $request->get_param( 'type' ) ) );
 

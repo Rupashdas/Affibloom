@@ -135,6 +135,17 @@ final class SettingsSave {
 	}
 
 	/**
+	 * Puts the whole Display screen back to Lasso's factory defaults, as its Reset Settings does (Task AG47): every display
+	 * type (theme, colours and labels, elements, density, layout) and the grid's column count, and every field of the
+	 * display tab, which includes `show_disclosure`, a key the General tab shares. No other setting changes, and no
+	 * `affibloom_settings_saved` hook fires (the screen's reset fires none).
+	 */
+	public function reset_display(): void {
+		$this->display->reset();
+		$this->settings->reset_tab( 'display' );
+	}
+
+	/**
 	 * Saves one display type's configuration (the per-type half of the Display screen; the site-wide fields are the
 	 * `display` tab, saved by tab()).
 	 *

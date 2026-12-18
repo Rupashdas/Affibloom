@@ -94,6 +94,7 @@ final class AbilityCatalogFactory {
 	 * @param Closure $bulk_sync          Closure(): BulkSyncService.
 	 * @param Closure $amazon_credentials Closure(): CredentialsService.
 	 * @param Closure $settings_save      Closure(): SettingsSave.
+	 * @param Closure $link_defaults      Closure(): LinkDefaultsService.
 	 * @param Closure $guide_path        Closure(): string, the path of the guide file.
 	 */
 	public function __construct(
@@ -150,6 +151,7 @@ final class AbilityCatalogFactory {
 		private readonly Closure $bulk_sync,
 		private readonly Closure $amazon_credentials,
 		private readonly Closure $settings_save,
+		private readonly Closure $link_defaults,
 		private readonly Closure $guide_path,
 	) {}
 
@@ -177,7 +179,7 @@ final class AbilityCatalogFactory {
 				new SettingsAbilities( $this->settings, $this->display, $this->display_preview, $this->icons, $this->link_index_status, $this->log_reader, $now ),
 				new AmazonAbilities( $this->amazon_status ),
 				new AmazonWriteAbilities( $this->amazon_search, $this->amazon_lookup, $this->amazon_quota, $this->amazon_data, $this->bulk_sync, $this->product_service, $this->amazon_credentials, $this->settings ),
-				new SettingsWriteAbilities( $this->settings_save, $this->settings ),
+				new SettingsWriteAbilities( $this->settings_save, $this->settings, $this->link_defaults ),
 				new GuideAbilities( $this->guide_path ),
 			)
 		);

@@ -1153,6 +1153,7 @@ final class Plugin {
 					bulk_sync: fn(): BulkSyncService => $this->bulk_sync(),
 					amazon_credentials: static fn(): CredentialsService => $amazon,
 					settings_save: static fn(): SettingsSave => new SettingsSave( $settings, $display, $amazon, $genius ),
+					link_defaults: static fn(): LinkDefaultsService => new LinkDefaultsService( new PostTypeProductRepository() ),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(

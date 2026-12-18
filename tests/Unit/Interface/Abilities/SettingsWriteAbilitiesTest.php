@@ -9,14 +9,19 @@ use Affibloom\Application\Logs\Logger;
 use Affibloom\Application\Products\GeniusCleanupSchedule;
 use Affibloom\Application\Products\GeniusCleanupService;
 use Affibloom\Application\Products\ProductService;
+use Affibloom\Application\Settings\LinkDefaultsService;
 use Affibloom\Application\Settings\SettingsSave;
 use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Application\Upgrade\UpgradeLock;
 use Affibloom\Domain\Amazon\Credentials;
 use Affibloom\Domain\Amazon\RequestLog;
+use Affibloom\Domain\Display\DisplaySettings;
 use Affibloom\Domain\Display\DisplayType;
 use Affibloom\Domain\Logs\LogType;
+use Affibloom\Domain\Product\AffiliateUrl;
+use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductRepository;
+use Affibloom\Domain\Settings\Settings;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Confirm;
@@ -26,6 +31,7 @@ use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Tests\Unit\Fakes\FakeAmazonCatalog;
 use Affibloom\Tests\Unit\Fakes\InMemoryCredentials;
 use Affibloom\Tests\Unit\Fakes\InMemoryDisplaySettingsRepository;
+use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryRequestLedger;
 use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
 use Affibloom\Tests\Unit\TestCase;
@@ -74,6 +80,9 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 	/** @var list<string> What the geni.us job was told. */
 	public array $genius = array();
 
+	/** The products the link default is pushed to, unless a test swaps in a mock. */
+	private ProductRepository $products;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->settings      = new InMemorySettingsRepository( array( 'permission' => 'editor', 'delete_data_on_uninstall' => false, 'nofollow' => true, 'show_prime' => true ) );
@@ -86,6 +95,7 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 		$this->log_lines     = array();
 		$this->actions       = array();
 		$this->genius        = array();
+		$this->products      = new InMemoryProductRepository();
 		Functions\when( '__' )->returnArg();
 		Functions\when( 'sanitize_text_field' )->alias( static fn( string $text ): string => trim( strip_tags( $text ) ) );
 		Functions\when( 'sanitize_title' )->alias( static fn( string $title ): string => strtolower( trim( $title ) ) );
@@ -142,6 +152,11 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 				$this->built[] = 'settings';
 
 				return new SettingsService( $this->settings );
+			},
+			function (): LinkDefaultsService {
+				$this->built[] = 'link_defaults';
+
+				return new LinkDefaultsService( $this->products );
 			}
 		) )->abilities();
 	}
@@ -613,6 +628,260 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 		}
 		$this->assertSame( $before, $this->display_store->get()->to_array() );
 		$this->assertSame( array(), $this->actions );
+	}
+
+	// AG47: reset-display-settings and apply-link-default-to-all.
+
+	/** @param array<string, mixed> $settings The product's own switches. */
+	private function product( string $name, array $settings = array() ): void {
+		$this->products->save( Product::draft( $name, AffiliateUrl::from_string( 'https://a.example/' . strtolower( $name ) ), Settings::from_array( $settings ) ) );
+	}
+
+	private function memory(): InMemoryProductRepository {
+		$this->assertInstanceOf( InMemoryProductRepository::class, $this->products );
+
+		return $this->products;
+	}
+
+	/** Every display-tab key and the display model away from their defaults, with the other settings changed too. */
+	private function displayed(): void {
+		$this->settings->save(
+			$this->settings->get()->with(
+				array(
+					'show_disclosure'         => false,
+					'disclosure_text'         => 'Own words.',
+					'show_price'              => false,
+					'show_disclosure_grid'    => true,
+					'show_disclosure_table'   => false,
+					'link_from_display_title' => false,
+					'keep_site_stripe_ui'     => true,
+					'custom_css'              => '.a { color: red; }',
+					'new_tab'                 => false,
+				)
+			)
+		);
+		$this->display_store->save( $this->display_store->get()->with_columns( 2 ) );
+	}
+
+	public function test_the_reset_and_link_default_abilities_are_defined_as_the_plan_says(): void {
+		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
+
+		$reset = $this->ability( 'reset-display-settings' );
+		$apply = $this->ability( 'apply-link-default-to-all' );
+
+		$this->assertSame( array( 'rest:POST /settings/display/reset' ), $reset->covers );
+		$this->assertSame( array( 'rest:POST /settings/link-defaults/apply' ), $apply->covers );
+		// Destructive, a repeat changes nothing more, nothing outside the site.
+		foreach ( array( $reset, $apply ) as $ability ) {
+			$this->assertSame( array( false, true, true, false ), array( $ability->annotations->readonly, $ability->annotations->destructive, $ability->annotations->idempotent, $ability->annotations->open_world ), $ability->name );
+			$this->assertSame( Confirm::Always, $ability->confirm, $ability->name );
+			$this->assertFalse( $ability->spends_quota, $ability->name );
+		}
+		$this->assertNull( $reset->preview );
+		$this->assertSame( array( 'confirm' ), array_keys( $reset->input_schema['properties'] ) );
+		$this->assertSame( array( 'reset' ), $reset->output_schema['required'] );
+		$this->assertNotNull( $apply->preview );
+		$this->assertSame( array( 'key', 'on', 'dry_run', 'confirm' ), array_keys( $apply->input_schema['properties'] ) );
+		$this->assertSame( array( 'key', 'on' ), $apply->input_schema['required'] );
+		$this->assertSame( LinkDefaultsService::KEYS, $apply->input_schema['properties']['key']['enum'] );
+		$this->assertSame( array( 'updated', 'would_update', 'dry_run' ), array_keys( $apply->output_schema['properties'] ) );
+	}
+
+	public function test_the_input_schemas_of_the_reset_and_link_default_abilities(): void {
+		$reset = $this->ability( 'reset-display-settings' );
+		$apply = $this->ability( 'apply-link-default-to-all' );
+
+		$this->assertTrue( self::accepts( $reset, array() ) );
+		$this->assertTrue( self::accepts( $reset, array( 'confirm' => true ) ) );
+		$this->assertFalse( self::accepts( $reset, array( 'dry_run' => true ) ), 'Reset has no dry run' );
+		$this->assertFalse( self::accepts( $reset, array( 'type' => 'grid' ) ), 'The screen\'s type is a REST concern' );
+		$this->assertTrue( self::accepts( $apply, array( 'key' => 'nofollow', 'on' => false ) ) );
+		$this->assertTrue( self::accepts( $apply, array( 'key' => 'link_cloaking', 'on' => true, 'dry_run' => true, 'confirm' => true ) ) );
+		// The test's validator does not read enums: core does, so a key outside the six is its 400 ability_invalid_input.
+		$this->assertNotContains( 'allow_duplicates', $apply->input_schema['properties']['key']['enum'] );
+		$this->assertCount( 6, $apply->input_schema['properties']['key']['enum'] );
+		$this->assertFalse( self::accepts( $apply, array( 'on' => true ) ) );
+		$this->assertFalse( self::accepts( $apply, array( 'key' => 'nofollow' ) ) );
+		$this->assertFalse( self::accepts( $apply, array( 'key' => 'nofollow', 'on' => 'yes' ) ) );
+		$this->assertFalse( self::accepts( $apply, array( 'key' => 'nofollow', 'on' => true, 'value' => true ) ) );
+	}
+
+	public function test_the_reset_and_link_default_descriptions_say_what_is_true(): void {
+		$reset = $this->ability( 'reset-display-settings' )->description;
+		foreach ( array( 'every display type', 'column count', 'disclosure_text', 'show_price', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'link_from_display_title', 'keep_site_stripe_ui', 'custom_css', 'General tab', 'Every other setting', 'affibloom_confirm_required', '400', 'confirm: true', 'reset: true', 'ability_invalid_input', 'settings right', 'repeat' ) as $words ) {
+			$this->assertStringContainsString( $words, $reset, $words );
+		}
+		$apply = $this->ability( 'apply-link-default-to-all' )->description;
+		foreach ( array( 'new_tab', 'nofollow', 'sponsored', 'show_disclosure', 'link_cloaking', 'detect_opportunities', 'every product', 'trash', 'link_cloaking', 'cloak', 'dry_run', 'would_update', 'updated', 'affibloom_confirm_required', '400', 'confirm: true', 'ability_invalid_input', 'settings right', 'not changed', 'dry run wins', 'repeat' ) as $words ) {
+			$this->assertStringContainsString( $words, $apply, $words );
+		}
+	}
+
+	public function test_the_reset_and_link_default_abilities_need_the_settings_right_and_build_nothing_to_decide_it(): void {
+		foreach ( array( 'reset-display-settings' => array(), 'apply-link-default-to-all' => array( 'key' => 'nofollow', 'on' => false ) ) as $name => $input ) {
+			$this->caps = array( 'affibloom_settings' );
+			$this->assertTrue( $this->permitted( $name, $input ), "$name for the settings right" );
+			foreach ( array( array( 'affibloom_products' ), array( 'edit_posts' ), array() ) as $caps ) {
+				$this->caps = $caps;
+				$this->assertFalse( $this->permitted( $name, $input ), "$name for " . implode( ',', $caps ) );
+			}
+		}
+		$this->assertSame( array(), $this->built, 'No service was built to decide who may call' );
+	}
+
+	public function test_reset_without_confirm_writes_nothing(): void {
+		$this->displayed();
+		$before  = $this->settings->get()->to_array();
+		$display = $this->display_store->get()->to_array();
+
+		foreach ( array( array(), array( 'confirm' => false ) ) as $input ) {
+			$this->assertRefused( $this->call( 'reset-display-settings', $input ), 'affibloom_confirm_required', 400 );
+		}
+
+		$this->assertNothingWritten( $before, $display );
+		$this->assertContains( 'Agent admin affibloom/reset-display-settings refused affibloom_confirm_required', $this->log_lines );
+	}
+
+	public function test_reset_with_confirm_puts_the_display_model_and_the_display_tab_back_and_changes_nothing_else(): void {
+		$this->displayed();
+		$before = $this->settings->get()->to_array();
+
+		$answer = $this->call( 'reset-display-settings', array( 'confirm' => true ) );
+
+		$this->assertSame( array( 'reset' => true ), $answer );
+		$this->assertFitsOutput( 'reset-display-settings', $answer );
+		$this->assertSame( DisplaySettings::defaults()->to_array(), $this->display_store->get()->to_array() );
+		$after   = $this->settings->get()->to_array();
+		$changed = array_keys( array_filter( $before, static fn( $value, string $key ): bool => $value !== $after[ $key ], ARRAY_FILTER_USE_BOTH ) );
+		sort( $changed );
+		$this->assertSame( array( 'custom_css', 'disclosure_text', 'keep_site_stripe_ui', 'link_from_display_title', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'show_price' ), $changed );
+		foreach ( $changed as $key ) {
+			$this->assertSame( Settings::DEFAULTS[ $key ], $after[ $key ], $key );
+		}
+		$this->assertFalse( $after['new_tab'], 'A General link default that is not on the display tab keeps its value' );
+		$this->assertSame( 'editor', $after['permission'] );
+		$this->assertSame( array(), $this->actions, 'As the screen\'s reset, no settings-saved hook' );
+		$this->assertSame( $answer, $this->call( 'reset-display-settings', array( 'confirm' => true ) ), 'A repeat changes nothing more' );
+		$this->assertSame( $after, $this->settings->get()->to_array() );
+	}
+
+	public function test_a_dry_run_of_reset_is_refused_because_it_has_none(): void {
+		$this->displayed();
+		$before  = $this->settings->get()->to_array();
+		$display = $this->display_store->get()->to_array();
+
+		$this->assertRefused( $this->call( 'reset-display-settings', array( 'dry_run' => true, 'confirm' => true ) ), 'affibloom_invalid_input', 400 );
+
+		$this->assertNothingWritten( $before, $display );
+	}
+
+	public function test_link_default_dry_run_writes_nothing(): void {
+		$repository = Mockery::mock( ProductRepository::class );
+		$repository->shouldReceive( 'count_flag_differing' )->once()->with( 'nofollow', false )->andReturn( 4 );
+		$repository->shouldNotReceive( 'set_flag_for_all' );
+		$this->products = $repository;
+
+		$answer = $this->call( 'apply-link-default-to-all', array( 'key' => 'nofollow', 'on' => false, 'dry_run' => true ) );
+
+		$this->assertSame(
+			array(
+				'would_update' => 4,
+				'dry_run'      => true,
+			),
+			$answer
+		);
+		$this->assertFitsOutput( 'apply-link-default-to-all', $answer );
+	}
+
+	public function test_link_default_dry_run_with_confirm_still_writes_nothing(): void {
+		$repository = Mockery::mock( ProductRepository::class );
+		$repository->shouldReceive( 'count_flag_differing' )->once()->with( 'cloak', true )->andReturn( 2 );
+		$repository->shouldNotReceive( 'set_flag_for_all' );
+		$this->products = $repository;
+
+		$answer = $this->call( 'apply-link-default-to-all', array( 'key' => 'link_cloaking', 'on' => true, 'dry_run' => true, 'confirm' => true ) );
+
+		$this->assertSame(
+			array(
+				'would_update' => 2,
+				'dry_run'      => true,
+			),
+			$answer
+		);
+		$this->assertContains( 'Agent admin affibloom/apply-link-default-to-all ok dry_run', $this->log_lines );
+	}
+
+	public function test_a_link_default_dry_run_on_real_products_leaves_every_flag_as_it_was(): void {
+		$this->product( 'One' );
+		$this->product( 'Two', array( 'nofollow' => false ) );
+		$this->product( 'Three' );
+		$before = $this->memory()->saved;
+
+		$answer = $this->call( 'apply-link-default-to-all', array( 'key' => 'nofollow', 'on' => false, 'dry_run' => true ) );
+
+		$this->assertSame( 2, $answer['would_update'], 'Two are on, one is already off' );
+		$this->assertSame( array(), $this->memory()->flags_set );
+		$this->assertEquals( $before, $this->memory()->saved );
+	}
+
+	public function test_link_default_without_confirm_lists_the_count(): void {
+		$this->product( 'One' );
+		$this->product( 'Two', array( 'nofollow' => false ) );
+		$this->product( 'Three' );
+
+		foreach ( array( array(), array( 'confirm' => false ) ) as $confirm ) {
+			$error = $this->assertRefused( $this->call( 'apply-link-default-to-all', array( 'key' => 'nofollow', 'on' => false ) + $confirm ), 'affibloom_confirm_required', 400 );
+
+			$this->assertSame( 2, $error->get_error_data()['would_update'] );
+		}
+		$this->assertSame( array(), $this->memory()->flags_set, 'Nothing was written' );
+		$this->assertCount( 2, array_filter( $this->memory()->saved, static fn( Product $product ): bool => $product->nofollow ) );
+		$this->assertContains( 'Agent admin affibloom/apply-link-default-to-all refused affibloom_confirm_required', $this->log_lines );
+	}
+
+	public function test_link_default_with_confirm_sets_the_switch_on_every_product_and_answers_how_many_hold_it(): void {
+		$this->product( 'One' );
+		$this->product( 'Two', array( 'nofollow' => false ) );
+
+		$answer = $this->call( 'apply-link-default-to-all', array( 'key' => 'nofollow', 'on' => false, 'confirm' => true ) );
+
+		$this->assertSame( array( 'updated' => 2 ), $answer, 'As REST answers: every product that holds the value now' );
+		$this->assertFitsOutput( 'apply-link-default-to-all', $answer );
+		$this->assertSame( array( 'nofollow' => false ), $this->memory()->flags_set );
+		foreach ( $this->memory()->saved as $product ) {
+			$this->assertFalse( $product->nofollow );
+			$this->assertTrue( $product->new_tab, 'Nothing else changes' );
+		}
+		$this->assertSame( 0, $this->call( 'apply-link-default-to-all', array( 'key' => 'nofollow', 'on' => false, 'dry_run' => true ) )['would_update'], 'Nothing is left to update' );
+	}
+
+	public function test_link_cloaking_is_pushed_to_the_cloak_field_and_counted_there(): void {
+		$this->product( 'One', array( 'link_cloaking' => false ) );
+
+		$this->assertSame( 1, $this->call( 'apply-link-default-to-all', array( 'key' => 'link_cloaking', 'on' => true, 'dry_run' => true ) )['would_update'] );
+		$this->call( 'apply-link-default-to-all', array( 'key' => 'link_cloaking', 'on' => true, 'confirm' => true ) );
+
+		$this->assertSame( array( 'cloak' => true ), $this->memory()->flags_set );
+	}
+
+	public function test_a_key_that_is_not_a_link_default_is_refused_as_rest_refuses_it_when_the_schema_is_skipped(): void {
+		$this->product( 'One' );
+		foreach ( array( array( 'dry_run' => true ), array( 'confirm' => true ), array() ) as $extra ) {
+			$error = $this->assertRefused( $this->call( 'apply-link-default-to-all', array( 'key' => 'allow_duplicates', 'on' => true ) + $extra ), 'affibloom_unknown_default', 422 );
+
+			$this->assertSame( 'This default cannot be applied to existing products.', $error->get_error_message() );
+		}
+		$this->assertSame( array(), $this->memory()->flags_set );
+	}
+
+	public function test_the_link_default_ability_is_closed_world_and_is_never_rate_limited(): void {
+		$this->product( 'One' );
+		$this->transients['affibloom_ability_rate_7'] = array(
+			'start' => self::NOW - 20,
+			'count' => 30,
+		);
+
+		$this->assertSame( array( 'updated' => 1 ), $this->call( 'apply-link-default-to-all', array( 'key' => 'sponsored', 'on' => true, 'confirm' => true ) ) );
 	}
 
 	// Secrets.

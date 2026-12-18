@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 88 of 106 built (39 reads, 49 of 67 writes). Next: C.7, AG47.**
+**Abilities: 90 of 106 built (39 reads, 51 of 67 writes). Next: C.7, AG48.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -787,7 +787,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.4 Tables | Done, waiting for approval | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), `ae99ca4` (AG40), `341a4a3` (table review fixes) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
-| C.7 Settings | In progress | 1 of 4 (AG46) | 2 of 7 | AG46 (hash in the next commit) | 3,499 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.7 Settings | In progress | 2 of 4 (AG46, AG47) | 4 of 7 | `5cf3144` (AG46), AG47 (hash in the next commit) | 3,526 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
@@ -1441,7 +1441,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG47: `reset-display-settings`, `apply-link-default-to-all`
 
-- [ ] Done
+- [x] Done
 
 **Files:** `LinkDefaultsService` gains `count_affected( string $key, bool $on ): int` for `dry_run` (a count query on `ProductRepository`). `SettingsRestController::reset_display` loses nothing; its reload URL stays REST's. Tests.
 
@@ -1455,6 +1455,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
     - `SettingsWriteAbilitiesTest::test_link_default_dry_run_writes_nothing`: `ProductRepository::set_flag_for_all` is never called; on plugin-dev the products' flags are the same before and after.
     - `::test_link_default_dry_run_with_confirm_still_writes_nothing`
     - `::test_link_default_without_confirm_lists_the_count`
+
+**As built (differences from the text above):** both abilities are in `Definitions/SettingsWriteAbilities.php` (catalog 90), both S, destructive, idempotent, closed-world, `Confirm::Always`. `reset-display-settings` calls the new `SettingsSave::reset_display()`, which REST's `reset_display` also uses (its reload URL is still REST's; pinned by `SettingsRestControllerResetTest`, written first). It takes only `confirm` and answers `reset: true`; it resets the three display types and the column count, plus all eight display-tab keys (`disclosure_text`, `show_price`, `show_disclosure`, `show_disclosure_grid`, `show_disclosure_table`, `link_from_display_title`, `keep_site_stripe_ui`, `custom_css`), `show_disclosure` (shared with General) included; it has no dry run (a `dry_run` is 400 `affibloom_invalid_input`), fires no hook, and changes no other setting. `apply-link-default-to-all` takes `key` (enum of the six), `on`, `dry_run` and `confirm`. Its preview is `LinkDefaultsService::count_affected`, built on the new read-only `ProductRepository::count_flag_differing` (one SELECT counting products of any status with no row, or the other value, for the switch; `link_cloaking` maps to `cloak`). A dry run answers `dry_run: true` and `would_update`, also with `confirm`; the refusal without `confirm` carries the same `would_update`. With `confirm` it answers `updated` as REST does: every product holding the value afterwards, so it can be larger than `would_update` (the descriptions say so). Ledger keys moved: `rest:POST /settings/display/reset`, `rest:POST /settings/link-defaults/apply`. Live on plugin-dev (restored): the dry run (also with `confirm`) answered `would_update: 1` and product 116's flag was unchanged; without `confirm` refused and unchanged; with it `updated: 1` and the flag changed; an unknown key was core's 400; an editor refused; reset refused without `confirm`, and with it the grid columns went from 2 back to 3.
 
 **Commit:** "Let AI agents reset display settings and apply a link default to every product"
 

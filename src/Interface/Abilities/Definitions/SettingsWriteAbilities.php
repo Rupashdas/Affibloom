@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\Settings\LinkDefaultsService;
 use Affibloom\Application\Settings\SettingsSave;
 use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Domain\Display\Density;
@@ -29,6 +30,7 @@ use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
 use Closure;
+use InvalidArgumentException;
 use WP_Error;
 
 /**
@@ -37,6 +39,9 @@ use WP_Error;
  * mode, so what the call does not send is not changed (the screens post every field, so a checkbox left out there is off).
  * The Amazon credentials are not settings of a tab: the Secret and the Credential ID are never input here (they are
  * `validate-amazon-credentials`'s), and no answer, error or description holds them.
+ *
+ * Task AG47 adds `reset-display-settings` (the Display screen's Reset Settings) and `apply-link-default-to-all` (Lasso's
+ * "Update Link Settings": one link switch set on every product), both destructive and needing `confirm: true`.
  */
 final class SettingsWriteAbilities implements AbilityDefinitions {
 
@@ -46,10 +51,11 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 	/**
 	 * Builds the definitions.
 	 *
-	 * @param Closure(): SettingsSave    $save     Builds the one save of the Settings tabs and the Display screen when an ability runs.
-	 * @param Closure(): SettingsService $settings Builds the settings service (the stored values a confirmation compares with) when an ability runs.
+	 * @param Closure(): SettingsSave        $save          Builds the one save of the Settings tabs and the Display screen when an ability runs.
+	 * @param Closure(): SettingsService     $settings      Builds the settings service (the stored values a confirmation compares with) when an ability runs.
+	 * @param Closure(): LinkDefaultsService $link_defaults Builds the service that pushes a link default to every product when an ability runs.
 	 */
-	public function __construct( private Closure $save, private Closure $settings ) {}
+	public function __construct( private Closure $save, private Closure $settings, private Closure $link_defaults ) {}
 
 	/**
 	 * The abilities.
@@ -57,7 +63,7 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->update_settings(), $this->update_display_settings() );
+		return array( $this->update_settings(), $this->update_display_settings(), $this->reset_display_settings(), $this->apply_link_default_to_all() );
 	}
 
 	/**
@@ -321,6 +327,141 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:POST /settings/display', 'ext:Api::save_display' )
 		);
+	}
+
+	/**
+	 * The reset-display-settings ability.
+	 */
+	private function reset_display_settings(): Ability {
+		return new Ability(
+			'affibloom/reset-display-settings',
+			__( 'Reset the Display settings', 'affibloom' ),
+			__( 'Puts the whole Display screen back to its factory defaults, as Settings → Display\'s Reset Settings does, and answers reset: true. It resets every display type (single, grid and list: theme, colours and button and badge labels, elements, density and layout, the phone overrides included), the grid\'s column count (back to 3), and every field of the display tab: disclosure_text, show_price, show_disclosure, show_disclosure_grid, show_disclosure_table, link_from_display_title, keep_site_stripe_ui and custom_css. show_disclosure is also the General tab\'s Show Disclosure link default (one setting, shared by both tabs), so it is reset there too. Every other setting is left as it is (the rest of the General tab, the amazon tab, the credentials, the products and their own switches); the affibloom_settings_saved action does not fire, as it does not for the screen\'s reset. This overwrites what the person chose, so without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is changed; send confirm: true only after the user agreed. There is no dry run. A repeat of the same call changes nothing more. A key of the call itself that is not confirm, or a value of the wrong type, is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
+			Category::Settings,
+			new Annotations( false, true, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'confirm' => Schemas::confirm(),
+				),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'reset' => array(
+						'type'        => 'boolean',
+						'description' => __( 'Always true: the Display settings are back to their factory defaults.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'reset' ),
+			),
+			Permissions::settings(),
+			function (): array {
+				( $this->save )()->reset_display();
+
+				return array( 'reset' => true );
+			},
+			array( 'rest:POST /settings/display/reset' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The apply-link-default-to-all ability.
+	 */
+	private function apply_link_default_to_all(): Ability {
+		$count = static fn( string $description ): array => array(
+			'type'        => 'integer',
+			'description' => $description,
+		);
+
+		return new Ability(
+			'affibloom/apply-link-default-to-all',
+			__( 'Set a link default on every product', 'affibloom' ),
+			__( 'Sets one link switch on every product at once, as the Update Link Settings dialog of Settings → General does, and answers updated. key is one of new_tab, nofollow, sponsored, show_disclosure, link_cloaking and detect_opportunities, and on is true or false. It writes every product of any status (published, draft, in the trash or retired), and adds the switch where a product has none; link_cloaking sets the product\'s own cloak flag (Amazon products included) and detect_opportunities its own switch. Nothing else on a product changes, its modified date included, and the site-wide default in Settings is not changed (that is update-settings with tab general). updated is how many products hold the value afterwards, as POST /settings/link-defaults/apply answers it: every product, those that already held it too. This overwrites what each product had, so without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is changed; data.would_update says how many products it would change (the ones that do not hold the value now), to put to the user, and you repeat the call with confirm: true after the user agreed. Send dry_run: true to see that count without writing anything: it answers dry_run: true and would_update, needs no confirm, and the dry run wins when confirm: true is sent with it. A repeat of the same call changes nothing more. A key that is not one of the six, a missing key or on, an unknown key of the call itself or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
+			Category::Settings,
+			new Annotations( false, true, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'key'     => array(
+						'type'        => 'string',
+						'enum'        => LinkDefaultsService::KEYS,
+						'description' => __( 'The link switch to set on every product.', 'affibloom' ),
+					),
+					'on'      => array(
+						'type'        => 'boolean',
+						'description' => __( 'The value to set: true for on, false for off.', 'affibloom' ),
+					),
+					'dry_run' => Schemas::dry_run(),
+					'confirm' => Schemas::confirm(),
+				),
+				'required'             => array( 'key', 'on' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'updated'      => $count( __( 'How many products hold the value afterwards (every product, those that already held it too). Not in a dry run.', 'affibloom' ) ),
+					'would_update' => $count( __( 'A dry run only: how many products would change (those that do not hold the value now).', 'affibloom' ) ),
+					'dry_run'      => array(
+						'type'        => 'boolean',
+						'description' => __( 'True for a dry run, which writes nothing.', 'affibloom' ),
+					),
+				),
+			),
+			Permissions::settings(),
+			function ( array $input ): array {
+				try {
+					$updated = ( $this->link_defaults )()->apply_to_all( self::default_key( $input ), true === ( $input['on'] ?? null ) );
+				} catch ( InvalidArgumentException $e ) {
+					throw self::unknown_default( $e ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+
+				return array( 'updated' => $updated );
+			},
+			array( 'rest:POST /settings/link-defaults/apply' ),
+			array(),
+			Confirm::Always,
+			null,
+			'would_remove',
+			function ( array $input ): array {
+				// Only reads: a count of the products the write would change, never the write.
+				try {
+					$would = ( $this->link_defaults )()->count_affected( self::default_key( $input ), true === ( $input['on'] ?? null ) );
+				} catch ( InvalidArgumentException $e ) {
+					throw self::unknown_default( $e ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+
+				return array( 'would_update' => $would );
+			}
+		);
+	}
+
+	/**
+	 * The `key` an ability was sent, as a string.
+	 *
+	 * @param array<string, mixed> $input What the agent sent.
+	 */
+	private static function default_key( array $input ): string {
+		return is_string( $input['key'] ?? null ) ? $input['key'] : '';
+	}
+
+	/**
+	 * The refusal for a key that is not a link default, as POST /settings/link-defaults/apply answers it (the schema's enum
+	 * stops it first; this is for a caller that skipped the schema).
+	 *
+	 * @param InvalidArgumentException $e What the service threw.
+	 */
+	private static function unknown_default( InvalidArgumentException $e ): AbilityFailure {
+		// The code and words, written as a `new WP_Error(` line (which keeps the code out of the stored names).
+		$error = new WP_Error( 'affibloom_unknown_default', $e->getMessage(), array( 'status' => 422 ) );
+
+		return new AbilityFailure( $error->get_error_code(), $error->get_error_message(), 422 );
 	}
 
 	/**

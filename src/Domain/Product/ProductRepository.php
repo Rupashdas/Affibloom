@@ -86,6 +86,16 @@ interface ProductRepository {
 	public function set_flag_for_all( string $field, bool $value ): int;
 
 	/**
+	 * How many products set_flag_for_all() would change for this switch and value: those of any status that hold the other
+	 * value or have none stored. It only reads (Task AG47: the dry run of apply-link-default-to-all).
+	 *
+	 * @param string $field The product field (a link switch, as for set_flag_for_all()).
+	 * @param bool   $value The value that would be set.
+	 * @throws \InvalidArgumentException For a field that is not a link switch.
+	 */
+	public function count_flag_differing( string $field, bool $value ): int;
+
+	/**
 	 * The published Amazon product with this ASIN on this store, or null (Lasso_DB::get_lasso_id_by_product_id_and_type).
 	 * The ASIN is compared without case, as Lasso's MySQL lookup does.
 	 *

@@ -328,6 +328,34 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
+	 * How many products set_flag_for_all() would change for this switch and value: every product of any status that has no
+	 * row for the switch (it would be inserted) or a row holding the other value. One SELECT; nothing is written.
+	 *
+	 * @param string $field The product field.
+	 * @param bool   $value The value that would be set.
+	 * @return int How many products do not hold the value now.
+	 * @throws InvalidArgumentException For a field that is not a link switch.
+	 */
+	public function count_flag_differing( string $field, bool $value ): int {
+		if ( ! in_array( $field, self::LINK_SWITCHES, true ) ) {
+			throw new InvalidArgumentException( 'Not a link switch.' );
+		}
+
+		global $wpdb;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a count of the products one statement would change; there is no WP_Query for "has no such meta row or another value" over every status.
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$wpdb->posts} AS p WHERE p.post_type = %s AND NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS m WHERE m.post_id = p.ID AND m.meta_key = %s AND m.meta_value = %s )",
+				ProductPostType::NAME,
+				'_affibloom_' . $field,
+				self::flag( $value )
+			)
+		);
+		// phpcs:enable
+	}
+
+	/**
 	 * The published product whose link has this key, or null.
 	 *
 	 * @param string $key From AffiliateUrl::key().

@@ -122,6 +122,13 @@ final class InMemoryProductRepository implements ProductRepository {
 		return count( $this->saved );
 	}
 
+	public function count_flag_differing( string $field, bool $value ): int {
+		if ( ! in_array( $field, array( 'new_tab', 'nofollow', 'sponsored', 'show_disclosure', 'cloak', 'detect_opportunities' ), true ) ) {
+			throw new \InvalidArgumentException( 'Not a link switch.' );
+		}
+		return count( array_filter( $this->saved, static fn( Product $product ): bool => $product->$field !== $value ) );
+	}
+
 	public function find_by_url_key( string $key ): ?Product {
 		foreach ( $this->saved as $product ) {
 			if ( $product->url->key() === $key ) {

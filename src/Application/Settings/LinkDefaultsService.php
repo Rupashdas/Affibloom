@@ -48,4 +48,20 @@ final class LinkDefaultsService {
 
 		return $this->products->set_flag_for_all( self::FIELDS[ $key ] ?? $key, $value );
 	}
+
+	/**
+	 * How many products apply_to_all() would change: those of any status that do not hold the value now (a missing switch
+	 * counts). It only reads, and never calls the write (Task AG47: the dry run of apply-link-default-to-all).
+	 *
+	 * @param string $key   One of KEYS.
+	 * @param bool   $value The value that would be set.
+	 * @throws InvalidArgumentException For a key that is not one of KEYS.
+	 */
+	public function count_affected( string $key, bool $value ): int {
+		if ( ! in_array( $key, self::KEYS, true ) ) {
+			throw new InvalidArgumentException( 'This default cannot be applied to existing products.' );
+		}
+
+		return $this->products->count_flag_differing( self::FIELDS[ $key ] ?? $key, $value );
+	}
 }

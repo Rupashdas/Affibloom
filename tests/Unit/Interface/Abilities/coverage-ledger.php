@@ -22,8 +22,6 @@ return array(
 		// Design 6.1: REST.
 		'rest:POST /notices/sitestripe/dismiss'           => 'affibloom/dismiss-notice',
 		'rest:POST /amazon/bulk-sync/dismiss'             => 'affibloom/dismiss-notice',
-		'rest:POST /settings/link-defaults/apply'         => 'affibloom/apply-link-default-to-all',
-		'rest:POST /settings/display/reset'               => 'affibloom/reset-display-settings',
 		'rest:POST /opportunities/intros/(?P<box>[a-z]+)' => 'affibloom/dismiss-notice',
 		'rest:POST /amazon-import/dismiss'                => 'affibloom/dismiss-notice',
 		'rest:POST /setup/done'                           => 'affibloom/dismiss-notice',
