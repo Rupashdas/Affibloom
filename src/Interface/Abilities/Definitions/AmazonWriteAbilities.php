@@ -16,9 +16,12 @@ use Affibloom\Application\Amazon\AmazonSearchService;
 use Affibloom\Application\Amazon\AmazonStatus;
 use Affibloom\Application\Amazon\BulkSyncService;
 use Affibloom\Application\Amazon\CatalogError;
+use Affibloom\Application\Amazon\CredentialsNotValidated;
+use Affibloom\Application\Amazon\CredentialsService;
 use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Amazon\LookupRefused;
 use Affibloom\Application\Products\ProductService;
+use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Domain\Amazon\SearchPage;
 use Affibloom\Interface\Abilities\Ability;
@@ -31,7 +34,10 @@ use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Admin\Capabilities;
+use Affibloom\Interface\Admin\Notice;
+use Affibloom\Interface\Messages;
 use Closure;
+use Throwable;
 use WP_Error;
 
 /**
@@ -43,20 +49,26 @@ use WP_Error;
  * Task AG44 adds `refresh-product-amazon` (the product page's Refresh, `POST /products/{id}/amazon/refresh`) and
  * `start-amazon-bulk-sync` (the bulk sync banner's Start, `POST /amazon/bulk-sync`, whose run the cron processes). Both
  * answer with the words of their REST routes (`AmazonResults`).
+ *
+ * Task AG45 adds `validate-amazon-credentials` (the Product Data API card's Validate, `POST /amazon/validate`) and
+ * `set-default-tracking-id` (the product page's offer to save a link's tag as the site's, `POST /settings/tracking-id`).
+ * The Secret and the Credential ID are write-only: no answer, error, description or log line holds them.
  */
 final class AmazonWriteAbilities implements AbilityDefinitions {
 
 	/**
 	 * Builds the definitions.
 	 *
-	 * @param Closure(): AmazonSearchService $search Builds the search when an ability runs.
-	 * @param Closure(): AmazonLookup        $lookup Builds the lookup when an ability runs.
-	 * @param Closure(): GuardedCatalog      $quota  Builds the Amazon quota guard when an ability runs.
-	 * @param Closure(): AmazonDataService   $data     Builds Amazon's data on products (Refresh) when an ability runs.
-	 * @param Closure(): BulkSyncService     $sync     Builds the bulk Amazon sync when an ability runs.
-	 * @param Closure(): ProductService      $products Builds the product service (to tell whether a refresh may ask Amazon) when an ability runs.
+	 * @param Closure(): AmazonSearchService $search      Builds the search when an ability runs.
+	 * @param Closure(): AmazonLookup        $lookup      Builds the lookup when an ability runs.
+	 * @param Closure(): GuardedCatalog      $quota       Builds the Amazon quota guard when an ability runs.
+	 * @param Closure(): AmazonDataService   $data        Builds Amazon's data on products (Refresh) when an ability runs.
+	 * @param Closure(): BulkSyncService     $sync        Builds the bulk Amazon sync when an ability runs.
+	 * @param Closure(): ProductService      $products    Builds the product service (to tell whether a refresh may ask Amazon) when an ability runs.
+	 * @param Closure(): CredentialsService  $credentials Builds the Product Data API card's service (Validate) when an ability runs.
+	 * @param Closure(): SettingsService     $settings    Builds the settings service (the Default Tracking ID) when an ability runs.
 	 */
-	public function __construct( private Closure $search, private Closure $lookup, private Closure $quota, private Closure $data, private Closure $sync, private Closure $products ) {}
+	public function __construct( private Closure $search, private Closure $lookup, private Closure $quota, private Closure $data, private Closure $sync, private Closure $products, private Closure $credentials, private Closure $settings ) {}
 
 	/**
 	 * The abilities.
@@ -64,7 +76,7 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->search_amazon(), $this->lookup_amazon_item(), $this->refresh_product_amazon(), $this->start_amazon_bulk_sync() );
+		return array( $this->search_amazon(), $this->lookup_amazon_item(), $this->refresh_product_amazon(), $this->start_amazon_bulk_sync(), $this->validate_amazon_credentials(), $this->set_default_tracking_id() );
 	}
 
 	/**
@@ -460,6 +472,133 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 	}
 
 	/**
+	 * The validate-amazon-credentials ability.
+	 */
+	private function validate_amazon_credentials(): Ability {
+		$text = static fn( int $max, string $description ): array => array(
+			'type'        => 'string',
+			'maxLength'   => $max,
+			'description' => $description,
+		);
+
+		return new Ability(
+			'affibloom/validate-amazon-credentials',
+			__( 'Validate and save Amazon API credentials', 'affibloom' ),
+			__( 'Checks Amazon Creators API credentials by asking Amazon for an access token, exactly as the Validate button of the Product Data API card (Settings, Amazon) does, and saves them: valid credentials are saved and replace the stored ones (the Credential ID, Secret, Partner tag and Version), and the store sent as country is saved as the store of the Default Tracking ID. Send partner_tag (the Associates tracking ID the credentials were made for), version (the credentials\' version, such as 3.1) and, to change the store, country (the store\'s two-letter code; leave it out to keep the saved store). credential_id and secret may be blank or left out: the stored ones are then kept, and checked with the rest. It answers state "validated" and message ("Amazon Creators API credentials verified successfully."). The Credential ID and the Secret are write-only: they are never answered, never put in an error and never written to the agent log or the Amazon log, and no stored one is ever answered either. It asks Amazon for a token, which is not a catalogue request, so it spends none of the day\'s quota, but it counts towards the 30 outside calls a minute a user may make (more is refused with 429 affibloom_rate_limited and retry_after, in seconds). Refusals, as REST answers them, each with data.state, the card\'s state afterwards (not-set-up, saved, validated or refused): a field still empty once the stored values are used is a 422 affibloom_amazon_missing ("Missing required fields: Secret, Partner tag", in the card\'s order: Credential ID, Secret, Version, Partner tag); nothing is asked of Amazon and nothing is changed. Credentials that Amazon refuses are a 401 affibloom_amazon_rejected ("Invalid Amazon Creators API credentials."), and they are not thrown away: as the screen does, the values sent replace the stored ones, marked refused with Amazon\'s reason and the time (get-amazon-status shows them), no longer count as validated, and the store is not saved, so a wrong value sent over working credentials stops the site\'s Amazon features until they are validated again. Amazon unavailable or throttling is a 503 affibloom_amazon_unavailable ("Service temporarily unavailable.") and nothing is changed. A value too long for its key, an unknown key, a country that is not a store or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
+			Category::Amazon,
+			new Annotations( false, false, false, true ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'credential_id' => $text( 255, __( 'The Credential ID (write-only). Blank or left out keeps the stored one.', 'affibloom' ) ),
+					'secret'        => $text( 255, __( 'The Secret (write-only). Blank or left out keeps the stored one.', 'affibloom' ) ),
+					'partner_tag'   => $text( 100, __( 'The Partner tag, an Associates tracking ID such as mytag-20. Needed.', 'affibloom' ) ),
+					'version'       => $text( 10, __( 'The credentials\' version, such as 3.1. Needed.', 'affibloom' ) ),
+					'country'       => array(
+						'type'        => 'string',
+						'enum'        => array_keys( Marketplace::names() ),
+						'description' => __( 'The store\'s two-letter code, saved as the store of the Default Tracking ID when the credentials are valid. Default: the saved store.', 'affibloom' ),
+					),
+				),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'state'   => array(
+						'type'        => 'string',
+						'enum'        => array( 'validated' ),
+						'description' => __( 'The card\'s state after the save: validated.', 'affibloom' ),
+					),
+					'message' => array( 'type' => 'string' ),
+				),
+				'required'   => array( 'state', 'message' ),
+			),
+			Permissions::settings(),
+			function ( array $input ): array {
+				$service = ( $this->credentials )();
+				$typed   = AmazonResults::credentials_input( $input );
+				try {
+					$state = $service->validate( $typed['input'], $typed['country'] );
+				} catch ( CredentialsNotValidated $refused ) {
+					// As REST answers it, with the card's state as it is now (a rejection is stored, marked refused).
+					$failure = Errors::from( $refused );
+					$this->refuse( null === $failure ? self::unexplained() : new AbilityFailure( $failure->error_code, $failure->getMessage(), $failure->status, array( 'state' => $service->state()->value ) ) );
+				} catch ( Throwable ) {
+					// The Runner logs the message of an error it does not know, and a storage error may repeat what was being stored.
+					$this->refuse( self::unexplained() );
+				}
+
+				return array(
+					'state'   => $state->value,
+					'message' => Messages::for_reason( 'amazon_validated' ),
+				);
+			},
+			array( 'rest:POST /amazon/validate' ),
+			array(),
+			Confirm::Never,
+			null,
+			'would_remove',
+			null,
+			false,
+			false
+		);
+	}
+
+	/**
+	 * The set-default-tracking-id ability.
+	 */
+	private function set_default_tracking_id(): Ability {
+		return new Ability(
+			'affibloom/set-default-tracking-id',
+			__( 'Set the Default Tracking ID', 'affibloom' ),
+			__( 'Sets the site\'s Default Tracking ID, the Associates tracking ID Affibloom tags its Amazon links with, as the product page\'s offer to save a link\'s tracking ID as the site\'s does, and changes nothing else (not the whitelist of tracking IDs, the Amazon credentials or the store). Send tracking_id (1 to 100 characters). It is cleaned as the screen cleans it (tags and outer spaces are removed) and must then be letters, digits, dots, hyphens or underscores, followed by a hyphen and two or three digits, such as mytag-20 (case does not matter). Anything else, including a value that is empty once cleaned, is a 422 affibloom_invalid_tracking_id ("That was not a valid Tracking ID, so it was not saved."; the screen answers it with a 200 that says tracking-refused) and nothing is saved. It answers tracking_id as saved, and a repeat of the same call changes nothing. A missing tracking_id, one too long, an unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
+			Category::Amazon,
+			new Annotations( false, false, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'tracking_id' => array(
+						'type'        => 'string',
+						'minLength'   => 1,
+						'maxLength'   => 100,
+						'description' => __( 'The Associates tracking ID, such as mytag-20: letters, digits, dots, hyphens or underscores, then a hyphen and two or three digits.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'tracking_id' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'tracking_id' => array(
+						'type'        => 'string',
+						'description' => __( 'The Default Tracking ID as saved.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'tracking_id' ),
+			),
+			Permissions::settings(),
+			function ( array $input ): array {
+				$settings = ( $this->settings )();
+				$id       = sanitize_text_field( is_string( $input['tracking_id'] ?? null ) ? $input['tracking_id'] : '' );
+				if ( ! $settings->set_tracking_id( $id ) ) {
+					// The words of the screen's "tracking-refused" toast; REST answers it with a 200 (a `new WP_Error(` line keeps the code out of the stored names).
+					$error = new WP_Error( 'affibloom_invalid_tracking_id', Notice::text( 'tracking-refused' ), array( 'status' => 422 ) );
+					$this->refuse( new AbilityFailure( $error->get_error_code(), $error->get_error_message(), 422 ) );
+				}
+
+				return array( 'tracking_id' => $settings->current()->string( 'tracking_id' ) );
+			},
+			array( 'rest:POST /settings/tracking-id' ),
+			array(),
+			Confirm::Never
+		);
+	}
+
+	/**
 	 * Refuses a start whose upper bound would spend into the reserve people keep for the screens (the guard checked the
 	 * reserve once, before the run). A run that start() would refuse anyway (one going, or the API not set up) is left to
 	 * start()'s own answer, and the screens' start is not touched. A run can still spend more than its bound when Amazon
@@ -559,6 +698,15 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 	 */
 	private static function keywords( array $input ): string {
 		return sanitize_text_field( is_string( $input['keywords'] ?? null ) ? $input['keywords'] : '' );
+	}
+
+	/**
+	 * The generic failure, with no reason (the reason would go to the agent log, and here it could hold a secret).
+	 */
+	private static function unexplained(): AbilityFailure {
+		$failed = Errors::failed();
+
+		return new AbilityFailure( $failed->get_error_code(), $failed->get_error_message(), 500 );
 	}
 
 	/**

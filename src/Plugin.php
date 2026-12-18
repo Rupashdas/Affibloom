@@ -1150,6 +1150,7 @@ final class Plugin {
 					amazon_lookup: static fn(): AmazonLookup => $lookup,
 					amazon_data: static fn(): AmazonDataService => $data,
 					bulk_sync: fn(): BulkSyncService => $this->bulk_sync(),
+					amazon_credentials: static fn(): CredentialsService => $amazon,
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(

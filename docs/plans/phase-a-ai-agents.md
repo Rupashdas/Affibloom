@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 84 of 106 built (39 reads, 45 of 67 writes). Next: C.6, AG45.**
+**Abilities: 86 of 106 built (39 reads, 47 of 67 writes). Next: C.7, AG46.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -786,7 +786,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.3 Groups, fields, views | Done, approved 2026-12-19 | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), `28945e2` (AG36 fixes), `4567378` (`delete-field` table check, after approval) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.4 Tables | Done, waiting for approval | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), `ae99ca4` (AG40), `341a4a3` (table review fixes) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.6 Amazon | In progress | 2 of 3 (AG43, AG44) | 4 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), AG44 (hash in the next commit) | 3,373 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.6 Amazon | Built; review fixes may follow | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), AG45 (hash in the next commit) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
 | C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
 | C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
@@ -1385,7 +1385,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG45: `validate-amazon-credentials`, `set-default-tracking-id`
 
-- [ ] Done
+- [x] Done
 
 **Abilities:**
 - `validate-amazon-credentials`:
@@ -1400,6 +1400,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
   - **Input:** `tracking_id`.
   - **Output:** `tracking_id`.
   - A refusal (REST answers 200 `tracking-refused`) becomes 422 `affibloom_invalid_tracking_id`.
+
+**As built (differences from the text above):** both abilities are in `Definitions/AmazonWriteAbilities.php` (catalog 86), both S. `AmazonResults::credentials_input` holds the cleaning that `POST /amazon/validate` and the ability share (REST unchanged, pinned by `AmazonControllerValidateTest`). `validate-amazon-credentials` runs `CredentialsService::validate`, the Settings card's own flow: nothing is required (a blank `credential_id` or `secret` keeps the stored one, as on the card), valid credentials are saved and replace the stored ones (with the store, when it differs), and a rejection stores the typed values marked refused with Amazon's reason, so the site no longer counts them as validated — today's screen behaviour, which the description and the guide state. Missing fields (422 `affibloom_amazon_missing`) and an unavailable Amazon (503 `affibloom_amazon_unavailable`) change nothing; a rejection is 401 `affibloom_amazon_rejected`; each carries `data.state` as REST does. It is W O, `Confirm::Never` (the plan lists it under neither `Always` nor `When`), and spends no catalogue quota (a token call is not a catalogue request). Because the Runner logs the message of any unmapped exception, the ability answers any unexpected error as a generic 500 `affibloom_failed`, so a secret in a storage error cannot reach the agent log; `test_the_secret_is_in_no_output_and_no_log_line` searches answers, error data, descriptions, schemas, the agent and Amazon logs and recorded actions. `set-default-tracking-id` calls `SettingsService::set_tracking_id`; a refusal is 422 `affibloom_invalid_tracking_id` where REST answers 200 `tracking-refused` (pinned by `SettingsRestTrackingIdTest`). Ledger keys moved: `rest:POST /amazon/validate` and `rest:POST /settings/tracking-id`. Never run against the real Amazon API: the live checks covered tracking IDs (saved, tags and spaces cleaned, refused), the missing-fields 422 (which calls nothing outside) and the permission refusal.
 
 **Commit:** "Let AI agents connect Amazon and set the tracking ID"
 

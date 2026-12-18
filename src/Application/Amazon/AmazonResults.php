@@ -116,6 +116,28 @@ final class AmazonResults {
 	}
 
 	/**
+	 * What Validate is given, cleaned as the Product Data API card's route has always cleaned it (Task AG45): the Credential ID
+	 * and the Secret are kept as typed (CredentialsService trims them: any character may be part of a secret), the Partner tag
+	 * and the Version are plain text, and the country is a key. Anything that is not text counts as empty.
+	 *
+	 * @param array<string, mixed> $params The typed values by name: credential_id, secret, partner_tag, version and country.
+	 * @return array{input: array{credential_id: string, secret: string, partner_tag: string, version: string}, country: string}
+	 */
+	public static function credentials_input( array $params ): array {
+		$text = static fn( string $key ): string => is_string( $params[ $key ] ?? null ) ? $params[ $key ] : '';
+
+		return array(
+			'input'   => array(
+				'credential_id' => $text( 'credential_id' ),
+				'secret'        => $text( 'secret' ),
+				'partner_tag'   => sanitize_text_field( $text( 'partner_tag' ) ),
+				'version'       => sanitize_text_field( $text( 'version' ) ),
+			),
+			'country' => sanitize_key( $text( 'country' ) ),
+		);
+	}
+
+	/**
 	 * What a Refresh answers: the product's name and image link as they now stand, its features, and the Amazon data stored
 	 * for it (price, stock, time of the fetch).
 	 *

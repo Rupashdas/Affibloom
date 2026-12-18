@@ -20,14 +20,12 @@ return array(
 	),
 	'pending'  => array(
 		// Design 6.1: REST.
-		'rest:POST /amazon/validate'                      => 'affibloom/validate-amazon-credentials',
 		'rest:POST /notices/sitestripe/dismiss'           => 'affibloom/dismiss-notice',
 		'rest:POST /amazon/bulk-sync/dismiss'             => 'affibloom/dismiss-notice',
 		'rest:POST /settings/link-defaults/apply'         => 'affibloom/apply-link-default-to-all',
 		'rest:POST /settings/tabs/(?P<tab>[a-z_]+)'       => 'affibloom/update-settings',
 		'rest:POST /settings/display'                     => 'affibloom/update-display-settings',
 		'rest:POST /settings/display/reset'               => 'affibloom/reset-display-settings',
-		'rest:POST /settings/tracking-id'                 => 'affibloom/set-default-tracking-id',
 		'rest:POST /opportunities/intros/(?P<box>[a-z]+)' => 'affibloom/dismiss-notice',
 		'rest:POST /amazon-import/dismiss'                => 'affibloom/dismiss-notice',
 		'rest:POST /setup/done'                           => 'affibloom/dismiss-notice',

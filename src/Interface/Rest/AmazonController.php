@@ -287,15 +287,11 @@ final class AmazonController implements Module {
 	 * @phpstan-param WP_REST_Request<array{credential_id: string, secret: string, partner_tag: string, version: string, country: string}> $request
 	 */
 	public function validate( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$input = array(
-			'credential_id' => (string) $request['credential_id'],
-			'secret'        => (string) $request['secret'],
-			'partner_tag'   => sanitize_text_field( (string) $request['partner_tag'] ),
-			'version'       => sanitize_text_field( (string) $request['version'] ),
-		);
+		// The cleaning is shared with the validate-amazon-credentials ability (Task AG45).
+		$typed = AmazonResults::credentials_input( $request->get_params() );
 
 		try {
-			$state = $this->credentials->validate( $input, sanitize_key( (string) $request['country'] ) );
+			$state = $this->credentials->validate( $typed['input'], $typed['country'] );
 		} catch ( CredentialsNotValidated $refused ) {
 			return $this->refusal( $refused );
 		}

@@ -182,7 +182,7 @@ final class AbilitiesModuleTest extends TestCase {
 
 		( new AbilitiesModule( $catalog, self::runner(), static fn(): bool => true ) )->register_abilities();
 
-		$this->assertCount( 84, $registered );
+		$this->assertCount( 86, $registered );
 		$this->assertSame( array_map( static fn( Ability $a ): string => $a->name, self::every_ability() ), array_keys( $registered ) );
 	}
 

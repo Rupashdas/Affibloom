@@ -11,6 +11,9 @@ use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Amazon\SearchRefused;
 use Affibloom\Application\Amazon\SearchResults;
 use Affibloom\Application\Jobs\JobSlots;
+use Affibloom\Application\Logs\LoggedCatalog;
+use Affibloom\Application\Logs\Logger;
+use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Application\Products\BackgroundJob;
 use Affibloom\Application\Products\LinkNormaliser;
 use Affibloom\Application\Products\LinkResolver;
@@ -23,6 +26,8 @@ use Affibloom\Domain\Amazon\BulkSyncRun;
 use Affibloom\Domain\Amazon\BulkSyncRunRepository;
 use Affibloom\Domain\Amazon\CatalogItem;
 use Affibloom\Domain\Amazon\Credentials;
+use Affibloom\Domain\Amazon\CredentialsRepository;
+use Affibloom\Domain\Logs\LogType;
 use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Domain\Amazon\PendingAmazonSync;
 use Affibloom\Domain\Amazon\Refusal;
@@ -34,6 +39,7 @@ use Affibloom\Domain\Product\ProductType;
 use Affibloom\Domain\Settings\Settings;
 use Affibloom\Extension\AmazonAccess;
 use Affibloom\Interface\Abilities\Ability;
+use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Definitions\AmazonWriteAbilities;
 use Affibloom\Interface\Abilities\RateGuard;
@@ -48,6 +54,7 @@ use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 use LogicException;
+use RuntimeException;
 use WP_Error;
 
 /**
@@ -101,6 +108,15 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 	/** Whether both background slots are taken. */
 	private bool $slots_full = false;
 
+	/** @var list<string> Every line the agent log and the Amazon log were asked to write. */
+	public array $log_lines = array();
+
+	/** @var list<string> Every action a call did (name and arguments, as JSON). */
+	private array $actions = array();
+
+	/** Where the card's service keeps the credentials, when a test replaces the in-memory ones. */
+	private ?CredentialsRepository $credentials_repository = null;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->catalog     = new FakeAmazonCatalog();
@@ -116,7 +132,16 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->run_saves   = 0;
 		$this->woken       = 0;
 		$this->slots_full  = false;
+		$this->log_lines   = array();
+		$this->actions     = array();
+		$this->credentials_repository = null;
 		Functions\when( '__' )->returnArg();
+		Functions\when( 'do_action' )->alias(
+			function ( string $name, ...$arguments ): void {
+				$this->actions[] = $name . ' ' . json_encode( $arguments );
+			}
+		);
+		Functions\when( 'sanitize_key' )->alias( static fn( string $key ): string => (string) preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ) );
 		Functions\when( '_n' )->alias( static fn( string $one, string $many, int $count ): string => 1 === $count ? $one : $many );
 		Functions\when( 'get_current_user_id' )->justReturn( 7 );
 		Functions\when( 'sanitize_text_field' )->alias( static fn( string $text ): string => trim( strip_tags( $text ) ) );
@@ -212,6 +237,26 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		return new AmazonLookup( new CredentialsService( $this->credentials, $this->catalog, $this->settings ), $this->catalog, $this->products );
 	}
 
+	/** The Amazon log's and the agent log's writer: both end in $log_lines. */
+	private function logger(): Logger {
+		return new class( $this ) implements Logger {
+			public function __construct( private AmazonWriteAbilitiesTest $test ) {}
+
+			public function write( LogType $type, string $message, bool $force = false ): void {
+				$this->test->log_lines[] = $type->name . ' ' . $message;
+			}
+		};
+	}
+
+	private function agent_log(): AgentLog {
+		return new AgentLog( $this->logger(), static fn(): string => 'admin', static fn(): bool => true );
+	}
+
+	/** The card's service, over Amazon as the plugin logs it (LoggedCatalog). */
+	private function credentials_service( ?CredentialsRepository $repository = null ): CredentialsService {
+		return new CredentialsService( $repository ?? $this->credentials, new LoggedCatalog( $this->catalog, $this->logger() ), $this->settings );
+	}
+
 	private function quota(): GuardedCatalog {
 		return new GuardedCatalog( new FakeAmazonCatalog(), new InMemoryRequestLedger( new RequestLog( gmdate( 'Y-m-d', self::NOW ), GuardedCatalog::DAILY_LIMIT - $this->left, 0.0, 0 ) ), static fn(): float => (float) self::NOW );
 	}
@@ -248,6 +293,16 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 				$this->built[] = 'products';
 
 				return $this->product_service();
+			},
+			function (): CredentialsService {
+				$this->built[] = 'credentials';
+
+				return $this->credentials_service( $this->credentials_repository );
+			},
+			function (): SettingsService {
+				$this->built[] = 'settings';
+
+				return new SettingsService( $this->settings );
 			}
 		) )->abilities();
 	}
@@ -274,7 +329,7 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		};
 		$guard = new RateGuard( $this->quota(), new JobSlots( array( $slot, $slot ), new InMemorySettingsRepository( array( 'process_limit' => true ) ) ), static fn(): int => self::NOW );
 
-		return new Runner( AgentLogTest::silent(), static fn(): RateGuard => $guard );
+		return new Runner( $this->agent_log(), static fn(): RateGuard => $guard );
 	}
 
 	private function call( string $name, array $input ): mixed {
@@ -1257,5 +1312,340 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 			$this->assertStringNotContainsString( self::CREDENTIAL_ID, $text );
 		}
 		$this->assertGreaterThan( 10, count( $seen ) );
+	}
+
+	// validate-amazon-credentials and set-default-tracking-id (Task AG45).
+
+	private const TYPED_ID = 'TESTCREDID';
+
+	private const TYPED_SECRET = 'test-secret-7c1e';
+
+	/**
+	 * What the card sends, in made-up values.
+	 *
+	 * @param array<string, mixed> $more Keys to change.
+	 * @return array<string, mixed>
+	 */
+	private function typed( array $more = array() ): array {
+		return array_merge(
+			array(
+				'credential_id' => self::TYPED_ID,
+				'secret'        => self::TYPED_SECRET,
+				'partner_tag'   => 'tag-20',
+				'version'       => '3.1',
+				'country'       => 'gb',
+			),
+			$more
+		);
+	}
+
+	private function stored_before(): Credentials {
+		return new Credentials( self::CREDENTIAL_ID, self::SECRET, 'tag-20', '3.1' );
+	}
+
+	/** @return list<string> Every text a person or log could read after the calls, to be searched for secrets. */
+	private function everything_seen( array $answers ): array {
+		$seen = array();
+		foreach ( $answers as $answer ) {
+			$seen[] = $answer instanceof WP_Error ? json_encode( array( $answer->get_error_code(), $answer->get_error_message(), $answer->get_error_data() ) ) : json_encode( $answer );
+		}
+		foreach ( array( 'validate-amazon-credentials', 'set-default-tracking-id' ) as $name ) {
+			$ability = $this->ability( $name );
+			$seen[]  = json_encode( array( $ability->name, $ability->label, $ability->description, $ability->input_schema, $ability->output_schema, $ability->meta ) );
+		}
+		$seen[] = json_encode( $this->log_lines );
+		$seen[] = json_encode( $this->actions );
+
+		return array_map( 'strval', $seen );
+	}
+
+	public function test_the_two_abilities_follow_the_catalog_rules_and_cover_their_entry_points(): void {
+		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
+
+		$validate = $this->ability( 'validate-amazon-credentials' );
+		$tracking = $this->ability( 'set-default-tracking-id' );
+
+		$this->assertSame( array( 'rest:POST /amazon/validate' ), $validate->covers );
+		$this->assertSame( array( 'rest:POST /settings/tracking-id' ), $tracking->covers );
+		// W O: it writes, and it asks Amazon for a token.
+		$this->assertSame( array( false, false, false, true ), array( $validate->annotations->readonly, $validate->annotations->destructive, $validate->annotations->idempotent, $validate->annotations->open_world ) );
+		// W I: it writes, and the same call again changes nothing more.
+		$this->assertSame( array( false, false, true, false ), array( $tracking->annotations->readonly, $tracking->annotations->destructive, $tracking->annotations->idempotent, $tracking->annotations->open_world ) );
+		foreach ( array( $validate, $tracking ) as $ability ) {
+			$this->assertFalse( $ability->spends_quota, $ability->name . ': a token is not a catalogue request' );
+			$this->assertFalse( $ability->background, $ability->name );
+			$this->assertSame( Confirm::Never, $ability->confirm, $ability->name );
+			$this->assertNull( $ability->preview, $ability->name );
+		}
+		$this->assertSame( array( 'state', 'message' ), $validate->output_schema['required'] );
+		$this->assertSame( array( 'tracking_id' ), $tracking->output_schema['required'] );
+	}
+
+	public function test_the_two_descriptions_say_what_is_true_by_code_and_status(): void {
+		$validate = $this->ability( 'validate-amazon-credentials' )->description;
+		foreach ( array( 'saved and replace the stored ones', 'Default Tracking ID', 'blank', 'the stored ones are then kept', 'affibloom_amazon_missing', '422', 'affibloom_amazon_rejected', '401', 'marked refused', 'affibloom_amazon_unavailable', '503', 'nothing is changed', 'data.state', 'never answered', 'affibloom_rate_limited', 'retry_after', '30 outside calls', 'ability_invalid_input', 'settings right', 'Validate' ) as $words ) {
+			$this->assertStringContainsString( $words, $validate, $words );
+		}
+		$tracking = $this->ability( 'set-default-tracking-id' )->description;
+		foreach ( array( 'affibloom_invalid_tracking_id', '422', 'nothing is saved', 'two or three digits', 'letters, digits', 'ability_invalid_input', 'settings right', 'tracking_id' ) as $words ) {
+			$this->assertStringContainsString( $words, $tracking, $words );
+		}
+	}
+
+	public function test_the_input_schemas_bound_every_value(): void {
+		$validate = $this->ability( 'validate-amazon-credentials' );
+		$tracking = $this->ability( 'set-default-tracking-id' );
+
+		$this->assertTrue( self::accepts( $validate, $this->typed() ) );
+		$this->assertTrue( self::accepts( $validate, array( 'partner_tag' => 'tag-20', 'version' => '3.1' ) ), 'The Credential ID, Secret and country may be left out' );
+		$this->assertTrue( self::accepts( $validate, array( 'credential_id' => '', 'secret' => '' ) ), 'A blank one keeps the stored value, as the card' );
+		$this->assertTrue( self::accepts( $validate, array() ), 'Whether enough is stored is the service\'s answer, a 422' );
+		$this->assertArrayNotHasKey( 'confirm', $validate->input_schema['properties'] );
+		$this->assertArrayNotHasKey( 'dry_run', $validate->input_schema['properties'] );
+		foreach ( array( 'credential_id' => 255, 'secret' => 255, 'partner_tag' => 100, 'version' => 10 ) as $key => $limit ) {
+			$this->assertSame( $limit, $validate->input_schema['properties'][ $key ]['maxLength'], $key );
+			$this->assertTrue( self::accepts( $validate, $this->typed( array( $key => str_repeat( 'a', $limit ) ) ) ), $key );
+			$this->assertFalse( self::accepts( $validate, $this->typed( array( $key => str_repeat( 'a', $limit + 1 ) ) ) ), "$key is bounded" );
+			$this->assertFalse( self::accepts( $validate, $this->typed( array( $key => 5 ) ) ), "$key is text" );
+		}
+		$this->assertFalse( self::accepts( $validate, $this->typed( array( 'confirm' => true ) ) ) );
+		$this->assertFalse( self::accepts( $validate, $this->typed( array( 'token' => 'x' ) ) ) );
+		$this->assertSame( array_keys( Marketplace::names() ), $validate->input_schema['properties']['country']['enum'], 'The shared schema check has no enum; the schema carries it for core' );
+
+		$this->assertTrue( self::accepts( $tracking, array( 'tracking_id' => 'mytag-20' ) ) );
+		$this->assertFalse( self::accepts( $tracking, array() ), 'tracking_id is required' );
+		$this->assertFalse( self::accepts( $tracking, array( 'tracking_id' => '' ) ) );
+		$this->assertFalse( self::accepts( $tracking, array( 'tracking_id' => str_repeat( 'a', 101 ) ) ), 'bounded' );
+		$this->assertFalse( self::accepts( $tracking, array( 'tracking_id' => 20 ) ) );
+		$this->assertFalse( self::accepts( $tracking, array( 'tracking_id' => 'mytag-20', 'confirm' => true ) ) );
+	}
+
+	public function test_both_need_the_settings_right_and_build_nothing_to_decide(): void {
+		foreach ( array( array( 'affibloom_products' ), array( 'edit_posts' ), array() ) as $caps ) {
+			$this->caps = $caps;
+			$this->assertFalse( $this->permitted( 'validate-amazon-credentials', $this->typed() ), implode( ',', $caps ) );
+			$this->assertFalse( $this->permitted( 'set-default-tracking-id', array( 'tracking_id' => 'mytag-20' ) ), implode( ',', $caps ) );
+		}
+		$this->assertSame( array(), $this->built, 'The permission callback built no service' );
+		$this->caps = array( 'affibloom_settings' );
+		$this->assertTrue( $this->permitted( 'validate-amazon-credentials', $this->typed() ), 'S alone is enough: it is not a products ability' );
+		$this->assertTrue( $this->permitted( 'set-default-tracking-id', array( 'tracking_id' => 'mytag-20' ) ) );
+		$this->assertSame( array(), $this->built );
+		$this->assertSame( array(), $this->catalog->verified );
+	}
+
+	// validate-amazon-credentials.
+
+	public function test_valid_credentials_are_saved_and_answer_the_state_and_the_message(): void {
+		$this->caps = array( 'affibloom_settings' );
+
+		$answer = $this->call( 'validate-amazon-credentials', $this->typed() );
+
+		$this->assertSame(
+			array(
+				'state'   => 'validated',
+				'message' => 'Amazon Creators API credentials verified successfully.',
+			),
+			$answer
+		);
+		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'validate-amazon-credentials' )->output_schema, $answer ) );
+		$this->assertEquals( new Credentials( self::TYPED_ID, self::TYPED_SECRET, 'tag-20', '3.1' ), $this->credentials->stored, 'They replace the stored ones' );
+		$this->assertSame( $this->credentials->stored->signature( 'gb' ), $this->credentials->signature, 'validated for the store sent' );
+		$this->assertNull( $this->credentials->refusal );
+		$this->assertSame( 'gb', $this->settings->get()->string( 'default_country' ), 'The Default Tracking ID store is saved too, as the screen does' );
+		$this->assertCount( 1, $this->catalog->verified, 'One token call' );
+		$this->assertSame( array( 'Agent admin affibloom/validate-amazon-credentials ok' ), $this->log_lines, 'One line, with no input' );
+	}
+
+	public function test_a_blank_credential_id_and_secret_keep_the_stored_ones_and_a_blank_tag_or_version_does_not(): void {
+		$this->caps = array( 'affibloom_settings' );
+
+		$this->call( 'validate-amazon-credentials', array( 'partner_tag' => ' <b>new-20</b> ', 'version' => '3.1', 'country' => 'us' ) );
+
+		$this->assertEquals( new Credentials( self::CREDENTIAL_ID, self::SECRET, 'new-20', '3.1' ), $this->credentials->stored, 'The tag is cleaned as the card cleans it; the stored Credential ID and Secret stay' );
+
+		$this->credentials->stored = $this->stored_before();
+		$answer                    = $this->assertRefused( $this->call( 'validate-amazon-credentials', array( 'credential_id' => '', 'secret' => '', 'version' => '3.1' ) ), 'affibloom_amazon_missing', 422 );
+		$this->assertSame( 'Missing required fields: Partner tag', $answer->get_error_message() );
+	}
+
+	public function test_missing_fields_are_422_with_their_names_and_nothing_is_asked_or_changed(): void {
+		$this->caps                = array( 'affibloom_settings' );
+		$this->credentials->stored = new Credentials();
+
+		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', array( 'credential_id' => self::TYPED_ID, 'country' => 'gb' ) ), 'affibloom_amazon_missing', 422 );
+
+		$this->assertSame( 'Missing required fields: Secret, Version, Partner tag', $answer->get_error_message() );
+		$this->assertSame( array( 'state' => 'not-set-up' ), array_diff_key( $answer->get_error_data(), array( 'status' => 1 ) ), 'The card\'s state, as REST says it' );
+		$this->assertSame( array(), $this->catalog->verified );
+		$this->assertEquals( new Credentials(), $this->credentials->stored );
+		$this->assertNull( $this->credentials->refusal );
+		$this->assertSame( 'us', $this->settings->get()->string( 'default_country' ) );
+	}
+
+	public function test_credentials_amazon_rejects_are_401_and_replace_the_stored_ones_marked_refused(): void {
+		$this->caps                = array( 'affibloom_settings' );
+		$this->catalog->answer     = 'reject';
+		$this->credentials->signature = 'a-signature';
+
+		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $this->typed() ), 'affibloom_amazon_rejected', 401 );
+
+		$this->assertSame( 'Invalid Amazon Creators API credentials.', $answer->get_error_message() );
+		$this->assertSame( array( 'state' => 'refused' ), array_diff_key( $answer->get_error_data(), array( 'status' => 1 ) ) );
+		// What the screen does today (C1Q0): the typed values are kept, marked refused, and no longer count as validated.
+		$this->assertEquals( new Credentials( self::TYPED_ID, self::TYPED_SECRET, 'tag-20', '3.1' ), $this->credentials->stored );
+		$this->assertSame( '', $this->credentials->signature );
+		$this->assertSame( 'HTTP 401, invalid_client', $this->credentials->refusal?->reason );
+		$this->assertSame( 'us', $this->settings->get()->string( 'default_country' ), 'The store is not saved' );
+	}
+
+	public function test_an_unavailable_amazon_is_503_and_changes_nothing(): void {
+		$this->caps                   = array( 'affibloom_settings' );
+		$this->catalog->answer        = 'unavailable';
+		$this->credentials->signature = 'a-signature';
+
+		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $this->typed() ), 'affibloom_amazon_unavailable', 503 );
+
+		$this->assertSame( 'Service temporarily unavailable.', $answer->get_error_message() );
+		$this->assertSame( array( 'state' => 'saved' ), array_diff_key( $answer->get_error_data(), array( 'status' => 1 ) ) );
+		$this->assertEquals( $this->stored_before(), $this->credentials->stored );
+		$this->assertSame( 'a-signature', $this->credentials->signature );
+		$this->assertNull( $this->credentials->refusal );
+		$this->assertSame( 'us', $this->settings->get()->string( 'default_country' ) );
+	}
+
+	public function test_the_rate_limit_stops_a_validate_before_amazon_is_asked(): void {
+		$this->caps                                   = array( 'affibloom_settings' );
+		$this->transients['affibloom_ability_rate_7'] = array(
+			'start' => self::NOW - 20,
+			'count' => 30,
+		);
+
+		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $this->typed() ), 'affibloom_rate_limited', 429 );
+
+		$this->assertSame( 40, $answer->get_error_data()['retry_after'] );
+		$this->assertSame( array(), $this->catalog->verified );
+		$this->assertEquals( $this->stored_before(), $this->credentials->stored );
+	}
+
+	public function test_a_validate_asks_for_a_token_and_spends_no_quota_even_at_the_reserve(): void {
+		$this->caps = array( 'affibloom_settings' );
+		$this->left = GuardedCatalog::RESERVE;
+
+		$answer = $this->call( 'validate-amazon-credentials', $this->typed() );
+
+		$this->assertSame( 'validated', $answer['state'] );
+		$this->assertArrayNotHasKey( 'quota_left_today', $answer );
+	}
+
+	// set-default-tracking-id.
+
+	public function test_a_valid_tracking_id_is_saved_alone_and_answered(): void {
+		$this->caps = array( 'affibloom_settings' );
+		$before     = $this->settings->get()->to_array();
+
+		$answer = $this->call( 'set-default-tracking-id', array( 'tracking_id' => ' <b>newtag-21</b> ' ) );
+
+		$this->assertSame( array( 'tracking_id' => 'newtag-21' ), $answer );
+		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'set-default-tracking-id' )->output_schema, $answer ) );
+		$this->assertSame( array_merge( $before, array( 'tracking_id' => 'newtag-21' ) ), $this->settings->get()->to_array(), 'Every other setting stays' );
+		$this->assertEquals( $this->stored_before(), $this->credentials->stored, 'The credentials are not touched' );
+		$this->assertSame( array(), $this->catalog->verified );
+		$this->assertSame( $answer, $this->call( 'set-default-tracking-id', array( 'tracking_id' => 'newtag-21' ) ), 'Idempotent' );
+	}
+
+	/** @return array<string, array{string}> */
+	public static function refused_tracking_ids(): array {
+		return array(
+			'empty'               => array( '' ),
+			'spaces only'         => array( '   ' ),
+			'only tags'           => array( '<b></b>' ),
+			'no number'           => array( 'vbvault' ),
+			'one digit'           => array( 'vbvault-2' ),
+			'four digits'         => array( 'vbvault-2021' ),
+			'inner space'         => array( 'vb vault-20' ),
+			'a forbidden letter'  => array( 'vb$vault-20' ),
+			'nothing before dash' => array( '-20' ),
+		);
+	}
+
+	/** @dataProvider refused_tracking_ids */
+	public function test_a_refused_tracking_id_is_422_and_saves_nothing( string $id ): void {
+		$this->caps = array( 'affibloom_settings' );
+		$this->settings->save( $this->settings->get()->with( array( 'tracking_id' => 'vbvault-20' ) ) );
+		$before = $this->settings->get()->to_array();
+
+		$answer = $this->assertRefused( $this->call( 'set-default-tracking-id', array( 'tracking_id' => $id ) ), 'affibloom_invalid_tracking_id', 422 );
+
+		$this->assertSame( 'That was not a valid Tracking ID, so it was not saved.', $answer->get_error_message(), 'REST\'s words' );
+		$this->assertSame( $before, $this->settings->get()->to_array() );
+		$this->assertContains( 'Agent admin affibloom/set-default-tracking-id refused affibloom_invalid_tracking_id', $this->log_lines );
+	}
+
+	// The secret.
+
+	public function test_the_secret_is_in_no_output_and_no_log_line(): void {
+		$this->caps = array( 'affibloom_settings' );
+		$answers    = array();
+
+		// Every way a validate ends, with the typed secret and the stored one both in play.
+		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$this->credentials->stored = $this->stored_before();
+		$answers[] = $this->call( 'validate-amazon-credentials', array( 'partner_tag' => 'tag-20', 'version' => '3.1' ) );
+		$this->catalog->answer = 'reject';
+		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$this->catalog->answer = 'unavailable';
+		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$this->catalog->answer = 'ok';
+		$this->credentials->stored = new Credentials();
+		$answers[] = $this->call( 'validate-amazon-credentials', array( 'credential_id' => self::TYPED_ID, 'secret' => self::TYPED_SECRET ) );
+		$this->transients['affibloom_ability_rate_7'] = array(
+			'start' => self::NOW - 20,
+			'count' => 30,
+		);
+		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$this->transients = array();
+		// A failure nobody planned for, whose own message holds the secret: the Runner logs such a message, so the ability must not let it out.
+		$this->credentials_repository = new class( $this->credentials ) implements CredentialsRepository {
+			public function __construct( private InMemoryCredentials $inner ) {}
+
+			public function get(): Credentials {
+				return $this->inner->get();
+			}
+
+			public function signature(): string {
+				return $this->inner->signature();
+			}
+
+			public function save( Credentials $credentials, string $signature ): void {
+				throw new RuntimeException( 'could not store ' . $credentials->secret . ' for ' . $credentials->credential_id );
+			}
+
+			public function refusal(): ?Refusal {
+				return $this->inner->refusal();
+			}
+
+			public function refuse( Credentials $credentials, Refusal $refusal ): void {
+				throw new RuntimeException( 'could not store ' . $credentials->secret );
+			}
+		};
+		$unexpected = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$answers[]  = $unexpected;
+		$this->assertRefused( $unexpected, 'affibloom_failed', 500 );
+		$this->credentials_repository = null;
+		// The other ability, and the status that reports the refusal, hold none of it either.
+		$answers[] = $this->call( 'set-default-tracking-id', array( 'tracking_id' => 'mytag-20' ) );
+
+		$seen = $this->everything_seen( $answers );
+		foreach ( $seen as $text ) {
+			foreach ( array( self::TYPED_SECRET, self::TYPED_ID, self::SECRET, self::CREDENTIAL_ID ) as $secret ) {
+				$this->assertStringNotContainsString( $secret, $text, $secret );
+			}
+		}
+		$this->assertContains( 'Agent admin affibloom/validate-amazon-credentials ok', $this->log_lines, 'The calls are logged, without their input' );
+		$this->assertContains( 'Agent admin affibloom/validate-amazon-credentials refused affibloom_failed', $this->log_lines );
+		$this->assertContains( 'Agent admin affibloom/validate-amazon-credentials refused affibloom_amazon_rejected', $this->log_lines );
+		$this->assertNotSame( array(), array_filter( $this->log_lines, static fn( string $line ): bool => str_starts_with( $line, 'AmazonApiError ' ) ), 'The Amazon log wrote its own lines about the refusal and holds none of it' );
+		$this->assertSame( array(), $this->actions, 'No action carried an input' );
 	}
 }
