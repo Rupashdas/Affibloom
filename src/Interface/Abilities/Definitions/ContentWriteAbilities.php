@@ -250,7 +250,7 @@ final class ContentWriteAbilities implements AbilityDefinitions {
 	 * Who may call an ability that names a link's place: the products right, and edit_post on the post the link is in
 	 * (REST's rule). With a row, the post is the row's host, found through the Opportunities service, which is built only
 	 * after the products right is held; a row that does not exist is refused. A call that names its place wrongly (row
-	 * with post or url, or neither) names no post to check and does nothing: it passes here and the ability answers 400.
+	 * with post or url, neither, or only one of post and url) names no post to check and does nothing: it passes here and the ability answers 400.
 	 *
 	 * @return Closure(array<string, mixed>): bool
 	 */
@@ -262,12 +262,15 @@ final class ContentWriteAbilities implements AbilityDefinitions {
 				return false;
 			}
 			$has_row  = array_key_exists( 'row', $input );
-			$has_link = array_key_exists( 'post', $input ) || array_key_exists( 'url', $input );
-			if ( $has_row === $has_link ) {
+			$has_link = array_key_exists( 'post', $input ) && array_key_exists( 'url', $input );
+			if ( $has_link && ! $has_row ) {
+				return $by_post( $input );
+			}
+			if ( ! $has_row ) {
 				return true;
 			}
-			if ( $has_link ) {
-				return $by_post( $input );
+			if ( array_key_exists( 'post', $input ) || array_key_exists( 'url', $input ) ) {
+				return true;
 			}
 			$host = is_int( $input['row'] ) && $input['row'] > 0 ? ( $this->opportunities )()->host_of( $input['row'] ) : 0;
 

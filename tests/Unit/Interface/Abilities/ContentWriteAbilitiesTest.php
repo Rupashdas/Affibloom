@@ -441,6 +441,29 @@ final class ContentWriteAbilitiesTest extends TestCase {
 		$this->assertSame( array(), $this->asked );
 	}
 
+	public function test_a_url_alone_or_a_post_alone_passes_the_permission_check_so_the_ability_can_answer_400(): void {
+		$row            = $this->link();
+		$this->editable = array( 99 );
+
+		foreach ( array( 'set-opportunity-dismissed' => array( 'dismissed' => true ), 'assign-opportunity-product' => array( 'product' => 5 ) ) as $name => $more ) {
+			$this->asked = array();
+
+			$this->assertTrue( $this->permitted( $name, array( 'url' => self::URL ) + $more ), "$name with a url alone" );
+			$this->assertTrue( $this->permitted( $name, array( 'post' => self::HOST ) + $more ), "$name with a post alone, on a post the user cannot edit" );
+			$this->assertTrue( $this->permitted( $name, array( 'row' => $row, 'url' => self::URL ) + $more ), "$name with a row and a url" );
+			$this->assertTrue( $this->permitted( $name, array( 'row' => $row, 'post' => self::HOST, 'url' => self::URL ) + $more ), "$name with a row and a link" );
+			$this->assertSame( array(), $this->asked, "$name asks about no post for a wrongly named link" );
+			$this->assertFalse( $this->permitted( $name, array( 'post' => self::HOST, 'url' => self::URL ) + $more ), "$name with post and url on a post the user cannot edit" );
+		}
+	}
+
+	public function test_a_wrongly_named_link_still_needs_the_products_right(): void {
+		$this->caps = array( 'edit_posts' );
+
+		$this->assertFalse( $this->permitted( 'set-opportunity-dismissed', array( 'url' => self::URL, 'dismissed' => true ) ) );
+		$this->assertFalse( $this->permitted( 'assign-opportunity-product', array( 'post' => self::HOST, 'product' => 5 ) ) );
+	}
+
 	public function test_the_detection_ability_needs_only_the_products_right(): void {
 		$this->assertTrue( $this->permitted( 'create-products-from-detected-links', array() ) );
 		$this->editable = array();
