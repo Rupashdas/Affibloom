@@ -56,6 +56,16 @@ final class FieldAccessRenameTest extends TestCase {
 		$this->assertSame( $before->description, $field->description );
 	}
 
+	public function test_a_field_of_a_built_in_only_kind_is_renamed(): void {
+		$id = $this->service()->create( 'Cost', 'label', '' )->id;
+
+		$this->access()->rename( $id, 'Price' );
+
+		$field = $this->service()->get( $id );
+		$this->assertSame( 'Price', $field->name );
+		$this->assertSame( 'label', $field->type->value );
+	}
+
 	public function test_an_unknown_field_is_refused_with_its_number(): void {
 		$this->expectException( InvalidArgumentException::class );
 		$this->expectExceptionMessage( 'No field 4242.' );

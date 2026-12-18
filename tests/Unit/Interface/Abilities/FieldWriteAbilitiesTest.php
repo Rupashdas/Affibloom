@@ -114,6 +114,10 @@ final class FieldWriteAbilitiesTest extends TestCase {
 		foreach ( array( 'leave out keeps', 'built-in field takes only a new name', '422' ) as $words ) {
 			$this->assertStringContainsString( $words, $update );
 		}
+		$this->assertStringContainsString( 'ability_invalid_input', $update );
+		$this->assertStringContainsString( 'ability_invalid_input', $this->ability( 'create-field' )->description );
+		$this->assertStringContainsString( 'become 1.0', $update );
+		$this->assertStringNotContainsString( 'over 80 characters, or a description over', $update );
 	}
 
 	public function test_the_schemas_accept_valid_input(): void {

@@ -229,7 +229,7 @@ final class FieldAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/create-field',
 			__( 'Create a field', 'affibloom' ),
-			__( 'Makes a new custom field in the library, as the Fields screen\'s Create Field does. Send name and type (required) and, if you like, description. The name is trimmed and may be at most 80 characters; the description may be at most 1,000. A blank name or a long one is refused with 422 (code affibloom_invalid_field, the message under name) and nothing is made. The field is not added to any product: do that with set-product-fields. Answers the new field as list-fields shows it.', 'affibloom' ),
+			__( 'Makes a new custom field in the library, as the Fields screen\'s Create Field does. Send name and type (required) and, if you like, description. The name is trimmed and may be at most 80 characters; the description may be at most 1,000. A name that is blank once cleaned is refused with 422 (code affibloom_invalid_field, the message under name) and nothing is made. The input schema checks the length limits first: a longer name or description is a 400 (code ability_invalid_input) that names the input. The field is not added to any product: do that with set-product-fields. Answers the new field as list-fields shows it.', 'affibloom' ),
 			Category::Fields,
 			new Annotations( false, false, false, false ),
 			array(
@@ -258,7 +258,7 @@ final class FieldAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/update-field',
 			__( 'Change a field', 'affibloom' ),
-			__( 'Changes a field\'s name, type, description, or any of them. A key you leave out keeps what the field has; a description sent as an empty string clears it. Changing the type touches no product\'s stored value. A built-in field takes only a new name: sending its type or description is refused with 422 (code affibloom_invalid_field) and nothing is changed. A blank name, one over 80 characters, or a description over 1,000 is refused the same way. An unknown field is a 404. Answers the field as list-fields shows it.', 'affibloom' ),
+			__( 'Changes a field\'s name, type, description, or any of them. A key you leave out keeps what the field has; a description sent as an empty string clears it. Changing the type does not rewrite any stored value; after a change to the rating kind, values that are not numbers become 1.0 the next time that product\'s fields are saved. A built-in field takes only a new name: sending its type or description is refused with 422 (code affibloom_invalid_field) and nothing is changed. A name that is blank once cleaned is refused the same way (422 under name); a name over 80 characters or a description over 1,000 is a 400 (code ability_invalid_input) from the input schema. An unknown field is a 404. Answers the field as list-fields shows it.', 'affibloom' ),
 			Category::Fields,
 			new Annotations( false, false, true, false ),
 			array(
