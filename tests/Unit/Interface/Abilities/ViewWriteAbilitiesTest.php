@@ -7,6 +7,9 @@ use Affibloom\Domain\Dashboard\SavedViews;
 use Affibloom\Domain\Group\Group;
 use Affibloom\Domain\Opportunity\OpportunityRepository;
 use Affibloom\Domain\Product\LinkKind;
+use Affibloom\Domain\Product\ListOrder;
+use Affibloom\Domain\Product\Placement;
+use Affibloom\Domain\Product\TableFilter;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
@@ -33,6 +36,9 @@ final class ViewWriteAbilitiesTest extends TestCase {
 
 	private int $user = 9;
 
+	/** @var list<string> The ids wp_generate_uuid4 gives next; 'new-uuid' once they run out. */
+	private array $uuids = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->store = new InMemorySavedViews();
@@ -43,7 +49,7 @@ final class ViewWriteAbilitiesTest extends TestCase {
 		Functions\when( '__' )->returnArg();
 		Functions\when( 'sanitize_text_field' )->alias( static fn( string $text ): string => trim( preg_replace( '/\s+/', ' ', strip_tags( $text ) ) ) );
 		Functions\when( 'sanitize_key' )->alias( static fn( string $key ): string => preg_replace( '/[^a-z0-9_\-]/', '', strtolower( $key ) ) );
-		Functions\when( 'wp_generate_uuid4' )->justReturn( 'new-uuid' );
+		Functions\when( 'wp_generate_uuid4' )->alias( fn(): string => array_shift( $this->uuids ) ?? 'new-uuid' );
 		Functions\when( 'get_current_user_id' )->alias( fn(): int => $this->user );
 		Functions\when( 'current_user_can' )->alias( fn( string $cap ): bool => in_array( $cap, $this->caps, true ) );
 	}
@@ -109,13 +115,13 @@ final class ViewWriteAbilitiesTest extends TestCase {
 			$this->assertFalse( $ability->annotations->open_world, $name );
 			$this->assertSame( Category::Reports, $ability->category, $name );
 			$this->assertNull( $ability->preview, $name );
-			$this->assertNotContains( 'confirm', $ability->input_schema['required'], $name );
+			$this->assertNotContains( 'confirm', $ability->input_schema['required'] ?? array(), $name );
 		}
 	}
 
 	public function test_the_descriptions_state_the_replace_rule_the_limits_and_the_confirm_rule(): void {
 		$save = $this->ability( 'save-view' )->description;
-		foreach ( array( 'replaces the acting user\'s view with that id as a whole', 'goes back to its default', 'at most 30', 'at most 80 characters', '422', 'affibloom_invalid_field', 'does not change the page size', 'nobody can read, replace or delete another user\'s view' ) as $words ) {
+		foreach ( array( 'changes only what you send', 'a key you leave out keeps what the view had', 'an empty value clears a filter', 'An id the user has no view under is a 404', 'affibloom_not_found', 'name is required without an id', 'at most 30', 'at most 80 characters', 'a name of only spaces', 'ability_invalid_input', 'affibloom_invalid_field', 'does not change the page size', 'nobody can read, change or delete another user\'s view' ) as $words ) {
 			$this->assertStringContainsString( $words, $save );
 		}
 		$delete = $this->ability( 'delete-view' )->description;
@@ -161,7 +167,6 @@ final class ViewWriteAbilitiesTest extends TestCase {
 	/** @return array<string, array{string, array<string, mixed>}> */
 	public static function bad_inputs(): array {
 		return array(
-			'save: no name'         => array( 'save-view', array( 'search' => 'x' ) ),
 			'save: empty name'      => array( 'save-view', array( 'name' => '' ) ),
 			'save: name too long'   => array( 'save-view', array( 'name' => str_repeat( 'a', 81 ) ) ),
 			'save: id too long'     => array(
@@ -248,7 +253,7 @@ final class ViewWriteAbilitiesTest extends TestCase {
 		$this->assertSame( 1, preg_match( '/' . $save['properties']['id']['pattern'] . '/', 'abc-1_x' ) );
 		$this->assertSame( 0, preg_match( '/' . $save['properties']['id']['pattern'] . '/', 'ABC' ) );
 		$this->assertSame( 0, preg_match( '/' . $save['properties']['id']['pattern'] . '/', 'a b' ) );
-		$this->assertSame( array( 'name' ), $save['required'] );
+		$this->assertArrayNotHasKey( 'required', $save );
 		$this->assertSame( array( '', 'amazon', 'non_amazon' ), $save['properties']['link_type']['enum'] );
 		$delete = $this->ability( 'delete-view' )->input_schema;
 		$this->assertSame( 1, preg_match( '/' . $delete['properties']['id']['pattern'] . '/', 'ABC-1_x' ) );
@@ -373,42 +378,43 @@ final class ViewWriteAbilitiesTest extends TestCase {
 				'group' => 777,
 			)
 		);
+		$this->uuids = array( 'other' );
 		$this->call(
 			'save-view',
 			array(
 				'name'  => 'None',
 				'group' => -1,
-				'id'    => 'other',
 			)
 		);
 
 		$this->assertSame( array( 0, -1 ), array_map( static fn( SavedView $view ): int => $view->group, $this->saved() ) );
 	}
 
-	public function test_save_with_an_id_replaces_the_whole_view_so_a_filter_left_out_goes_back_to_its_default(): void {
-		$this->call(
-			'save-view',
+	/** Gives the acting user a view with only a name, without going through the ability. */
+	private function seed( string $id, string $name ): void {
+		$views                   = $this->store->for_user( 9 );
+		$this->store->by_user[9] = $views->with( new SavedView( $id, $name, '', LinkKind::All, 10 ) );
+		$this->store->saves      = 0;
+	}
+
+	/** Two views, the first with every filter set, for the partial-update tests. */
+	private function seed_full_view(): void {
+		$this->store->by_user[9] = new SavedViews(
 			array(
-				'name'      => 'First',
-				'id'        => 'abc',
-				'search'    => 'boots',
-				'group'     => 5,
-				'link_type' => 'amazon',
-				'per_page'  => 50,
+				new SavedView( 'abc', 'First', 'boots', LinkKind::Amazon, 50, 5, 'broken-links', Placement::InContent, ListOrder::from_input( 'clicks', 'desc' )->for_tab( 'broken-links' ), TableFilter::InTable ),
+				new SavedView( 'def', 'Second', '', LinkKind::All, 10 ),
 			)
 		);
-		$this->call(
-			'save-view',
-			array(
-				'name' => 'Second',
-				'id'   => 'def',
-			)
-		);
+	}
+
+	public function test_save_with_an_id_changes_only_the_keys_sent_so_a_rename_keeps_every_filter_and_the_page_size(): void {
+		$this->seed_full_view();
+		$before = $this->saved()[0]->to_stored();
 
 		$answer = $this->call(
 			'save-view',
 			array(
-				'name' => 'First renamed',
+				'name' => ' First renamed ',
 				'id'   => 'abc',
 			)
 		);
@@ -419,31 +425,97 @@ final class ViewWriteAbilitiesTest extends TestCase {
 			array(
 				'id'      => 'abc',
 				'name'    => 'First renamed',
-				'filters' => $this->saved()[1]->to_stored()['filters'],
+				'filters' => $before['filters'],
 			),
 			$this->saved()[0]->to_stored()
 		);
-		$this->assertSame( array( '', 0, 10, LinkKind::All ), array( $this->saved()[0]->term, $this->saved()[0]->group, $this->saved()[0]->per_page, $this->saved()[0]->link_kind ) );
+		$this->assertSame( 50, $this->saved()[0]->per_page );
+		$this->assertSame( 'Second', $this->saved()[1]->name );
 	}
 
-	public function test_save_with_an_id_the_user_has_no_view_under_adds_a_view_with_that_id(): void {
+	public function test_save_with_an_id_and_one_filter_changes_that_filter_only_and_needs_no_name(): void {
+		$this->seed_full_view();
+		$before = $this->saved()[0]->to_stored();
+
 		$this->call(
 			'save-view',
 			array(
-				'name' => 'First',
+				'id'        => 'abc',
+				'link_type' => 'non_amazon',
+			)
+		);
+
+		$after = $this->saved()[0]->to_stored();
+		$this->assertSame( 'First', $after['name'] );
+		$this->assertSame( 'non_amazon', $after['filters']['link_type'] );
+		$this->assertSame( array_diff_key( $before['filters'], array( 'link_type' => 1 ) ), array_diff_key( $after['filters'], array( 'link_type' => 1 ) ) );
+	}
+
+	public function test_save_with_an_id_keeps_a_stored_group_that_is_gone_and_checks_a_sent_one(): void {
+		$this->store->by_user[9] = new SavedViews( array( new SavedView( 'abc', 'First', '', LinkKind::All, 25, 777 ) ) );
+
+		$this->call(
+			'save-view',
+			array(
 				'id'   => 'abc',
+				'name' => 'Renamed',
 			)
 		);
+		$this->assertSame( 777, $this->saved()[0]->group );
 
 		$this->call(
 			'save-view',
 			array(
-				'name' => 'Second',
-				'id'   => 'zzz',
+				'id'    => 'abc',
+				'group' => 888,
+			)
+		);
+		$this->assertSame( 0, $this->saved()[0]->group );
+	}
+
+	public function test_save_with_an_id_and_an_empty_value_clears_that_filter(): void {
+		$this->seed_full_view();
+
+		$this->call(
+			'save-view',
+			array(
+				'id'     => 'abc',
+				'search' => '',
+				'group'  => 0,
 			)
 		);
 
-		$this->assertSame( array( 'abc', 'zzz' ), $this->ids() );
+		$view = $this->saved()[0];
+		$this->assertSame( array( '', 0 ), array( $view->term, $view->group ) );
+		$this->assertSame( array( LinkKind::Amazon, 50, 'broken-links' ), array( $view->link_kind, $view->per_page, $view->filter ) );
+	}
+
+	public function test_save_without_an_id_and_without_a_name_is_400_and_stores_nothing(): void {
+		$error = $this->assertRefused( $this->call( 'save-view', array( 'search' => 'x' ) ), 'affibloom_invalid_input', 400 );
+
+		$this->assertStringContainsString( 'name', $error->get_error_message() );
+		$this->assertSame( 0, $this->store->saves );
+	}
+
+	public function test_save_with_an_id_the_user_has_no_view_under_is_404_and_saves_nothing(): void {
+		$this->seed( 'abc', 'First' );
+		$saves = $this->store->saves;
+
+		$error = $this->assertRefused(
+			$this->call(
+				'save-view',
+				array(
+					'name' => 'Second',
+					'id'   => 'zzz',
+				)
+			),
+			'affibloom_not_found',
+			404
+		);
+
+		$this->assertSame( 'Saved view not found.', $error->get_error_message() );
+		$this->assertSame( array( 'abc' ), $this->ids() );
+		$this->assertSame( $saves, $this->store->saves );
 	}
 
 	public function test_save_refuses_a_blank_name_with_422_under_name_and_stores_nothing(): void {
@@ -453,7 +525,7 @@ final class ViewWriteAbilitiesTest extends TestCase {
 		$this->assertSame( 0, $this->store->saves );
 	}
 
-	public function test_a_31st_view_is_refused_with_422_under_views_and_a_replace_at_30_still_works(): void {
+	public function test_a_31st_view_is_refused_with_422_under_views_and_a_change_at_30_still_works(): void {
 		$full = array();
 		for ( $i = 1; $i <= 30; ++$i ) {
 			$full[] = new SavedView( "v$i", "View $i", '', LinkKind::All, 10 );
@@ -475,9 +547,24 @@ final class ViewWriteAbilitiesTest extends TestCase {
 		);
 		$this->assertCount( 30, $this->saved() );
 		$this->assertSame( 'Renamed', $this->saved()[6]->name );
+
+		$saves = $this->store->saves;
+		$this->assertRefused(
+			$this->call(
+				'save-view',
+				array(
+					'name' => 'Unknown',
+					'id'   => 'v99',
+				)
+			),
+			'affibloom_not_found',
+			404
+		);
+		$this->assertCount( 30, $this->saved() );
+		$this->assertSame( $saves, $this->store->saves );
 	}
 
-	public function test_a_view_of_another_user_cannot_be_replaced_or_deleted(): void {
+	public function test_a_view_of_another_user_cannot_be_changed_or_deleted(): void {
 		$this->store->by_user[4] = new SavedViews( array( new SavedView( 'theirs', 'Theirs', 'x', LinkKind::All, 10 ) ) );
 
 		$this->assertRefused(
@@ -491,26 +578,24 @@ final class ViewWriteAbilitiesTest extends TestCase {
 			'affibloom_not_found',
 			404
 		);
-		$this->call(
-			'save-view',
-			array(
-				'name' => 'Mine',
-				'id'   => 'theirs',
-			)
+		$this->assertRefused(
+			$this->call(
+				'save-view',
+				array(
+					'name' => 'Mine',
+					'id'   => 'theirs',
+				)
+			),
+			'affibloom_not_found',
+			404
 		);
 
 		$this->assertSame( array( 'Theirs', 'x' ), array( $this->saved( 4 )[0]->name, $this->saved( 4 )[0]->term ) );
-		$this->assertSame( array( 'Mine' ), array_map( static fn( SavedView $view ): string => $view->name, $this->saved() ) );
+		$this->assertSame( array(), $this->saved() );
 	}
 
 	public function test_delete_without_confirm_true_is_400_and_deletes_nothing(): void {
-		$this->call(
-			'save-view',
-			array(
-				'name' => 'First',
-				'id'   => 'abc',
-			)
-		);
+		$this->seed( 'abc', 'First' );
 		$saves = $this->store->saves;
 
 		foreach ( array(
@@ -528,20 +613,8 @@ final class ViewWriteAbilitiesTest extends TestCase {
 	}
 
 	public function test_delete_with_confirm_removes_the_view_and_answers_its_id(): void {
-		$this->call(
-			'save-view',
-			array(
-				'name' => 'First',
-				'id'   => 'abc',
-			)
-		);
-		$this->call(
-			'save-view',
-			array(
-				'name' => 'Second',
-				'id'   => 'def',
-			)
-		);
+		$this->seed( 'abc', 'First' );
+		$this->seed( 'def', 'Second' );
 
 		$answer = $this->call(
 			'delete-view',
@@ -557,13 +630,7 @@ final class ViewWriteAbilitiesTest extends TestCase {
 	}
 
 	public function test_delete_of_an_unknown_view_is_404_and_changes_nothing(): void {
-		$this->call(
-			'save-view',
-			array(
-				'name' => 'First',
-				'id'   => 'abc',
-			)
-		);
+		$this->seed( 'abc', 'First' );
 		$saves = $this->store->saves;
 
 		$error = $this->assertRefused(

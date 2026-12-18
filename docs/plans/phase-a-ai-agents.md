@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 61 of 106 built (39 reads, 22 of 67 writes). Next: C.3 review fixes, then C.4 (AG37) once approved.**
+**Abilities: 61 of 106 built (39 reads, 22 of 67 writes). Next: C.4 (AG37), once C.3 is approved.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -783,7 +783,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 |---|---|---|---|---|---|
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.2 Products | Done, approved 2026-12-19 | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.3 Groups, fields, views | Built; review fixes pending | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), AG36 (hash in the next commit) | 2,856 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.3 Groups, fields, views | Done, waiting for approval | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), AG36 fixes (the commit that set this row) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.4 Tables | Not started | 0 of 4 | 0 of 14 | — | — |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
 | C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
@@ -1203,7 +1203,7 @@ All are P.
   - Unlike REST, it does **not** change the user's per-page preference (a screen side effect).
 - `delete-view`: D. `id`, `confirm`.
 
-**As built (differences from the text above):** the two abilities sit with `list-saved-views` in `Definitions/ReportAbilities.php`. The 31st view is refused as REST refuses it, 422 `affibloom_invalid_field` under `views` ("Saved view limit reached."); the `affibloom_too_many_views` code above never existed. `save-view` with an `id` replaces the whole view (a filter left out goes back to its default) and adds a view under that id if the user has none; `per_page` defaults to 10. Views are per user: another user's id is a 404 on delete and never replaced. `list-products`' filter properties moved to `ProductAbilities::filter_properties()` so both abilities share them; `DashboardQuery::choose_group` gives the ability REST's group check.
+**As built (differences from the text above):** the two abilities sit with `list-saved-views` in `Definitions/ReportAbilities.php`. The 31st view is refused as REST refuses it, 422 `affibloom_invalid_field` under `views` ("Saved view limit reached."); the `affibloom_too_many_views` code above never existed. `save-view` with an `id` starts from the user's stored view and changes only the keys sent (a filter sent empty is cleared; a stored group is kept as it is, a sent one is checked), and `name` is then optional; an `id` the user has no view under is a 404 `affibloom_not_found` and saves nothing (REST still adds). Without an `id`, `name` is required (400 `affibloom_invalid_input`, since the schema cannot say it without a root `anyOf`) and `per_page` defaults to 10. Views are per user: another user's id is a 404 on delete and never replaced. `list-products`' filter properties moved to `ProductAbilities::filter_properties()` so both abilities share them; `DashboardQuery::choose_group` gives the ability REST's group check.
 
 **Commit:** "Let AI agents save and delete Dashboard views"
 
