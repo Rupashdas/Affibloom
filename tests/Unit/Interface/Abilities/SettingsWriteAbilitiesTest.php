@@ -267,11 +267,11 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 
 	public function test_the_descriptions_say_what_is_true_by_code_and_status(): void {
 		$settings = $this->ability( 'update-settings' )->description;
-		foreach ( array( 'keeps its value', 'refused', 'affibloom_admin_only', '403', 'manage_options', 'affibloom_confirm_required', '400', 'would_change', 'confirm: true', 'permission', 'delete_data_on_uninstall', 'stored value needs no confirm', 'validate-amazon-credentials', 'can reach Amazon', 'amazon_unverified', 'access token', 'no quota is spent', 'affibloom_rate_limited', 'retry_after', '30 outside calls', 'ability_invalid_input', 'settings right', 'get-settings', 'scan_post_types', 'affibloom_settings_saved' ) as $words ) {
+		foreach ( array( 'keeps its value', 'refused', 'affibloom_admin_only', '403', 'manage_options', 'affibloom_confirm_required', '400', 'would_change', 'confirm: true', 'permission', 'delete_data_on_uninstall', 'stored value needs no confirm', 'validate-amazon-credentials', 'can reach Amazon', 'amazon_unverified', 'access token', 'no quota is spent', 'affibloom_rate_limited', 'retry_after', '30 outside calls', 'ability_invalid_input', 'settings right', 'get-settings', 'scan_post_types', 'affibloom_settings_saved', 'logs', 'import', 'enable_logs', 'tracking_id_blacklist', 'default_thumbnail', 'education_hidden', 'setup_', '20,000 characters', '200 items', '200 characters', '100,000' ) as $words ) {
 			$this->assertStringContainsString( $words, $settings, $words );
 		}
 		$display = $this->ability( 'update-display-settings' )->description;
-		foreach ( array( 'single, grid or list', 'clear_phone_overrides', 'affibloom_invalid_input', 'refused', 'saved', 'update-settings', 'display tab', 'preview-display', 'get-display-settings', 'ability_invalid_input', 'settings right', 'affibloom_settings_saved' ) as $words ) {
+		foreach ( array( 'single, grid or list', 'clear_phone_overrides', 'affibloom_invalid_input', 'refused', 'saved', 'update-settings', 'display tab', 'preview-display', 'get-display-settings', 'ability_invalid_input', 'settings right', 'affibloom_settings_saved', 'replaces the saved phone overrides', 'send the saved phone overrides' ) as $words ) {
 			$this->assertStringContainsString( $words, $display, $words );
 		}
 		// The credentials are never named as an input that is read.
@@ -287,7 +287,16 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 		$this->assertFalse( self::accepts( $settings, array( 'tab' => 'general' ) ), 'values is required' );
 		$this->assertFalse( self::accepts( $settings, array( 'tab' => 'general', 'values' => array( 'new_tab' => true ), 'dry_run' => true ) ) );
 		$this->assertFalse( self::accepts( $settings, array( 'tab' => 'general', 'values' => array( 'new_tab' => true ), 'confirm' => 'yes' ) ) );
-		$this->assertSame( array( 'general', 'display', 'amazon' ), $settings->input_schema['properties']['tab']['enum'] );
+		$this->assertSame( array( 'general', 'display', 'amazon', 'logs', 'import' ), $settings->input_schema['properties']['tab']['enum'] );
+		$this->assertNotContains( 'setup_amazon', $settings->input_schema['properties']['tab']['enum'], 'The wizard\'s tabs are not offered' );
+		$this->assertTrue( self::accepts( $settings, array( 'tab' => 'logs', 'values' => array( 'enable_logs' => true ) ) ) );
+		$this->assertTrue( self::accepts( $settings, array( 'tab' => 'import', 'values' => array( 'default_thumbnail' => 'https://example.org/a.png', 'education_hidden' => array( 'links' ) ) ) ) );
+		$limits = $settings->input_schema['properties']['values'];
+		$this->assertSame( 20000, $limits['additionalProperties']['maxLength'] );
+		$this->assertSame( 200, $limits['additionalProperties']['maxItems'] );
+		$this->assertSame( 200, $limits['additionalProperties']['items']['maxLength'] );
+		$this->assertSame( 100000, $limits['properties']['custom_css']['maxLength'], 'The screen has no cap on Custom CSS, and a site\'s own stylesheet is longer than 20,000' );
+		$this->assertSame( 'string', $limits['properties']['custom_css']['type'] );
 		$this->assertSame( 1, $settings->input_schema['properties']['values']['minProperties'], 'An empty values object is core\'s 400' );
 
 		$display = $this->ability( 'update-display-settings' );
@@ -470,6 +479,93 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 		);
 		$this->assertSame( array_merge( $before, array( 'new_tab' => false ) ), $this->settings->get()->to_array() );
 		$this->assertSame( array( 'affibloom_settings_saved' ), array_map( static fn( string $action ): string => explode( ' ', $action )[0], $this->actions ) );
+	}
+
+	public function test_the_logs_tab_turns_logging_on_and_off(): void {
+		$this->assertSame( false, $this->settings->get()->bool( 'enable_logs' ) );
+
+		$answer = $this->call( 'update-settings', array( 'tab' => 'logs', 'values' => array( 'enable_logs' => true ) ) );
+
+		$this->assertSame(
+			array(
+				'saved'   => array( 'enable_logs' ),
+				'refused' => array(),
+			),
+			$answer
+		);
+		$this->assertTrue( $this->settings->get()->bool( 'enable_logs' ) );
+		$this->assertSame( array( 'affibloom_settings_saved' ), array_map( static fn( string $action ): string => explode( ' ', $action )[0], $this->actions ) );
+		$this->assertSame( array(), $this->call( 'update-settings', array( 'tab' => 'logs', 'values' => array( 'enable_logs' => 'no' ) ) )['refused'], 'Any other value is off, as on the screen' );
+		$this->assertFalse( $this->settings->get()->bool( 'enable_logs' ) );
+		$this->assertSame( array( 'new_tab' ), $this->call( 'update-settings', array( 'tab' => 'logs', 'values' => array( 'new_tab' => true ) ) )['refused'] );
+	}
+
+	public function test_the_import_tab_saves_the_blacklist_the_thumbnail_and_the_hidden_boxes_as_the_extension_cleans_them(): void {
+		$before = $this->settings->get()->to_array();
+
+		$answer = $this->call(
+			'update-settings',
+			array(
+				'tab'    => 'import',
+				'values' => array(
+					'tracking_id_blacklist' => array( 'b-21', 'a-20', 'a-20' ),
+					'default_thumbnail'     => 'https://example.org/box.png',
+					'education_hidden'      => array( 'content', 'links' ),
+				),
+			)
+		);
+
+		$this->assertSame(
+			array(
+				'saved'   => array( 'tracking_id_blacklist', 'default_thumbnail', 'education_hidden' ),
+				'refused' => array(),
+			),
+			$answer
+		);
+		$this->assertSame(
+			array_merge(
+				$before,
+				array(
+					'tracking_id_blacklist' => array( 'a-20', 'b-21' ),
+					'default_thumbnail'     => 'https://example.org/box.png',
+					'education_hidden'      => array( 'content', 'links' ),
+				)
+			),
+			$this->settings->get()->to_array()
+		);
+		// One key alone changes only that key; the others keep their value.
+		$this->assertSame( array(), $this->call( 'update-settings', array( 'tab' => 'import', 'values' => array( 'default_thumbnail' => '' ) ) )['refused'] );
+		$this->assertSame( '', $this->settings->get()->string( 'default_thumbnail' ) );
+		$this->assertSame( array( 'a-20', 'b-21' ), $this->settings->get()->list( 'tracking_id_blacklist' ) );
+		$this->assertSame( array( 'content', 'links' ), $this->settings->get()->list( 'education_hidden' ) );
+		$this->assertSame( array(), $this->catalog->verified, 'The import tab never asks Amazon' );
+	}
+
+	public function test_the_import_tab_refuses_what_the_extension_refuses(): void {
+		$answer = $this->call(
+			'update-settings',
+			array(
+				'tab'    => 'import',
+				'values' => array(
+					'tracking_id_blacklist' => array( 'not a tag' ),
+					'default_thumbnail'     => 'not a url',
+					'education_hidden'      => array( 'links', 'unknown' ),
+				),
+			)
+		);
+
+		$this->assertSame( array(), $answer['saved'] );
+		$this->assertSame( array( 'tracking_id_blacklist', 'default_thumbnail', 'education_hidden' ), $answer['refused'] );
+		$this->assertSame( array(), $this->settings->get()->list( 'tracking_id_blacklist' ) );
+		$this->assertSame( '', $this->settings->get()->string( 'default_thumbnail' ) );
+		$this->assertSame( array(), $this->settings->get()->list( 'education_hidden' ) );
+	}
+
+	public function test_the_logs_and_import_tabs_need_no_confirm_and_no_admin(): void {
+		$this->caps = array( 'affibloom_settings' );
+
+		$this->assertSame( array( 'enable_logs' ), $this->call( 'update-settings', array( 'tab' => 'logs', 'values' => array( 'enable_logs' => true ) ) )['saved'] );
+		$this->assertSame( array( 'education_hidden' ), $this->call( 'update-settings', array( 'tab' => 'import', 'values' => array( 'education_hidden' => array( 'links' ) ) ) )['saved'] );
 	}
 
 	public function test_keys_that_are_not_settings_of_the_tab_are_refused_and_listed(): void {

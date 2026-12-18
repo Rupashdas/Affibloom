@@ -294,11 +294,15 @@ final class SettingsAbilitiesTest extends TestCase {
 		$schema = $this->ability( $name )->input_schema;
 
 		$this->assertFalse( $schema['additionalProperties'] );
-		$this->assertSame( $this->settings()->tabs(), $schema['properties']['tab']['enum'] );
+		// The Settings screens' tabs and the two hidden pages' that update-settings also saves (logs, import); never the wizard's.
+		$this->assertSame( array_merge( $this->settings()->tabs(), array( 'logs', 'import' ) ), $schema['properties']['tab']['enum'] );
 		$this->assertTrue( $this->accepts( $name, array() ) );
 		$this->assertTrue( $this->accepts( $name, array( 'tab' => 'amazon' ) ) );
-		$this->assertFalse( $this->accepts( $name, array( 'tab' => 'logs' ) ) );
-		$this->assertFalse( $this->accepts( $name, array( 'tab' => 'import' ) ) );
+		$this->assertTrue( $this->accepts( $name, array( 'tab' => 'logs' ) ) );
+		$this->assertTrue( $this->accepts( $name, array( 'tab' => 'import' ) ) );
+		$this->assertFalse( $this->accepts( $name, array( 'tab' => 'setup_amazon' ) ) );
+		$this->assertFalse( $this->accepts( $name, array( 'tab' => 'setup_display' ) ) );
+		$this->assertFalse( $this->accepts( $name, array( 'tab' => 'setup_analytics' ) ) );
 		$this->assertFalse( $this->accepts( $name, array( 'tab' => 5 ) ) );
 		$this->assertFalse( $this->accepts( $name, array( 'extra' => 1 ) ) );
 	}
@@ -384,15 +388,43 @@ final class SettingsAbilitiesTest extends TestCase {
 		$ability      = $this->ability( 'affibloom/get-settings' );
 
 		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $answer ) );
-		$this->assertSame( $this->settings()->tabs(), array_keys( $answer['tabs'] ) );
+		$this->assertSame( array_merge( $this->settings()->tabs(), array( 'logs', 'import' ) ), array_keys( $answer['tabs'] ) );
 		foreach ( $answer['tabs'] as $tab => $rows ) {
 			$this->assertSame( array_keys( $expected[ $tab ] ), array_keys( $rows ), $tab );
 		}
 		$this->assertStringNotContainsString( 'cloak_prefix_history', (string) json_encode( $answer ) );
 		$this->assertStringNotContainsString( 'old-prefix', (string) json_encode( $answer ) );
 		$this->assertStringNotContainsString( 'something_else', (string) json_encode( $answer ) );
-		$this->assertArrayNotHasKey( 'logs', $answer['tabs'] );
-		$this->assertArrayNotHasKey( 'import', $answer['tabs'] );
+		foreach ( array( 'setup_display', 'setup_amazon', 'setup_analytics' ) as $wizard ) {
+			$this->assertArrayNotHasKey( $wizard, $answer['tabs'] );
+		}
+	}
+
+	public function test_the_logs_and_import_tabs_are_answered_like_the_others(): void {
+		$this->stored = array(
+			'enable_logs'           => true,
+			'default_thumbnail'     => 'https://example.org/box.png',
+			'tracking_id_blacklist' => array( 'old-20' ),
+			'education_hidden'      => array( 'links' ),
+		);
+		$ability      = $this->ability( 'affibloom/get-settings' );
+		$logs         = $this->run_ability( 'affibloom/get-settings', array( 'tab' => 'logs' ) );
+		$import       = $this->run_ability( 'affibloom/get-settings', array( 'tab' => 'import' ) );
+
+		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $logs ) );
+		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $import ) );
+		$this->assertSame( array( 'logs' ), array_keys( $logs['tabs'] ) );
+		$this->assertSame( array( 'enable_logs' ), array_keys( $logs['tabs']['logs'] ) );
+		$this->assertTrue( $logs['tabs']['logs']['enable_logs']['value'] );
+		$this->assertSame( 'boolean', $logs['tabs']['logs']['enable_logs']['type'] );
+		$this->assertNull( $logs['choices'] );
+		$this->assertSame( array( 'import' ), array_keys( $import['tabs'] ) );
+		$this->assertSame( array( 'tracking_id_blacklist', 'default_thumbnail', 'education_hidden' ), array_keys( $import['tabs']['import'] ) );
+		$this->assertSame( array( 'old-20' ), $import['tabs']['import']['tracking_id_blacklist']['value'] );
+		$this->assertSame( 'https://example.org/box.png', $import['tabs']['import']['default_thumbnail']['value'] );
+		$this->assertSame( 'list', $import['tabs']['import']['education_hidden']['type'] );
+		$this->assertSame( array( 'links', 'domains', 'content' ), $import['tabs']['import']['education_hidden']['allowed'], 'The boxes a list may name' );
+		$this->assertNull( $import['choices'] );
 	}
 
 	public function test_the_choices_come_with_the_general_tab_only(): void {

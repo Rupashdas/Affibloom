@@ -11,6 +11,7 @@ namespace Affibloom\Interface\Abilities\Definitions;
 
 use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\LinkIndex\LinkIndexStatus;
+use Affibloom\Application\Opportunities\IntroBoxes;
 use Affibloom\Application\Logs\LogReader;
 use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Domain\Amazon\Marketplace;
@@ -45,8 +46,13 @@ use Closure;
  */
 final class SettingsAbilities implements AbilityDefinitions {
 
-	/** The Settings screens' tabs (the test pins them to SettingsService::tabs(), which a definition cannot call while it is built). */
-	private const TABS = array( 'general', 'display', 'amazon' );
+	/**
+	 * The tabs `get-settings` answers: the Settings screens' (the test pins them to SettingsService::tabs(), which a definition
+	 * cannot call while it is built) and the two hidden pages' that `update-settings` also saves, `logs` (Enable Logs) and
+	 * `import` (the tracking-ID blacklist, the default thumbnail and the closed intro boxes). The wizard's `setup_*` tabs are
+	 * not here: each repeats keys of general, display or amazon.
+	 */
+	private const TABS = array( 'general', 'display', 'amazon', 'logs', 'import' );
 
 	/** The most post types or ACF fields answered in `choices`; a site can have hundreds of ACF fields. */
 	private const CHOICES_LIMIT = 100;
@@ -98,6 +104,7 @@ final class SettingsAbilities implements AbilityDefinitions {
 		$allowed = match ( $type ) {
 			'permission' => array_map( static fn( Permission $role ): string => $role->value, Permission::cases() ),
 			'country'    => array_map( 'strval', array_keys( Marketplace::names() ) ),
+			'boxes'      => IntroBoxes::BOXES,
 			default      => null,
 		};
 		$range = isset( self::RANGES[ $type ] ) ? array(
@@ -149,7 +156,7 @@ final class SettingsAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/get-settings',
 			__( 'Read the Affibloom settings', 'affibloom' ),
-			__( 'Reads the Settings screens: for each tab (general, display, amazon) every field with its value, its default, its type (boolean, integer, string or list), allowed (the values a choice field takes, else null) and range (min and max of a whole-number field, else null). Give tab for one tab; without it all three are answered. The general tab also answers choices: the post types and ACF fields Custom Link Detection can scan (name and label; at most 100 of each, truncated says when more exist) and whether ACF is active; choices is null for the other tabs. Only the screens\' own fields are answered. Credentials are never answered: Amazon\'s Creators API credentials are not part of these settings, and a field that holds one would answer only set (true or false). Read-only: nothing is saved and no address is looked up.', 'affibloom' ),
+			__( 'Reads the Settings screens: for each tab (general, display, amazon, logs, import) every field with its value, its default, its type (boolean, integer, string or list), allowed (the values a choice field takes, else null) and range (min and max of a whole-number field, else null). The logs tab is Enable Logs (enable_logs) alone; the import tab is tracking_id_blacklist (the tracking IDs taken off the Amazon whitelist, which the link rewriter replaces), default_thumbnail (the picture a box shows for a product without one, empty for Affibloom\'s own) and education_hidden (which Opportunities intro boxes were closed: links, domains or content). The setup wizard\'s own tabs repeat keys of general, display and amazon and are not answered. Give tab for one tab; without it all five are answered. The general tab also answers choices: the post types and ACF fields Custom Link Detection can scan (name and label; at most 100 of each, truncated says when more exist) and whether ACF is active; choices is null for the other tabs. Only the screens\' own fields are answered. Credentials are never answered: Amazon\'s Creators API credentials are not part of these settings, and a field that holds one would answer only set (true or false). Read-only: nothing is saved and no address is looked up.', 'affibloom' ),
 			Category::Settings,
 			Annotations::read(),
 			array(
@@ -217,12 +224,11 @@ final class SettingsAbilities implements AbilityDefinitions {
 			Permissions::settings(),
 			function ( array $input ): array {
 				$service = ( $this->settings )();
-				$tabs    = $service->tabs();
-				$tab     = is_string( $input['tab'] ?? null ) && in_array( $input['tab'], $tabs, true ) ? $input['tab'] : null;
+				$tab     = is_string( $input['tab'] ?? null ) && in_array( $input['tab'], self::TABS, true ) ? $input['tab'] : null;
 				$fields  = $service->fields();
 				$stored  = $service->current()->to_array();
 				$answer  = array();
-				foreach ( null === $tab ? $tabs : array( $tab ) as $name ) {
+				foreach ( null === $tab ? self::TABS : array( $tab ) as $name ) {
 					foreach ( $fields[ $name ] as $key => $type ) {
 						$answer[ $name ][ $key ] = self::field( $key, $type, $stored[ $key ], Settings::DEFAULTS[ $key ] );
 					}

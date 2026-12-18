@@ -449,7 +449,8 @@ final class AgentSettingsReadGuardTest extends TestCase {
 
 		$settings = $this->ability( 'affibloom/get-settings' )->input_schema;
 		$this->assertSame( array(), self::problems( $settings, array( 'tab' => 'amazon' ) ) );
-		$this->assertNotSame( array(), self::problems( $settings, array( 'tab' => 'logs' ) ) );
+		$this->assertNotSame( array(), self::problems( $settings, array( 'tab' => 'setup_amazon' ) ), 'The wizard\'s tabs are not offered' );
+		$this->assertSame( array(), self::problems( $settings, array( 'tab' => 'logs' ) ) );
 
 		$preview = $this->ability( 'affibloom/preview-display' )->input_schema;
 		$this->assertNotSame( array(), self::problems( $preview, array( 'type' => 'table' ) ) );
