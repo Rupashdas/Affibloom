@@ -12,6 +12,13 @@ namespace Affibloom\Interface\Abilities\Definitions;
 use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Domain\Amazon\Marketplace;
+use Affibloom\Domain\Display\Density;
+use Affibloom\Domain\Display\DisplaySettings;
+use Affibloom\Domain\Display\DisplayType;
+use Affibloom\Domain\Display\Elements;
+use Affibloom\Domain\Display\Layout;
+use Affibloom\Domain\Display\Palette;
+use Affibloom\Domain\Display\Theme;
 use Affibloom\Domain\Settings\Permission;
 use Affibloom\Domain\Settings\Settings;
 use Affibloom\Interface\Abilities\Ability;
@@ -20,12 +27,14 @@ use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Toolset;
+use Affibloom\Interface\Preview\DisplayPreviewBuilder;
 use Closure;
 
 /**
- * Reading the Settings screens (Phase A design 5.7; Task AG22): `get-settings` answers every field of a tab with its value,
- * its default and what it accepts, and `get-display-settings` answers how each display type looks. Both read the stored
- * options only: they write nothing, wake no job and ask no network. A field is answered only if the screen's own field
+ * Reading the Settings screens (Phase A design 5.7; Tasks AG22, AG23): `get-settings` answers every field of a tab with its
+ * value, its default and what it accepts, `get-display-settings` answers how each display type looks, and `preview-display`
+ * draws a sample of a display type with values not saved yet. All three read the stored options only: they write nothing,
+ * wake no job and ask no network. A field is answered only if the screen's own field
  * list holds it; the Amazon credentials live outside that list and are never read here, and a field that is named like a
  * secret would answer only whether it is set.
  */
@@ -53,8 +62,9 @@ final class SettingsAbilities implements AbilityDefinitions {
 	 *
 	 * @param Closure(): SettingsService        $settings Builds the settings service when an ability runs.
 	 * @param Closure(): DisplaySettingsService $display  Builds the display settings service when an ability runs.
+	 * @param Closure(): DisplayPreviewBuilder  $preview  Builds the Display preview when an ability runs.
 	 */
-	public function __construct( private Closure $settings, private Closure $display ) {}
+	public function __construct( private Closure $settings, private Closure $display, private Closure $preview ) {}
 
 	/**
 	 * The abilities.
@@ -62,7 +72,7 @@ final class SettingsAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->get_settings(), $this->get_display_settings() );
+		return array( $this->get_settings(), $this->get_display_settings(), $this->preview_display() );
 	}
 
 	/**
@@ -331,6 +341,180 @@ final class SettingsAbilities implements AbilityDefinitions {
 				);
 			},
 			array( 'ext:Api::display_settings' )
+		);
+	}
+
+	/**
+	 * `preview-display`: the sample drawn with values that are not saved. The input schema is the Display tab's own: only the
+	 * keys the tab has, the options and ranges it offers, and a length for every text.
+	 */
+	private function preview_display(): Ability {
+		$text    = array( 'type' => 'string' );
+		$colours = array();
+		foreach ( Palette::COLOR_KEYS as $key ) {
+			$colours[ $key ] = array(
+				'type'      => 'string',
+				'maxLength' => 64,
+			);
+		}
+		foreach ( Palette::TEXT_KEYS as $key ) {
+			$colours[ $key ] = array(
+				'type'      => 'string',
+				'maxLength' => 500,
+			);
+		}
+		$elements = array();
+		foreach ( Elements::KEYS as $key ) {
+			$elements[ $key ] = array( 'type' => 'boolean' );
+		}
+		$values = array();
+		foreach ( Density::LIMITS as $key => $limit ) {
+			$values[ $key ] = array(
+				'type'    => 'integer',
+				'minimum' => $limit['min'],
+				'maximum' => $limit['max'],
+			);
+		}
+		foreach ( Density::LINE_KEYS as $key ) {
+			$values[ $key ] = array(
+				'type' => 'integer',
+				'enum' => Density::LINE_OPTIONS,
+			);
+		}
+		$desktop = array();
+		foreach ( Layout::OPTIONS as $key => $options ) {
+			$desktop[ $key ] = array(
+				'type' => 'string',
+				'enum' => $options,
+			);
+		}
+		$phone = array_intersect_key( $desktop, array_flip( Layout::PHONE_KEYS ) );
+
+		$display = array(
+			'type'                 => 'object',
+			'additionalProperties' => false,
+			'maxProperties'        => 6,
+			'description'          => __( 'The values to try for the chosen type. Name only what changes; everything left out stays as saved, switches included.', 'affibloom' ),
+			'properties'           => array(
+				'theme'    => array(
+					'type' => 'string',
+					'enum' => Theme::NAMES,
+				),
+				'columns'  => array(
+					'type'        => 'integer',
+					'minimum'     => 1,
+					'maximum'     => DisplaySettings::MAX_COLUMNS,
+					'description' => __( 'The grid\'s column count, one for every grid on the site.', 'affibloom' ),
+				),
+				'palette'  => array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'maxProperties'        => count( $colours ),
+					'properties'           => $colours,
+					'description'          => __( 'Colours (hex, rgb(), hsl() or a colour name) and the button and badge labels.', 'affibloom' ),
+				),
+				'elements' => array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'maxProperties'        => count( $elements ),
+					'properties'           => $elements,
+					'description'          => __( 'Which parts of the box show; a part left out keeps what is saved.', 'affibloom' ),
+				),
+				'density'  => array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'maxProperties'        => 2,
+					'properties'           => array(
+						'preset' => array(
+							'type' => 'string',
+							'enum' => array_keys( Density::PRESETS ),
+						),
+						'values' => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'maxProperties'        => count( $values ),
+							'properties'           => $values,
+						),
+					),
+				),
+				'layout'   => array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'maxProperties'        => 2,
+					'properties'           => array(
+						'desktop' => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'maxProperties'        => count( $desktop ),
+							'properties'           => $desktop,
+						),
+						'phone'   => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'maxProperties'        => count( $phone ),
+							'properties'           => $phone,
+							'description'          => __( 'Phone overrides; giving it replaces the saved ones, leaving it out keeps them.', 'affibloom' ),
+						),
+					),
+				),
+			),
+		);
+
+		return new Ability(
+			'affibloom/preview-display',
+			__( 'Preview a display with unsaved values', 'affibloom' ),
+			__( 'Draws the sample box (single), grid or list of Settings → Display as readers would see it, with display and settings values that are not saved. type chooses what is drawn (default single). display holds the values to try for that type (theme, columns, palette, elements, density, layout); settings holds the grid\'s disclosure (disclosure_text, show_disclosure_grid). A value or switch left out stays as saved, so name only what you want to see changed. The samples are the plugin\'s own three books, so it works on a site with no products and asks no website. Answers html, the stylesheet addresses (styles), the phone script address (script) and the :root CSS (root) a page needs to show the html. Read-only: nothing is saved, and the site\'s settings are the same afterwards. Use get-display-settings for what is saved.', 'affibloom' ),
+			Category::Settings,
+			Toolset::Admin,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'type'     => array(
+						'type'    => 'string',
+						'enum'    => array( DisplayType::SINGLE, DisplayType::GRID, DisplayType::LIST ),
+						'default' => DisplayType::SINGLE,
+					),
+					'display'  => $display,
+					'settings' => array(
+						'type'                 => 'object',
+						'additionalProperties' => false,
+						'maxProperties'        => 2,
+						'properties'           => array(
+							'disclosure_text'      => array(
+								'type'      => 'string',
+								'maxLength' => 5000,
+							),
+							'show_disclosure_grid' => array( 'type' => 'boolean' ),
+						),
+						'description'          => __( 'The grid\'s disclosure, tried before it is saved; read for a grid only.', 'affibloom' ),
+					),
+				),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'html'   => $text,
+					'styles' => array(
+						'type'  => 'array',
+						'items' => $text,
+					),
+					'script' => $text,
+					'root'   => $text,
+				),
+				'required'   => array( 'html', 'styles', 'script', 'root' ),
+			),
+			Permissions::settings(),
+			function ( array $input ): array {
+				$type     = DisplayType::from( is_string( $input['type'] ?? null ) ? $input['type'] : DisplayType::SINGLE );
+				$display  = is_array( $input['display'] ?? null ) ? $input['display'] : array();
+				$settings = is_array( $input['settings'] ?? null ) ? $input['settings'] : array();
+
+				return ( $this->preview )()->build( $type, $display, $settings, false );
+			},
+			array( 'rest:POST /display-preview' )
 		);
 	}
 }

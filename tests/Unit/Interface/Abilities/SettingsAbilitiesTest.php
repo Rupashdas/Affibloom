@@ -6,6 +6,9 @@ use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\Settings\DetectionChoices;
 use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Domain\Display\DisplaySettings;
+use Affibloom\Domain\Display\DisplayType;
+use Affibloom\Domain\Display\Elements;
+use Affibloom\Domain\Display\Theme;
 use Affibloom\Domain\Display\DisplaySettingsRepository;
 use Affibloom\Domain\Settings\Settings;
 use Affibloom\Domain\Settings\SettingsRepository;
@@ -15,6 +18,7 @@ use Affibloom\Interface\Abilities\Definitions\SettingsAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Admin\Capabilities;
+use Affibloom\Tests\Unit\Fakes\DisplayPreviewKit;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 
@@ -37,9 +41,16 @@ final class SettingsAbilitiesTest extends TestCase {
 	/** @var array<string, string> The ACF fields the site offers. */
 	private array $custom_fields = array();
 
+	/** @var DisplayPreviewKit|null The preview's parts, built from the stored settings when first asked. */
+	private ?DisplayPreviewKit $kit = null;
+
 	protected function setUp(): void {
 		parent::setUp();
-		Functions\when( '__' )->returnArg();
+		DisplayPreviewKit::stub();
+	}
+
+	private function kit(): DisplayPreviewKit {
+		return $this->kit ??= new DisplayPreviewKit( $this->stored );
 	}
 
 	private function settings(): SettingsService {
@@ -100,7 +111,9 @@ final class SettingsAbilitiesTest extends TestCase {
 		$settings = $this->settings();
 		$display  = $this->display();
 
-		return ( new SettingsAbilities( static fn() => $settings, static fn() => $display ) )->abilities();
+		$kit = $this->kit();
+
+		return ( new SettingsAbilities( static fn() => $settings, static fn() => $display, static fn() => $kit->builder() ) )->abilities();
 	}
 
 	private function ability( string $name ): Ability {
@@ -130,6 +143,7 @@ final class SettingsAbilitiesTest extends TestCase {
 			$ok = $ok || match ( $type ) {
 				'integer' => is_int( $value ),
 				'string'  => is_string( $value ),
+				'boolean' => is_bool( $value ),
 				'object'  => is_array( $value ),
 				default   => true,
 			};
@@ -138,6 +152,18 @@ final class SettingsAbilitiesTest extends TestCase {
 			return array( "$at: wrong type" );
 		}
 		$out = array();
+		if ( isset( $schema['maxLength'] ) && is_string( $value ) && strlen( $value ) > $schema['maxLength'] ) {
+			$out[] = "$at: too long";
+		}
+		if ( isset( $schema['minimum'] ) && is_int( $value ) && $value < $schema['minimum'] ) {
+			$out[] = "$at: below minimum";
+		}
+		if ( isset( $schema['maximum'] ) && is_int( $value ) && $value > $schema['maximum'] ) {
+			$out[] = "$at: above maximum";
+		}
+		if ( isset( $schema['maxProperties'] ) && is_array( $value ) && count( $value ) > $schema['maxProperties'] ) {
+			$out[] = "$at: too many properties";
+		}
 		if ( isset( $schema['enum'] ) && ! in_array( $value, $schema['enum'], true ) ) {
 			$out[] = "$at: not in enum";
 		}
@@ -159,7 +185,7 @@ final class SettingsAbilitiesTest extends TestCase {
 	}
 
 	public function test_the_abilities_and_what_they_cover(): void {
-		$this->assertSame( array( 'affibloom/get-settings', 'affibloom/get-display-settings' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
+		$this->assertSame( array( 'affibloom/get-settings', 'affibloom/get-display-settings', 'affibloom/preview-display' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
 		foreach ( $this->abilities() as $ability ) {
 			$this->assertSame( Category::Settings, $ability->category );
 			$this->assertSame( Toolset::Admin, $ability->toolset );
@@ -168,6 +194,7 @@ final class SettingsAbilitiesTest extends TestCase {
 		$this->assertSame( 'affibloom-settings', Category::Settings->value );
 		$this->assertSame( array( 'ext:Api::settings' ), $this->ability( 'affibloom/get-settings' )->covers );
 		$this->assertSame( array( 'ext:Api::display_settings' ), $this->ability( 'affibloom/get-display-settings' )->covers );
+		$this->assertSame( array( 'rest:POST /display-preview' ), $this->ability( 'affibloom/preview-display' )->covers );
 		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
 	}
 
@@ -376,5 +403,231 @@ final class SettingsAbilitiesTest extends TestCase {
 		$this->assertSame( 'We earn a commission.', $answer['settings']['disclosure_text'] );
 		$this->assertFalse( $answer['settings']['show_price'] );
 		$this->assertStringNotContainsString( 'shop-20', (string) json_encode( $answer ) );
+	}
+
+	public function test_preview_display_takes_the_display_tabs_own_values_and_nothing_else(): void {
+		$name   = 'affibloom/preview-display';
+		$schema = $this->ability( $name )->input_schema;
+
+		$this->assertSame( 'object', $schema['type'] );
+		$this->assertFalse( $schema['additionalProperties'] );
+		$this->assertSame( array( 'single', 'grid', 'list' ), $schema['properties']['type']['enum'] );
+		foreach ( array( 'display', 'settings' ) as $key ) {
+			$this->assertFalse( $schema['properties'][ $key ]['additionalProperties'], $key );
+			$this->assertGreaterThan( 0, $schema['properties'][ $key ]['maxProperties'], $key );
+		}
+		$this->assertSame( Theme::NAMES, $schema['properties']['display']['properties']['theme']['enum'] );
+		$this->assertSame( array( 'disclosure_text', 'show_disclosure_grid' ), array_keys( $schema['properties']['settings']['properties'] ) );
+		$this->assertSame( Elements::KEYS, array_keys( $schema['properties']['display']['properties']['elements']['properties'] ) );
+
+		$valid = array(
+			'type'     => 'grid',
+			'display'  => array(
+				'theme'   => 'Geek',
+				'columns' => 2,
+				'palette' => array(
+					'main'                => '#ff0000',
+					'primary_button_text' => 'Buy now',
+				),
+				'density' => array(
+					'preset' => 'compact',
+					'values' => array( 'gap' => 10 ),
+				),
+				'layout'  => array(
+					'desktop' => array( 'align' => 'center' ),
+					'phone'   => array( 'imageFit' => 'cover' ),
+				),
+			),
+			'settings' => array(
+				'disclosure_text'      => 'We earn a commission.',
+				'show_disclosure_grid' => true,
+			),
+		);
+		$this->assertTrue( $this->accepts( $name, array() ) );
+		$this->assertTrue( $this->accepts( $name, $valid ) );
+
+		$bad = array(
+			'an unknown root key'      => array( 'extra' => 1 ),
+			'an unknown type'          => array( 'type' => 'table' ),
+			'an unknown display key'   => array( 'display' => array( 'bogus' => 1 ) ),
+			'an unknown palette key'   => array( 'display' => array( 'palette' => array( 'bogus' => 'x' ) ) ),
+			'an unknown element'       => array( 'display' => array( 'elements' => array( 'bogus' => true ) ) ),
+			'an unknown layout key'    => array( 'display' => array( 'layout' => array( 'desktop' => array( 'bogus' => 'x' ) ) ) ),
+			'an unknown density value' => array( 'display' => array( 'density' => array( 'values' => array( 'bogus' => 1 ) ) ) ),
+			'an unknown theme'         => array( 'display' => array( 'theme' => 'Comic Sans' ) ),
+			'an unknown preset'        => array( 'display' => array( 'density' => array( 'preset' => 'huge' ) ) ),
+			'an unknown layout option' => array( 'display' => array( 'layout' => array( 'desktop' => array( 'align' => 'up' ) ) ) ),
+			'a long colour'            => array( 'display' => array( 'palette' => array( 'main' => str_repeat( 'a', 200 ) ) ) ),
+			'a long button label'      => array( 'display' => array( 'palette' => array( 'badge_text' => str_repeat( 'a', 501 ) ) ) ),
+			'a long disclosure'        => array( 'settings' => array( 'disclosure_text' => str_repeat( 'a', 5001 ) ) ),
+			'an unknown setting'       => array( 'settings' => array( 'show_price' => true ) ),
+			'a text for a switch'      => array( 'settings' => array( 'show_disclosure_grid' => 'yes' ) ),
+			'a column count too high'  => array( 'display' => array( 'columns' => 9 ) ),
+			'a density value too high' => array( 'display' => array( 'density' => array( 'values' => array( 'gap' => 999 ) ) ) ),
+			'too many display keys'    => array( 'display' => array_fill( 0, 40, 1 ) ),
+		);
+		foreach ( $bad as $why => $input ) {
+			$this->assertFalse( $this->accepts( $name, $input ), $why );
+		}
+	}
+
+	public function test_preview_display_is_for_whoever_may_change_settings(): void {
+		$can = array( Capabilities::SETTINGS );
+		Functions\when( 'current_user_can' )->alias(
+			static function ( string $cap ) use ( &$can ): bool {
+				return in_array( $cap, $can, true );
+			}
+		);
+		$ability = $this->ability( 'affibloom/preview-display' );
+
+		$this->assertTrue( ( $ability->permission )( array() ) );
+		$can = array( 'edit_posts' );
+		$this->assertFalse( ( $ability->permission )( array() ) );
+		$this->assertSame( Toolset::Admin, $ability->toolset );
+		$this->assertSame( Category::Settings, $ability->category );
+	}
+
+	public function test_preview_display_draws_single_grid_and_list_in_the_shared_frame(): void {
+		$ability = $this->ability( 'affibloom/preview-display' );
+		foreach ( array( 'single', 'grid', 'list' ) as $type ) {
+			$answer = $this->run_ability( 'affibloom/preview-display', array( 'type' => $type ) );
+
+			$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $answer ), $type );
+			$this->assertSame( array( 'html', 'styles', 'script', 'root' ), array_keys( $answer ), $type );
+			$this->assertNotSame( '', $answer['html'], $type );
+			$this->assertCount( 2, $answer['styles'], $type );
+			$this->assertStringContainsString( ':root', $answer['root'], $type );
+		}
+		$this->assertStringStartsWith( 'BOX Essentialism', $this->run_ability( 'affibloom/preview-display', array() )['html'] );
+		$this->assertStringStartsWith(
+			'GRID 2 [',
+			$this->run_ability(
+				'affibloom/preview-display',
+				array(
+					'type'    => 'grid',
+					'display' => array( 'columns' => 2 ),
+				)
+			)['html']
+		);
+		$this->assertStringStartsWith( 'LIST 3:', $this->run_ability( 'affibloom/preview-display', array( 'type' => 'list' ) )['html'] );
+	}
+
+	public function test_preview_display_answers_what_the_route_answers_for_the_same_values(): void {
+		$kit    = $this->kit();
+		$values = array( 'columns' => 2 );
+		$route  = $kit->builder()->build( DisplayType::grid(), $values, array(), true );
+
+		$this->assertSame(
+			$route,
+			$this->run_ability(
+				'affibloom/preview-display',
+				array(
+					'type'    => 'grid',
+					'display' => $values,
+				)
+			)
+		);
+	}
+
+	public function test_preview_display_keeps_a_switch_the_input_leaves_out(): void {
+		$this->stored = array(
+			'show_disclosure_grid' => true,
+			'disclosure_text'      => 'Saved words',
+		);
+		$kit          = $this->kit();
+		$kit->stored->save( $kit->stored->get()->with_config( DisplayType::grid(), $kit->stored->get()->config( DisplayType::grid() )->with_elements( Elements::defaults()->with( 'badge', false ) ) ) );
+
+		// Only a new text is sent: the saved switch stays on (the route would read it as off).
+		$text = $this->run_ability(
+			'affibloom/preview-display',
+			array(
+				'type'     => 'grid',
+				'settings' => array( 'disclosure_text' => 'New words' ),
+			)
+		);
+		$this->assertStringContainsString( '[New words]', $text['html'] );
+		$route = $kit->builder()->build( DisplayType::grid(), array(), array( 'disclosure_text' => 'New words' ), true );
+		$this->assertStringContainsString( '[none]', $route['html'] );
+
+		// Only the switch is sent: the saved text stays.
+		$off = $this->run_ability(
+			'affibloom/preview-display',
+			array(
+				'type'     => 'grid',
+				'settings' => array( 'show_disclosure_grid' => false ),
+			)
+		);
+		$this->assertStringContainsString( '[none]', $off['html'] );
+
+		// One element is named: the badge the site hides stays hidden, the one named is hidden too, the rest are as saved.
+		$none = $this->run_ability( 'affibloom/preview-display', array( 'type' => 'grid' ) );
+		$some = $this->run_ability(
+			'affibloom/preview-display',
+			array(
+				'type'    => 'grid',
+				'display' => array( 'elements' => array( 'title' => false ) ),
+			)
+		);
+		$this->assertStringContainsString( 'HIDE:badge', $none['html'] );
+		$this->assertStringNotContainsString( 'title', $none['html'] );
+		$this->assertStringContainsString( 'badge', $some['html'] );
+		$this->assertMatchesRegularExpression( '/HIDE:[a-z,]*title/', $some['html'] );
+		$shown = $this->run_ability(
+			'affibloom/preview-display',
+			array(
+				'type'    => 'grid',
+				'display' => array( 'elements' => array( 'badge' => true ) ),
+			)
+		);
+		$this->assertStringNotContainsString( 'HIDE:badge', $shown['html'] );
+	}
+
+	public function test_preview_display_saves_nothing_and_leaves_the_saved_settings_as_they_were(): void {
+		Functions\expect( 'update_option' )->never();
+		Functions\expect( 'add_option' )->never();
+		Functions\expect( 'set_transient' )->never();
+		Functions\expect( 'update_post_meta' )->never();
+		Functions\expect( 'wp_cache_set' )->never();
+		$kit      = $this->kit();
+		$display  = $kit->stored->stored;
+		$settings = $kit->settings->stored;
+		$before   = array( $kit->display->current()->to_array(), $kit->settings->get()->to_array() );
+
+		foreach ( array( 'single', 'grid', 'list' ) as $type ) {
+			$this->run_ability(
+				'affibloom/preview-display',
+				array(
+					'type'     => $type,
+					'display'  => array(
+						'theme'   => 'Geek',
+						'columns' => 1,
+						'palette' => array( 'main' => '#123456' ),
+					),
+					'settings' => array(
+						'disclosure_text'      => 'Unsaved',
+						'show_disclosure_grid' => true,
+					),
+				)
+			);
+		}
+
+		$this->assertSame( $display, $kit->stored->stored );
+		$this->assertSame( $settings, $kit->settings->stored );
+		$this->assertSame( $before, array( $kit->display->current()->to_array(), $kit->settings->get()->to_array() ) );
+		$this->assertSame( 3, $kit->display->current()->columns() );
+		$this->assertSame( 'Cactus', $kit->display->current()->config( DisplayType::single() )->theme()->name() );
+		$this->assertNotSame( 'Unsaved', $kit->settings->get()->string( 'disclosure_text' ) );
+		$this->assertSame( 0, $this->writes );
+	}
+
+	public function test_the_samples_are_the_plugins_own_so_no_product_and_no_request_is_needed(): void {
+		Functions\expect( 'wp_remote_get' )->never();
+		Functions\expect( 'wp_remote_request' )->never();
+		Functions\expect( 'get_posts' )->never();
+
+		$answer = $this->run_ability( 'affibloom/preview-display', array( 'type' => 'list' ) );
+
+		$this->assertStringContainsString( 'Essentialism', $answer['html'] );
+		$this->assertStringContainsString( 'Atomic Habits', $answer['html'] );
 	}
 }
