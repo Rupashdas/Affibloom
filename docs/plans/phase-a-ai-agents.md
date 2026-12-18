@@ -775,14 +775,14 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 49 of 106 built (39 reads, 10 of 67 writes). Next: C.2 review fixes and AG33's live check, then C.3 (AG34) once approved.**
+**Abilities: 49 of 106 built (39 reads, 10 of 67 writes). Next: C.3 (AG34), once C.2 is approved.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
 | Batch | Status | Tasks done | Abilities built | Commits | Tests (`composer test:unit`) |
 |---|---|---|---|---|---|
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.2 Products | Built; review fixes and AG33's live check pending | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), AG33 (hash in the next commit) | 2,596 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.2 Products | Done, waiting for approval | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.3 Groups, fields, views | Not started | 0 of 3 | 0 of 12 | — | — |
 | C.4 Tables | Not started | 0 of 4 | 0 of 14 | — | — |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
@@ -1139,7 +1139,7 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
   - **Input:** `id`, `type` (`broken`, `out_of_stock`), `until` (ISO date; `manage_options` only, else 403).
   - **Output:** `dismiss_until`.
 
-**As built (differences from the text above):** the three abilities live in a new `Definitions/ProductDataAbilities.php` (`ProductAbilities` is already 1,400 lines). `VariantInput::clean` also takes the product's `VariantKind`, because key cleaning depends on it. `FieldsService::replace` (new) stores a whole field-row list at once and checks it all first, so a refused call changes nothing. `/editor/schema/rating` is covered by `set-product-fields` with `{field: 1, value: "3.5"}`. `dismiss-product-alert` acts on a product of any status (REST still answers 404 for a trashed one); `type` is `out_of_stock` and maps to the stored `out-of-stock`; `until` from a non-administrator is 403 `rest_forbidden`. Lists are capped at 200 variants and 100 field rows. A missing product is `affibloom_not_found`, as in the other product abilities (REST's variants route answers `affibloom_product_not_found`). The Extension's `dismiss_issue` now refuses a non-product with "No product N.".
+**As built (differences from the text above):** the three abilities live in a new `Definitions/ProductDataAbilities.php` (`ProductAbilities` is already 1,400 lines). `VariantInput::clean` also takes the product's `VariantKind`, because key cleaning depends on it. `FieldsService::replace` (new) stores a whole field-row list at once and checks it all first, so a refused call changes nothing. `/editor/schema/rating` is covered by `set-product-fields` with `{field: 1, value: "3.5"}`. `dismiss-product-alert` acts on a product of any status (REST still answers 404 for a trashed one); `type` is `out_of_stock` and maps to the stored `out-of-stock`; `until` from a non-administrator is 403 `rest_forbidden`. Lists are capped at 200 variants and 100 field rows. A missing product is `affibloom_not_found`, as in the other product abilities (REST's variants route answers `affibloom_product_not_found`). The Extension's `dismiss_issue` now refuses a non-product with "No product N.". After review, the two list abilities require every key of every row (`field`, `value`, `visible`, `show_name`; `name`, `key`), so a key left out cannot wipe a stored value; and `VariantRules` refuses a cleaned key over 191 characters (`variant_key_too_long`, 422), which also applies to the Variants tab and the Extension, where such a key used to fail at the database or be cut short.
 
 **Commit:** "Let AI agents set variants, field rows and alert dismissals"
 

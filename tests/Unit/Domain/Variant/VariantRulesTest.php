@@ -69,6 +69,12 @@ final class VariantRulesTest extends TestCase {
 		self::assertNull( self::refusal( array() ) );
 	}
 
+	public function test_a_key_longer_than_the_column_is_refused_under_its_row(): void {
+		self::assertNull( self::refusal( array( self::row( str_repeat( 'a', 191 ) ) ) ) );
+		self::assertSame( 'variants.1.key variant_key_too_long', self::refusal( array( self::row( 'a' ), self::row( str_repeat( 'a', 192 ) ) ) ) );
+		self::assertSame( 'variants.0.key variant_key_too_long', self::refusal( array( self::row( str_repeat( 'a', 192 ) ) ), null, VariantKind::AmazonTag ) );
+	}
+
 	public function test_the_first_refusal_wins_in_lassos_order(): void {
 		self::assertSame( 'variants.0.key variant_key_other_variant', self::refusal( array( self::row( 'x' ) ), self::taken( 'x', 'x', 'x' ) ) );
 		self::assertSame( 'variants.0.key variant_key_post', self::refusal( array( self::row( 'x' ), self::row( '' ) ), self::taken( '', 'x' ) ) );

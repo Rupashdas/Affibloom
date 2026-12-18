@@ -175,6 +175,9 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		if ( is_string( $value ) && isset( $schema['minLength'] ) && strlen( $value ) < $schema['minLength'] ) {
 			$out[] = "$at: too short";
 		}
+		if ( is_string( $value ) && isset( $schema['maxLength'] ) && mb_strlen( $value ) > $schema['maxLength'] ) {
+			$out[] = "$at: too long";
+		}
 		if ( is_array( $value ) && array_is_list( $value ) && ! in_array( 'object', $types, true ) ) {
 			if ( isset( $schema['maxItems'] ) && count( $value ) > $schema['maxItems'] ) {
 				$out[] = "$at: too many items";
@@ -797,27 +800,27 @@ final class ProductWriteAbilitiesTest extends TestCase {
 
 	public function test_set_product_variants_schema_accepts_and_rejects(): void {
 		$this->assertTrue( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array() ) ) );
-		$this->assertTrue( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( array( 'name' => 'Blue', 'key' => 'blue' ), array( 'key' => 'red' ) ), 'confirm' => true ) ) );
+		$this->assertTrue( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( array( 'name' => 'Blue', 'key' => 'blue' ), array( 'name' => '', 'key' => 'red' ) ), 'confirm' => true ) ) );
 		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5 ) ), 'the whole list is required' );
 		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'variants' => array() ) ) );
 		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 0, 'variants' => array() ) ) );
-		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( array( 'key' => 7 ) ) ) ) );
-		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( array( 'key' => 'a', 'url' => 'x' ) ) ) ), 'a row is a name and a key' );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( array( 'name' => 'x', 'key' => 7 ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( array( 'name' => 'x', 'key' => 'a', 'url' => 'x' ) ) ) ), 'a row is a name and a key' );
 		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( 'blue' ) ) ) );
 		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array(), 'dry_run' => true ) ), 'no preview, so no dry_run' );
-		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array_fill( 0, 201, array( 'key' => 'a' ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array_fill( 0, 201, array( 'name' => 'x', 'key' => 'a' ) ) ) ) );
 	}
 
 	public function test_set_product_fields_schema_accepts_and_rejects(): void {
 		$row = array( 'field' => 1, 'value' => '4', 'visible' => true, 'show_name' => false );
 		$this->assertTrue( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array() ) ) );
-		$this->assertTrue( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( $row, array( 'field' => 100 ) ), 'confirm' => false ) ) );
+		$this->assertTrue( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( $row, array_merge( $row, array( 'field' => 100 ) ) ), 'confirm' => false ) ) );
 		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5 ) ) );
-		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'value' => 'x' ) ) ) ), 'a row needs its field' );
-		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'field' => 0 ) ) ) ) );
-		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'field' => 1, 'visible' => 'yes' ) ) ) ) );
-		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'field' => 1, 'name' => 'x' ) ) ) ) );
-		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'field' => 'one' ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'value' => 'x', 'visible' => true, 'show_name' => false ) ) ) ), 'a row needs its field' );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array_merge( $row, array( 'field' => 0 ) ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'field' => 1, 'value' => '', 'visible' => 'yes', 'show_name' => false ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( $row + array( 'name' => 'x' ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array_merge( $row, array( 'field' => 'one' ) ) ) ) ) );
 	}
 
 	public function test_dismiss_product_alert_schema_accepts_and_rejects(): void {
@@ -1058,5 +1061,95 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		$this->assertSame( 'affibloom_not_found', $missing->get_error_code() );
 		$this->assertSame( 404, $missing->get_error_data()['status'] );
 		$this->assertCount( 1, $this->kit->touched );
+	}
+
+	public function test_a_row_must_carry_every_key_so_a_key_not_sent_cannot_wipe_a_stored_value(): void {
+		$row = array( 'field' => 1, 'value' => '4', 'visible' => true, 'show_name' => false );
+		foreach ( array( 'field', 'value', 'visible', 'show_name' ) as $key ) {
+			$short = $row;
+			unset( $short[ $key ] );
+			$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( $short ) ) ), "a field row without $key" );
+		}
+		foreach ( array( 'name', 'key' ) as $key ) {
+			$short = array( 'name' => 'Blue', 'key' => 'blue' );
+			unset( $short[ $key ] );
+			$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( $short ) ) ), "a variant without $key" );
+		}
+		foreach ( array( 'set-product-variants', 'set-product-fields' ) as $name ) {
+			$description = $this->data_ability( $name )->description;
+			$this->assertStringContainsString( 'every key of every row', $description, $name );
+			$this->assertStringContainsString( 'get-product', $description, $name );
+		}
+		$this->assertStringContainsString( 'only name and key', $this->data_ability( 'set-product-variants' )->description );
+	}
+
+	public function test_full_rows_that_keep_the_stored_values_change_nothing_else(): void {
+		[ $id, $fields ] = $this->product_with_fields( 2 );
+		$this->act( 'set-product-fields', array( 'id' => $id, 'rows' => array( array( 'field' => $fields[0], 'value' => 'v', 'visible' => false, 'show_name' => true ), array( 'field' => $fields[1], 'value' => 'w', 'visible' => true, 'show_name' => false ) ) ) );
+		$before = $this->kit->products->fields( $id )->to_array();
+
+		$kept = $this->act( 'set-product-fields', array( 'id' => $id, 'rows' => $before ) );
+
+		$this->assertSame( $before, $kept['rows'] );
+		$this->assertSame( $before, $this->kit->products->fields( $id )->to_array() );
+
+		$variants = $this->product_with_variants( array( 'blue', 'red' ) );
+		$stored   = array_map( static fn( $variant ): array => array( 'name' => $variant->name, 'key' => $variant->key ), $this->kit->variants->for_parent( $variants ) );
+		$answer   = $this->act( 'set-product-variants', array( 'id' => $variants, 'variants' => $stored ) );
+		$this->assertSame( $stored, array_map( static fn( array $row ): array => array( 'name' => $row['name'], 'key' => $row['key'] ), $answer['variants'] ) );
+	}
+
+	public function test_the_schema_caps_the_lengths_the_storage_has(): void {
+		$long_key  = array( 'name' => 'Blue', 'key' => str_repeat( 'k', 192 ) );
+		$long_name = array( 'name' => str_repeat( 'n', 201 ), 'key' => 'blue' );
+		$this->assertTrue( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( array( 'name' => str_repeat( 'n', 200 ), 'key' => str_repeat( 'k', 191 ) ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( $long_key ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( $long_name ) ) ) );
+
+		$row = array( 'field' => 1, 'value' => str_repeat( 'v', 1000 ), 'visible' => true, 'show_name' => false );
+		$this->assertTrue( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( $row ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array_merge( $row, array( 'value' => str_repeat( 'v', 1001 ) ) ) ) ) ) );
+	}
+
+	public function test_a_variant_key_over_the_column_is_a_422_on_its_row_and_changes_nothing(): void {
+		$id = $this->product_with_variants( array( 'blue' ) );
+
+		$refused = $this->act( 'set-product-variants', array( 'id' => $id, 'variants' => array( array( 'name' => 'Long', 'key' => str_repeat( 'k', 192 ) ) ), 'confirm' => true ) );
+
+		$this->assertInstanceOf( WP_Error::class, $refused );
+		$this->assertSame( 422, $refused->get_error_data()['status'] );
+		$this->assertSame( array( 'variants.0.key' ), array_keys( $refused->get_error_data()['fields'] ) );
+		$this->assertSame( array( 'blue' ), $this->stored_keys( $id ) );
+	}
+
+	public function test_until_null_is_not_sent_and_until_empty_is_refused(): void {
+		$id                = (int) $this->product()->id;
+		$this->caps        = array( 'affibloom_products', 'manage_options' );
+		$expected_default  = self::NOW + 7 * 86400;
+
+		$null = $this->act( 'dismiss-product-alert', array( 'id' => $id, 'type' => 'broken', 'until' => null ) );
+		$this->assertSame( array( 'dismiss_until' => $expected_default ), $null );
+
+		$this->kit->closed = array();
+		$empty             = $this->act( 'dismiss-product-alert', array( 'id' => $id, 'type' => 'broken', 'until' => '' ) );
+		$this->assertInstanceOf( WP_Error::class, $empty );
+		$this->assertSame( 'affibloom_invalid_input', $empty->get_error_code() );
+		$this->assertSame( 400, $empty->get_error_data()['status'] );
+		$this->assertSame( array(), $this->kit->closed, 'a refused call closes nothing' );
+
+		// A null from someone who is not an administrator is no choice, so no refusal.
+		$this->caps = array( 'affibloom_products' );
+		$this->assertSame( array( 'dismiss_until' => $expected_default ), $this->act( 'dismiss-product-alert', array( 'id' => $id, 'type' => 'broken', 'until' => null ) ) );
+	}
+
+	public function test_a_field_named_twice_keeps_its_first_row(): void {
+		[ $id, $fields ] = $this->product_with_fields( 2 );
+
+		$answer = $this->act( 'set-product-fields', array( 'id' => $id, 'rows' => array( array( 'field' => $fields[1], 'value' => 'first', 'visible' => true, 'show_name' => false ), array( 'field' => $fields[0], 'value' => 'a', 'visible' => true, 'show_name' => false ), array( 'field' => $fields[1], 'value' => 'second', 'visible' => false, 'show_name' => true ) ) ) );
+
+		$this->assertSame( array( $fields[1], $fields[0] ), array_column( $answer['rows'], 'field' ) );
+		$this->assertSame( 'first', $answer['rows'][0]['value'] );
+		$this->assertTrue( $answer['rows'][0]['visible'] );
+		$this->assertSame( array( $fields[1], $fields[0] ), $this->kit->products->fields( $id )->ids() );
 	}
 }

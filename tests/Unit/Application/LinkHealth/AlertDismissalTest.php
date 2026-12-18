@@ -75,6 +75,12 @@ final class AlertDismissalTest extends TestCase {
 		$this->products->trash( $id );
 
 		$this->assertSame( 1900000000, $this->service()->dismiss( $id, AlertDismissals::BROKEN, 1900000000 ) );
+
+		$retired = $this->product();
+		$this->products->retire( $this->products->get( $retired ), $id );
+
+		$this->assertSame( 1900000001, $this->service()->dismiss( $retired, AlertDismissals::BROKEN, 1900000001 ) );
+		$this->assertSame( 1900000001, $this->closed[ "$retired:broken" ] );
 	}
 
 	public function test_an_id_that_is_not_a_product_is_refused_and_closes_nothing(): void {

@@ -901,6 +901,21 @@ final class ExtensionContractTest extends TestCase {
 		self::assertSame( 'No product 555.', $this->refusal( fn () => $api->dismiss_issue( 555, 'broken', 1900000000 ) ) );
 	}
 
+	/**
+	 * AG58's `dismiss_issue` row, the half that stays: a product of any status passes (a trashed one still closes its bar).
+	 *
+	 * @dataProvider contexts
+	 */
+	public function test_dismiss_issue_accepts_a_trashed_product( bool $cron ): void {
+		$this->run_as( $cron );
+		$id = $this->product();
+		$this->products->trash( $id );
+
+		$this->api->dismiss_issue( $id, 'broken', 1900000000 );
+
+		self::assertSame( 1900000000, $this->api->issue_dismissed_until( $id, 'broken' ) );
+	}
+
 	// ---------------------------------------------------------------------------------------------------------------
 	// Clicks.
 	// ---------------------------------------------------------------------------------------------------------------

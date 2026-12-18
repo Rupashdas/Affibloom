@@ -70,7 +70,7 @@ final class ProductDataAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/set-product-variants',
 			__( 'Set a product\'s URL variants', 'affibloom' ),
-			__( 'Replaces the whole list of a product\'s URL variants, as the product page\'s Variants tab does: send every variant you want it to have, in order, and any it has now that you leave out is deleted. A variant is a name and a key: the key is the cloaked address ending of a normal product (made a slug) or the tracking ID of an Amazon product (kept as text). A key that is empty, repeated, the product\'s own address, or one another product, variant, post or page already answers at is refused with 422, with the message under variants.<row>.key, and nothing is changed. When the new list drops a variant the product has now, the call is refused with a 400 that lists the dropped ones (key and name) in would_remove, and nothing is changed; repeat it with confirm: true after the user agreed. A list that only adds, renames or reorders needs no confirmation. Answers variants (id, name, key and the address each gives out) and count. An unknown product is a 404.', 'affibloom' ),
+			__( 'Replaces the whole list of a product\'s URL variants, as the product page\'s Variants tab does: send every variant you want it to have, in order, and any it has now that you leave out is deleted. A variant is a name and a key: the key is the cloaked address ending of a normal product (made a slug) or the tracking ID of an Amazon product (kept as text). A key that is empty, repeated, the product\'s own address, or one another product, variant, post or page already answers at is refused with 422, with the message under variants.<row>.key, and nothing is changed. When the new list drops a variant the product has now, the call is refused with a 400 that lists the dropped ones (key and name) in would_remove, and nothing is changed; repeat it with confirm: true after the user agreed. A list that only adds, renames or reorders needs no confirmation. Answers variants (id, name, key and the address each gives out) and count. Send every key of every row (name and key; get-product shows the current rows): a key you leave out is stored empty, not kept. Send only name and key: get-product\'s id and url are not accepted. A name may be at most 200 characters and a key at most 191. An unknown product is a 404.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, true, false ),
 			array(
@@ -91,9 +91,16 @@ final class ProductDataAbilities implements AbilityDefinitions {
 							'type'                 => 'object',
 							'additionalProperties' => false,
 							'properties'           => array(
-								'name' => $text + array( 'description' => __( 'A label for the variant.', 'affibloom' ) ),
-								'key'  => $text + array( 'description' => __( 'The address ending (a normal product) or the tracking ID (an Amazon product).', 'affibloom' ) ),
+								'name' => $text + array(
+									'maxLength'   => 200,
+									'description' => __( 'A label for the variant, at most 200 characters.', 'affibloom' ),
+								),
+								'key'  => $text + array(
+									'maxLength'   => 191,
+									'description' => __( 'The address ending (a normal product) or the tracking ID (an Amazon product), at most 191 characters.', 'affibloom' ),
+								),
 							),
+							'required'             => array( 'name', 'key' ),
 						),
 					),
 					'confirm'  => Schemas::confirm(),
@@ -171,7 +178,7 @@ final class ProductDataAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/set-product-fields',
 			__( 'Set a product\'s custom field rows', 'affibloom' ),
-			__( 'Replaces the whole list of a product\'s custom fields, as the product page\'s Fields do (adding a field, saving the order, values and toggles, and removing a field): send every row you want it to have, in order, and a field it has now that you leave out is removed with its value. A field it does not have yet is added. A row is field (the id from list-fields), value, visible (default true) and show_name (default false; only Primary Rating shows its name). A value is cleaned as its kind needs (one line for most fields, several for long text and lists) and may be at most 1,000 characters; Primary Rating is kept as a number from 1 to 5 and always comes first. To give a product a Primary Rating of 3.5, as the editor\'s rating panel does, add field 1 with the value 3.5. A field that does not exist (422 on field) or a value that is too long (422 on rows.<field>) refuses the whole call and nothing is changed. When the new list drops a field the product has now, the call is refused with a 400 that lists the dropped ones (field and name) in would_remove, and nothing is changed; repeat it with confirm: true after the user agreed. A list that only adds, edits or reorders needs no confirmation. Answers rows, as stored. An unknown product is a 404.', 'affibloom' ),
+			__( 'Replaces the whole list of a product\'s custom fields, as the product page\'s Fields do (adding a field, saving the order, values and toggles, and removing a field): send every row you want it to have, in order, and a field it has now that you leave out is removed with its value. A field it does not have yet is added. A row is field (the id from list-fields), value, visible and show_name (only Primary Rating shows its name), and you must send every key of every row (get-product shows the current rows): a key you leave out is not kept, it is stored as empty, shown and name hidden. A value is cleaned as its kind needs (one line for most fields, several for long text and lists) and may be at most 1,000 characters; Primary Rating is kept as a number from 1 to 5 and always comes first. To give a product a Primary Rating of 3.5, as the editor\'s rating panel does, add the row field 1, value 3.5, visible true, show_name true. A field that does not exist (422 on field) or a value that is too long (422 on rows.<field>) refuses the whole call and nothing is changed. When the new list drops a field the product has now, the call is refused with a 400 that lists the dropped ones (field and name) in would_remove, and nothing is changed; repeat it with confirm: true after the user agreed. A list that only adds, edits or reorders needs no confirmation. Answers rows, as stored. An unknown product is a 404.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, true, false ),
 			array(
@@ -197,11 +204,14 @@ final class ProductDataAbilities implements AbilityDefinitions {
 									'minimum'     => 1,
 									'description' => __( 'The field\'s id, from list-fields.', 'affibloom' ),
 								),
-								'value'     => $text + array( 'description' => __( 'The value; several lines for long text and lists.', 'affibloom' ) ),
-								'visible'   => $bool + array( 'description' => __( 'Whether the box shows the field. Default true.', 'affibloom' ) ),
-								'show_name' => $bool + array( 'description' => __( 'Whether the box shows the field\'s name (Primary Rating only). Default false.', 'affibloom' ) ),
+								'value'     => $text + array(
+									'maxLength'   => 1000,
+									'description' => __( 'The value, at most 1,000 characters; several lines for long text and lists.', 'affibloom' ),
+								),
+								'visible'   => $bool + array( 'description' => __( 'Whether the box shows the field.', 'affibloom' ) ),
+								'show_name' => $bool + array( 'description' => __( 'Whether the box shows the field\'s name (Primary Rating only).', 'affibloom' ) ),
 							),
-							'required'             => array( 'field' ),
+							'required'             => array( 'field', 'value', 'visible', 'show_name' ),
 						),
 					),
 					'confirm' => Schemas::confirm(),
@@ -275,7 +285,7 @@ final class ProductDataAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/dismiss-product-alert',
 			__( 'Close a product page\'s issue bar', 'affibloom' ),
-			__( 'Closes the broken-link or out-of-stock bar on a product, as the Close button on the product page does: the bar stays closed for 7 days. Send the product id and type (broken or out_of_stock). Only a person who may edit the product can do it. until (a date such as 2027-01-31, or a date and time in UTC) sets another end instead of 7 days, and only an administrator may send it: anyone else gets a 403. Repeating the call closes the bar again from now. Answers dismiss_until, the Unix time the bar stays closed until. An unknown product is a 404.', 'affibloom' ),
+			__( 'Closes the broken-link or out-of-stock bar on a product, as the Close button on the product page does: the bar stays closed for 7 days. Send the product id and type (broken or out_of_stock). Only a person who may edit the product can do it. until (a date such as 2027-01-31, or a date and time in UTC) sets another end instead of 7 days, and only an administrator may send it: anyone else gets a 403. Repeating the call closes the bar again from now. Answers dismiss_until, the Unix time the bar stays closed until. An ID that is not an Affibloom product is a 404; an ID that names no post is refused.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, false, true, false ),
 			array(
@@ -314,7 +324,7 @@ final class ProductDataAbilities implements AbilityDefinitions {
 			Permissions::products_and_edit_post( 'id' ),
 			function ( array $input ): array {
 				$until = null;
-				if ( array_key_exists( 'until', $input ) ) {
+				if ( null !== ( $input['until'] ?? null ) ) {
 					if ( ! current_user_can( 'manage_options' ) ) {
 						$failure = Errors::forbidden( __( 'Only an administrator may choose when the bar opens again. Leave out until to close it for 7 days.', 'affibloom' ) );
 						throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
@@ -364,10 +374,16 @@ final class ProductDataAbilities implements AbilityDefinitions {
 	 */
 	private static function time( string $text ): int {
 		try {
-			return ( new DateTimeImmutable( $text, new DateTimeZone( 'UTC' ) ) )->getTimestamp();
+			// An empty text is "now" to DateTimeImmutable, which would silently reopen the bar: it is refused instead.
+			$time = '' === trim( $text ) ? null : ( new DateTimeImmutable( $text, new DateTimeZone( 'UTC' ) ) )->getTimestamp();
 		} catch ( Exception ) {
+			$time = null;
+		}
+		if ( null === $time ) {
 			$failure = Errors::invalid_input( __( 'until is not a date. Send one such as 2027-01-31.', 'affibloom' ) );
 			throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 		}
+
+		return $time;
 	}
 }
