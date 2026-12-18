@@ -233,4 +233,136 @@ final class TablesControllerWriteTest extends TestCase {
 
 		$this->assertSame( array( 'data' => array( 'revision' => 2, 'html' => 'BUILDER Shoes r2', 'product_count' => 1 ) ), $answer->get_data() );
 	}
+
+	/** The cleaners the product and cell routes call, as WordPress cleans: tags out except the ones named. */
+	private function cleaners(): void {
+		Functions\when( 'wp_kses' )->alias( static fn( string $text, array $allowed ): string => strip_tags( $text, array_map( static fn( string $tag ): string => "<$tag>", array_keys( $allowed ) ) ) );
+		Functions\when( 'wp_kses_post' )->alias( static fn( string $text ): string => strip_tags( $text, '<span><b>' ) );
+		Functions\when( 'esc_url_raw' )->alias( static fn( string $url ): string => trim( $url ) );
+		Functions\when( 'wp_json_encode' )->alias( static fn( mixed $data, int $flags = 0 ): string|false => json_encode( $data, $flags ) );
+	}
+
+	/**
+	 * A table with one product in it.
+	 *
+	 * @return array{TablesController, int, int, int} The controller, the table, the product and the table's revision.
+	 */
+	private function table_with_a_product(): array {
+		$controller = $this->controller();
+		$id         = $this->table();
+		$product    = $this->kit->product( 'One', array( 'badge' => 'Best' ) );
+		$controller->add_product( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => 1, 'product' => $product, 'group' => 0 ) ) );
+
+		return array( $controller, $id, $product, $this->kit->tables->stored[ $id ]->revision );
+	}
+
+	public function test_add_product_puts_the_product_last_with_its_own_badge_and_counts_them(): void {
+		[ $controller, $id, $first, $revision ] = $this->table_with_a_product();
+		$second                                 = $this->kit->product( 'Two' );
+
+		$answer = $controller->add_product( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision, 'product' => $second, 'group' => 0 ) ) );
+
+		$this->assertSame( array( 'data' => array( 'revision' => 3, 'html' => 'BUILDER Shoes r3', 'product_count' => 2 ) ), $answer->get_data() );
+		$saved = $this->kit->tables->stored[ $id ];
+		$this->assertSame( array( $first, $second ), $saved->product_ids() );
+		$this->assertSame( 'Best', $saved->products[0]->badge );
+	}
+
+	public function test_badge_cleans_the_text_to_icon_spans_and_answers_the_revision(): void {
+		$this->cleaners();
+		[ $controller, $id, $product, $revision ] = $this->table_with_a_product();
+
+		$answer = $controller->badge( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision, 'product' => (string) $product, 'badge' => '  <script>bad()</script><span class="medal-icon"></span> Top <b>pick</b> ' ) ) );
+
+		$this->assertSame( array( 'data' => array( 'revision' => $revision + 1 ) ), $answer->get_data() );
+		$this->assertSame( '<span class="medal-icon"></span> Top pick', $this->kit->tables->stored[ $id ]->products[0]->badge );
+	}
+
+	public function test_badge_of_a_product_not_in_the_table_is_404_and_a_stale_revision_409(): void {
+		$this->cleaners();
+		[ $controller, $id, $product, $revision ] = $this->table_with_a_product();
+
+		$this->assertRefused( $controller->badge( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision, 'product' => '999', 'badge' => 'x' ) ) ), 'affibloom_table_product_missing', 404, 'That product is no longer in this table. Reload to see the latest version.' );
+		$this->assertRefused( $controller->badge( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => 99, 'product' => (string) $product, 'badge' => 'x' ) ) ), 'affibloom_table_changed', 409, 'This table was changed in another window. Reload to see the latest version.' );
+		$this->assertSame( 'Best', $this->kit->tables->stored[ $id ]->products[0]->badge );
+	}
+
+	public function test_remove_product_takes_it_out_and_the_last_one_takes_the_layout_with_it(): void {
+		[ $controller, $id, $first, $revision ] = $this->table_with_a_product();
+		$second                                 = $this->kit->product( 'Two' );
+		$controller->add_product( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision, 'product' => $second, 'group' => 0 ) ) );
+
+		$answer = $controller->remove_product( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => 3, 'product' => (string) $first ) ) );
+
+		$this->assertSame( array( 'data' => array( 'revision' => 4, 'html' => 'BUILDER Shoes r4', 'product_count' => 1 ) ), $answer->get_data() );
+		$this->assertSame( array( $second ), $this->kit->tables->stored[ $id ]->product_ids() );
+		$this->assertArrayNotHasKey( $first, $this->kit->tables->stored[ $id ]->values );
+		$this->assertNotSame( array(), $this->kit->tables->stored[ $id ]->groups );
+
+		$last = $controller->remove_product( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => 4, 'product' => (string) $second ) ) );
+
+		$this->assertSame( 0, $last->get_data()['data']['product_count'] );
+		$this->assertSame( array(), $this->kit->tables->stored[ $id ]->groups );
+		$this->assertSame( array(), $this->kit->tables->stored[ $id ]->values );
+	}
+
+	public function test_set_value_cleans_a_cell_for_its_field_and_answers_the_stored_value(): void {
+		$this->cleaners();
+		[ $controller, $id, $product, $revision ] = $this->table_with_a_product();
+
+		$rating = $controller->set_value( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision, 'product' => (string) $product, 'field' => '1', 'value' => ' 4.26 ' ) ) );
+		$this->assertSame( array( 'data' => array( 'revision' => $revision + 1, 'value' => '4.3' ) ), $rating->get_data() );
+		$this->assertSame( '4.3', $this->kit->tables->stored[ $id ]->values[ $product ][1] );
+
+		$high = $controller->set_value( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision + 1, 'product' => (string) $product, 'field' => '1', 'value' => '9' ) ) );
+		$this->assertSame( '5', $high->get_data()['data']['value'] );
+
+		$text = $controller->set_value( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision + 2, 'product' => (string) $product, 'field' => '99990', 'value' => ' <i>x</i><b>Boots</b> ' ) ) );
+		$this->assertSame( 'x<b>Boots</b>', $text->get_data()['data']['value'] );
+
+		$image = $controller->set_value( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision + 3, 'product' => (string) $product, 'field' => '99991', 'value' => ' https://site.test/a.png ' ) ) );
+		$this->assertSame( 'https://site.test/a.png', $image->get_data()['data']['value'] );
+	}
+
+	public function test_set_value_of_a_cell_the_table_has_not_is_404(): void {
+		$this->cleaners();
+		[ $controller, $id, , $revision ] = $this->table_with_a_product();
+
+		$this->assertRefused( $controller->set_value( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision, 'product' => '999', 'field' => '1', 'value' => '3' ) ) ), 'affibloom_table_cell_missing', 404, 'Unexpected error. Please contact your developer' );
+	}
+
+	public function test_set_value_of_a_button_saves_its_text_and_address_and_redraws_the_builder(): void {
+		$this->cleaners();
+		[ $controller, $id, $product, $revision ] = $this->table_with_a_product();
+		$before                                   = json_decode( $this->kit->tables->stored[ $id ]->values[ $product ][99992], true );
+
+		$answer = $controller->set_value( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision, 'product' => (string) $product, 'field' => '99992', 'value' => '{"button_text":" <i>x</i><span class=\"i\"></span>Buy now ","url":"https://other.test/"}' ) ) );
+
+		$this->assertSame( array( 'data' => array( 'revision' => $revision + 1, 'html' => 'BUILDER Shoes r' . ( $revision + 1 ) ) ), $answer->get_data() );
+		$saved = json_decode( $this->kit->tables->stored[ $id ]->values[ $product ][99992], true );
+		$this->assertSame( 'x<span class="i"></span>Buy now', $saved['button_text'] );
+		$this->assertSame( $before['url'], $saved['url'], 'The Primary Button keeps the product link.' );
+	}
+
+	public function test_set_value_of_a_button_with_no_text_or_no_secondary_address_is_422_and_writes_nothing(): void {
+		$this->cleaners();
+		[ $controller, $id, $product, $revision ] = $this->table_with_a_product();
+		$before                                   = $this->kit->tables->stored;
+
+		$text = $controller->set_value( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision, 'product' => (string) $product, 'field' => '99992', 'value' => '{"button_text":"  ","url":"https://other.test/"}' ) ) );
+		$this->assertInstanceOf( WP_Error::class, $text );
+		$this->assertSame( array( 'affibloom_invalid_field', 422 ), array( $text->get_error_code(), $text->get_error_data()['status'] ) );
+		$this->assertSame( array( 'button_text' ), array_keys( $text->get_error_data()['fields'] ) );
+
+		$url = $controller->set_value( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision, 'product' => (string) $product, 'field' => '99993', 'value' => '{"button_text":"Buy","url":""}' ) ) );
+		$this->assertInstanceOf( WP_Error::class, $url );
+		$this->assertSame( array( 'affibloom_invalid_field', 422 ), array( $url->get_error_code(), $url->get_error_data()['status'] ) );
+		$this->assertSame( array( 'button_url' ), array_keys( $url->get_error_data()['fields'] ) );
+
+		$garbage = $controller->set_value( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $revision, 'product' => (string) $product, 'field' => '99992', 'value' => 'not json' ) ) );
+		$this->assertInstanceOf( WP_Error::class, $garbage );
+		$this->assertSame( 'affibloom_invalid_field', $garbage->get_error_code() );
+		$this->assertEquals( $before, $this->kit->tables->stored );
+		$this->assertSame( array( 'Missing the "Button Text" information', 'Missing the "Button URL" information' ), array( $text->get_error_message(), $url->get_error_message() ) );
+	}
 }

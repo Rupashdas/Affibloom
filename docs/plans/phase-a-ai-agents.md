@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 65 of 106 built (39 reads, 26 of 67 writes). Next: C.4, AG38.**
+**Abilities: 68 of 106 built (39 reads, 29 of 67 writes). Next: C.4, AG39.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -784,7 +784,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.2 Products | Done, approved 2026-12-19 | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.3 Groups, fields, views | Done, approved 2026-12-19 | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), `28945e2` (AG36 fixes), `4567378` (`delete-field` table check, after approval) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.4 Tables | In progress | 1 of 4 (AG37) | 4 of 14 | AG37 (hash in the next commit) | 2,921 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.4 Tables | In progress | 2 of 4 (AG37, AG38) | 7 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), AG38 (hash in the next commit) | 2,984 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
 | C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
 | C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
@@ -1228,7 +1228,7 @@ All are P.
 
 ## Task AG38: Table products — `add-table-products`, `remove-table-product`, `set-table-product-badge` (`TableCellInput`)
 
-- [ ] Done
+- [x] Done
 
 **Files:** new `src/Application/Tables/TableCellInput.php`. It takes `TableCellValue::clean` (`Interface/Rest/TableCellValue.php:30-41`), the button JSON parse (`TablesController.php:503-521`) and the badge cleaning (`ProductInput::icon_markup`). `TablesController` and the abilities both use it; `TableCellValue` is removed once unused. Tests.
 
@@ -1236,6 +1236,8 @@ All are P.
 - `add-table-products`: W. `id`, `revision`, `product` or `group` (exactly one). Output: `revision`, `product_count`, `skipped` (group members already in the table).
 - `remove-table-product`: D. `id`, `revision`, `product`, `confirm`. The description says its cells go, and the whole layout when it is the last product.
 - `set-table-product-badge`: W I. `id`, `revision`, `product`, `badge`.
+
+**As built (differences from the text above):** the three abilities sit with the others in `Definitions/TableAbilities.php`; tests are in `TableProductAbilitiesTest.php`. `TableCellInput` has `value`, `button`, `button_of` (for AG40's `{text, url}`), `badge` and `BADGE_MAX`; `TableCellValue` is gone. `TableService` gained `group_product_ids()` for the `skipped` list. `add-table-products` answers 400 `affibloom_invalid_input` when both or neither of `product` and `group` are sent. Its refusals are REST's: 422 `affibloom_table_product_invalid` for a product that is not published, 409 `affibloom_table_product_exists`, 422 `affibloom_table_group_invalid`. A group with no published members, or whose members are all in the table already, adds nothing and is not refused, as in REST, but still moves the revision. `skipped` lists the group's published members the table already had, in group order; a single product answers `[]`. `remove-table-product` answers `revision` and `product_count`; a product not in the table is 404 `affibloom_table_product_missing`. `set-table-product-badge` also answers the stored `badge`; its `badge` is capped at 10,000 characters by the ability alone (neither the screen, REST nor storage limits it), and an empty badge clears it.
 
 **Commit:** "Let AI agents put products in tables and badge them"
 
@@ -1802,6 +1804,12 @@ Also, the route's `groups` argument has no `items` type, and `GroupService::reso
 `FieldLibrary::create` takes the highest existing field id plus one (`array_reduce` over the created fields, from 100). If the highest field is deleted while a table still holds its values (hidden values that `remove_group` and `remove_field` keep), the next field created gets that id, and `Table::add_field` reuses `$values[ $product ][ $field ]`, so the new field can show or inherit the old values.
 
 Suggested fix: never reuse a field id (keep a counter that only goes up), or drop a deleted field's values from every table when it is deleted.
+
+### 7. No cap on tables
+
+- [ ] Done
+
+Nothing limits how many comparison tables can be created or cloned (`TableService::create`, `::clone`), and `PostTypeTableRepository::all()` loads every table and its layout on each list, `containing`, `product_ids` and product-delete call. Found by the AG37 security audit (2026-12-19, Low). Add a cap (e.g. 500, a 409 with its own code) for the screen, REST, the Extension and the abilities together, or page `all()`.
 
 ## Cross-check: every write in the design and the audit, and where it lands
 

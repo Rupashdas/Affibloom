@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\Tables\TableCellInput;
 use Affibloom\Application\Tables\TableData;
 use Affibloom\Application\Tables\TableService;
 use Affibloom\Domain\Product\SearchTerm;
@@ -288,6 +289,9 @@ final class TableAbilities implements AbilityDefinitions {
 			$this->update_table(),
 			$this->clone_table(),
 			$this->delete_table(),
+			$this->add_table_products(),
+			$this->remove_table_product(),
+			$this->set_table_product_badge(),
 		);
 	}
 
@@ -523,6 +527,205 @@ final class TableAbilities implements AbilityDefinitions {
 			array( 'rest:DELETE /tables/(?P<id>\d+)' ),
 			array(),
 			Confirm::Always
+		);
+	}
+
+	/**
+	 * The product's id, as the abilities that name a product in a table take it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function product(): array {
+		return array(
+			'type'        => 'integer',
+			'minimum'     => 1,
+			'description' => __( "The product's id: one that is in the table, from get-table.", 'affibloom' ),
+		);
+	}
+
+	/**
+	 * The output of the abilities that add or take out products: the new revision and how many products the table has.
+	 *
+	 * @param array<string, mixed> $more What else the call answers.
+	 * @return array<string, mixed>
+	 */
+	private static function counted( array $more = array() ): array {
+		return array(
+			'type'       => 'object',
+			'properties' => array(
+				'revision'      => array( 'type' => 'integer' ),
+				'product_count' => array( 'type' => 'integer' ),
+			) + $more,
+			'required'   => array_merge( array( 'revision', 'product_count' ), array_keys( $more ) ),
+		);
+	}
+
+	/**
+	 * The add-table-products ability.
+	 */
+	private function add_table_products(): Ability {
+		return new Ability(
+			'affibloom/add-table-products',
+			__( 'Add a product or a group to a table', 'affibloom' ),
+			__( 'Adds one product to a comparison table, last, or every published product of one group in the group\'s order, as the builder\'s Add Product and Add Group do. Send id, revision (from get-table) and exactly one of product or group; both or neither is refused with 400 (code affibloom_invalid_input) and nothing is written. The first product brings the table\'s starting layout, and each product starts with its own badge and its own values. A group\'s products that are in the table already are not added twice: their ids are listed in skipped (a product sent alone answers an empty skipped), and a group with no published products adds nothing but still moves the revision. A product that is not a published product is refused with 422 (code affibloom_table_product_invalid), one that is in the table with 409 (code affibloom_table_product_exists), a group that does not exist with 422 (code affibloom_table_group_invalid) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. A wrong type, or a product or group below 1, is refused with 400 (code ability_invalid_input). Answers the new revision, product_count (the products now in the table) and skipped.', 'affibloom' ),
+			Category::Tables,
+			new Annotations( false, false, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'       => self::id(),
+					'revision' => TableRevision::input(),
+					'product'  => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'One product to add, by its id. Send this or group, not both.', 'affibloom' ),
+					),
+					'group'    => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'A group, by its id: all its published products are added. Send this or product, not both.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'id', 'revision' ),
+			),
+			self::counted(
+				array(
+					'skipped' => array(
+						'type'        => 'array',
+						'items'       => array( 'type' => 'integer' ),
+						'description' => __( "The group's products that were in the table already and so were not added.", 'affibloom' ),
+					),
+				)
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$has_product = isset( $input['product'] );
+				$has_group   = isset( $input['group'] );
+				if ( $has_product === $has_group ) {
+					throw Errors::invalid_input( __( 'Send exactly one of product or group, not both and not neither.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$service  = ( $this->tables )();
+				$id       = (int) ( $input['id'] ?? 0 );
+				$revision = (int) ( $input['revision'] ?? 0 );
+				$group    = (int) ( $input['group'] ?? 0 );
+				$product  = (int) ( $input['product'] ?? 0 );
+				$before   = $has_group ? $service->get( $id ) : null;
+				$skipped  = null === $before ? array() : array_values( array_intersect( $service->group_product_ids( $group ), $before->product_ids() ) );
+				$table    = TableRevision::write(
+					$service,
+					$id,
+					static fn(): ?Table => $has_group ? $service->add_group( $id, $revision, $group ) : $service->add_product( $id, $revision, $product )
+				);
+
+				return array(
+					'revision'      => $table->revision,
+					'product_count' => count( $table->products ),
+					'skipped'       => $skipped,
+				);
+			},
+			array( 'rest:POST /tables/(?P<id>\d+)/products' )
+		);
+	}
+
+	/**
+	 * The remove-table-product ability.
+	 */
+	private function remove_table_product(): Ability {
+		return new Ability(
+			'affibloom/remove-table-product',
+			__( 'Take a product out of a table', 'affibloom' ),
+			__( 'Takes one product out of a comparison table, with its cells (every value and button it has there); this cannot be undone. When it is the last product, the table\'s whole layout (its rows and fields) goes too, and the next product brings the starting layout again. The product itself is not deleted and stays in other tables. Without confirm: true the call is refused with a 400 (code affibloom_confirm_required) and changes nothing; send confirm: true only after the user agreed. A product that is not in the table is refused with 404 (code affibloom_table_product_missing) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. A wrong type is refused with 400 (code ability_invalid_input). Answers the new revision and product_count.', 'affibloom' ),
+			Category::Tables,
+			new Annotations( false, true, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'       => self::id(),
+					'revision' => TableRevision::input(),
+					'product'  => self::product(),
+					'confirm'  => Schemas::confirm(),
+				),
+				'required'             => array( 'id', 'revision', 'product' ),
+			),
+			self::counted(),
+			Permissions::products(),
+			function ( array $input ): array {
+				$service  = ( $this->tables )();
+				$id       = (int) ( $input['id'] ?? 0 );
+				$revision = (int) ( $input['revision'] ?? 0 );
+				$product  = (int) ( $input['product'] ?? 0 );
+				$table    = TableRevision::write( $service, $id, static fn(): ?Table => $service->remove_product( $id, $revision, $product ) );
+
+				return array(
+					'revision'      => $table->revision,
+					'product_count' => count( $table->products ),
+				);
+			},
+			array( 'rest:DELETE /tables/(?P<id>\d+)/products/(?P<product>\d+)' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The set-table-product-badge ability.
+	 */
+	private function set_table_product_badge(): Ability {
+		return new Ability(
+			'affibloom/set-table-product-badge',
+			__( 'Set a product\'s badge in a table', 'affibloom' ),
+			__( 'Sets the badge of one product in one comparison table: the label on its header, such as "Best value". A badge is text or icon markup, cleaned as the builder cleans it: <script> and <style> blocks go with their content, of the HTML only <span> tags with a class (the site\'s icons) stay, and the text is trimmed. Send an empty badge to clear it. It may be at most 10,000 characters; a longer one is refused with 400 (code ability_invalid_input), which is a limit of this ability, as the builder sets none. Only this product\'s badge in this table changes, not the product\'s own badge or any other cell. A product that is not in the table is refused with 404 (code affibloom_table_product_missing) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. Answers the new revision and the badge as stored.', 'affibloom' ),
+			Category::Tables,
+			new Annotations( false, false, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'       => self::id(),
+					'revision' => TableRevision::input(),
+					'product'  => self::product(),
+					'badge'    => array(
+						'type'        => 'string',
+						'maxLength'   => TableCellInput::BADGE_MAX,
+						'description' => __( 'The badge: text or icon markup (span tags with a class); an empty string clears it.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'id', 'revision', 'product', 'badge' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'revision' => array( 'type' => 'integer' ),
+					'badge'    => array( 'type' => 'string' ),
+				),
+				'required'   => array( 'revision', 'badge' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$service  = ( $this->tables )();
+				$id       = (int) ( $input['id'] ?? 0 );
+				$revision = (int) ( $input['revision'] ?? 0 );
+				$product  = (int) ( $input['product'] ?? 0 );
+				$badge    = TableCellInput::badge( $input['badge'] ?? '' );
+				$table    = TableRevision::write( $service, $id, static fn(): ?Table => $service->set_badge( $id, $revision, $product, $badge ) );
+				$saved    = '';
+				foreach ( $table->products as $entry ) {
+					if ( $entry->id === $product ) {
+						$saved = $entry->badge;
+					}
+				}
+
+				return array(
+					'revision' => $table->revision,
+					'badge'    => $saved,
+				);
+			},
+			array( 'rest:PATCH /tables/(?P<id>\d+)/products/(?P<product>\d+)' )
 		);
 	}
 }

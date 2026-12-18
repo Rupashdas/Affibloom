@@ -179,6 +179,24 @@ final class TableService {
 	}
 
 	/**
+	 * The products Add Group would bring: the group's published products, in the group's order (Task AG38, for the
+	 * abilities' `skipped`). None for a group that does not exist.
+	 *
+	 * @param int $group The group.
+	 * @return list<int>
+	 */
+	public function group_product_ids( int $group ): array {
+		$ids = array();
+		foreach ( $this->groups->members( $group ) as $member ) {
+			if ( null !== $member->id ) {
+				$ids[] = $member->id;
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
 	 * A product's badge (R21; Task T4).
 	 *
 	 * @param int    $id       The table.

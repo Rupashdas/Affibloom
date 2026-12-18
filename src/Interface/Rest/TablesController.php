@@ -9,7 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Rest;
 
-use Affibloom\Application\Products\ProductInput;
+use Affibloom\Application\Tables\TableCellInput;
 use Affibloom\Application\Tables\TableData;
 use Affibloom\Application\Tables\TableInUse;
 use Affibloom\Application\Tables\TableService;
@@ -407,7 +407,7 @@ final class TablesController implements Module {
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
 	 */
 	public function badge( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$badge = ProductInput::icon_markup( $request['badge'] );
+		$badge = TableCellInput::badge( $request['badge'] );
 
 		return $this->write(
 			fn(): ?Table => $this->tables->set_badge( (int) $request['id'], (int) $request['revision'], (int) $request['product'], $badge ),
@@ -500,8 +500,7 @@ final class TablesController implements Module {
 		}
 		// A button (R35; Task T8): `value` is Lasso's {"button_text", "url"}; the builder is drawn again.
 		if ( FieldType::Button === $field->type ) {
-			$button = json_decode( (string) $request['value'], true );
-			$button = is_array( $button ) ? $button : array();
+			$button = TableCellInput::button( $request['value'] );
 			try {
 				return $this->write(
 					fn(): ?Table => $this->tables->set_button(
@@ -509,8 +508,8 @@ final class TablesController implements Module {
 						(int) $request['revision'],
 						(int) $request['product'],
 						$field->id,
-						wp_kses_post( is_string( $button['button_text'] ?? null ) ? $button['button_text'] : '' ),
-						esc_url_raw( is_string( $button['url'] ?? null ) ? $button['url'] : '' )
+						$button['text'],
+						$button['url']
 					),
 					self::redrawn( ... )
 				);
@@ -518,7 +517,7 @@ final class TablesController implements Module {
 				return self::refusal( $refused );
 			}
 		}
-		$value = TableCellValue::clean( $field, $request['value'] );
+		$value = TableCellInput::value( $field, $request['value'] );
 
 		return $this->write(
 			fn(): ?Table => $this->tables->set_value( (int) $request['id'], (int) $request['revision'], (int) $request['product'], $field->id, $value ),

@@ -17,11 +17,13 @@ final class TableKit {
 	public InMemoryTables $tables;
 	public InMemoryTableLocations $locations;
 	public InMemoryProductRepository $products;
+	public InMemoryGroupRepository $groups;
 
 	public function __construct() {
 		$this->tables    = new InMemoryTables();
 		$this->locations = new InMemoryTableLocations();
 		$this->products  = new InMemoryProductRepository();
+		$this->groups    = new InMemoryGroupRepository();
 	}
 
 	public function service(): TableService {
@@ -31,7 +33,7 @@ final class TableKit {
 			$this->products,
 			new TableValues( static fn( Product $product ): string => 'https://site.test/go/' . $product->id . '/' ),
 			static fn(): FieldLibrary => FieldLibrary::from_array( array() ),
-			new GroupService( new InMemoryGroupRepository(), $this->products )
+			new GroupService( $this->groups, $this->products )
 		);
 	}
 
