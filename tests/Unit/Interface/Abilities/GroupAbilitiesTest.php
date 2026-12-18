@@ -60,7 +60,7 @@ final class GroupAbilitiesTest extends TestCase {
 		$list = $this->ability( 'affibloom/list-groups' );
 		$get  = $this->ability( 'affibloom/get-group' );
 
-		$this->assertCount( 2, $this->abilities() );
+		$this->assertCount( 2, array_filter( $this->abilities(), static fn( Ability $candidate ): bool => $candidate->annotations->readonly ) );
 		foreach ( array( $list, $get ) as $ability ) {
 			$this->assertSame( Category::Groups, $ability->category );
 			$this->assertTrue( $ability->annotations->readonly );
@@ -178,7 +178,7 @@ final class GroupAbilitiesTest extends TestCase {
 			}
 		) )->abilities();
 
-		$this->assertCount( 2, $abilities );
+		$this->assertCount( 9, $abilities );
 		$this->assertSame( 0, $built );
 	}
 }

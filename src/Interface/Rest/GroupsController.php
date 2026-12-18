@@ -272,7 +272,13 @@ final class GroupsController implements Module {
 	 */
 	public function update( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		try {
-			$group = $this->groups->update( (int) $request['id'], (string) $request['name'], (string) $request['description'] );
+			$group = $this->groups->change(
+				(int) $request['id'],
+				array(
+					'name'        => (string) $request['name'],
+					'description' => (string) $request['description'],
+				)
+			);
 		} catch ( GroupNotFound $missing ) {
 			return self::not_found();
 		} catch ( InvalidField $error ) {

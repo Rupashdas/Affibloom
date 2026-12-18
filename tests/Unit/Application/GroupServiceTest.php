@@ -7,6 +7,7 @@ use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Application\Groups\AlreadyInGroup;
 use Affibloom\Application\Groups\GroupInUse;
 use Affibloom\Application\Groups\GroupNotFound;
+use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Settings\Settings;
@@ -242,5 +243,158 @@ final class GroupServiceTest extends TestCase {
 		self::assertSame( array( $two, $one ), $this->ids( $this->service()->shown( 'best-shoes', 2, false ) ) );
 		self::assertSame( array( $three, $two, $one ), $this->ids( $this->service()->shown( 'best-shoes', null, true ) ) );
 		self::assertSame( array(), $this->service()->shown( 'unknown', null, false ) );
+	}
+
+	public function test_change_keeps_what_is_not_sent(): void {
+		$group = $this->service()->create( 'Shoes', 'Keep me' );
+
+		$renamed = $this->service()->change( $group->id, array( 'name' => 'Best Shoes' ) );
+		self::assertSame( 'Best Shoes', $renamed->name );
+		self::assertSame( 'Keep me', $renamed->description );
+
+		$described = $this->service()->change( $group->id, array( 'description' => 'New' ) );
+		self::assertSame( 'Best Shoes', $described->name );
+		self::assertSame( 'New', $described->description );
+		self::assertSame( 'shoes', $described->slug );
+
+		$cleared = $this->service()->change( $group->id, array( 'description' => '' ) );
+		self::assertSame( '', $cleared->description, 'A description sent empty is cleared.' );
+		self::assertSame( 'Best Shoes', $this->service()->change( $group->id, array() )->name );
+	}
+
+	public function test_change_refuses_a_blank_or_taken_name_and_an_unknown_group(): void {
+		$a = $this->service()->create( 'Shoes', 'Text' );
+		$this->service()->create( 'Pads', '' );
+
+		foreach ( array( '  ' => 'group_name_required', 'pads' => 'group_name_taken' ) as $name => $reason ) {
+			try {
+				$this->service()->change( $a->id, array( 'name' => (string) $name ) );
+				self::fail( 'The name must be refused.' );
+			} catch ( InvalidField $error ) {
+				self::assertSame( $reason, $error->reason );
+			}
+		}
+		self::assertSame( 'Shoes', $this->groups->find( $a->id )?->name );
+		$this->expectException( GroupNotFound::class );
+		$this->service()->change( 99, array( 'name' => 'X' ) );
+	}
+
+	public function test_set_members_adds_removes_and_orders_in_one_call(): void {
+		$group = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+		$two   = $this->product( 'Two' );
+		$three = $this->product( 'Three' );
+		$this->service()->add( $group->id, $one );
+		$this->service()->add( $group->id, $two );
+
+		$members = $this->service()->set_members( $group->id, array( $three, $two ) );
+
+		self::assertSame( array( $three, $two ), $members );
+		self::assertSame( array( $three, $two ), $this->ids( $this->service()->members( $group->id ) ) );
+		self::assertNotNull( $this->products->get( $one ), 'A product taken out stays.' );
+		self::assertSame( array(), $this->service()->set_members( $group->id, array() ) );
+		self::assertSame( array(), $this->ids( $this->service()->members( $group->id ) ) );
+	}
+
+	public function test_set_members_counts_a_product_listed_twice_once(): void {
+		$group = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+
+		self::assertSame( array( $one ), $this->service()->set_members( $group->id, array( $one, $one ) ) );
+	}
+
+	public function test_set_members_is_all_or_nothing(): void {
+		$group = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+		$two   = $this->product( 'Two' );
+		$this->service()->set_members( $group->id, array( $one, $two ) );
+		$members = $this->groups->members;
+		$orders  = $this->groups->orders;
+
+		try {
+			$this->service()->set_members( $group->id, array( 999, $two ) );
+			self::fail( 'A product that is not published must be refused.' );
+		} catch ( ProductNotFound ) {
+			self::assertSame( $members, $this->groups->members );
+			self::assertSame( $orders, $this->groups->orders );
+		}
+		try {
+			$this->service()->set_members( 99, array( $one ) );
+			self::fail( 'An unknown group must be refused.' );
+		} catch ( GroupNotFound ) {
+			self::assertSame( $members, $this->groups->members );
+		}
+	}
+
+	public function test_add_all_names_the_members_it_already_had_and_adds_the_rest_last(): void {
+		$group = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+		$two   = $this->product( 'Two' );
+		$three = $this->product( 'Three' );
+		$this->service()->add( $group->id, $one );
+
+		$answer = $this->service()->add_all( $group->id, array( $three, $one, $two ) );
+
+		self::assertSame( array( 'added' => array( $three, $two ), 'already' => array( $one ) ), $answer );
+		self::assertSame( array( $one, $three, $two ), $this->ids( $this->service()->members( $group->id ) ) );
+	}
+
+	public function test_add_all_with_a_product_that_is_not_published_changes_nothing(): void {
+		$group = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+
+		try {
+			$this->service()->add_all( $group->id, array( $one, 999 ) );
+			self::fail( 'A product that is not published must be refused.' );
+		} catch ( ProductNotFound ) {
+			self::assertSame( array(), $this->groups->member_ids( $group->id ) );
+		}
+	}
+
+	public function test_remove_members_names_only_the_ones_that_were_in_the_group(): void {
+		$group = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+		$two   = $this->product( 'Two' );
+		$this->service()->add( $group->id, $one );
+
+		self::assertSame( array( $one ), $this->service()->remove_members( $group->id, array( $two, $one, 999 ) ) );
+		self::assertSame( array(), $this->groups->member_ids( $group->id ) );
+		$this->expectException( GroupNotFound::class );
+		$this->service()->remove_members( 99, array( $one ) );
+	}
+
+	public function test_add_to_groups_keeps_a_digit_name_a_name_and_an_id_an_id(): void {
+		$shoes = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+
+		$answer = $this->service()->add_to_groups( array( $one ), array( $shoes->id ), array( (string) $shoes->id, 'Fresh' ) );
+
+		self::assertSame( 1, $answer['updated'] );
+		self::assertCount( 3, $answer['groups'] );
+		self::assertSame( $shoes->id, $answer['groups'][0] );
+		self::assertSame( (string) $shoes->id, $this->groups->find( $answer['groups'][1] )?->name, 'The digits became a group of that name.' );
+		self::assertSame( 'Fresh', $this->groups->find( $answer['groups'][2] )?->name );
+		foreach ( $answer['groups'] as $id ) {
+			self::assertSame( array( $one ), $this->groups->member_ids( $id ) );
+		}
+	}
+
+	public function test_add_to_groups_makes_no_group_when_an_id_or_product_is_refused(): void {
+		$shoes = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+
+		foreach ( array(
+			array( array( $one ), array( 99 ), GroupNotFound::class ),
+			array( array( 999 ), array( $shoes->id ), ProductNotFound::class ),
+		) as [ $products, $ids, $expected ] ) {
+			try {
+				$this->service()->add_to_groups( $products, $ids, array( 'Fresh' ) );
+				self::fail( 'The call must be refused.' );
+			} catch ( \RuntimeException $refused ) {
+				self::assertInstanceOf( $expected, $refused );
+			}
+		}
+		self::assertCount( 1, $this->groups->groups, 'No group was made.' );
+		self::assertSame( array(), $this->groups->member_ids( $shoes->id ) );
 	}
 }

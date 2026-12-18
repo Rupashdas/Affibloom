@@ -11,6 +11,7 @@ namespace Affibloom\Extension;
 
 use Affibloom\Application\Groups\GroupNotFound;
 use Affibloom\Application\Groups\GroupService;
+use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Domain\Group\Group;
 use Affibloom\Domain\InvalidField;
 use Affibloom\Domain\Product\Product;
@@ -91,7 +92,8 @@ final class GroupAccess {
 	}
 
 	/**
-	 * Makes a group's products these published ones, in this order: missing ones added, others taken out.
+	 * Makes a group's products these published ones, in this order: missing ones added, others taken out. All or
+	 * nothing: a refused call leaves the group as it was.
 	 *
 	 * @param int       $id       The group.
 	 * @param list<int> $products Product IDs, in order.
@@ -99,13 +101,8 @@ final class GroupAccess {
 	 */
 	public function set_members( int $id, array $products ): void {
 		try {
-			$current = $this->members( $id );
-			$this->groups->remove( $id, array_values( array_diff( $current, $products ) ) );
-			foreach ( array_diff( $products, $current ) as $product ) {
-				$this->groups->add( $id, $product );
-			}
-			$this->groups->reorder( $id, $products );
-		} catch ( GroupNotFound ) {
+			$this->groups->set_members( $id, $products );
+		} catch ( GroupNotFound | ProductNotFound ) {
 			throw new InvalidArgumentException( esc_html( "No group $id, or a product that is not published." ) );
 		}
 	}

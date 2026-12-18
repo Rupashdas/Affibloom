@@ -93,6 +93,13 @@ final class PermissionMatrixTest extends TestCase {
 		'affibloom/list-fields'                => 'P',
 		'affibloom/get-field'                  => 'P',
 		'affibloom/get-group'                  => 'P',
+		'affibloom/create-group'               => 'P',
+		'affibloom/update-group'               => 'P',
+		'affibloom/delete-group'               => 'P',
+		'affibloom/add-group-products'         => 'P',
+		'affibloom/remove-group-products'      => 'P',
+		'affibloom/set-group-products'         => 'P',
+		'affibloom/add-products-to-groups'     => 'P',
 		'affibloom/get-table'                  => 'P',
 		'affibloom/list-table-locations'       => 'P',
 		'affibloom/preview-table'              => 'P',
@@ -210,7 +217,7 @@ final class PermissionMatrixTest extends TestCase {
 
 		$this->assertSame( array(), array_values( array_diff( $names, array_keys( self::MATRIX ) ) ), 'An ability with no row in the permission matrix' );
 		$this->assertSame( array(), array_values( array_diff( array_keys( self::MATRIX ), $names ) ), 'A row for an ability that is not registered' );
-		$this->assertCount( 49, $names );
+		$this->assertCount( 56, $names );
 		foreach ( self::MATRIX as $name => $level ) {
 			$this->assertArrayHasKey( $level, self::LEVELS, $name );
 		}
@@ -227,7 +234,7 @@ final class PermissionMatrixTest extends TestCase {
 				++$checked;
 			}
 		}
-		$this->assertSame( 49 * 3, $checked );
+		$this->assertSame( 56 * 3, $checked );
 	}
 
 	public function test_a_person_with_no_right_at_all_is_refused_everything(): void {

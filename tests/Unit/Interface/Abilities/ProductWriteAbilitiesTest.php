@@ -202,6 +202,9 @@ final class ProductWriteAbilitiesTest extends TestCase {
 			if ( isset( $schema['maxItems'] ) && count( $value ) > $schema['maxItems'] ) {
 				$out[] = "$at: too many items";
 			}
+			if ( isset( $schema['minItems'] ) && count( $value ) < $schema['minItems'] ) {
+				$out[] = "$at: too few items";
+			}
 			if ( ! empty( $schema['uniqueItems'] ) && count( array_unique( $value, SORT_REGULAR ) ) !== count( $value ) ) {
 				$out[] = "$at: duplicates";
 			}

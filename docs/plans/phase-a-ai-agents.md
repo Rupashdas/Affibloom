@@ -775,15 +775,15 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 49 of 106 built (39 reads, 10 of 67 writes). Next: C.3 (AG34), once C.2 is approved.**
+**Abilities: 56 of 106 built (39 reads, 17 of 67 writes). Next: C.3, AG35.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
 | Batch | Status | Tasks done | Abilities built | Commits | Tests (`composer test:unit`) |
 |---|---|---|---|---|---|
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.2 Products | Done, waiting for approval | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.3 Groups, fields, views | Not started | 0 of 3 | 0 of 12 | — | — |
+| C.2 Products | Done, approved 2026-12-19 | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.3 Groups, fields, views | In progress | 1 of 3 (AG34) | 7 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), AG34 (hash in the next commit) | 2,735 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.4 Tables | Not started | 0 of 4 | 0 of 14 | — | — |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
 | C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
@@ -1151,7 +1151,7 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 
 ## Task AG34: Group writes (7)
 
-- [ ] Done
+- [x] Done
 
 **Files:** `src/Application/Groups/GroupService.php` (new `change( int $id, array $partial )` and `set_members( int $id, list<int> $products )`, moved from `GroupAccess::set_members`, which now delegates); `GroupsController`; new `Definitions/GroupAbilities.php` writes; tests `GroupsControllerWriteTest`, `GroupServiceTest`, `GroupWriteAbilitiesTest`.
 
@@ -1172,6 +1172,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 | `add-products-to-groups` | W | `products` (1–50), `group_ids` int[], `new_group_names` string[] | `groups`, `updated` | Kept apart, so a number is never turned into a group name |
 
 All are P.
+
+**As built (differences from the text above):** the writes are in the existing `Definitions/GroupAbilities.php`. `GroupService` also gained `add_all`, `remove_members` and `add_to_groups`, so adding is all or nothing too. An unpublished product in a list is 404 `affibloom_not_found` (the Extension keeps its own message). `set_members` counts a product listed twice once (it used to throw). `add-products-to-groups` refuses an unknown group id or product with 404 before it makes any group, where REST skips them; its `groups` output is a list of ids. `delete-group` is `Confirm::Always`. The Review Focus test `test_an_update_without_description_keeps_it` is in `GroupWriteAbilitiesTest`.
 
 **Commit:** "Let AI agents create, edit and fill groups"
 

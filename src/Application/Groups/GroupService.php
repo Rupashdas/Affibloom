@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Application\Groups;
 
+use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Domain\Group\Group;
 use Affibloom\Domain\Group\GroupOrder;
 use Affibloom\Domain\Group\GroupPage;
@@ -117,7 +118,7 @@ final class GroupService {
 	 * @param Group $group The group.
 	 * @return array{id: int, name: string, slug: string, description: string, count: int}
 	 */
-	private static function row( Group $group ): array {
+	public static function row( Group $group ): array {
 		return array(
 			'id'          => $group->id,
 			'name'        => wp_specialchars_decode( $group->name, ENT_QUOTES ),
@@ -214,6 +215,22 @@ final class GroupService {
 		}
 
 		return $group;
+	}
+
+	/**
+	 * Changes a group's name and description, each only when sent: a key left out keeps what is stored; the slug is kept.
+	 *
+	 * @param int                                        $id      The group's ID.
+	 * @param array{name?: string, description?: string} $partial What to change.
+	 * @throws GroupNotFound When there is no such group; a name create() would refuse is refused as it does (InvalidField).
+	 */
+	public function change( int $id, array $partial ): Group {
+		$stored = $this->groups->find( $id );
+		if ( null === $stored ) {
+			throw new GroupNotFound( 'No such group.' );
+		}
+
+		return $this->update( $id, $partial['name'] ?? $stored->name, $partial['description'] ?? $stored->description );
 	}
 
 	/**
@@ -326,6 +343,123 @@ final class GroupService {
 	}
 
 	/**
+	 * Puts these published products in the group, in this order, and takes out the published members left out; all or
+	 * nothing: every product is checked before anything changes. A product listed twice counts once.
+	 *
+	 * @param int       $id       The group's ID.
+	 * @param list<int> $products Product IDs, in order.
+	 * @return list<int> The group's published members, in the order now stored.
+	 * @throws GroupNotFound   When there is no such group.
+	 * @throws ProductNotFound When a product is not published.
+	 */
+	public function set_members( int $id, array $products ): array {
+		if ( null === $this->groups->find( $id ) ) {
+			throw new GroupNotFound( 'No such group.' );
+		}
+		$products = array_values( array_unique( array_map( 'intval', $products ) ) );
+		if ( ! $this->all_published( $products ) ) {
+			throw new ProductNotFound( 'No published product.' );
+		}
+		$current = $this->groups->member_ids( $id );
+		$leaving = array_values( array_diff( $current, $products ) );
+		$joining = array_values( array_diff( $products, $current ) );
+		if ( array() !== $leaving ) {
+			$this->groups->remove_from_group( $id, $leaving );
+		}
+		if ( array() !== $joining ) {
+			$this->groups->add_to_groups( $joining, array( $id ) );
+		}
+		$this->groups->save_order( $id, $products );
+
+		return $products;
+	}
+
+	/**
+	 * Puts published products in a group, last, in the order sent; the ones already in it are named, not refused. All or
+	 * nothing: the group and every product are checked before anything changes.
+	 *
+	 * @param int       $id       The group's ID.
+	 * @param list<int> $products Product IDs.
+	 * @return array{added: list<int>, already: list<int>}
+	 * @throws GroupNotFound   When there is no such group.
+	 * @throws ProductNotFound When a product is not published.
+	 */
+	public function add_all( int $id, array $products ): array {
+		if ( null === $this->groups->find( $id ) ) {
+			throw new GroupNotFound( 'No such group.' );
+		}
+		$products = array_values( array_unique( array_map( 'intval', $products ) ) );
+		if ( ! $this->all_published( $products ) ) {
+			throw new ProductNotFound( 'No published product.' );
+		}
+		$added   = array();
+		$already = array();
+		foreach ( $products as $product ) {
+			if ( $this->has_member( $id, $product ) ) {
+				$already[] = $product;
+				continue;
+			}
+			$this->add( $id, $product );
+			$added[] = $product;
+		}
+
+		return array(
+			'added'   => $added,
+			'already' => $already,
+		);
+	}
+
+	/**
+	 * Takes products out of a group and names the ones that were in it; the products stay, and an ID that is no member is
+	 * ignored.
+	 *
+	 * @param int       $id       The group's ID.
+	 * @param list<int> $products Product IDs.
+	 * @return list<int> The products that were members, in the order sent.
+	 * @throws GroupNotFound When there is no such group.
+	 */
+	public function remove_members( int $id, array $products ): array {
+		if ( null === $this->groups->find( $id ) ) {
+			throw new GroupNotFound( 'No such group.' );
+		}
+		$members = $this->groups->member_ids( $id );
+		$removed = array_values( array_filter( array_unique( array_map( 'intval', $products ) ), static fn( int $product ): bool => in_array( $product, $members, true ) ) );
+		$this->remove( $id, $removed );
+
+		return $removed;
+	}
+
+	/**
+	 * Adds products to groups named by ID and by name, kept apart (a name of digits stays a name), and keeps the groups they
+	 * have. All or nothing: every group ID and product is checked before a group is made or anything changes.
+	 *
+	 * @param list<int>    $products  Product IDs.
+	 * @param list<int>    $group_ids IDs of groups that exist.
+	 * @param list<string> $names     Group names: the group of that name, or a new one.
+	 * @return array{groups: list<int>, updated: int} The groups the products joined (new ones included), and how many products were given.
+	 * @throws GroupNotFound   When a group ID is no group.
+	 * @throws ProductNotFound When a product is not published.
+	 */
+	public function add_to_groups( array $products, array $group_ids, array $names ): array {
+		$group_ids = array_values( array_unique( array_map( 'intval', $group_ids ) ) );
+		$products  = array_values( array_unique( array_map( 'intval', $products ) ) );
+		foreach ( $group_ids as $group ) {
+			if ( null === $this->groups->find( $group ) ) {
+				throw new GroupNotFound( 'No such group.' );
+			}
+		}
+		if ( ! $this->all_published( $products ) ) {
+			throw new ProductNotFound( 'No published product.' );
+		}
+		$groups = array_values( array_unique( array_merge( $group_ids, $this->resolve_names( $names ) ) ) );
+
+		return array(
+			'groups'  => $groups,
+			'updated' => $this->append( $products, $groups ),
+		);
+	}
+
+	/**
 	 * Stores the order the editor made by dragging or with the Move buttons (R19, D7): the members, ranked by the list
 	 * sent, so an ID that is not a member is ignored and a member left out comes last.
 	 *
@@ -431,6 +565,21 @@ final class GroupService {
 	 */
 	public function for_products( array $products ): array {
 		return array() === $products ? array() : $this->groups->groups_of( $products );
+	}
+
+	/**
+	 * Whether every product is published.
+	 *
+	 * @param list<int> $products Product IDs.
+	 */
+	private function all_published( array $products ): bool {
+		foreach ( $products as $product ) {
+			if ( null === $this->products->get( $product ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**
