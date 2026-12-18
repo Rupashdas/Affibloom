@@ -45,19 +45,15 @@ final class LinkIndexer {
 	) {}
 
 	/**
-	 * Indexes a post: its rows now (stored unless a dry run), or null when the post is not indexed (its rows removed
-	 * unless a dry run).
+	 * Finds and classifies a post's links and displays, and writes nothing (not even the removal of a post that is not
+	 * indexed, and `$indexed` is not told): the read half of index(). Null when the post is not indexed.
 	 *
-	 * @param int  $host_id The post.
-	 * @param bool $dry_run True to only report.
+	 * @param int $host_id The post.
 	 * @return list<LinkLocation>|null
 	 */
-	public function index( int $host_id, bool $dry_run = false ): ?array {
+	public function scan( int $host_id ): ?array {
 		$host = $this->content->read( $host_id );
 		if ( null === $host ) {
-			if ( ! $dry_run ) {
-				$this->rows->delete_host( $host_id );
-			}
 			return null;
 		}
 
@@ -77,11 +73,30 @@ final class LinkIndexer {
 			}
 		}
 
-		if ( ! $dry_run ) {
-			$this->rows->replace_host( $host->id, $rows );
-			if ( null !== $this->indexed ) {
-				( $this->indexed )( $host->id, $rows );
-			}
+		return $rows;
+	}
+
+	/**
+	 * Indexes a post: its rows now (stored unless a dry run, which returns what scan() finds), or null when the post is
+	 * not indexed (its rows removed unless a dry run).
+	 *
+	 * @param int  $host_id The post.
+	 * @param bool $dry_run True to only report.
+	 * @return list<LinkLocation>|null
+	 */
+	public function index( int $host_id, bool $dry_run = false ): ?array {
+		$rows = $this->scan( $host_id );
+		if ( $dry_run ) {
+			return $rows;
+		}
+		if ( null === $rows ) {
+			$this->rows->delete_host( $host_id );
+			return null;
+		}
+
+		$this->rows->replace_host( $host_id, $rows );
+		if ( null !== $this->indexed ) {
+			( $this->indexed )( $host_id, $rows );
 		}
 
 		return $rows;

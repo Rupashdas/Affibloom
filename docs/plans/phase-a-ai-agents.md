@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 92 of 106 built (39 reads, 53 of 67 writes). Next: C.7, AG49.**
+**Abilities: 93 of 106 built (39 reads, 54 of 67 writes). Next: C.8, AG50.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -787,7 +787,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.4 Tables | Done, waiting for approval | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), `ae99ca4` (AG40), `341a4a3` (table review fixes) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
-| C.7 Settings | In progress | 3 of 4 (AG46–AG48) | 6 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), AG48 (hash in the next commit) | 3,583 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), AG49 (hash in the next commit) | 3,612 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
@@ -1476,7 +1476,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG49: `rebuild-link-index`
 
-- [ ] Done
+- [x] Done
 
 **Files:** `src/Application/LinkIndex/LinkIndexer.php`, `src/Application/LinkIndex/LinkIndexRebuild.php`, `Definitions/`; tests `LinkIndexerTest`, `LinkIndexRebuildTest`, `SettingsWriteAbilitiesTest`.
 
@@ -1493,6 +1493,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
   - `::test_link_index_dry_run_with_scope_all_is_refused`
 - **Refusals:** 409 `affibloom_rebuild_running`.
 - Covers the REST route, `wp affibloom links`, and the cron start/batch hooks (they continue what this starts).
+
+**As built (differences from the text above):** `affibloom/rebuild-link-index` is in `Definitions/SettingsWriteAbilities.php` (catalog 93): W, S, `Confirm::Never`, preview `LinkIndexRebuild::preview_post`, not idempotent (a repeat of `scope: all` while one runs is the 409). `LinkIndexer::scan()` is the read half of `index()` (it also no longer deletes rows when it only reads); `index( $id, $dry_run )` is `scan()` plus the write, so `wp affibloom links rebuild --dry-run` prints what it printed (pinned by the extended `LinksCommandTest`, written first, with `LinkIndexControllerTest` for REST and `LinkIndexCronTest` for the start hook). `scope: all` queues the same background rebuild as REST (`LinkIndexRebuild::start()`) and answers `started: true`; it is not a `RateGuard` or `JobSlots` spender (it spends no quota and makes no outside request; its cron batches already run under `JobSlots`, `CpuGuard` and the lock). `scope: post` indexes inline through `run_inline()`, as `--post` does, also while a background run is going, and answers `indexed` (`hosts`, `links`, `tied`, `products`, `by_type`). A dry run answers `would_index` and `dry_run: true` and needs `scope: post` (422 `affibloom_dry_run_needs_post`). `post_id` with `all`, or `post` without `post_id`, is 400 `affibloom_invalid_input`; a running rebuild is 409 `affibloom_rebuild_running` (REST's words). Permission: S, plus `edit_post` on `post_id` for `scope: post` (REST has no one-post route; this matches the other per-post abilities), so a missing or uneditable post is a 403. Ledger keys moved: the REST route, `cli:wp affibloom links`, the cron start and batch hooks. Live on plugin-dev (restored): a dry run of post 118 answered one link tied to one product and the post's `link_locations` rows were byte-identical before and after; the dry run with `all`, `post_id` with `all` and `post` without `post_id` were refused; an editor refused; `scope: post` indexed it; `scope: all` started, and a second start answered 409.
 
 **Commit:** "Let AI agents rebuild the link index"
 

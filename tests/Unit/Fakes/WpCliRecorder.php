@@ -13,6 +13,10 @@ if ( ! class_exists( 'WP_CLI', false ) ) {
 			self::$lines[] = $message;
 		}
 
+		public static function success( string $message ): void {
+			self::$lines[] = 'Success: ' . $message;
+		}
+
 		/**
 		 * Stops the command as WP-CLI does, with the message in an exception.
 		 *

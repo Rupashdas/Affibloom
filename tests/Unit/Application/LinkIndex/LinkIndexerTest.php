@@ -161,6 +161,46 @@ final class LinkIndexerTest extends TestCase {
 		self::assertSame( array(), $this->deleted );
 	}
 
+	/**
+	 * Phase A, Task AG49: scan() is the read half of index(): the rows index() would store, and no write.
+	 */
+	public function test_scan_finds_the_rows_and_writes_nothing(): void {
+		$id   = $this->product( 'https://shop.test/a/' );
+		$rows = $this->indexer()->scan( 7 );
+
+		self::assertSame( array( $id, 0, $id ), array_map( static fn( $row ): int => $row->product_id, (array) $rows ) );
+		self::assertSame( array( 1, 1, 2 ), array_map( static fn( $row ): int => $row->occurrence, (array) $rows ) );
+		self::assertSame( array(), $this->stored );
+		self::assertSame( array(), $this->deleted );
+	}
+
+	public function test_scan_of_a_post_that_is_not_indexed_is_null_and_removes_nothing(): void {
+		self::assertNull( $this->indexer()->scan( 8 ) );
+		self::assertSame( array(), $this->deleted, 'Only index() removes the rows of a post that is not indexed' );
+	}
+
+	public function test_index_stores_what_scan_found_and_a_dry_run_returns_it(): void {
+		$this->product( 'https://shop.test/a/' );
+		$scanned = $this->indexer()->scan( 7 );
+		$dry     = $this->indexer()->index( 7, true );
+		$stored  = $this->indexer()->index( 7 );
+
+		self::assertSame( array(), array_diff( array_map( static fn( $row ): string => $row->key(), (array) $dry ), array_map( static fn( $row ): string => $row->key(), (array) $scanned ) ) );
+		self::assertCount( 3, (array) $dry );
+		self::assertCount( 3, (array) $stored );
+		self::assertSame( array_map( static fn( $row ): string => $row->key(), (array) $stored ), array_map( static fn( $row ): string => $row->key(), $this->stored[7] ) );
+	}
+
+	public function test_the_indexed_hook_hears_of_a_stored_host_and_never_of_a_scan_or_a_dry_run(): void {
+		$kit = new \Affibloom\Tests\Unit\Fakes\LinkIndexKit();
+		$kit->indexer()->scan( 7 );
+		$kit->indexer()->index( 7, true );
+		self::assertSame( array(), $kit->indexed );
+
+		$kit->indexer()->index( 7 );
+		self::assertSame( array( 7 ), $kit->indexed );
+	}
+
 	public function test_a_post_that_is_not_indexed_loses_its_rows(): void {
 		self::assertNull( $this->indexer()->index( 8 ) );
 		self::assertSame( array( 8 ), $this->deleted );

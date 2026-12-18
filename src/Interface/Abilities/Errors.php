@@ -215,6 +215,20 @@ final class Errors {
 	}
 
 	/**
+	 * A rebuild of the link index is already running, as LinkIndexController::rebuild() answers it: 409 `affibloom_rebuild_running`.
+	 */
+	public static function rebuild_running(): AbilityFailure {
+		return self::answer( new WP_Error( 'affibloom_rebuild_running', __( 'A rebuild is already running.', 'affibloom' ), array( 'status' => 409 ) ) );
+	}
+
+	/**
+	 * A dry run of the link index rebuild was asked for every post: only one post can be previewed, so 422 `affibloom_dry_run_needs_post` (only the abilities say so; the CLI previews one post or all).
+	 */
+	public static function dry_run_needs_post(): AbilityFailure {
+		return self::answer( new WP_Error( 'affibloom_dry_run_needs_post', __( 'A dry run needs scope "post" and a post_id: only one post can be previewed. Send dry_run with scope "post", or leave dry_run out to rebuild every post.', 'affibloom' ), array( 'status' => 422 ) ) );
+	}
+
+	/**
 	 * The storage refused to delete a product, as ProductsController::delete() answers it: 500 `affibloom_not_deleted`.
 	 */
 	public static function not_deleted(): AbilityFailure {

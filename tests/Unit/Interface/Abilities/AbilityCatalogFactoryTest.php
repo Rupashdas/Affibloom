@@ -106,6 +106,7 @@ final class AbilityCatalogFactoryTest extends TestCase {
 		'affibloom/update-display-settings',
 		'affibloom/reset-display-settings',
 		'affibloom/apply-link-default-to-all',
+		'affibloom/rebuild-link-index',
 		'affibloom/add-icon',
 		'affibloom/remove-icon',
 		'affibloom/guide',
@@ -128,10 +129,10 @@ final class AbilityCatalogFactoryTest extends TestCase {
 		return new AbilityCatalogFactory( ...$arguments );
 	}
 
-	public function test_the_catalog_lists_the_92_abilities_in_order(): void {
+	public function test_the_catalog_lists_the_93_abilities_in_order(): void {
 		$names = array_map( static fn( Ability $ability ): string => $ability->name, self::factory()->create()->all() );
 
-		$this->assertCount( 92, $names );
+		$this->assertCount( 93, $names );
 		$this->assertSame( self::NAMES, $names );
 	}
 

@@ -61,6 +61,22 @@ final class LinkIndexCronTest extends TestCase {
 	}
 
 	/**
+	 * Phase A, Task AG49 (characterization): the start hook begins a background rebuild, and a second start while one runs
+	 * changes nothing. (The batches are pinned by LinkIndexerTest.)
+	 */
+	public function test_the_start_hook_starts_a_rebuild_once(): void {
+		$kit  = new \Affibloom\Tests\Unit\Fakes\LinkIndexKit();
+		$cron = ( new ReflectionClass( LinkIndexCron::class ) )->newInstanceWithoutConstructor();
+		( new ReflectionClass( LinkIndexCron::class ) )->getProperty( 'rebuild' )->setValue( $cron, $kit->rebuild() );
+
+		$cron->start();
+		self::assertSame( array( RebuildState::RUNNING, 2, 1 ), array( $kit->state->status, $kit->state->total, $kit->dispatched ) );
+		$cron->start();
+		self::assertSame( 1, $kit->dispatched, 'A second start while one runs queues nothing' );
+		self::assertSame( array(), $kit->rows->calls, 'Starting indexes no post' );
+	}
+
+	/**
 	 * The module with only the parts the catch-up uses.
 	 *
 	 * @param RebuildState  $state The rebuild's state.

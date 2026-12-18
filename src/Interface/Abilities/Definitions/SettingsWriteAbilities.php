@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\LinkIndex\LinkIndexRebuild;
 use Affibloom\Application\Settings\LinkDefaultsService;
 use Affibloom\Application\Settings\SettingsSave;
 use Affibloom\Application\Settings\SettingsService;
@@ -19,6 +20,7 @@ use Affibloom\Domain\Display\Elements;
 use Affibloom\Domain\Display\Layout;
 use Affibloom\Domain\Display\Palette;
 use Affibloom\Domain\Display\Theme;
+use Affibloom\Domain\LinkIndex\LinkIndexStats;
 use Affibloom\Domain\Settings\Permission;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
@@ -42,6 +44,9 @@ use WP_Error;
  *
  * Task AG47 adds `reset-display-settings` (the Display screen's Reset Settings) and `apply-link-default-to-all` (Lasso's
  * "Update Link Settings": one link switch set on every product), both destructive and needing `confirm: true`.
+ *
+ * Task AG49 adds `rebuild-link-index` (Rebuild Database for every post in the background, or one post now as
+ * `wp affibloom links rebuild --post` does, with a dry run for one post that only reads).
  */
 final class SettingsWriteAbilities implements AbilityDefinitions {
 
@@ -54,8 +59,9 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 	 * @param Closure(): SettingsSave        $save          Builds the one save of the Settings tabs and the Display screen when an ability runs.
 	 * @param Closure(): SettingsService     $settings      Builds the settings service (the stored values a confirmation compares with) when an ability runs.
 	 * @param Closure(): LinkDefaultsService $link_defaults Builds the service that pushes a link default to every product when an ability runs.
+	 * @param Closure(): LinkIndexRebuild    $link_index    Builds the link index rebuild when an ability runs.
 	 */
-	public function __construct( private Closure $save, private Closure $settings, private Closure $link_defaults ) {}
+	public function __construct( private Closure $save, private Closure $settings, private Closure $link_defaults, private Closure $link_index ) {}
 
 	/**
 	 * The abilities.
@@ -63,7 +69,7 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->update_settings(), $this->update_display_settings(), $this->reset_display_settings(), $this->apply_link_default_to_all() );
+		return array( $this->update_settings(), $this->update_display_settings(), $this->reset_display_settings(), $this->apply_link_default_to_all(), $this->rebuild_link_index() );
 	}
 
 	/**
@@ -446,6 +452,147 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 
 				return array( 'would_update' => $would );
 			}
+		);
+	}
+
+	/**
+	 * The rebuild-link-index ability.
+	 */
+	private function rebuild_link_index(): Ability {
+		$count   = static fn( string $description ): array => array(
+			'type'        => 'integer',
+			'description' => $description,
+		);
+		$figures = array(
+			'type'       => 'object',
+			'properties' => array(
+				'hosts'    => $count( __( '1 when the post is indexed, 0 when it is not indexed, such as a post of a type that is not scanned.', 'affibloom' ) ),
+				'links'    => $count( __( 'Links and displays found in the post.', 'affibloom' ) ),
+				'tied'     => $count( __( 'Of them, the ones tied to a product.', 'affibloom' ) ),
+				'products' => $count( __( 'The distinct products they are tied to.', 'affibloom' ) ),
+				'by_type'  => array(
+					'type'                 => 'object',
+					'additionalProperties' => array( 'type' => 'integer' ),
+					'description'          => __( 'Links by type (product, internal, external, sitestripe and the like); a type with none is left out.', 'affibloom' ),
+				),
+			),
+			'required'   => array( 'hosts', 'links', 'tied', 'products', 'by_type' ),
+		);
+
+		return new Ability(
+			'affibloom/rebuild-link-index',
+			__( 'Rebuild the link index', 'affibloom' ),
+			__( 'Rebuilds the link index, the table of every link and display Affibloom found in posts, as Settings, General, Rebuild Database does for the whole site and wp affibloom links rebuild does for all posts or one. scope all starts a rebuild of every indexed post in the background, as Rebuild Database does, and answers started: true at once: nothing is indexed when the call answers. The posts are indexed in batches by WP-Cron, so the index fills over the next minutes (follow it with get-link-index-status); it is refused with 409 affibloom_rebuild_running, in the words "A rebuild is already running.", while a rebuild is running, one the site started included, and nothing changes. scope post indexes one post now, in this call, as wp affibloom links rebuild --post does, and needs post_id: it stores the post\'s links in place of its old ones (a post that is not indexed, such as one of a post type that is not scanned, loses its stored links), never changes the post itself, and answers indexed, the post\'s figures: hosts (1, or 0 when the post is not indexed), links, tied (the links tied to a product), products (the distinct products tied) and by_type (links by type). It works while a background rebuild runs and does not touch that run. dry_run: true with scope post shows the same figures without writing: it answers dry_run: true and would_index, and stores no link, removes none (not even for a post that is not indexed), fires no affibloom_link_index_indexed action and starts nothing; it needs no confirm (the call needs none, a dry run or not). dry_run with scope all is refused with 422 affibloom_dry_run_needs_post, because only one post can be previewed; nothing is started. Send post_id only with scope post, and always with it: post_id with scope all, or scope post without post_id, is 400 affibloom_invalid_input and nothing is done. It needs the settings right, and with scope post also the right to edit that post: a post that does not exist, or that you may not edit, is a 403, even for a dry run. It reads and writes only this site\'s own posts and index: it asks no outside site and spends no Amazon quota, so it is not counted in the 30 outside calls a minute and is never refused at the quota reserve. A repeat of scope post stores the same links. A missing scope, a scope that is not all or post, a post_id that is not a whole number from 1, or a key of the call itself that is not scope, post_id or dry_run is core\'s 400 ability_invalid_input.', 'affibloom' ),
+			Category::Settings,
+			new Annotations( false, false, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'scope'   => array(
+						'type'        => 'string',
+						'enum'        => array( 'all', 'post' ),
+						'description' => __( 'all starts a background rebuild of every indexed post; post indexes the one post post_id names, now.', 'affibloom' ),
+					),
+					'post_id' => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'The post to index. Send it with scope post, and only with it.', 'affibloom' ),
+					),
+					'dry_run' => Schemas::dry_run(),
+				),
+				'required'             => array( 'scope' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'started'     => array(
+						'type'        => 'boolean',
+						'description' => __( 'scope all only: always true, the background rebuild is queued and has not indexed anything yet.', 'affibloom' ),
+					),
+					'indexed'     => $figures + array( 'description' => __( 'scope post only: what indexing the post stored.', 'affibloom' ) ),
+					'would_index' => $figures + array( 'description' => __( 'A dry run only: what indexing the post would store; nothing was written.', 'affibloom' ) ),
+					'dry_run'     => array(
+						'type'        => 'boolean',
+						'description' => __( 'True for a dry run, which writes nothing.', 'affibloom' ),
+					),
+				),
+			),
+			static function ( array $input ): bool {
+				if ( ! Permissions::settings()( $input ) ) {
+					return false;
+				}
+				$post = $input['post_id'] ?? null;
+				// Whoever names a post to index must be able to edit it, as for every ability that acts on a post. A call that names its post wrongly names none to check and does nothing: the ability answers 400.
+				return 'post' !== ( $input['scope'] ?? null ) || ! is_int( $post ) || $post < 1 || current_user_can( 'edit_post', $post );
+			},
+			function ( array $input ): array {
+				$post    = self::rebuild_post( $input );
+				$rebuild = ( $this->link_index )();
+				if ( 0 === $post ) {
+					if ( ! $rebuild->start() ) {
+						throw Errors::rebuild_running();
+					}
+
+					return array( 'started' => true );
+				}
+
+				return array( 'indexed' => self::index_figures( $rebuild->run_inline( $post ) ) );
+			},
+			array( 'rest:POST /link-index/rebuild', 'cli:wp affibloom links', 'cron:affibloom_link_index_start', 'cron:affibloom_link_index_batch' ),
+			array(),
+			Confirm::Never,
+			null,
+			'would_remove',
+			function ( array $input ): array {
+				// Only reads: the post's links as the indexer finds them, never a write, a removal or the rebuild itself.
+				$post = self::rebuild_post( $input );
+				if ( 0 === $post ) {
+					throw Errors::dry_run_needs_post();
+				}
+
+				return array( 'would_index' => self::index_figures( ( $this->link_index )()->preview_post( $post ) ) );
+			}
+		);
+	}
+
+	// phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing -- the Errors factories build the AbilityFailure the tag names.
+	/**
+	 * The post a rebuild-link-index call names: 0 for scope all, or the post for scope post. The exactly-one rules are checked
+	 * here, not by the schema (an object with a dependency would be outside core's JSON Schema subset).
+	 *
+	 * @param array<string, mixed> $input What the agent sent.
+	 * @throws AbilityFailure With 400 when post_id is sent with scope all, scope post comes without a post_id, or the scope is none of the two.
+	 */
+	private static function rebuild_post( array $input ): int {
+		$scope = $input['scope'] ?? null;
+		$post  = $input['post_id'] ?? null;
+		if ( 'all' === $scope && ! array_key_exists( 'post_id', $input ) ) {
+			return 0;
+		}
+		if ( 'post' === $scope && is_int( $post ) && $post > 0 ) {
+			return $post;
+		}
+
+		throw Errors::invalid_input( __( 'Send scope "post" with a post_id (a whole number from 1) to index one post, or scope "all" with no post_id to rebuild every post.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+	}
+
+	// phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
+
+	/**
+	 * The figures of a rebuild as the ability answers them.
+	 *
+	 * @param LinkIndexStats $stats What was found.
+	 * @return array{hosts: int, links: int, tied: int, products: int, by_type: array<array-key, mixed>|\stdClass}
+	 */
+	private static function index_figures( LinkIndexStats $stats ): array {
+		return array(
+			'hosts'    => $stats->hosts,
+			'links'    => $stats->links,
+			'tied'     => $stats->tied,
+			'products' => $stats->products,
+			'by_type'  => Schemas::map( $stats->by_type ),
 		);
 	}
 

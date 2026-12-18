@@ -5,6 +5,7 @@ use Affibloom\Application\Amazon\CredentialsService;
 use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\Jobs\JobSlots;
+use Affibloom\Application\LinkIndex\LinkIndexRebuild;
 use Affibloom\Application\Logs\Logger;
 use Affibloom\Application\Products\GeniusCleanupSchedule;
 use Affibloom\Application\Products\GeniusCleanupService;
@@ -34,6 +35,7 @@ use Affibloom\Tests\Unit\Fakes\InMemoryDisplaySettingsRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryRequestLedger;
 use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
+use Affibloom\Tests\Unit\Fakes\LinkIndexKit;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 use LogicException;
@@ -83,6 +85,9 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 	/** The products the link default is pushed to, unless a test swaps in a mock. */
 	private ProductRepository $products;
 
+	/** The link index and what an ability did to it (AG49). */
+	private LinkIndexKit $link_kit;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->settings      = new InMemorySettingsRepository( array( 'permission' => 'editor', 'delete_data_on_uninstall' => false, 'nofollow' => true, 'show_prime' => true ) );
@@ -96,6 +101,7 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 		$this->actions       = array();
 		$this->genius        = array();
 		$this->products      = new InMemoryProductRepository();
+		$this->link_kit      = new LinkIndexKit();
 		Functions\when( '__' )->returnArg();
 		Functions\when( 'sanitize_text_field' )->alias( static fn( string $text ): string => trim( strip_tags( $text ) ) );
 		Functions\when( 'sanitize_title' )->alias( static fn( string $title ): string => strtolower( trim( $title ) ) );
@@ -157,6 +163,11 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 				$this->built[] = 'link_defaults';
 
 				return new LinkDefaultsService( $this->products );
+			},
+			function (): LinkIndexRebuild {
+				$this->built[] = 'link_index';
+
+				return $this->link_kit->rebuild();
 			}
 		) )->abilities();
 	}
@@ -978,6 +989,215 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 		);
 
 		$this->assertSame( array( 'updated' => 1 ), $this->call( 'apply-link-default-to-all', array( 'key' => 'sponsored', 'on' => true, 'confirm' => true ) ) );
+	}
+
+	// AG49: rebuild-link-index.
+
+	/** The same call, answered through JSON as an agent receives it (an empty map is `[]` here, as the validator reads it). */
+	private function over_the_wire( mixed $answer ): array {
+		return (array) json_decode( (string) json_encode( $answer ), true );
+	}
+
+	public function test_the_rebuild_ability_is_defined_as_the_plan_says(): void {
+		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
+
+		$ability = $this->ability( 'rebuild-link-index' );
+
+		$this->assertSame( array( 'rest:POST /link-index/rebuild', 'cli:wp affibloom links', 'cron:affibloom_link_index_start', 'cron:affibloom_link_index_batch' ), $ability->covers );
+		// W: it writes; it is not destructive (a rebuild only regenerates rows); a repeat of a start is refused, so it is not idempotent; it reaches nothing outside the site.
+		$this->assertSame( array( false, false, false, false ), array( $ability->annotations->readonly, $ability->annotations->destructive, $ability->annotations->idempotent, $ability->annotations->open_world ) );
+		$this->assertSame( Confirm::Never, $ability->confirm );
+		$this->assertFalse( $ability->spends_quota );
+		$this->assertFalse( $ability->background, 'It asks Amazon for nothing: the quota reserve and the slots are for background work that spends quota' );
+		$this->assertNotNull( $ability->preview );
+		$this->assertSame( array( 'scope', 'post_id', 'dry_run' ), array_keys( $ability->input_schema['properties'] ) );
+		$this->assertSame( array( 'all', 'post' ), $ability->input_schema['properties']['scope']['enum'] );
+		$this->assertSame( array( 'scope' ), $ability->input_schema['required'] );
+		$this->assertSame( array( 'started', 'indexed', 'would_index', 'dry_run' ), array_keys( $ability->output_schema['properties'] ) );
+		$this->assertArrayNotHasKey( 'required', $ability->output_schema );
+	}
+
+	public function test_the_rebuild_description_says_what_is_true_by_code_and_status(): void {
+		$description = $this->ability( 'rebuild-link-index' )->description;
+
+		foreach ( array( 'scope', 'all', 'post_id', 'started: true', 'background', 'WP-Cron', 'get-link-index-status', '409', 'affibloom_rebuild_running', 'indexed', 'hosts', 'tied', 'by_type', 'dry_run: true', 'would_index', 'affibloom_link_index_indexed', '422', 'affibloom_dry_run_needs_post', '400', 'affibloom_invalid_input', 'ability_invalid_input', 'settings right', 'edit that post', '403', 'outside', 'quota', 'not indexed', 'no confirm' ) as $words ) {
+			$this->assertStringContainsString( $words, $description, $words );
+		}
+	}
+
+	public function test_the_rebuild_input_schema_takes_what_the_ability_says(): void {
+		$ability = $this->ability( 'rebuild-link-index' );
+
+		$this->assertTrue( self::accepts( $ability, array( 'scope' => 'all' ) ) );
+		$this->assertTrue( self::accepts( $ability, array( 'scope' => 'post', 'post_id' => 7 ) ) );
+		$this->assertTrue( self::accepts( $ability, array( 'scope' => 'post', 'post_id' => 7, 'dry_run' => true ) ) );
+		$this->assertFalse( self::accepts( $ability, array() ), 'scope is required' );
+		$this->assertFalse( self::accepts( $ability, array( 'scope' => 'post', 'post_id' => '7' ) ) );
+		$this->assertFalse( self::accepts( $ability, array( 'scope' => 'post', 'post_id' => 0 ) ) );
+		$this->assertFalse( self::accepts( $ability, array( 'scope' => 'all', 'confirm' => true ) ), 'It needs no confirm' );
+		$this->assertFalse( self::accepts( $ability, array( 'scope' => 'all', 'dry_run' => 'yes' ) ) );
+	}
+
+	public function test_the_rebuild_needs_the_settings_right_and_for_one_post_the_right_to_edit_it(): void {
+		foreach ( array( array( 'scope' => 'all' ), array( 'scope' => 'post', 'post_id' => 7 ), array( 'scope' => 'post', 'post_id' => 7, 'dry_run' => true ) ) as $input ) {
+			$this->caps = array( 'affibloom_settings', 'edit_post' );
+			$this->assertTrue( $this->permitted( 'rebuild-link-index', $input ), json_encode( $input ) );
+			foreach ( array( array( 'affibloom_products', 'edit_post' ), array( 'edit_posts' ), array() ) as $caps ) {
+				$this->caps = $caps;
+				$this->assertFalse( $this->permitted( 'rebuild-link-index', $input ), json_encode( $input ) . ' for ' . implode( ',', $caps ) );
+			}
+		}
+		// The settings right alone starts a rebuild of everything, but names no post it may not edit.
+		$this->caps = array( 'affibloom_settings' );
+		$this->assertTrue( $this->permitted( 'rebuild-link-index', array( 'scope' => 'all' ) ) );
+		$this->assertFalse( $this->permitted( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => 7 ) ), 'A post the user may not edit' );
+		$this->assertFalse( $this->permitted( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => 7, 'dry_run' => true ) ), 'A dry run reads the post too' );
+		$this->assertSame( array(), $this->built, 'No service was built to decide who may call' );
+		$this->assertSame( array(), $this->link_kit->rows->calls );
+	}
+
+	public function test_scope_all_starts_a_background_rebuild_and_indexes_nothing_in_the_call(): void {
+		$answer = $this->call( 'rebuild-link-index', array( 'scope' => 'all' ) );
+
+		$this->assertSame( array( 'started' => true ), $answer );
+		$this->assertFitsOutput( 'rebuild-link-index', $answer );
+		$this->assertSame( array( 'running', 0, 2 ), array( $this->link_kit->state->status, $this->link_kit->state->done, $this->link_kit->state->total ) );
+		$this->assertSame( 1, $this->link_kit->dispatched, 'The first batch is queued, as REST queues it' );
+		$this->assertSame( array(), $this->link_kit->rows->calls, 'Nothing is indexed in the call' );
+		$this->assertContains( 'Agent admin affibloom/rebuild-link-index ok', $this->log_lines );
+	}
+
+	public function test_scope_all_while_a_rebuild_runs_is_a_409_and_changes_nothing(): void {
+		$running                      = new \Affibloom\Domain\LinkIndex\RebuildState( \Affibloom\Domain\LinkIndex\RebuildState::RUNNING, \Affibloom\Domain\LinkIndex\RebuildState::FULL, 1, 2, '2026-12-01 10:00:00' );
+		$this->link_kit->state = $running;
+
+		$error = $this->assertRefused( $this->call( 'rebuild-link-index', array( 'scope' => 'all' ) ), 'affibloom_rebuild_running', 409 );
+
+		$this->assertSame( 'A rebuild is already running.', $error->get_error_message(), 'The words REST answers with' );
+		$this->assertSame( $running, $this->link_kit->state );
+		$this->assertSame( 0, $this->link_kit->dispatched );
+		$this->assertContains( 'Agent admin affibloom/rebuild-link-index refused affibloom_rebuild_running', $this->log_lines );
+
+		// A second call right after a start is refused the same way.
+		$this->link_kit->state = new \Affibloom\Domain\LinkIndex\RebuildState();
+		$this->assertSame( array( 'started' => true ), $this->call( 'rebuild-link-index', array( 'scope' => 'all' ) ) );
+		$this->assertRefused( $this->call( 'rebuild-link-index', array( 'scope' => 'all' ) ), 'affibloom_rebuild_running', 409 );
+		$this->assertSame( 1, $this->link_kit->dispatched );
+	}
+
+	public function test_scope_post_indexes_that_post_now_and_answers_its_figures(): void {
+		$this->link_kit->products->save( Product::draft( 'A', AffiliateUrl::from_string( 'https://shop.test/a/' ), Settings::from_array( array() ) ) );
+
+		$answer = $this->call( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => 7 ) );
+
+		$this->assertSame(
+			array(
+				'indexed' => array(
+					'hosts'    => 1,
+					'links'    => 3,
+					'tied'     => 2,
+					'products' => 1,
+					'by_type'  => array(
+						'product'  => 2,
+						'external' => 1,
+					),
+				),
+			),
+			$answer
+		);
+		$this->assertFitsOutput( 'rebuild-link-index', $answer );
+		$this->assertSame( array( 'replace 7' ), $this->link_kit->rows->calls );
+		$this->assertSame( array( 7 ), $this->link_kit->indexed, 'The indexed action is told, as the CLI tells it' );
+		$this->assertSame( 0, $this->link_kit->dispatched, 'No background rebuild is started' );
+	}
+
+	public function test_scope_post_of_a_post_that_is_not_indexed_removes_its_rows_as_the_command_does(): void {
+		$answer = $this->call( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => 8 ) );
+
+		$this->assertSame( 0, $answer['indexed']['hosts'] );
+		$this->assertSame( 0, $answer['indexed']['links'] );
+		$this->assertFitsOutput( 'rebuild-link-index', $this->over_the_wire( $answer ) );
+		$this->assertSame( array( 'delete 8' ), $this->link_kit->rows->calls );
+	}
+
+	public function test_scope_post_works_while_a_background_rebuild_runs(): void {
+		$this->link_kit->state = new \Affibloom\Domain\LinkIndex\RebuildState( \Affibloom\Domain\LinkIndex\RebuildState::RUNNING, \Affibloom\Domain\LinkIndex\RebuildState::FULL, 1, 2, '2026-12-01 10:00:00' );
+
+		$answer = $this->call( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => 7 ) );
+
+		$this->assertSame( 1, $answer['indexed']['hosts'], 'As wp affibloom links rebuild --post does while a rebuild runs' );
+		$this->assertSame( 'running', $this->link_kit->state->status, 'The background run is not touched' );
+	}
+
+	public function test_link_index_dry_run_writes_nothing(): void {
+		$this->link_kit->products->save( Product::draft( 'A', AffiliateUrl::from_string( 'https://shop.test/a/' ), Settings::from_array( array() ) ) );
+
+		$answer = $this->call( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => 7, 'dry_run' => true ) );
+		$none   = $this->call( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => 8, 'dry_run' => true, 'confirm' => true ) );
+
+		$this->assertSame(
+			array(
+				'would_index' => array(
+					'hosts'    => 1,
+					'links'    => 3,
+					'tied'     => 2,
+					'products' => 1,
+					'by_type'  => array(
+						'product'  => 2,
+						'external' => 1,
+					),
+				),
+				'dry_run'     => true,
+			),
+			$answer
+		);
+		$this->assertFitsOutput( 'rebuild-link-index', $answer );
+		$this->assertSame( array( 0, 0, true ), array( $none['would_index']['hosts'], $none['would_index']['links'], $none['dry_run'] ) );
+		$this->assertFitsOutput( 'rebuild-link-index', $this->over_the_wire( $none ) );
+		$this->assertSame( array(), $this->link_kit->rows->calls, 'No row stored, none removed, not even for the post that is not indexed' );
+		$this->assertSame( array(), $this->link_kit->rows->rows );
+		$this->assertSame( array(), $this->link_kit->indexed, 'No affibloom_link_index_indexed action' );
+		$this->assertSame( 0, $this->link_kit->dispatched );
+		$this->assertSame( 'idle', $this->link_kit->state->status, 'No rebuild was started' );
+		$this->assertContains( 'Agent admin affibloom/rebuild-link-index ok dry_run', $this->log_lines );
+	}
+
+	public function test_link_index_dry_run_with_scope_all_is_refused(): void {
+		foreach ( array( array( 'scope' => 'all', 'dry_run' => true ), array( 'scope' => 'all', 'dry_run' => true, 'confirm' => true ) ) as $input ) {
+			$error = $this->assertRefused( $this->call( 'rebuild-link-index', $input ), 'affibloom_dry_run_needs_post', 422 );
+			$this->assertStringContainsString( 'scope', $error->get_error_message() );
+		}
+
+		$this->assertSame( 'idle', $this->link_kit->state->status, 'Nothing was started' );
+		$this->assertSame( 0, $this->link_kit->dispatched );
+		$this->assertSame( array(), $this->link_kit->rows->calls );
+		$this->assertContains( 'Agent admin affibloom/rebuild-link-index refused affibloom_dry_run_needs_post', $this->log_lines );
+	}
+
+	public function test_the_post_and_the_scope_must_agree_and_nothing_is_done_when_they_do_not(): void {
+		foreach ( array(
+			array( 'scope' => 'all', 'post_id' => 7 ),
+			array( 'scope' => 'all', 'post_id' => 7, 'dry_run' => true ),
+			array( 'scope' => 'post' ),
+			array( 'scope' => 'post', 'dry_run' => true ),
+			array( 'scope' => 'post', 'post_id' => 0 ),
+		) as $input ) {
+			$this->assertRefused( $this->call( 'rebuild-link-index', $input ), 'affibloom_invalid_input', 400 );
+		}
+
+		$this->assertSame( 'idle', $this->link_kit->state->status );
+		$this->assertSame( 0, $this->link_kit->dispatched );
+		$this->assertSame( array(), $this->link_kit->rows->calls );
+		$this->assertSame( array(), $this->link_kit->indexed );
+	}
+
+	public function test_the_rebuild_is_closed_world_and_is_never_rate_limited_or_held_by_the_slots(): void {
+		$this->transients['affibloom_ability_rate_7'] = array(
+			'start' => self::NOW - 20,
+			'count' => 30,
+		);
+
+		$this->assertSame( array( 'started' => true ), $this->call( 'rebuild-link-index', array( 'scope' => 'all' ) ) );
 	}
 
 	// Secrets.

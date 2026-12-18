@@ -63,6 +63,19 @@ final class LinkIndexRebuild {
 	}
 
 	/**
+	 * What indexing one post would find, and nothing written: the figures `run_inline( $post_id, true )` gives, from the
+	 * indexer's read half alone. It removes no rows (not even a post that is not indexed), tells no `indexed` listener and
+	 * starts nothing, so a dry run cannot write by mistake.
+	 *
+	 * @param int $post_id The post.
+	 */
+	public function preview_post( int $post_id ): LinkIndexStats {
+		$found = $this->indexer->scan( $post_id );
+
+		return null === $found ? LinkIndexStats::of( 0, array() ) : LinkIndexStats::of( 1, $found );
+	}
+
+	/**
 	 * Starts a full background rebuild (R15). False when one is already running (35G's "A rebuild is already running.").
 	 */
 	public function start(): bool {

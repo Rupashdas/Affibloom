@@ -1155,6 +1155,7 @@ final class Plugin {
 					amazon_credentials: static fn(): CredentialsService => $amazon,
 					settings_save: static fn(): SettingsSave => new SettingsSave( $settings, $display, $amazon, $genius ),
 					link_defaults: static fn(): LinkDefaultsService => new LinkDefaultsService( new PostTypeProductRepository() ),
+					link_index_rebuild: fn(): LinkIndexRebuild => $this->link_index_rebuild(),
 					icon_service: static fn(): IconService => $icons,
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
