@@ -97,6 +97,12 @@ final class LinkHealthAbilitiesTest extends TestCase {
 	/** @var list<array{int, string, array<int, mixed>}> The single events scheduled. */
 	private array $scheduled = array();
 
+	/** @var list<array{string, array<int, mixed>}> The hooks cleared, with their arguments. */
+	private array $cleared = array();
+
+	/** @var list<string> 'clear' and 'schedule', in the order they happened. */
+	private array $calls = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->products   = new InMemoryProductRepository();
@@ -117,9 +123,18 @@ final class LinkHealthAbilitiesTest extends TestCase {
 		Functions\when( 'current_user_can' )->alias( fn( string $cap ): bool => in_array( $cap, $this->caps, true ) );
 		Functions\when( 'wp_schedule_single_event' )->alias(
 			function ( int $time, string $hook, array $args = array() ): bool {
+				$this->calls[]     = 'schedule';
 				$this->scheduled[] = array( $time, $hook, $args );
 
 				return true;
+			}
+		);
+		Functions\when( 'wp_clear_scheduled_hook' )->alias(
+			function ( string $hook, array $args = array() ): int {
+				$this->calls[]   = 'clear';
+				$this->cleared[] = array( $hook, $args );
+
+				return 1;
 			}
 		);
 	}
@@ -357,6 +372,9 @@ final class LinkHealthAbilitiesTest extends TestCase {
 		foreach ( array( 'ok', 'broken', 'out_of_stock', 'not_sent', 'skipped', 'second check', 'an hour', 'affibloom_product_not_found', '404', 'affibloom_quota_low', 'affibloom_rate_limited', 'retry_after', 'ability_invalid_input', 'quota_left_today', 'reserve' ) as $words ) {
 			$this->assertStringContainsString( $words, $check, $words );
 		}
+		$this->assertStringContainsString( 'Amazon did not answer: throttled, out of quota or an error', $check, 'not_sent is not only a blocked host' );
+		$this->assertStringContainsString( 'try again later', $check );
+		$this->assertStringContainsString( 'not_sent (the check could not be made', $this->ability( 'check-product-link' )->output_schema['properties']['result']['description'] );
 		$run = $this->ability( 'run-due-jobs' )->description;
 		foreach ( array( 'WP-Cron', 'cron_works', 'ran', 'affibloom_quota_low', 'affibloom_busy', 'affibloom_rate_limited', 'retry_after', 'ability_invalid_input', 'quota_left_today', 'limit', '429' ) as $words ) {
 			$this->assertStringContainsString( $words, $run, $words );
@@ -438,6 +456,8 @@ final class LinkHealthAbilitiesTest extends TestCase {
 		$this->assertGreaterThanOrEqual( $before + 3600, $time );
 		$this->assertLessThanOrEqual( $after + 3600, $time );
 		$this->assertSame( 1, $this->issues->get( $id )->failures );
+		$this->assertSame( array( array( 'affibloom_link_check_product', array( $id ) ) ), $this->cleared, 'Any second check already waiting goes first' );
+		$this->assertSame( array( 'clear', 'schedule' ), $this->calls, 'Cleared, then scheduled' );
 	}
 
 	public function test_a_second_failure_an_hour_later_opens_the_issue_and_schedules_nothing(): void {

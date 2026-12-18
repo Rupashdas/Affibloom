@@ -114,11 +114,14 @@ final class LinkCheckCron implements Module {
 
 	/**
 	 * Schedules a product's second check, an hour from now (D4): the same `affibloom_link_check_product` event, which the
-	 * check-product-link ability also uses for a first failure it finds.
+	 * check-product-link ability also uses for a first failure it finds. A second check already waiting goes first: WordPress
+	 * drops an identical event within ten minutes of a pending one, so a link that flaps would keep the earlier, too early
+	 * event, and events further apart would pile up. One is pending per product, an hour after the latest first failure.
 	 *
 	 * @param int $product_id The product.
 	 */
 	public static function schedule_second_check( int $product_id ): void {
+		wp_clear_scheduled_hook( self::PRODUCT, array( $product_id ) );
 		wp_schedule_single_event( time() + LinkHealthPolicy::CONFIRM_AFTER, self::PRODUCT, array( $product_id ) );
 	}
 
