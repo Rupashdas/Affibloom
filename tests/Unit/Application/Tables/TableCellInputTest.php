@@ -40,6 +40,18 @@ final class TableCellInputTest extends TestCase {
 		$this->assertSame( 'https://site.test/a.png', TableCellInput::value( self::field( FieldType::Image ), ' https://site.test/a.png ' ) );
 	}
 
+	public function test_a_price_label_keeps_only_the_price_tags_and_its_colours_become_hex(): void {
+		$price = self::field( FieldType::Label );
+
+		$this->assertSame(
+			'<p style="color: #ff0000">$5 <b>now</b> go</p>',
+			TableCellInput::value( $price, ' <script>bad()</script><style>p{}</style><p style="color: rgb(255, 0, 0)">$5 <b>now</b> <a href="x">go</a></p> ' ),
+			'The tag allowlist keeps p and b, drops the link, and PriceHtml::normalised drops script and style blocks and turns rgb to hex.'
+		);
+		$this->assertSame( 'color: #808080', TableCellInput::value( $price, 'color: rgba(0, 0, 0, 0.5)' ), 'An rgba colour is blended on white.' );
+		$this->assertSame( '', TableCellInput::value( $price, ' <script>x()</script> ' ) );
+	}
+
 	public function test_long_text_and_lists_lose_their_empty_lines(): void {
 		foreach ( array( FieldType::Textarea, FieldType::BulletedList, FieldType::NumberedList ) as $type ) {
 			$this->assertSame( "a\nb\nc", TableCellInput::value( self::field( $type ), "a\r\n\r\n b \n  \nc\n" ), $type->value );
@@ -106,7 +118,8 @@ final class TableCellInputTest extends TestCase {
 		$this->assertSame( '12', TableCellInput::badge( 12 ) );
 	}
 
-	public function test_the_most_a_badge_may_hold_is_what_the_post_meta_keeps(): void {
+	public function test_the_badge_cap_is_the_abilitys_own_10000_as_neither_the_screen_nor_the_post_meta_sets_one(): void {
 		$this->assertSame( 10000, TableCellInput::BADGE_MAX );
+		$this->assertSame( 10000, TableCellInput::VALUE_MAX );
 	}
 }

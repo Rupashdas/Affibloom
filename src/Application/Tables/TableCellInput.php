@@ -32,6 +32,19 @@ final class TableCellInput {
 	public const BADGE_MAX = 10000;
 
 	/**
+	 * The most characters a cell's value may have in an ability call. Neither the screen nor REST limits it, and the table is
+	 * stored in one post meta row (a LONGTEXT), so storage sets none either; this keeps a table's row small, and leaves room
+	 * for what a cell can copy from a product (its description).
+	 */
+	public const VALUE_MAX = 10000;
+
+	/** The most characters a button's text may have in an ability call: the ability's own limit, as the screen sets none. */
+	public const BUTTON_TEXT_MAX = 1000;
+
+	/** The most characters a button's address may have in an ability call: that of a product's link. */
+	public const BUTTON_URL_MAX = 2000;
+
+	/**
 	 * A cell's value to store.
 	 *
 	 * @param Field $field The cell's field.

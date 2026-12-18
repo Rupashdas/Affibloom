@@ -12,6 +12,7 @@ namespace Affibloom\Interface\Abilities\Definitions;
 use Affibloom\Application\Tables\TableCellInput;
 use Affibloom\Application\Tables\TableData;
 use Affibloom\Application\Tables\TableService;
+use Affibloom\Domain\Fields\FieldType;
 use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Domain\Table\Table;
 use Affibloom\Domain\Table\TablePage;
@@ -310,6 +311,7 @@ final class TableAbilities implements AbilityDefinitions {
 			$this->remove_table_row_field(),
 			$this->move_table_field(),
 			$this->reorder_table(),
+			$this->set_table_cell(),
 		);
 	}
 
@@ -585,7 +587,7 @@ final class TableAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/add-table-products',
 			__( 'Add a product or a group to a table', 'affibloom' ),
-			__( 'Adds one product to a comparison table, last, or every published product of one group in the group\'s order, as the builder\'s Add Product and Add Group do. Send id, revision (from get-table) and exactly one of product or group; both or neither is refused with 400 (code affibloom_invalid_input) and nothing is written. The first product brings the table\'s starting layout, and each product starts with its own badge and its own values. A group\'s products that are in the table already are not added twice: their ids are listed in skipped (a product sent alone answers an empty skipped), and a group with no published products adds nothing but still moves the revision. A product that is not a published product is refused with 422 (code affibloom_table_product_invalid), one that is in the table with 409 (code affibloom_table_product_exists), a group that does not exist with 422 (code affibloom_table_group_invalid) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. A wrong type, or a product or group below 1, is refused with 400 (code ability_invalid_input). Answers the new revision, product_count (the products now in the table) and skipped.', 'affibloom' ),
+			__( 'Adds one product to a comparison table, last, or every published product of one group in the group\'s order, as the builder\'s Add Product and Add Group do. Send id, revision (from get-table) and exactly one of product or group; both or neither is refused with 400 (code affibloom_invalid_input) and nothing is written. The first product brings the table\'s starting layout, and each product starts with its own badge and its own values. A group\'s products that are in the table already are not added twice: their ids are listed in skipped (a product sent alone answers an empty skipped), and a group call that adds nothing (a group with no published products, or one whose products are all in the table already) is not refused and still moves the revision. A product that is not a published product is refused with 422 (code affibloom_table_product_invalid), one that is in the table with 409 (code affibloom_table_product_exists), a group that does not exist with 422 (code affibloom_table_group_invalid) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. A wrong type, or a product or group below 1, is refused with 400 (code ability_invalid_input). Answers the new revision, product_count (the products now in the table) and skipped.', 'affibloom' ),
 			Category::Tables,
 			new Annotations( false, false, false, false ),
 			array(
@@ -1133,6 +1135,131 @@ final class TableAbilities implements AbilityDefinitions {
 				return array( 'revision' => $table->revision );
 			},
 			array( 'rest:PUT /tables/(?P<id>\d+)/order' )
+		);
+	}
+
+	/**
+	 * The 404 for a cell the table does not have. The code is REST's; the sentence says what a cell needs.
+	 */
+	private static function cell_missing(): AbilityFailure {
+		return Errors::not_found( 'affibloom_table_cell_missing', __( 'That cell is not in this table: the product must be in the table and the field must be in one of its rows. Read the table with get-table.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+	}
+
+	/**
+	 * The set-table-cell ability.
+	 */
+	private function set_table_cell(): Ability {
+		return new Ability(
+			'affibloom/set-table-cell',
+			__( 'Set a cell of a table', 'affibloom' ),
+			__( 'Sets one cell of a comparison table: what one product shows for one field. Send id, revision (from get-table), product (one in the table), field (one that is in a row of the table) and exactly one of value or button. Both or neither is refused with 400 (code affibloom_invalid_input), and so is value for a button field (a Primary Button or Secondary Button; get-table gives their kind as button) or button for any other kind; nothing is written. value is cleaned as the builder cleans it, by the field\'s kind, and trimmed: a rating becomes a number from 1 to 5 with one decimal (what is not a number becomes empty); a Number loses its tags and extra spaces; an image becomes an address; a Price keeps only the price tags (b, strong, i, em, u, s, strike, p, br and span, with style and class) with <script> and <style> blocks removed and rgb colours turned to hex; long text and lists lose their empty lines; any other kind keeps the HTML a post may hold. An empty value clears the cell. A value may be at most 10,000 characters, a limit of this ability, and a longer one is refused with 400 (code ability_invalid_input). button is {text, url}: text is required and keeps the HTML a post may hold; url is an address, required for a Secondary Button, while a Primary Button always goes to the product\'s own link and its url is ignored. A button with no text, or a Secondary Button with no address, is refused with 422 (code affibloom_invalid_field, the message under button_text or button_url), as the builder refuses it. A cell the table does not have (the product is not in the table, or the field is in no row or does not exist) is refused with 404 (code affibloom_table_cell_missing). Only this cell changes. A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. An unknown table is refused with 404 (code affibloom_table_not_found), and a wrong type or a number below its minimum with 400 (code ability_invalid_input). Answers the new revision and the value as stored; for a button, value is its text and url its address.', 'affibloom' ),
+			Category::Tables,
+			new Annotations( false, false, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'       => self::id(),
+					'revision' => TableRevision::input(),
+					'product'  => self::product(),
+					'field'    => self::field_id(),
+					'value'    => array(
+						'type'        => 'string',
+						'maxLength'   => TableCellInput::VALUE_MAX,
+						'description' => __( 'The value, cleaned for the field\'s kind; an empty string clears the cell. Send this or button, not both; not for a button field.', 'affibloom' ),
+					),
+					'button'   => array(
+						'type'                 => 'object',
+						'additionalProperties' => false,
+						'properties'           => array(
+							'text' => array(
+								'type'        => 'string',
+								'maxLength'   => TableCellInput::BUTTON_TEXT_MAX,
+								'description' => __( 'The button\'s text; required, and not blank.', 'affibloom' ),
+							),
+							'url'  => array(
+								'type'        => 'string',
+								'maxLength'   => TableCellInput::BUTTON_URL_MAX,
+								'description' => __( 'The address of a Secondary Button (required for it); a Primary Button keeps the product\'s own link and ignores this.', 'affibloom' ),
+							),
+						),
+						'required'             => array( 'text' ),
+						'description'          => __( 'For a button field only: its text and address. Send this or value, not both.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'id', 'revision', 'product', 'field' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'revision' => array( 'type' => 'integer' ),
+					'value'    => array(
+						'type'        => 'string',
+						'description' => __( 'The value as stored; for a button, its text.', 'affibloom' ),
+					),
+					'url'      => array(
+						'type'        => 'string',
+						'description' => __( 'A button\'s address as stored; only a button cell answers it.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'revision', 'value' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$has_value  = array_key_exists( 'value', $input );
+				$has_button = array_key_exists( 'button', $input );
+				if ( $has_value === $has_button ) {
+					throw Errors::invalid_input( __( 'Send exactly one of value or button, not both and not neither.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$service = ( $this->tables )();
+				$field   = $service->field( (int) ( $input['field'] ?? 0 ) );
+				if ( null === $field ) {
+					throw self::cell_missing();
+				}
+				$is_button = FieldType::Button === $field->type;
+				if ( $is_button && $has_value ) {
+					throw Errors::invalid_input( __( 'This field is a button: send button {text, url}, not value.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				if ( ! $is_button && $has_button ) {
+					throw Errors::invalid_input( __( 'This field is not a button: send value, not button.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$id       = (int) ( $input['id'] ?? 0 );
+				$revision = (int) ( $input['revision'] ?? 0 );
+				$product  = (int) ( $input['product'] ?? 0 );
+				if ( $is_button ) {
+					$sent   = (array) $input['button'];
+					$button = TableCellInput::button_of( $sent['text'] ?? null, $sent['url'] ?? null );
+					$write  = static fn(): ?Table => $service->set_button( $id, $revision, $product, $field->id, $button['text'], $button['url'] );
+				} else {
+					$value = TableCellInput::value( $field, $input['value'] );
+					$write = static fn(): ?Table => $service->set_value( $id, $revision, $product, $field->id, $value );
+				}
+				try {
+					$table = TableRevision::write( $service, $id, $write );
+				} catch ( TableRuleBroken $broken ) {
+					if ( 'cell_missing' === $broken->rule ) {
+						throw self::cell_missing();
+					}
+					throw $broken;
+				}
+				$stored = (string) ( $table->values[ $product ][ $field->id ] ?? '' );
+				if ( ! $is_button ) {
+					return array(
+						'revision' => $table->revision,
+						'value'    => $stored,
+					);
+				}
+				$saved = json_decode( $stored, true );
+				$saved = is_array( $saved ) ? $saved : array();
+
+				return array(
+					'revision' => $table->revision,
+					'value'    => is_string( $saved['button_text'] ?? null ) ? $saved['button_text'] : '',
+					'url'      => is_string( $saved['url'] ?? null ) ? $saved['url'] : '',
+				);
+			},
+			array( 'rest:PUT /tables/(?P<id>\d+)/values/(?P<product>\d+)/(?P<field>\d+)' )
 		);
 	}
 }

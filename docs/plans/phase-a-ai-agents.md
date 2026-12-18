@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 74 of 106 built (39 reads, 35 of 67 writes). Next: C.4, AG40.**
+**Abilities: 75 of 106 built (39 reads, 36 of 67 writes). Next: C.5, AG41.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -784,7 +784,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.2 Products | Done, approved 2026-12-19 | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.3 Groups, fields, views | Done, approved 2026-12-19 | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), `28945e2` (AG36 fixes), `4567378` (`delete-field` table check, after approval) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.4 Tables | In progress | 3 of 4 (AG37–AG39) | 13 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), AG39 (hash in the next commit) | 3,061 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.4 Tables | Built; review fixes may follow | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), AG40 (hash in the next commit) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
 | C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
 | C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
@@ -1263,9 +1263,11 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG40: `set-table-cell`
 
-- [ ] Done
+- [x] Done
 
 **Abilities:** `set-table-cell`: W I; P. Input: `id`, `revision`, `product`, `field`, and `value` (string) or `button` (`{text, url}`) for button fields. Output: `revision`, `value`. Refusals: 422 for an empty button text or a missing Secondary URL; 404 `affibloom_table_cell_missing`.
+
+**As built (differences from the text above):** `set-table-cell` sits in `Definitions/TableAbilities.php` after `reorder-table`; tests are in `TableCellAbilitiesTest.php`. `TableCellInput` gained `VALUE_MAX` (10,000), `BUTTON_TEXT_MAX` (1,000) and `BUTTON_URL_MAX` (2,000): the ability's own limits, as neither the screen, REST nor storage limits a cell. Exactly one of `value` or `button` is required; both or neither, `value` for a button field, or `button` for any other kind is 400 `affibloom_invalid_input` with its own message. It cleans through `TableCellInput::value` and `::button_of`, so the stored bytes match REST. A button with no text or a Secondary Button with no address is REST's 422 `affibloom_invalid_field` with REST's words; text made only of tags that `wp_kses_post` keeps (`<i></i>`) is accepted, as on the screen. A cell the table does not have (product not in the table, field in no row, or field not in the library) is 404 `affibloom_table_cell_missing`, REST's code with a clearer message. Writes go through `TableRevision::write`. Output: `revision`, `value` (as stored; a button answers its text) and, for a button only, `url`; the Primary Button keeps the product's own link and ignores a sent `url`. The same commit carries the AG38 review's fixes: the `add-table-products` description (a group call that adds nothing still moves the revision) and a Price-cell test in `TableCellInputTest`.
 
 **Commit:** "Let AI agents fill table cells"
 

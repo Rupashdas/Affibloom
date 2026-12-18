@@ -39,7 +39,6 @@ return array(
 		'rest:DELETE /opportunities/locations/(?P<row>\d+)/assignment' => 'affibloom/assign-opportunity-product',
 		'rest:POST /opportunities/intros/(?P<box>[a-z]+)' => 'affibloom/dismiss-notice',
 		'rest:POST /amazon-import/dismiss'                => 'affibloom/dismiss-notice',
-		'rest:PUT /tables/(?P<id>\d+)/values/(?P<product>\d+)/(?P<field>\d+)' => 'affibloom/set-table-cell',
 		'rest:POST /setup/done'                           => 'affibloom/dismiss-notice',
 		'rest:POST /tour/done'                            => 'affibloom/dismiss-notice',
 		'rest:POST /icons'                                => 'affibloom/add-icon',
