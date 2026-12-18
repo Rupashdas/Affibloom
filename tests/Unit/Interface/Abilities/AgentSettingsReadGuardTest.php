@@ -24,6 +24,7 @@ use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Catalog;
 use Affibloom\Interface\Abilities\Definitions\AmazonAbilities;
 use Affibloom\Interface\Abilities\Definitions\GuideAbilities;
+use Affibloom\Interface\Abilities\Definitions\NoticeAbilities;
 use Affibloom\Interface\Abilities\Definitions\SettingsAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Admin\Capabilities;
@@ -524,6 +525,25 @@ final class AgentSettingsReadGuardTest extends TestCase {
 			preg_match_all( '#`(affibloom/[a-z-]+)`#', $line, $names );
 			if ( 'edit_post' === $level[1] ) {
 				$extra = $names[1];
+			} elseif ( 'P or S per notice' === $level[1] ) {
+				// The right depends on the input: the line must name exactly dismiss-notice, and each notice is run against its own right.
+				$this->assertSame( array( 'affibloom/dismiss-notice' ), $names[1] );
+				foreach ( $names[1] as $name ) {
+					$said[ $name ][] = $level[1];
+					$this->assertArrayHasKey( $name, $all );
+				}
+				foreach ( array(
+					Capabilities::PRODUCTS => NoticeAbilities::PRODUCTS,
+					Capabilities::SETTINGS => NoticeAbilities::SETTINGS,
+				) as $right => $notices ) {
+					foreach ( $notices as $notice ) {
+						$this->caps = array( $right );
+						$this->assertTrue( (bool) ( $all['affibloom/dismiss-notice']->permission )( array( 'notice' => $notice ) ), "$notice needs $right" );
+						$this->caps = array_diff( array( Capabilities::PRODUCTS, Capabilities::SETTINGS, Capabilities::INSERT_BOXES ), array( $right ) );
+						$this->assertFalse( (bool) ( $all['affibloom/dismiss-notice']->permission )( array( 'notice' => $notice ) ), "$notice with every right but $right" );
+						$this->assertStringContainsString( "`$notice`", $line, "$notice is named on the per-notice line" );
+					}
+				}
 			} elseif ( isset( $levels[ $level[1] ] ) ) {
 				foreach ( $names[1] as $name ) {
 					$said[ $name ][] = $level[1];
@@ -602,6 +622,10 @@ final class AgentSettingsReadGuardTest extends TestCase {
 
 		if ( 'affibloom/add-icon' === $name ) {
 			return array( 'attachment_id' => 5 );
+		}
+
+		if ( 'affibloom/dismiss-notice' === $name ) {
+			return array( 'notice' => 'sitestripe' );
 		}
 
 		return self::needs_a_post( $name ) ? array( 'id' => 5 ) : array();

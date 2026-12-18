@@ -19,13 +19,7 @@ return array(
 		'ext:Api::capability' => 'A PHP integration point for helper plugins (the capability their pages need), not an operation.',
 	),
 	'pending'  => array(
-		// Design 6.1: REST.
-		'rest:POST /notices/sitestripe/dismiss'           => 'affibloom/dismiss-notice',
-		'rest:POST /amazon/bulk-sync/dismiss'             => 'affibloom/dismiss-notice',
-		'rest:POST /opportunities/intros/(?P<box>[a-z]+)' => 'affibloom/dismiss-notice',
-		'rest:POST /amazon-import/dismiss'                => 'affibloom/dismiss-notice',
-		'rest:POST /setup/done'                           => 'affibloom/dismiss-notice',
-		'rest:POST /tour/done'                            => 'affibloom/dismiss-notice',
+		// Design 6.1: REST. All covered (AG52): dismiss-notice covers the six dismiss routes.
 
 		// Design 6.3: WP-CLI. A command with subcommands is one key; the others cover the rest of it.
 		// `check-links` is one key, covered by check-product-link (AG42, `--product`) and run-background-task (AG50, `--all` is its link_check_pass).
@@ -36,12 +30,8 @@ return array(
 		// carries the click_retention and log_prune clean-ups (run-cleanup-task covers it too; a covers key must be a key of the
 		// inventory, so the plan's `cron:affibloom_daily#click_retention` and `#log_prune` notes are this comment).
 
-		// Design 6.5: Extension API.
+		// Design 6.5: Extension API. `sitestripe_notice_dismissed` (the state) is get-system-status's since AG50; dismiss-notice covers `dismiss_sitestripe_notice`, `dismiss_bulk_sync` and `finish_tour` (AG52).
 		'ext:Api::import_amazon_product'                  => 'affibloom/import-amazon-data',
-		'ext:Api::finish_tour'                            => 'affibloom/dismiss-notice',
-		'ext:Api::dismiss_bulk_sync'                      => 'affibloom/dismiss-notice',
-		// `sitestripe_notice_dismissed` (the state) is get-system-status's since AG50; dismiss_sitestripe_notice is dismiss-notice's.
-		'ext:Api::dismiss_sitestripe_notice'              => 'affibloom/dismiss-notice',
 		'ext:Api::import_product'                         => 'affibloom/import-product',
 		'ext:Api::set_product_domain'                     => 'affibloom/migrate-product-meta',
 		'ext:Api::retire_product'                         => 'affibloom/migrate-product-meta',

@@ -271,6 +271,8 @@ use Affibloom\Interface\Rest\SetupController;
 use Affibloom\Interface\Rest\TourController;
 use Affibloom\Infrastructure\WordPress\OptionTourState;
 use Affibloom\Application\Shell\SetupState;
+use Affibloom\Application\Shell\SiteStripeNotice as SiteStripeState;
+use Affibloom\Application\Shell\TourState;
 use Affibloom\Application\Shell\SystemStatus;
 use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\AgentLog;
@@ -1246,6 +1248,11 @@ final class Plugin {
 					run_now: fn(): RunNow => $this->run_now(),
 					table_setup: static fn(): TableSetup => new TableSetup( new AffibloomTables() ),
 					upgrader: static fn(): Upgrader => $upgrader,
+					amazon_import: fn(): AmazonImportStatusService => $this->amazon_import_status(),
+					sitestripe_notice: static fn(): SiteStripeState => new SiteStripeState(),
+					intro_boxes: fn(): IntroBoxes => $this->intro_boxes(),
+					tour_state: static fn(): TourState => new OptionTourState(),
+					setup_state: static fn(): SetupState => new SetupState( new OptionSetupFlag() ),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(

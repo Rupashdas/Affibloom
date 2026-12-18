@@ -156,6 +156,8 @@ final class PermissionMatrixTest extends TestCase {
 		'affibloom/run-cleanup-task'           => 'S',
 		'affibloom/repair-database'           => 'S',
 		'affibloom/run-upgrade'               => 'M',
+		// Per notice: S for sitestripe and setup_wizard, P for the rest (test_dismiss_notice_asks_each_notice_its_own_right); the row is the call the INPUT below makes.
+		'affibloom/dismiss-notice'            => 'S',
 		'affibloom/get-settings'               => 'S',
 		'affibloom/get-display-settings'       => 'S',
 		'affibloom/preview-display'            => 'S',
@@ -188,6 +190,7 @@ final class PermissionMatrixTest extends TestCase {
 	 */
 	private const INPUT = array(
 		'affibloom/dismiss-product-alert'      => array( 'id' => self::AUTHORS_POST ),
+		'affibloom/dismiss-notice'             => array( 'notice' => 'sitestripe' ),
 		'affibloom/add-icon'                   => array( 'attachment_id' => self::AUTHORS_POST ),
 		'affibloom/set-opportunity-dismissed'  => array(
 			'post' => self::AUTHORS_POST,
@@ -280,7 +283,7 @@ final class PermissionMatrixTest extends TestCase {
 
 		$this->assertSame( array(), array_values( array_diff( $names, array_keys( self::MATRIX ) ) ), 'An ability with no row in the permission matrix' );
 		$this->assertSame( array(), array_values( array_diff( array_keys( self::MATRIX ), $names ) ), 'A row for an ability that is not registered' );
-		$this->assertCount( 97, $names );
+		$this->assertCount( 98, $names );
 		foreach ( self::MATRIX as $name => $level ) {
 			$this->assertArrayHasKey( $level, self::LEVELS, $name );
 		}
@@ -297,7 +300,7 @@ final class PermissionMatrixTest extends TestCase {
 				++$checked;
 			}
 		}
-		$this->assertSame( 97 * 3, $checked );
+		$this->assertSame( 98 * 3, $checked );
 	}
 
 	public function test_a_person_with_no_right_at_all_is_refused_everything(): void {
@@ -401,6 +404,35 @@ final class PermissionMatrixTest extends TestCase {
 			$this->assertFalse( ( $ability->permission )( $link( self::OTHERS_POST ) ), $name . ' for an Editor while Permission is Administrator' );
 		}
 	}
+
+	/**
+	 * dismiss-notice asks each notice for the right its route asks: P for the bulk sync banner, the Amazon import notice, the
+	 * three intro boxes and the tour; S for the SiteStripe notice and the setup wizard. An administrator may dismiss all; an
+	 * Editor or Author none while Permission is Administrator; with Permission = Editor an Editor all (both rights follow
+	 * it) and an Author none.
+	 */
+	public function test_dismiss_notice_asks_each_notice_its_own_right(): void {
+		$ability = self::registered()['affibloom/dismiss-notice'];
+		$notices = array( 'amazon_bulk_sync', 'amazon_import', 'sitestripe', 'intro_links', 'intro_domains', 'intro_content', 'dashboard_tour', 'setup_wizard' );
+
+		foreach ( $notices as $notice ) {
+			$this->act_as( self::ADMIN );
+			$this->assertTrue( ( $ability->permission )( array( 'notice' => $notice ) ), "$notice for an administrator" );
+			$this->act_as( self::EDITOR );
+			$this->assertFalse( ( $ability->permission )( array( 'notice' => $notice ) ), "$notice for an Editor while Permission is Administrator" );
+			$this->act_as( self::AUTHOR );
+			$this->assertFalse( ( $ability->permission )( array( 'notice' => $notice ) ), "$notice for an Author" );
+			$this->act_as( self::EDITOR, 'editor' );
+			$this->assertTrue( ( $ability->permission )( array( 'notice' => $notice ) ), "$notice for an Editor while Permission is Editor" );
+			$this->act_as( self::AUTHOR, 'editor' );
+			$this->assertFalse( ( $ability->permission )( array( 'notice' => $notice ) ), "$notice for an Author while Permission is Editor" );
+		}
+		// A missing or unknown notice is refused to everyone.
+		$this->act_as( self::ADMIN );
+		$this->assertFalse( ( $ability->permission )( array() ) );
+		$this->assertFalse( ( $ability->permission )( array( 'notice' => 'intro_box' ) ) );
+	}
+
 
 	/**
 	 * inspect-post-links passes the products check first and then refuses, with a 403, whoever may not edit the post. Only an

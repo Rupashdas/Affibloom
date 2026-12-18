@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 97 of 106 built (39 reads, 58 of 67 writes). Next: C.8, AG52.**
+**Abilities: 98 of 106 built (39 reads, 59 of 67 writes). Next: C.9, AG53.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -788,7 +788,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
 | C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), `ffcaa29` (AG49), `3b37e73` (AG49 review fixes) | 3,613 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.8 System | In progress | 2 of 3 (AG50, AG51) | 4 of 5 | `c39cc18` (AG50), AG51 (hash in the next commit) | 3,724 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.8 System | Done | 3 of 3 | 5 of 5 | `c39cc18` (AG50), `3d8a737` (AG50 review fixes), `496968a` (AG51), `eb22cbe` (AG51 review fixes), AG52 (hash in the next commit) | 3,811 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
 
@@ -1551,7 +1551,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG52: `dismiss-notice`
 
-- [ ] Done
+- [x] Done
 
 **Files:** `SiteStripeNotice::dismiss` and its state move to `src/Application/Shell/SiteStripeNotice.php` (the Admin class delegates). Tests.
 
@@ -1567,6 +1567,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 | `setup_wizard` | `SetupState::finish` | S |
 
 The permission callback checks per notice. An unknown notice gives 400 (REST ignores unknown intro boxes).
+
+**As built (differences from the text above):** `affibloom/dismiss-notice` is in `Definitions/NoticeAbilities.php` (W I, System category; catalog 98). The SiteStripe notice's state moved to `Application\Shell\SiteStripeNotice` (`dismissed()`, `dismiss()`); the Admin class keeps its static methods and delegates, so the × route, the Extension API and `get-system-status` read one option. Input `notice` is an enum of the eight values, `additionalProperties` false; the answer is `{notice, dismissed: true, scope: user|site}`. The permission callback `Permissions::by_input( 'notice', … )` checks P for `amazon_bulk_sync`, `amazon_import`, the three `intro_*` boxes and `dashboard_tour`, and S for `sitestripe` and `setup_wizard`, before anything is built; it refuses a missing or unknown notice to everyone, and core's schema answers the 400 (`ability_invalid_input`), so no new error code. Only the Amazon bulk sync banner and the Amazon import notice are hidden for the calling user (user meta, keyed to what is pending, so they come back when that changes); the other six are site-wide (`affibloom_sitestripe_notice`, `affibloom_tour_done`, `affibloom_setup`, and `education_hidden` in the settings for the intro boxes). A repeat changes nothing more, and nothing does more than hide. The guide gained a "P or S per notice" line, and its "exactly one of" sentence names it. The ledger covers the six REST and three Extension dismiss keys. `AmazonControllerDismissTest` characterizes the bulk sync and SiteStripe REST dismissals (written first, passing on the old code); the ability's own tests were written after the code, so two mutations were run instead (moving `sitestripe` to P, pointing `dashboard_tour` at the setup state), and both were caught. Live on plugin-dev (restored): `sitestripe` stored `0` and `get-system-status` then showed `dismissed: true, showing: false`; a repeat answered the same; `dashboard_tour`, `intro_links` (site) and `amazon_bulk_sync` (user) answered; an unknown or missing notice was core's 400; an editor without the right was refused `setup_wizard`.
 
 **Commit:** "Let AI agents dismiss Affibloom's notices"
 

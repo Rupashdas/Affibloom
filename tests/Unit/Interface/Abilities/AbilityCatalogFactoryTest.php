@@ -113,6 +113,7 @@ final class AbilityCatalogFactoryTest extends TestCase {
 		'affibloom/run-cleanup-task',
 		'affibloom/repair-database',
 		'affibloom/run-upgrade',
+		'affibloom/dismiss-notice',
 		'affibloom/guide',
 	);
 
@@ -133,10 +134,10 @@ final class AbilityCatalogFactoryTest extends TestCase {
 		return new AbilityCatalogFactory( ...$arguments );
 	}
 
-	public function test_the_catalog_lists_the_97_abilities_in_order(): void {
+	public function test_the_catalog_lists_the_98_abilities_in_order(): void {
 		$names = array_map( static fn( Ability $ability ): string => $ability->name, self::factory()->create()->all() );
 
-		$this->assertCount( 97, $names );
+		$this->assertCount( 98, $names );
 		$this->assertSame( self::NAMES, $names );
 	}
 

@@ -20,6 +20,7 @@ use Affibloom\Interface\Abilities\Definitions\GuideAbilities;
 use Affibloom\Interface\Abilities\Definitions\IconAbilities;
 use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
 use Affibloom\Interface\Abilities\Definitions\LinkHealthAbilities;
+use Affibloom\Interface\Abilities\Definitions\NoticeAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductDataAbilities;
 use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
@@ -102,6 +103,11 @@ final class AbilityCatalogFactory {
 	 * @param Closure $run_now           Closure(): RunNow.
 	 * @param Closure $table_setup       Closure(): TableSetup.
 	 * @param Closure $upgrader          Closure(): Upgrader.
+	 * @param Closure $amazon_import      Closure(): AmazonImportStatusService.
+	 * @param Closure $sitestripe_notice  Closure(): Application\Shell\SiteStripeNotice, the SiteStripe notice's state.
+	 * @param Closure $intro_boxes        Closure(): IntroBoxes.
+	 * @param Closure $tour_state         Closure(): TourState.
+	 * @param Closure $setup_state        Closure(): SetupState.
 	 * @param Closure $guide_path        Closure(): string, the path of the guide file.
 	 */
 	public function __construct(
@@ -164,6 +170,11 @@ final class AbilityCatalogFactory {
 		private readonly Closure $run_now,
 		private readonly Closure $table_setup,
 		private readonly Closure $upgrader,
+		private readonly Closure $amazon_import,
+		private readonly Closure $sitestripe_notice,
+		private readonly Closure $intro_boxes,
+		private readonly Closure $tour_state,
+		private readonly Closure $setup_state,
 		private readonly Closure $guide_path,
 	) {}
 
@@ -194,6 +205,7 @@ final class AbilityCatalogFactory {
 				new SettingsWriteAbilities( $this->settings_save, $this->settings, $this->link_defaults, $this->link_index_rebuild ),
 				new IconAbilities( $this->icon_service ),
 				new SystemWriteAbilities( $this->run_now, $this->amazon_quota, $this->link_checks, $this->table_setup, $this->upgrader ),
+				new NoticeAbilities( $this->bulk_sync, $this->amazon_import, $this->sitestripe_notice, $this->intro_boxes, $this->tour_state, $this->setup_state ),
 				new GuideAbilities( $this->guide_path ),
 			)
 		);

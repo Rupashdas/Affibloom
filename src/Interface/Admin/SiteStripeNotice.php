@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Admin;
 
 use Affibloom\Application\Shell\NoticeProvider;
+use Affibloom\Application\Shell\SiteStripeNotice as SiteStripeState;
 use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Domain\Shell\ShellNotice;
 use Affibloom\Interface\Rest\ProductsController;
@@ -25,7 +26,7 @@ final class SiteStripeNotice implements NoticeProvider {
 
 	public const KEY = 'sitestripe';
 
-	public const OPTION = 'affibloom_sitestripe_notice';
+	public const OPTION = SiteStripeState::OPTION;
 
 	/** The × route, under the REST namespace (AmazonController registers it). */
 	public const DISMISS_ROUTE = '/notices/sitestripe/dismiss';
@@ -65,13 +66,14 @@ final class SiteStripeNotice implements NoticeProvider {
 	 * Whether the notice was dismissed for the whole site.
 	 */
 	public static function dismissed(): bool {
-		return '0' === (string) get_option( self::OPTION, '1' );
+		return ( new SiteStripeState() )->dismissed();
 	}
 
 	/**
-	 * Dismisses the notice for the whole site (Lasso's lasso_disable_auto_amazon_notification).
+	 * Dismisses the notice for the whole site (Lasso's lasso_disable_auto_amazon_notification); the state is
+	 * Application\Shell\SiteStripeNotice's, which `dismiss-notice` calls too.
 	 */
 	public static function dismiss(): void {
-		update_option( self::OPTION, '0' );
+		( new SiteStripeState() )->dismiss();
 	}
 }

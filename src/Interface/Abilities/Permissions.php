@@ -73,4 +73,21 @@ final class Permissions {
 			return is_int( $post ) && $post > 0 && current_user_can( 'edit_post', $post );
 		};
 	}
+
+	/**
+	 * A right that depends on one input value (`dismiss-notice`: each notice needs the right of the route that dismisses it).
+	 * A missing value, one that is not a string or one with no entry is refused for everyone, so the check fails closed
+	 * before any service is built.
+	 *
+	 * @param string                                             $key      The input key whose value picks the check.
+	 * @param array<string, Closure(array<string, mixed>): bool> $by_value The check for each value.
+	 * @return Closure(array<string, mixed>): bool
+	 */
+	public static function by_input( string $key, array $by_value ): Closure {
+		return static function ( array $input ) use ( $key, $by_value ): bool {
+			$value = $input[ $key ] ?? null;
+
+			return is_string( $value ) && isset( $by_value[ $value ] ) && true === $by_value[ $value ]( $input );
+		};
+	}
 }
