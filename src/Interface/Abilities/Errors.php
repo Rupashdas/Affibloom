@@ -118,6 +118,24 @@ final class Errors {
 	}
 
 	/**
+	 * A field cannot be deleted because comparison tables show it (only the abilities refuse this; the Fields screen does not yet): 409 `affibloom_field_in_table`, with the tables as `tables`.
+	 *
+	 * @param list<array{id: int, title: string}> $tables The tables that show the field.
+	 */
+	public static function field_in_table( array $tables ): AbilityFailure {
+		return self::answer(
+			new WP_Error(
+				'affibloom_field_in_table',
+				__( 'This field is used by comparison tables. Remove it from them first:', 'affibloom' ),
+				array(
+					'status' => 409,
+					'tables' => $tables,
+				)
+			)
+		);
+	}
+
+	/**
 	 * The storage refused to delete a product, as ProductsController::delete() answers it: 500 `affibloom_not_deleted`.
 	 */
 	public static function not_deleted(): AbilityFailure {

@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Abilities\Definitions;
 
 use Affibloom\Application\Fields\FieldsService;
+use Affibloom\Application\Tables\TableData;
 use Affibloom\Domain\Fields\Field;
 use Affibloom\Domain\Fields\FieldType;
 use Affibloom\Interface\Abilities\Ability;
@@ -32,8 +33,9 @@ final class FieldAbilities implements AbilityDefinitions {
 	 * Builds the definitions.
 	 *
 	 * @param Closure(): FieldsService $fields Builds the service when an ability runs.
+	 * @param Closure(): TableData     $tables Builds the table reader when delete-field runs.
 	 */
-	public function __construct( private Closure $fields ) {}
+	public function __construct( private Closure $fields, private Closure $tables ) {}
 
 	/**
 	 * The abilities.
@@ -288,7 +290,7 @@ final class FieldAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/delete-field',
 			__( 'Delete a field', 'affibloom' ),
-			__( 'Deletes a field from the library for good, as the Fields screen does. A built-in field cannot be deleted: the call is refused with 409 (code affibloom_field_built_in). A field any product has is refused with 409 (code affibloom_field_in_use), trashed products included, so take it off those products first. Nothing is changed when it is refused. Without confirm: true the call is refused with a 400 and deletes nothing; send confirm: true only after the user agreed. An unknown field is a 404. Answers the id it deleted.', 'affibloom' ),
+			__( 'Deletes a field from the library for good, as the Fields screen does. A built-in field cannot be deleted: the call is refused with 409 (code affibloom_field_built_in). A field any product has is refused with 409 (code affibloom_field_in_use), trashed products included, so take it off those products first. A field used by comparison tables is refused with 409 (code affibloom_field_in_table) and data.tables lists those tables, each with its id and title: remove the field from those comparison tables first, because deleting it would drop that column. This check runs after confirm, so a call without confirm: true hears about the confirmation first. Nothing is changed when it is refused. Without confirm: true the call is refused with a 400 and deletes nothing; send confirm: true only after the user agreed. An unknown field is a 404. Answers the id it deleted.', 'affibloom' ),
 			Category::Fields,
 			new Annotations( false, true, false, false ),
 			array(
@@ -310,8 +312,19 @@ final class FieldAbilities implements AbilityDefinitions {
 			),
 			Permissions::products(),
 			function ( array $input ): array {
-				$id = (int) ( $input['id'] ?? 0 );
-				( $this->fields )()->delete( $id );
+				$id      = (int) ( $input['id'] ?? 0 );
+				$service = ( $this->fields )();
+				$tables  = ( $this->tables )()->using_field( $id );
+				if ( array() !== $tables ) {
+					// A missing, built-in or in-use field is refused first, worded by the service: delete() throws for each, so nothing is removed.
+					$field = $service->get( $id );
+					if ( null === $field || $field->built_in || $service->usage_of( $id ) > 0 ) {
+						$service->delete( $id );
+					}
+
+					throw Errors::field_in_table( $tables ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an answer for an agent, never a page.
+				}
+				$service->delete( $id );
 
 				return array( 'id' => $id );
 			},

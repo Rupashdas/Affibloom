@@ -63,6 +63,31 @@ final class TableData {
 	}
 
 	/**
+	 * The tables that show a field, oldest first, each as its id and title: what `delete-field` lists when it refuses.
+	 *
+	 * @param int $field The field.
+	 * @return list<array{id: int, title: string}>
+	 */
+	public function using_field( int $field ): array {
+		$using = array();
+		$page  = 1;
+		do {
+			$found = $this->tables->list( SearchTerm::from_input( '' ), $page, 50 );
+			foreach ( $found->items as $table ) {
+				if ( in_array( $field, $table->field_ids(), true ) ) {
+					$using[] = array(
+						'id'    => (int) $table->id,
+						'title' => wp_specialchars_decode( $table->name, ENT_QUOTES ),
+					);
+				}
+			}
+			++$page;
+		} while ( $page <= $found->pages() );
+
+		return $using;
+	}
+
+	/**
 	 * One table as the builder holds it: its settings and revision, its products (name, badge, the live price of an
 	 * Amazon product), its rows (the first holds the product header's fields, the rest the table's rows or columns, each
 	 * with the fields it shows) and every cell's value by product then field. A button's cell answers its text in

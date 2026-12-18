@@ -138,7 +138,7 @@ final class AbilityCatalogFactory {
 			array(
 				new SystemAbilities( $this->system_status ),
 				new GroupAbilities( $this->groups ),
-				new FieldAbilities( $this->fields ),
+				new FieldAbilities( $this->fields, $this->table_data ),
 				new ProductAbilities( $this->product_lookup, $this->product_view, $now, $this->locations, $this->bulk_add, $this->product_preview, $this->dashboard, $this->hidden_hosts, $this->product_save, $this->amazon_quota, $this->product_add, $this->product_service, $this->product_restore ),
 				new ProductDataAbilities( $this->product_service, $this->variant_service, $this->fields, $this->alert_dismissal ),
 				new ReportAbilities( $this->dashboard, $now, $this->click_report, $this->imported_clicks, $this->saved_views, $this->job_board, $this->issue_links_export, $this->content_export, $this->csv_builder, $this->hidden_hosts ),

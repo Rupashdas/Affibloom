@@ -1189,6 +1189,7 @@ All are P.
 - `delete-field`: D. `id`, `confirm`. Refusals: 409 `affibloom_field_built_in`, 409 `affibloom_field_in_use` (trashed products count).
 
 **As built (differences from the text above):** `FieldsController` keeps calling `edit()`, now a thin wrapper over `change()`, because REST ignores `type` and `description` on a built-in field and must answer as before; the ability refuses them instead with 422 `affibloom_invalid_field` (new reason `field_built_in_locked`, "A built-in field can only be renamed."). `create-field` and `update-field` answer the `list-fields` row; `delete-field` is `Confirm::Always`. Names are capped at 80 characters (`Field::NAME_MAX`) and descriptions at 1,000.
+`delete-field` also refuses a field a comparison table shows (409 `affibloom_field_in_table`, `data.tables` lists the tables by id and title); the Fields screen does not yet (pre-release item 2).
 
 **Commit:** "Let AI agents create, rename and delete fields"
 
@@ -1747,7 +1748,11 @@ Every other method it calls is outside part 3's changes.
 - A fresh whole-part review on the most capable model over the part's range, plus a `wp-security-auditor` pass over every ability's permission, schema and annotations.
 - Rupash signs off. Release notes and the version bump are a separate step, only when he asks.
 
-## Pre-release fix after part 3: variant keys that clash with WordPress addresses
+## Pre-release fixes after part 3
+
+Fixes found while building part 3 that wait until it is done, to land before the release that ships the AI agents work.
+
+### 1. Variant keys that clash with WordPress addresses
 
 - [ ] Done
 
@@ -1759,6 +1764,30 @@ Suggested approach:
 - Refuse WordPress's reserved words, as `wp_unique_post_slug` does.
 - Check posts of any status and every public post type in `WpSlugTaken`, not only published posts and pages.
 - Refuse a key whose path WordPress already resolves.
+
+### 2. Fields screen: deleting a field a comparison table uses
+
+- [ ] Done
+
+Deleting a field a comparison table shows drops that column from the table without warning (`FieldsService::delete` counts only products). `affibloom/delete-field` already refuses it (409 `affibloom_field_in_table`, the tables listed by id and title). Refuse it on the Fields screen and in REST the same way, and decide what the Extension's `delete_field` does.
+
+### 3. No cap on created fields
+
+- [ ] Done
+
+The field library is one option loaded on every product, table and Fields request. Add a limit (for example 500) for the screen, REST, the Extension and the abilities together.
+
+### 4. The saved-view REST route has no length caps
+
+- [ ] Done
+
+`name`, `id` and `s` are not capped on the REST route. Cap them as `save-view` does (80, 64 and 200).
+
+### 5. The screen's add-to-groups route skips a group it cannot create
+
+- [ ] Done
+
+`POST /products/groups` silently skips a new group name it cannot create. Refuse it or report it, as `add-products-to-groups` does.
 
 ## Cross-check: every write in the design and the audit, and where it lands
 

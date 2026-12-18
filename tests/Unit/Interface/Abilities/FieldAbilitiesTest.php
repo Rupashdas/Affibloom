@@ -40,7 +40,7 @@ final class FieldAbilitiesTest extends TestCase {
 	private function abilities(): array {
 		$service = $this->service();
 
-		return ( new FieldAbilities( static fn() => $service ) )->abilities();
+		return ( new FieldAbilities( static fn() => $service, static fn() => throw new LogicException( 'not used' ) ) )->abilities();
 	}
 
 	private function ability( string $name ): Ability {
@@ -175,7 +175,8 @@ final class FieldAbilitiesTest extends TestCase {
 			static function () use ( &$built ) {
 				++$built;
 				throw new LogicException( 'built' );
-			}
+			},
+			static fn() => throw new LogicException( 'not used' )
 		) )->abilities();
 
 		$this->assertCount( 5, $abilities );

@@ -2,6 +2,8 @@
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
 use Affibloom\Application\Fields\FieldsService;
+use Affibloom\Application\Tables\TableData;
+use Affibloom\Domain\Table\Table;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Settings\Settings;
@@ -13,6 +15,7 @@ use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Tests\Unit\Fakes\InMemoryFieldRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryFieldUsage;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
+use Affibloom\Tests\Unit\Fakes\TableKit;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 use LogicException;
@@ -25,6 +28,7 @@ final class FieldWriteAbilitiesTest extends TestCase {
 
 	private InMemoryFieldRepository $library;
 	private InMemoryProductRepository $products;
+	private TableKit $kit;
 
 	/** @var list<string> The capabilities the acting user holds. */
 	private array $caps = array( 'affibloom_products' );
@@ -33,7 +37,9 @@ final class FieldWriteAbilitiesTest extends TestCase {
 		parent::setUp();
 		$this->library  = new InMemoryFieldRepository();
 		$this->products = new InMemoryProductRepository();
+		$this->kit      = new TableKit();
 		Functions\when( '__' )->returnArg();
+		Functions\when( 'wp_specialchars_decode' )->alias( static fn( string $text ): string => htmlspecialchars_decode( $text, ENT_QUOTES ) );
 		Functions\when( 'sanitize_text_field' )->alias( static fn( string $text ): string => trim( preg_replace( '/\s+/', ' ', strip_tags( $text ) ) ) );
 		Functions\when( 'sanitize_textarea_field' )->alias( static fn( string $text ): string => trim( strip_tags( $text ) ) );
 		Functions\when( 'current_user_can' )->alias( fn( string $cap ): bool => in_array( $cap, $this->caps, true ) );
@@ -46,8 +52,9 @@ final class FieldWriteAbilitiesTest extends TestCase {
 	/** @return list<Ability> */
 	private function abilities(): array {
 		$service = $this->service();
+		$data    = new TableData( $this->kit->service() );
 
-		return ( new FieldAbilities( static fn() => $service ) )->abilities();
+		return ( new FieldAbilities( static fn() => $service, static fn() => $data ) )->abilities();
 	}
 
 	private function ability( string $name ): Ability {
@@ -107,7 +114,7 @@ final class FieldWriteAbilitiesTest extends TestCase {
 
 	public function test_the_descriptions_name_the_refusals_and_the_confirm_rule(): void {
 		$delete = $this->ability( 'delete-field' )->description;
-		foreach ( array( 'affibloom_field_built_in', 'affibloom_field_in_use', 'trashed products included', 'confirm: true' ) as $words ) {
+		foreach ( array( 'affibloom_field_built_in', 'affibloom_field_in_use', 'trashed products included', 'affibloom_field_in_table', 'comparison tables', 'confirm: true' ) as $words ) {
 			$this->assertStringContainsString( $words, $delete );
 		}
 		$update = $this->ability( 'update-field' )->description;
@@ -198,7 +205,7 @@ final class FieldWriteAbilitiesTest extends TestCase {
 			throw new LogicException( 'built' );
 		};
 		$ability = null;
-		foreach ( ( new FieldAbilities( $count ) )->abilities() as $candidate ) {
+		foreach ( ( new FieldAbilities( $count, $count ) )->abilities() as $candidate ) {
 			if ( 'affibloom/' . $name === $candidate->name ) {
 				$ability = $candidate;
 			}
@@ -332,6 +339,61 @@ final class FieldWriteAbilitiesTest extends TestCase {
 		$this->assertSame( "You can't delete a Field if there are Links using it. Remove all Links using this Field first.", $error->get_error_message() );
 		$this->assertSame( $stored, $this->store() );
 		$this->assertNotNull( $this->service()->get( $id ) );
+	}
+
+	/** A comparison table that shows these fields, stored. */
+	private function table( string $title, array $fields ): int {
+		$groups = array(
+			array(
+				'id'     => 'g1',
+				'fields' => $fields,
+			),
+		);
+
+		return (int) $this->kit->tables->save( new Table( null, $title, groups: $groups ) )->id;
+	}
+
+	public function test_delete_of_a_field_tables_use_is_409_lists_them_and_deletes_nothing(): void {
+		$id     = $this->field();
+		$other  = $this->field( 'Height' );
+		$first  = $this->table( 'Shoes &amp; Socks', array( $id, $other ) );
+		$this->table( 'Untouched', array( $other ) );
+		$third  = $this->table( 'Hats', array( $id ) );
+		$stored = $this->store();
+		$saved  = $this->kit->tables->stored;
+
+		$error = $this->assertRefused( $this->call( 'delete-field', array( 'id' => $id, 'confirm' => true ) ), 'affibloom_field_in_table', 409 );
+
+		$this->assertSame( 'This field is used by comparison tables. Remove it from them first:', $error->get_error_message() );
+		$this->assertSame(
+			array(
+				array( 'id' => $first, 'title' => 'Shoes & Socks' ),
+				array( 'id' => $third, 'title' => 'Hats' ),
+			),
+			$error->get_error_data()['tables']
+		);
+		$this->assertSame( $stored, $this->store() );
+		$this->assertNotNull( $this->service()->get( $id ) );
+		$this->assertSame( $saved, $this->kit->tables->stored );
+	}
+
+	public function test_delete_of_a_built_in_or_product_field_is_refused_before_the_table_rule(): void {
+		$this->table( 'Spec', array( 99990 ) );
+		$this->assertRefused( $this->call( 'delete-field', array( 'id' => 99990, 'confirm' => true ) ), 'affibloom_field_built_in', 409 );
+
+		$id      = $this->field();
+		$product = (int) $this->products->save( Product::draft( 'One', AffiliateUrl::from_string( 'https://www.example.com/one' ), Settings::from_array( array() ) ) )->id;
+		$this->service()->attach( $product, $id );
+		$this->table( 'Both', array( $id ) );
+		$this->assertRefused( $this->call( 'delete-field', array( 'id' => $id, 'confirm' => true ) ), 'affibloom_field_in_use', 409 );
+	}
+
+	public function test_delete_of_a_field_no_table_and_no_product_uses_still_works_beside_other_tables(): void {
+		$id = $this->field();
+		$this->table( 'Elsewhere', array( $this->field( 'Height' ) ) );
+
+		$this->assertSame( array( 'id' => $id ), $this->call( 'delete-field', array( 'id' => $id, 'confirm' => true ) ) );
+		$this->assertNull( $this->service()->get( $id ) );
 	}
 
 	public function test_delete_of_an_unknown_field_is_404(): void {
