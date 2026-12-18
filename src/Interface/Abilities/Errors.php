@@ -95,6 +95,16 @@ final class Errors {
 	}
 
 	/**
+	 * The input is well formed but asks for more than the ability takes (such as more than 10 links in a bulk add): 422,
+	 * where REST would quietly drop the rest.
+	 *
+	 * @param string $message What to change, in a sentence.
+	 */
+	public static function too_many( string $message ): AbilityFailure {
+		return new AbilityFailure( 'affibloom_invalid_input', $message, 422 );
+	}
+
+	/**
 	 * The REST answer for an exception an Application service throws, or null when it is not one the REST layer answers
 	 * (the Runner then answers `affibloom_failed`). One table: each row is the code, status and data the controller named
 	 * in its comment gives today, and the same words. A controller whose logic moves switches to this map.

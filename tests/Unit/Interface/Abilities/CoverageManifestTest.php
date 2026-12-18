@@ -208,6 +208,7 @@ final class CoverageManifestTest extends TestCase {
 			'empty label'                   => array( static fn(): array => array( self::ability( array( 'label' => '' ) ) ), 'label' ),
 			'readonly and destructive'      => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( true, true, true, false ), 'confirm' => Confirm::Always, 'input_schema' => self::with_properties( 'confirm' ) ) ) ), 'readonly ability cannot be destructive' ),
 			'readonly and spends quota'     => array( static fn(): array => array( self::ability( array( 'spends_quota' => true ) ) ), 'cannot spend quota' ),
+			'background without quota'      => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, false, false, false ), 'background' => true ) ) ), 'background work is refused at the quota reserve' ),
 			'quota without open world'      => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, false, false, false ), 'spends_quota' => true, 'output_schema' => self::output( 'quota_left_today' ) ) ) ), 'must be open_world' ),
 			'quota without quota_left_today' => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, false, false, true ), 'spends_quota' => true ) ) ), 'quota_left_today' ),
 			'a write answering html'        => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, false, true, false ), 'output_schema' => self::output( 'html' ) ) ) ), 'must not answer html' ),
@@ -430,6 +431,7 @@ final class CoverageManifestTest extends TestCase {
 				'confirm_key'   => 'would_remove',
 				'preview'       => null,
 				'spends_quota'  => false,
+				'background'    => false,
 			),
 			$with
 		);
@@ -451,6 +453,7 @@ final class CoverageManifestTest extends TestCase {
 			$parts['confirm_key'],
 			$parts['preview'],
 			$parts['spends_quota'],
+			$parts['background'],
 		);
 	}
 

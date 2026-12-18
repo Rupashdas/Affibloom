@@ -89,7 +89,7 @@ final class ProductWriteAbilitiesTest extends TestCase {
 			throw new LogicException( 'Not used by update-product.' );
 		};
 
-		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => self::NOW, $never, $never, $never, $never, $never, static fn() => $save, static fn() => $quota ) )->abilities();
+		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => self::NOW, $never, $never, $never, $never, $never, static fn() => $save, static fn() => $quota, $never ) )->abilities();
 	}
 
 	private function ability(): Ability {

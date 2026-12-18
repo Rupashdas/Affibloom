@@ -23,9 +23,10 @@ final class Runner {
 	/**
 	 * Builds the runner.
 	 *
-	 * @param AgentLog $log Where each outcome is recorded.
+	 * @param AgentLog                    $log        Where each outcome is recorded.
+	 * @param (Closure(): RateGuard)|null $rate_guard Builds the quota and job-slot guard when a quota-spending ability runs (so listing builds nothing); null applies none.
 	 */
-	public function __construct( private AgentLog $log ) {}
+	public function __construct( private AgentLog $log, private ?Closure $rate_guard = null ) {}
 
 	/**
 	 * The permission callback for an ability.
@@ -52,7 +53,9 @@ final class Runner {
 	 *    `confirm: true` is also sent. An ability with no preview refuses it with a 400.
 	 * 2. `Confirm::Always` needs `confirm: true`; `Confirm::When` needs it only when its check lists something.
 	 * 3. A missing `confirm` is a 400 `affibloom_confirm_required` that lists what would change; nothing is written.
-	 * 4. Otherwise `execute` runs, and an error it throws becomes a `WP_Error`.
+	 * 4. A quota-spending ability then meets `RateGuard`: background work is refused at the quota reserve and when the job
+	 *    slots are full, with a 429. A dry run never does.
+	 * 5. Otherwise `execute` runs, and an error it throws becomes a `WP_Error`.
 	 *
 	 * @param Ability $ability The ability.
 	 * @return Closure(mixed): (array<string, mixed>|WP_Error)
@@ -74,6 +77,10 @@ final class Runner {
 				$refusal = $this->unconfirmed( $ability, $input );
 				if ( null !== $refusal ) {
 					return $this->refuse( $ability, $refusal );
+				}
+				$limit = $this->limit( $ability );
+				if ( null !== $limit ) {
+					return $this->failure( $ability, $limit );
 				}
 				$answer = ( $ability->execute )( $input );
 			} catch ( Throwable $e ) {
@@ -135,6 +142,19 @@ final class Runner {
 			default:
 				return null;
 		}
+	}
+
+	/**
+	 * What the quota and job slots say to this call, or null when it may run. Only an ability that spends quota is asked.
+	 *
+	 * @param Ability $ability The ability.
+	 */
+	private function limit( Ability $ability ): ?AbilityFailure {
+		if ( ! $ability->spends_quota || null === $this->rate_guard ) {
+			return null;
+		}
+
+		return ( $this->rate_guard )()->check( $ability->background );
 	}
 
 	/**

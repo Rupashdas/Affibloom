@@ -10,6 +10,14 @@ use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
+use Affibloom\Application\Amazon\GuardedCatalog;
+use Affibloom\Application\Jobs\JobSlots;
+use Affibloom\Application\Upgrade\UpgradeLock;
+use Affibloom\Domain\Amazon\RequestLog;
+use Affibloom\Interface\Abilities\RateGuard;
+use Affibloom\Tests\Unit\Fakes\FakeAmazonCatalog;
+use Affibloom\Tests\Unit\Fakes\InMemoryRequestLedger;
+use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Tests\Unit\TestCase;
 use Closure;
@@ -544,5 +552,165 @@ final class RunnerTest extends TestCase {
 
 		$this->assertSame( 'affibloom_not_found', $result->get_error_code() );
 		$this->assertSame( array( 'status' => 404 ), $result->get_error_data() );
+	}
+
+	/**
+	 * A quota-spending write with a preview.
+	 *
+	 * @param bool $background Whether the ability is background work.
+	 * @param int  $writes     Counts runs of `execute`.
+	 */
+	private static function spender( bool $background, int &$writes ): Ability {
+		return new Ability(
+			'affibloom/spend-things',
+			'Spend things',
+			'Spends quota.',
+			Category::System,
+			new Annotations( false, false, false, true ),
+			array(),
+			array(),
+			static fn(): bool => true,
+			static function () use ( &$writes ): array {
+				++$writes;
+				return array( 'done' => true );
+			},
+			array(),
+			array(),
+			Confirm::Never,
+			null,
+			'would_remove',
+			static fn(): array => array( 'would_remove' => 1 ),
+			true,
+			$background
+		);
+	}
+
+	/**
+	 * A runner whose guard sees this much quota left today and these job slots.
+	 *
+	 * @param int  $left Item calls left today.
+	 * @param bool $busy Both background slots held, with the limit on.
+	 */
+	private static function guarded( int $left, bool $busy = false ): Runner {
+		$ledger = new InMemoryRequestLedger( new RequestLog( gmdate( 'Y-m-d', 1797588000 ), GuardedCatalog::DAILY_LIMIT - $left, 0.0, 0 ) );
+		$lock   = new class( $busy ) implements UpgradeLock {
+			public function __construct( private bool $held ) {}
+			public function acquire(): bool {
+				return ! $this->held;
+			}
+			public function release(): void {}
+			public function is_held(): bool {
+				return $this->held;
+			}
+		};
+		$guard  = new RateGuard(
+			new GuardedCatalog( new FakeAmazonCatalog(), $ledger, static fn(): float => 1797588000.0 ),
+			new JobSlots( array( $lock, $lock ), new InMemorySettingsRepository( array( 'process_limit' => true ) ) )
+		);
+
+		return new Runner( AgentLogTest::silent(), static fn(): RateGuard => $guard );
+	}
+
+	public function test_a_background_spender_at_the_reserve_is_refused_and_execute_is_not_called(): void {
+		$writes = 0;
+
+		$result = self::guarded( GuardedCatalog::RESERVE )->execute( self::spender( true, $writes ) )( array() );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_quota_low', $result->get_error_code() );
+		$this->assertSame( array( 'status' => 429 ), $result->get_error_data() );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_an_interactive_spender_at_the_reserve_runs(): void {
+		$writes = 0;
+
+		$result = self::guarded( GuardedCatalog::RESERVE )->execute( self::spender( false, $writes ) )( array() );
+
+		$this->assertSame( array( 'done' => true ), $result );
+		$this->assertSame( 1, $writes );
+	}
+
+	public function test_busy_job_slots_refuse_and_execute_is_not_called(): void {
+		$writes = 0;
+
+		$result = self::guarded( GuardedCatalog::DAILY_LIMIT, true )->execute( self::spender( true, $writes ) )( array() );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_busy', $result->get_error_code() );
+		$this->assertSame( array( 'status' => 429 ), $result->get_error_data() );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_a_dry_run_skips_the_guard(): void {
+		$writes = 0;
+
+		$result = self::guarded( 0, true )->execute( self::spender( true, $writes ) )( array( 'dry_run' => true ) );
+
+		$this->assertSame(
+			array(
+				'would_remove' => 1,
+				'dry_run'      => true,
+			),
+			$result
+		);
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_an_ability_that_spends_no_quota_is_never_guarded(): void {
+		$writes = 0;
+
+		$result = self::guarded( 0, true )->execute( self::write( Confirm::Never, null, null, $writes ) )( array() );
+
+		$this->assertSame( array( 'done' => true ), $result );
+		$this->assertSame( 1, $writes );
+	}
+
+	public function test_a_refusal_is_asked_after_confirm_is_settled(): void {
+		$writes  = 0;
+		$ability = new Ability(
+			'affibloom/spend-things',
+			'Spend things',
+			'Spends quota.',
+			Category::System,
+			new Annotations( false, true, false, true ),
+			array(),
+			array(),
+			static fn(): bool => true,
+			static function () use ( &$writes ): array {
+				++$writes;
+				return array( 'done' => true );
+			},
+			array(),
+			array(),
+			Confirm::Always,
+			null,
+			'would_remove',
+			null,
+			true,
+			true
+		);
+
+		$result = self::guarded( 0 )->execute( $ability )( array() );
+
+		$this->assertSame( 'affibloom_confirm_required', $result->get_error_code() );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_the_guard_is_built_only_when_a_spender_runs(): void {
+		$built  = 0;
+		$writes = 0;
+		$runner = new Runner(
+			AgentLogTest::silent(),
+			static function () use ( &$built ): RateGuard {
+				++$built;
+				throw new RuntimeException( 'not needed' );
+			}
+		);
+		$runner->execute( self::write( Confirm::Never, null, null, $writes ) )( array() );
+		$runner->permit( self::spender( true, $writes ) )( array() );
+		$runner->execute( self::spender( true, $writes ) )( array( 'dry_run' => true ) );
+
+		$this->assertSame( 0, $built );
 	}
 }

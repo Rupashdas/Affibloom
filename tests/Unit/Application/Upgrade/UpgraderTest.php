@@ -28,6 +28,9 @@ final class UpgraderTest extends TestCase {
 			public function release(): void {
 				$this->test->event( 'release' );
 			}
+			public function is_held(): bool {
+				return false;
+			}
 		};
 		$steps = new class( $test ) implements Migrations {
 			public function __construct( private UpgraderTest $test ) {}

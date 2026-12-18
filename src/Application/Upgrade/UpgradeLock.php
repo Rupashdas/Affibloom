@@ -23,4 +23,9 @@ interface UpgradeLock {
 	 * Gives the lock back.
 	 */
 	public function release(): void;
+
+	/**
+	 * Whether another request holds the lock now and it has not expired. Only reads: nothing is taken or cleared.
+	 */
+	public function is_held(): bool;
 }

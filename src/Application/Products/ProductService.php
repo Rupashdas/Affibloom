@@ -114,6 +114,22 @@ final class ProductService {
 	}
 
 	/**
+	 * Whether adding this input as a link would be an Amazon link (a bare ASIN counts), which may ask Amazon for the item.
+	 * Only reads: nothing is requested or stored. A line that is not a link is not one.
+	 *
+	 * @param string $input What was typed or pasted.
+	 */
+	public function is_amazon_link( string $input ): bool {
+		try {
+			return $this->rules->typed( $input )->is_amazon();
+		} catch ( InvalidField $refused ) {
+			unset( $refused );
+
+			return false;
+		}
+	}
+
+	/**
 	 * Whether a published product has this ID. Unlike get(), it renames nothing and stores nothing, so a dry run may ask it.
 	 *
 	 * @param int $id Post ID.

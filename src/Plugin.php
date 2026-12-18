@@ -121,6 +121,7 @@ use Affibloom\Application\Products\ProductInput;
 use Affibloom\Application\Products\OfflinePages;
 use Affibloom\Application\Products\PageFetcher;
 use Affibloom\Application\Products\ProductLookup;
+use Affibloom\Application\Products\ProductAdd;
 use Affibloom\Application\Products\ProductSave;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Settings\LinkDefaultsService;
@@ -263,6 +264,7 @@ use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\AbilityCatalogFactory;
 use Affibloom\Interface\Abilities\HiddenHosts;
+use Affibloom\Interface\Abilities\RateGuard;
 use Affibloom\Interface\Abilities\Runner as AbilityRunner;
 use Affibloom\Infrastructure\WordPress\OptionSetupFlag;
 use Affibloom\Interface\Admin\SettingsScreen;
@@ -1128,6 +1130,7 @@ final class Plugin {
 					amazon_status: fn(): AmazonStatus => $this->amazon_status(),
 					product_save: static fn(): ProductSave => new ProductSave( $products, $groups, static fn( string $slug ): ?array => ( new WpSlugConflicts() )->used_by( $slug ) ),
 					amazon_quota: fn(): GuardedCatalog => $this->catalog(),
+					product_add: static fn(): ProductAdd => new ProductAdd( $products, $search ),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(
@@ -1138,7 +1141,8 @@ final class Plugin {
 							return '' === $login ? 'unknown' : $login;
 						},
 						static fn(): bool => is_user_logged_in()
-					)
+					),
+					fn(): RateGuard => new RateGuard( $this->catalog(), $this->job_slots() )
 				)
 			),
 			// Task LM1: helper plugins get the extension API on plugins_loaded.

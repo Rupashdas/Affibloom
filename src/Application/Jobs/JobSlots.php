@@ -52,4 +52,21 @@ final class JobSlots {
 
 		return false;
 	}
+
+	/**
+	 * Whether a batch would have to wait now: the limit is on and both slots are held. Only reads, so it takes no slot
+	 * and starts no work (the answer can be out of date a moment later, as any check is).
+	 */
+	public function is_full(): bool {
+		if ( ! $this->settings->get()->bool( 'process_limit' ) ) {
+			return false;
+		}
+		foreach ( $this->slots as $slot ) {
+			if ( ! $slot->is_held() ) {
+				return false;
+			}
+		}
+
+		return array() !== $this->slots;
+	}
 }

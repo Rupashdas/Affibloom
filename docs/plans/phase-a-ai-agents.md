@@ -775,14 +775,14 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 40 of 106 built (39 reads, 1 of 67 writes). Next: C.2, AG31.**
+**Abilities: 42 of 106 built (39 reads, 3 of 67 writes). Next: C.2, AG32.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
 | Batch | Status | Tasks done | Abilities built | Commits | Tests (`composer test:unit`) |
 |---|---|---|---|---|---|
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 pass, 60 skipped; lint and analyse clean |
-| C.2 Products | In progress | 1 of 4 (AG30) | 1 of 10 | AG30 (this row's hashes are filled in by the next task's commit) | 2,373 pass, 60 skipped; lint and analyse clean |
+| C.2 Products | In progress | 2 of 4 (AG30, AG31) | 3 of 10 | `ed08d3b` (AG30), AG31 (hash in the next commit) | 2,452 pass, 60 skipped; lint and analyse clean |
 | C.3 Groups, fields, views | Not started | 0 of 3 | 0 of 12 | — | — |
 | C.4 Tables | Not started | 0 of 4 | 0 of 14 | — | — |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
@@ -1038,7 +1038,7 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 
 ## Task AG31: `create-products` and `start-bulk-add` (`ProductAdd`, `RateGuard`)
 
-- [ ] Done
+- [x] Done
 
 **Files:** new `src/Application/Products/ProductAdd.php`, new `src/Interface/Abilities/RateGuard.php`; `ProductsController::create/create_selected` (462-522) delegate; `BulkAddController::start`; `Runner.php` (calls `RateGuard` for `spends_quota` abilities before the service); tests `ProductsControllerCreateTest` (new), `ProductAddTest`, `RateGuardTest`, `ProductWriteAbilitiesTest`.
 

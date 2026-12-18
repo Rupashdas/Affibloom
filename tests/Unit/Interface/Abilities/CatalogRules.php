@@ -190,6 +190,9 @@ final class CatalogRules {
 		if ( $ability->spends_quota && ! array_key_exists( 'quota_left_today', $output ) ) {
 			$problems[] = "$name: an ability that spends quota must answer quota_left_today";
 		}
+		if ( $ability->background && ! $ability->spends_quota ) {
+			$problems[] = "$name: background work is refused at the quota reserve, so it must spend quota";
+		}
 		if ( ! $annotations->readonly && array_key_exists( 'html', $output ) ) {
 			$problems[] = "$name: a write must not answer html (a REST concern)";
 		}

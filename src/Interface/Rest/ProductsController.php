@@ -13,6 +13,7 @@ use Affibloom\Application\Amazon\AmazonSearchService;
 use Affibloom\Application\Amazon\SearchRefused;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Products\DuplicateLink;
+use Affibloom\Application\Products\ProductAdd;
 use Affibloom\Application\Products\ProductInUse;
 use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Application\Products\ProductSave;
@@ -53,6 +54,13 @@ final class ProductsController implements Module {
 	private ProductSave $save;
 
 	/**
+	 * Add A New Link (Task AG31).
+	 *
+	 * @var ProductAdd
+	 */
+	private ProductAdd $add;
+
+	/**
 	 * Builds the controller.
 	 *
 	 * @param ProductService       $products         Product use cases.
@@ -62,6 +70,7 @@ final class ProductsController implements Module {
 	 * @param WpSlugConflicts|null $conflicts       Who else uses a saved slug (F24 R5; Task CL3).
 	 */
 	public function __construct( private ProductService $products, private ProductResource $product_resource, private GroupService $groups, private AmazonSearchService $search, ?WpSlugConflicts $conflicts = null ) {
+		$this->add  = new ProductAdd( $products, $search );
 		$this->save = new ProductSave( $products, $groups, null === $conflicts ? null : static fn( string $slug ): ?array => $conflicts->used_by( $slug ) );
 	}
 
@@ -454,7 +463,7 @@ final class ProductsController implements Module {
 		}
 
 		try {
-			$added = $this->products->create_from_url( (string) $request['url'] );
+			$added = $this->add->link( (string) $request['url'] );
 		} catch ( InvalidField $error ) {
 			return FieldError::from( $error );
 		}
@@ -483,19 +492,15 @@ final class ProductsController implements Module {
 	 */
 	private function create_selected( array $asins ): WP_REST_Response|WP_Error {
 		try {
-			$urls = $this->search->selected( get_current_user_id(), $asins );
+			// It stops at the first refusal, as the dialog always has: earlier adds stay.
+			$added = $this->add->from_selections( get_current_user_id(), $asins, true );
 		} catch ( SearchRefused $refused ) {
 			return new WP_Error( 'affibloom_invalid_selection', __( 'Invalid selection. Search again and select the product.', 'affibloom' ), array( 'status' => 400 ) );
 		}
-
-		$ids = array();
-		try {
-			foreach ( $urls as $url ) {
-				$ids[] = (int) $this->products->create_from_url( $url )->product->id;
-			}
-		} catch ( InvalidField $error ) {
-			return FieldError::from( $error );
+		if ( array() !== $added['failed'] ) {
+			return FieldError::from( new InvalidField( 'url', $added['failed'][0]['reason'] ) );
 		}
+		$ids = $added['ids'];
 
 		return new WP_REST_Response(
 			array(

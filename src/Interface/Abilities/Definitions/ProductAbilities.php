@@ -14,6 +14,7 @@ use Affibloom\Application\Dashboard\DashboardQuery;
 use Affibloom\Application\Locations\LocationService;
 use Affibloom\Application\Products\BulkAddService;
 use Affibloom\Application\Products\DuplicateLink;
+use Affibloom\Application\Products\ProductAdd;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Application\Products\ProductSave;
@@ -30,6 +31,7 @@ use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Domain\LinkHealth\AlertListing;
 use Affibloom\Domain\LinkHealth\AlertState;
+use Affibloom\Domain\Product\BulkRun;
 use Affibloom\Domain\Product\LinkKind;
 use Affibloom\Domain\Product\ListOrder;
 use Affibloom\Domain\Product\Placement;
@@ -60,8 +62,9 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @param Closure(): HiddenHosts           $hidden    Builds the set of posts the acting user may not read when an ability runs.
 	 * @param Closure(): ProductSave           $save      Builds the product save when an ability runs.
 	 * @param Closure(): GuardedCatalog        $quota     Builds the Amazon quota guard when an ability runs.
+	 * @param Closure(): ProductAdd            $add       Builds Add A New Link when an ability runs.
 	 */
-	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview, private Closure $dashboard, private Closure $hidden, private Closure $save, private Closure $quota ) {}
+	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview, private Closure $dashboard, private Closure $hidden, private Closure $save, private Closure $quota, private Closure $add ) {}
 
 	/**
 	 * The abilities.
@@ -69,7 +72,7 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->list_products(), $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status(), $this->preview_product(), $this->update_product() );
+		return array( $this->list_products(), $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status(), $this->preview_product(), $this->update_product(), $this->create_products(), $this->start_bulk_add() );
 	}
 
 	/**
@@ -611,6 +614,215 @@ final class ProductAbilities implements AbilityDefinitions {
 			},
 			true
 		);
+	}
+
+	/**
+	 * The create-products ability.
+	 */
+	private function create_products(): Ability {
+		$int = array( 'type' => 'integer' );
+
+		return new Ability(
+			'affibloom/create-products',
+			__( 'Add products', 'affibloom' ),
+			__( 'Adds products as Add A New Link does, with the same rules. Send exactly one of url (a link, or a bare Amazon ASIN, which becomes the product link in the Default Tracking ID\'s store) or search_selections (1 to 10 ASINs from your last search-amazon; one that is not a result you were shown is a 400 and nothing is added). Neither or both is a 400. A new Amazon link may ask Amazon for the item, which spends the day\'s request quota (quota_left_today says what is left). A link the site already has makes no new product: duplicate is true and ids holds the existing product, which is saved again so it becomes the most recently changed one (as the screen does; its name changes only when Amazon\'s error-page title was stored as the name, such as "Sorry!"). Several search_selections are added one by one: failed lists each ASIN that was refused with the reason, ids lists the products added or found, and what was added before a refusal stays added (the adds are not atomic). A link that is not a link is a 422 on url. Answers ids, duplicate (url only; always false for search_selections), failed and quota_left_today. Use update-product to change a product afterwards.', 'affibloom' ),
+			Category::Products,
+			new Annotations( false, false, false, true ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'url'               => array(
+						'type'        => 'string',
+						'maxLength'   => 2000,
+						'description' => __( 'One link, or a bare Amazon ASIN. Leave it out when you send search_selections.', 'affibloom' ),
+					),
+					'search_selections' => array(
+						'type'        => 'array',
+						'items'       => array(
+							'type'      => 'string',
+							'minLength' => 1,
+							'maxLength' => 20,
+						),
+						'minItems'    => 1,
+						'maxItems'    => 10,
+						'uniqueItems' => true,
+						'description' => __( 'ASINs of results from your last search-amazon. Leave it out when you send url.', 'affibloom' ),
+					),
+				),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'ids'              => array(
+						'type'  => 'array',
+						'items' => $int,
+					),
+					'duplicate'        => array( 'type' => 'boolean' ),
+					'failed'           => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'asin'   => array( 'type' => 'string' ),
+								'reason' => array( 'type' => 'string' ),
+							),
+							'required'   => array( 'asin', 'reason' ),
+						),
+					),
+					'quota_left_today' => $int,
+				),
+				'required'   => array( 'ids', 'duplicate', 'failed', 'quota_left_today' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$has_url        = array_key_exists( 'url', $input );
+				$has_selections = array_key_exists( 'search_selections', $input );
+				if ( $has_url === $has_selections ) {
+					throw Errors::invalid_input( __( 'Send exactly one of url or search_selections.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$add = ( $this->add )();
+
+				if ( $has_url ) {
+					$added = $add->from_url( is_string( $input['url'] ) ? $input['url'] : '' );
+
+					return array(
+						'ids'              => array( $added['id'] ),
+						'duplicate'        => $added['duplicate'],
+						'failed'           => array(),
+						'quota_left_today' => ( $this->quota )()->left_today(),
+					);
+				}
+
+				$asins = array();
+				foreach ( is_array( $input['search_selections'] ) ? $input['search_selections'] : array() as $asin ) {
+					if ( is_string( $asin ) ) {
+						$asins[] = $asin;
+					}
+				}
+				$added = $add->from_selections( get_current_user_id(), $asins );
+
+				return array(
+					'ids'              => $added['ids'],
+					'duplicate'        => false,
+					'failed'           => array_map(
+						static fn( array $failure ): array => array(
+							'asin'   => $failure['asin'],
+							'reason' => 'not_stored' === $failure['reason'] ? __( 'The product could not be saved.', 'affibloom' ) : Messages::for_reason( $failure['reason'] ),
+						),
+						$added['failed']
+					),
+					'quota_left_today' => ( $this->quota )()->left_today(),
+				);
+			},
+			array( 'rest:POST /products' ),
+			array(),
+			Confirm::Never,
+			null,
+			'would_remove',
+			null,
+			true
+		);
+	}
+
+	/**
+	 * The start-bulk-add ability.
+	 */
+	private function start_bulk_add(): Ability {
+		$int = array( 'type' => 'integer' );
+
+		return new Ability(
+			'affibloom/start-bulk-add',
+			__( 'Start a bulk add', 'affibloom' ),
+			__( 'Starts a background run that adds up to 10 links, one by one, as the Dashboard\'s Bulk Add does, and answers at once with total (how many links the run has) while the links are added afterwards. Send urls: 1 to 10 links or bare Amazon ASINs, one per item; blank items are ignored, and more than 10 links is refused with a 422 and nothing is started (the screen would silently drop the rest). A line that is not a link counts in the total and is skipped later; a link the site already has makes no new product. Amazon links may ask Amazon for the item, which spends the day\'s request quota; as background work it is refused with a 429 when the day\'s quota is down to the reserve kept for people (quota_left_today says what is left; create-products still works for single links) or when other background jobs fill both of Affibloom\'s slots. Only one run goes at a time: while one is going this is a 409. Follow the run with get-bulk-add-status. With dry_run: true nothing is started or asked of Amazon: it answers total and amazon_links, how many of the links are Amazon links that may spend quota (an upper bound: links the site already has cost none).', 'affibloom' ),
+			Category::Products,
+			new Annotations( false, false, false, true ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'urls'    => array(
+						'type'        => 'array',
+						'items'       => array(
+							'type'      => 'string',
+							'maxLength' => 2000,
+						),
+						'minItems'    => 1,
+						// A wide ceiling for core's check (which would answer 400); the 10-link limit is checked in the ability and answers 422.
+						'maxItems'    => 50,
+						'description' => __( 'The links or bare ASINs to add, 1 to 10 once blank items are left out.', 'affibloom' ),
+					),
+					'dry_run' => Schemas::dry_run(),
+				),
+				'required'             => array( 'urls' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'dry_run'          => array( 'type' => 'boolean' ),
+					'total'            => array(
+						'type'        => 'integer',
+						'description' => __( 'How many links the run has (or would have).', 'affibloom' ),
+					),
+					'quota_left_today' => $int,
+					'amazon_links'     => array(
+						'type'        => 'integer',
+						'description' => __( 'A dry run only: how many of the links are Amazon links that may spend request quota.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'dry_run', 'total', 'quota_left_today' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$total = ( $this->bulk )()->start( self::bulk_lines( $input ) );
+
+				return array(
+					'dry_run'          => false,
+					'total'            => $total,
+					'quota_left_today' => ( $this->quota )()->left_today(),
+				);
+			},
+			array( 'rest:POST /products/bulk', 'cron:affibloom_bulk_add' ),
+			array(),
+			Confirm::Never,
+			null,
+			'would_remove',
+			function ( array $input ): array {
+				$preview = ( $this->bulk )()->preview( self::bulk_lines( $input ) );
+
+				return array(
+					'total'            => $preview['total'],
+					'amazon_links'     => $preview['amazon_links'],
+					'quota_left_today' => ( $this->quota )()->left_today(),
+				);
+			},
+			true,
+			true
+		);
+	}
+
+	/**
+	 * The links of a bulk add, trimmed and without blank items; more than the 10 a run holds is refused.
+	 *
+	 * @param array<string, mixed> $input What the agent sent.
+	 * @return list<string>
+	 * @throws AbilityFailure With 422 when there are more than 10.
+	 */
+	private static function bulk_lines( array $input ): array {
+		$lines = array();
+		foreach ( is_array( $input['urls'] ?? null ) ? $input['urls'] : array() as $line ) {
+			if ( is_string( $line ) && '' !== trim( $line ) ) {
+				$lines[] = trim( $line );
+			}
+		}
+		if ( count( $lines ) > BulkRun::LIMIT ) {
+			$failure = Errors::too_many( __( 'A bulk add takes at most 10 links. Send fewer, or start another run once this one is done.', 'affibloom' ) );
+			throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		}
+
+		return $lines;
 	}
 
 	/**

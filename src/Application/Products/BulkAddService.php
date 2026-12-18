@@ -75,6 +75,29 @@ final class BulkAddService {
 	}
 
 	/**
+	 * What starting a run with these lines would do, read only: nothing is stored, started or asked of Amazon. A line that
+	 * is not a link still counts in the total (the run skips it later, as Lasso does), and an Amazon link counts as one that
+	 * may spend a request; one the site already has, or whose data is stored, would not, so the figure is an upper bound.
+	 *
+	 * @param list<string> $lines One link per line.
+	 * @return array{total: int, amazon_links: int}
+	 */
+	public function preview( array $lines ): array {
+		$run    = BulkRun::start( $lines, (int) ( $this->clock )() );
+		$amazon = 0;
+		foreach ( $run->pending as $link ) {
+			if ( $this->products->is_amazon_link( $link ) ) {
+				++$amazon;
+			}
+		}
+
+		return array(
+			'total'        => $run->total,
+			'amazon_links' => $amazon,
+		);
+	}
+
+	/**
 	 * How the run stands, read only: nothing is woken or scheduled (so an agent can ask as often as it likes).
 	 *
 	 * @return array{running: bool, percent: int, done: int, total: int}

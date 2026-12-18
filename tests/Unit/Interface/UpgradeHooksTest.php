@@ -43,6 +43,9 @@ final class UpgradeHooksTest extends TestCase {
 				return true;
 			}
 			public function release(): void {}
+			public function is_held(): bool {
+				return false;
+			}
 		};
 		$state      = new class( $test ) implements PluginState {
 			public function __construct( private UpgradeHooksTest $test ) {}

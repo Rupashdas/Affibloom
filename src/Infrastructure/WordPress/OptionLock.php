@@ -47,6 +47,13 @@ final class OptionLock implements UpgradeLock {
 	}
 
 	/**
+	 * Whether the lock is held and not yet expired. Only reads.
+	 */
+	public function is_held(): bool {
+		return (int) get_option( $this->name ) >= time();
+	}
+
+	/**
 	 * Creates the option with this lock's expiry, not autoloaded; false when it exists.
 	 */
 	private function add(): bool {
