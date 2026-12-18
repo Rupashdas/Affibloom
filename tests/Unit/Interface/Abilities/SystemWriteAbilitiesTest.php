@@ -114,6 +114,12 @@ final class SystemWriteAbilitiesTest extends TestCase {
 				$this->built[] = 'link_checks';
 
 				return $this->kit->link_check_service();
+			},
+			static function (): never {
+				throw new LogicException( 'table setup is not part of this test' );
+			},
+			static function (): never {
+				throw new LogicException( 'the upgrader is not part of this test' );
 			}
 		) )->abilities();
 	}

@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 95 of 106 built (39 reads, 56 of 67 writes). Next: C.8, AG51.**
+**Abilities: 97 of 106 built (39 reads, 58 of 67 writes). Next: C.8, AG52.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -788,7 +788,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
 | C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), `ffcaa29` (AG49), `3b37e73` (AG49 review fixes) | 3,613 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.8 System | In progress | 1 of 3 (AG50) | 2 of 5 | AG50 (hash in the next commit) | 3,688 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.8 System | In progress | 2 of 3 (AG50, AG51) | 4 of 5 | `c39cc18` (AG50), AG51 (hash in the next commit) | 3,724 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
 
@@ -1535,7 +1535,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG51: `repair-database`, `run-upgrade`
 
-- [ ] Done
+- [x] Done
 
 **Files:** new `src/Application/Shell/TableSetup.php` behind a port (`Domain/Schema/Tables`, implemented by `Infrastructure/Schema/AffibloomTables`): `repair(): list<array{table:string, result:string}>`, the loop in `DbStatusScreen.php:37-60`, which now calls it. `UpgradeCommand` keeps its printing; `Upgrader::run` exists. Tests.
 
@@ -1544,6 +1544,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 - `run-upgrade`: W; **M**. Output: `result` (`nothing`, `locked`, `done` + steps, `failed` + step + message). `failed` answers 500 `affibloom_upgrade_failed`.
 
 **Ledger:** adds `screen:db-status` to `repair-database`'s `covers`.
+
+**As built (differences from the text above):** the port `Domain\Schema\Tables::repair()` answers `list<{table, changes, error}>`, implemented by `AffibloomTables::repair()` (the screen's loop moved there, with its per-table `RuntimeException` catch); `Application\Shell\TableSetup::repair()` answers `list<{table, result: unchanged|changed|failed, lines}>` — `lines` added to the text above, because the screen shows dbDelta's lines; the DB Status screen calls it and renders the same view (pinned by `DbStatusScreenTest`, written first). Repair runs dbDelta for each of the seven tables (creates a missing table, adds missing columns and keys, never drops anything; a test asserts no DROP, TRUNCATE, DELETE or ALTER), then checks the table exists; a failed table is a row with `failed`, not an error, and the other tables still run. `repair-database` is S, W I, no input, `covers screen:db-status`. `run-upgrade` is M (`manage_options`), W, `Confirm::Never`, no input, `covers cli:wp affibloom upgrade`; it answers `nothing` (no lock taken), `locked`, or `done` with `steps`; a failed step is 500 `affibloom_upgrade_failed` with `data` `{result: failed, step, message}`; steps before it stay recorded and the next run (or admin page) starts at that step. The failure message is cleaned before it is answered (text after `query:` cut, secret-like values, quoted segments and file paths hidden, at most 200 characters); the CLI still prints the raw message. Today's 14 steps rebuild tables, re-index button URLs, rewrite `_affibloom_domain` and delete the stored values of retired settings nothing reads; they run unprompted on any admin page load, so the ability stays W and not destructive, and its description lists this — a future step that deletes real data must change that. Live on plugin-dev (restored): repair answered seven `unchanged` rows; `run-upgrade` answered `nothing`, as `wp affibloom upgrade` did; an editor was refused both.
 
 **Commit:** "Let AI agents repair Affibloom's tables and run a pending upgrade"
 

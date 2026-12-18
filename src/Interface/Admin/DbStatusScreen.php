@@ -10,9 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Admin;
 
 use Affibloom\Application\Settings\SettingsService;
-use Affibloom\Infrastructure\Schema\AffibloomTables;
+use Affibloom\Application\Shell\TableSetup;
 use Affibloom\Interface\Template;
-use RuntimeException;
 
 /**
  * The DB Status page (F37 R9-R11, D4, AC5; Task TL4): `admin.php?page=affibloom-db-status`, hidden, in the Settings
@@ -29,26 +28,19 @@ final class DbStatusScreen {
 	 *
 	 * @param Template        $template The templates.
 	 * @param SettingsService $settings The settings, for the band's tabs.
+	 * @param TableSetup      $setup    The tables, repaired as the page loads.
 	 */
-	public function __construct( private Template $template, private SettingsService $settings ) {}
+	public function __construct( private Template $template, private SettingsService $settings, private TableSetup $setup ) {}
 
 	/**
 	 * Prints the page.
 	 */
 	public function render(): void {
-		global $wpdb;
-
 		$rows = array();
-		foreach ( AffibloomTables::all() as $table ) {
-			try {
-				$changes = $table->create();
-				$output  = array() === $changes ? array( __( 'Table already exists.', 'affibloom' ) ) : $changes;
-			} catch ( RuntimeException $failed ) {
-				$output = array( $failed->getMessage() );
-			}
+		foreach ( $this->setup->repair() as $table ) {
 			$rows[] = array(
-				'name'   => $wpdb->prefix . $table->name(),
-				'output' => $output,
+				'name'   => $table['table'],
+				'output' => TableSetup::UNCHANGED === $table['result'] ? array( __( 'Table already exists.', 'affibloom' ) ) : $table['lines'],
 			);
 		}
 

@@ -394,7 +394,10 @@ final class CoverageManifestTest extends TestCase {
 		}
 		self::assertGreaterThanOrEqual( 61, count( $ext ), 'Extension\Api lost methods' );
 
-		return array_values( array_merge( $rest, $cli, $cron, $ext ) );
+		// The screens an ability also covers: an entry point for people that is no REST route, command or hook (Task AG51).
+		$screens = array( 'screen:db-status' );
+
+		return array_values( array_merge( $rest, $cli, $cron, $ext, $screens ) );
 	}
 
 	/**

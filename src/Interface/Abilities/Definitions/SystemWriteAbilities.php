@@ -12,11 +12,15 @@ namespace Affibloom\Interface\Abilities\Definitions;
 use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Jobs\RunNow;
 use Affibloom\Application\LinkHealth\LinkCheckService;
+use Affibloom\Application\Shell\TableSetup;
+use Affibloom\Application\Upgrade\Upgrader;
+use Affibloom\Application\Upgrade\UpgradeResult;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
+use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
 use Closure;
@@ -26,7 +30,8 @@ use Closure;
  * WP-Cron runs (the Amazon import, the scheduled price refresh, the link check, the link index's daily pass, the geni.us
  * clean-up), through the same `RunNow` bodies as the cron handlers, behind the same lock, job slots and CPU guard;
  * `run-cleanup-task` deletes the click rows over 400 days or the logs over 14 days now, as the daily event does, with a
- * preview that only counts.
+ * preview that only counts. Task AG51 adds `repair-database` (the DB Status page's table repair, S) and `run-upgrade` (the
+ * pending upgrade steps now, M).
  */
 final class SystemWriteAbilities implements AbilityDefinitions {
 
@@ -39,8 +44,10 @@ final class SystemWriteAbilities implements AbilityDefinitions {
 	 * @param Closure(): RunNow           $run_now      Builds the runner when an ability runs.
 	 * @param Closure(): GuardedCatalog   $quota        Builds the Amazon quota guard when an ability runs.
 	 * @param Closure(): LinkCheckService $link_checks  Builds the link check (to tell whether a pass may ask Amazon) when an ability runs.
+	 * @param Closure(): TableSetup       $table_setup  Builds the table repair when an ability runs.
+	 * @param Closure(): Upgrader         $upgrader     Builds the upgrade routine when an ability runs.
 	 */
-	public function __construct( private Closure $run_now, private Closure $quota, private Closure $link_checks ) {}
+	public function __construct( private Closure $run_now, private Closure $quota, private Closure $link_checks, private Closure $table_setup, private Closure $upgrader ) {}
 
 	/**
 	 * The abilities.
@@ -48,7 +55,7 @@ final class SystemWriteAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->run_background_task(), $this->run_cleanup_task() );
+		return array( $this->run_background_task(), $this->run_cleanup_task(), $this->repair_database(), $this->run_upgrade() );
 	}
 
 	/**
@@ -185,6 +192,103 @@ final class SystemWriteAbilities implements AbilityDefinitions {
 			'would_remove',
 			// Only reads: a COUNT of the click rows, the log files listed, never the delete.
 			fn( array $input ): array => ( $this->run_now )()->cleanup_count( is_string( $input['task'] ?? null ) ? $input['task'] : '' )
+		);
+	}
+
+	/**
+	 * The repair-database ability.
+	 */
+	private function repair_database(): Ability {
+		$text = array( 'type' => 'string' );
+
+		return new Ability(
+			'affibloom/repair-database',
+			__( 'Repair Affibloom\'s database tables', 'affibloom' ),
+			__( 'Creates every Affibloom database table that is missing and adds the columns and keys a table lacks, as loading the DB Status page does: each table\'s definition is given to WordPress\'s dbDelta, which never drops a table, a column or a row and changes no stored data. It makes no outside call and spends no Amazon quota. It answers tables: one row per table, in a fixed order, with table (its full name, with the site\'s prefix), result and lines. result is unchanged (the table was already as defined; nothing was changed and lines is empty), changed (the table was created, or columns or keys were added; lines says what dbDelta did) or failed (the table could not be made; lines holds the database\'s reason). A table that fails does not stop the others, and the call still succeeds, so read every row\'s result. A repeat call changes nothing more. Use get-system-status first to see which tables are missing; to run pending upgrade steps, which also create tables, use run-upgrade. It takes no input and needs the settings right.', 'affibloom' ),
+			Category::System,
+			new Annotations( false, false, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'tables' => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'table'  => $text + array( 'description' => __( 'The table\'s full name, with the site\'s prefix.', 'affibloom' ) ),
+								'result' => array(
+									'type'        => 'string',
+									'enum'        => array( TableSetup::UNCHANGED, TableSetup::CHANGED, TableSetup::FAILED ),
+									'description' => __( 'unchanged, changed (created, or columns or keys added) or failed (could not be made).', 'affibloom' ),
+								),
+								'lines'  => array(
+									'type'        => 'array',
+									'items'       => $text,
+									'description' => __( 'What dbDelta did (changed), or why the table could not be made (failed); empty when unchanged.', 'affibloom' ),
+								),
+							),
+							'required'   => array( 'table', 'result', 'lines' ),
+						),
+					),
+				),
+				'required'   => array( 'tables' ),
+			),
+			Permissions::settings(),
+			fn(): array => array( 'tables' => ( $this->table_setup )()->repair() ),
+			array( 'screen:db-status' )
+		);
+	}
+
+	/**
+	 * The run-upgrade ability.
+	 */
+	private function run_upgrade(): Ability {
+		return new Ability(
+			'affibloom/run-upgrade',
+			__( 'Run Affibloom\'s pending database upgrade now', 'affibloom' ),
+			__( 'Runs the numbered database steps the site has not run yet, now, as the next admin page and wp affibloom upgrade would. The steps are Affibloom\'s own: they create or extend its tables (nothing is dropped), fill derived data (each product\'s base domain, the index of its buttons\' links) and remove the stored values of settings Affibloom retired, which nothing reads. They are not wrapped in a transaction. It runs one at a time behind a lock that a request that died gives up after five minutes. It answers result: nothing (no step is pending, so nothing was run or changed, and no lock was taken), locked (another upgrade holds the lock; nothing was run, and a later call may run: this is an answer, not an error) or done (with steps, the numbers of the steps that ran, in order; each is recorded as soon as it finishes). get-system-status says whether one is pending (upgrade_pending). If a step fails the call is refused with 500 affibloom_upgrade_failed: step is its number and message its error, made safe to show (quoted values, SQL after "query:", file paths and secrets are taken out, and it is cut at 200 characters), also as data.step and data.message. The steps before it stay done and recorded; the failed step may have changed part of what it was doing before it failed, and the next call, or the next admin page, starts again at it, so its steps are written to be run again. It takes no input, makes no outside call and spends no Amazon quota. It needs manage_options (an administrator), which is more than the settings right.', 'affibloom' ),
+			Category::System,
+			new Annotations( false, false, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'result' => array(
+						'type'        => 'string',
+						'enum'        => array( UpgradeResult::NOTHING, UpgradeResult::LOCKED, UpgradeResult::DONE ),
+						'description' => __( 'nothing (none pending), locked (another upgrade is running) or done. A failed step is the 500 error, not an answer.', 'affibloom' ),
+					),
+					'steps'  => array(
+						'type'        => 'array',
+						'items'       => array( 'type' => 'integer' ),
+						'description' => __( 'Only when result is done: the numbers of the steps that ran.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'result' ),
+			),
+			Permissions::admin(),
+			function (): array {
+				$result = ( $this->upgrader )()->run();
+				if ( UpgradeResult::FAILED === $result->status ) {
+					$failure = Errors::upgrade_failed( $result->failed_step, $result->message );
+					throw $failure;
+				}
+
+				return UpgradeResult::DONE === $result->status ? array(
+					'result' => $result->status,
+					'steps'  => $result->steps,
+				) : array( 'result' => $result->status );
+			},
+			array( 'cli:wp affibloom upgrade' )
 		);
 	}
 }

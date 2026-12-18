@@ -30,7 +30,7 @@ return array(
 		// Design 6.3: WP-CLI. A command with subcommands is one key; the others cover the rest of it.
 		// `check-links` is one key, covered by check-product-link (AG42, `--product`) and run-background-task (AG50, `--all` is its link_check_pass).
 		// `links` is one key, covered by rebuild-link-index (AG49); `links status` → get-link-index-status; `links detect` → detect-affiliate-network.
-		'cli:wp affibloom upgrade'                        => 'affibloom/run-upgrade',
+		// `upgrade` is covered by run-upgrade (AG51). The DB Status screen, `screen:db-status`, is repair-database's covers (CoverageManifestTest adds the screens to its inventory).
 
 		// Design 6.4: cron. All covered (AG50): run-background-task covers the seven hooks it runs a pass of, and `affibloom_daily` also
 		// carries the click_retention and log_prune clean-ups (run-cleanup-task covers it too; a covers key must be a key of the

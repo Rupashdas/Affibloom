@@ -501,7 +501,7 @@ final class AgentSettingsReadGuardTest extends TestCase {
 
 	/**
 	 * The guide's "Who may call what" section lists, for each level (P manage products, S manage settings, IB insert boxes,
-	 * P or IB), the abilities that need it, and names the abilities that also need edit_post on the post they are given.
+	 * P or IB, M manage_options), the abilities that need it, and names the abilities that also need edit_post on the post they are given.
 	 * Every one of those statements is run against the permission callback in the definition, and every registered
 	 * ability is in exactly one level.
 	 */
@@ -513,6 +513,7 @@ final class AgentSettingsReadGuardTest extends TestCase {
 			'S'       => array( array( Capabilities::SETTINGS ), array( array( Capabilities::PRODUCTS ), array( Capabilities::INSERT_BOXES ) ) ),
 			'IB'      => array( array( Capabilities::INSERT_BOXES ), array( array( Capabilities::PRODUCTS ), array( Capabilities::SETTINGS ) ) ),
 			'P or IB' => array( array( Capabilities::PRODUCTS ), array( array( Capabilities::SETTINGS ) ) ),
+			'M'       => array( array( 'manage_options' ), array( array( Capabilities::SETTINGS ), array( Capabilities::PRODUCTS ), array( Capabilities::INSERT_BOXES ) ) ),
 		);
 		$said   = array();
 		$extra  = array();

@@ -34,7 +34,7 @@ final class PermissionMatrixTest extends TestCase {
 
 	/**
 	 * What each level lets in. P is the right to manage products, S the right to manage settings, IB the right to insert
-	 * boxes (edit_posts), P/IB is either of P and IB.
+	 * boxes (edit_posts), P/IB is either of P and IB, M is manage_options (an administrator only: Settings, Permissions never opens it).
 	 *
 	 * | level | administrator | Editor, Permission = Administrator | Author |
 	 * |-------|---------------|------------------------------------|--------|
@@ -42,6 +42,7 @@ final class PermissionMatrixTest extends TestCase {
 	 * | S     | yes           | no                                 | no     |
 	 * | IB    | yes           | yes                                | yes    |
 	 * | P/IB  | yes           | yes                                | yes    |
+	 * | M     | yes           | no                                 | no     |
 	 */
 	private const LEVELS = array(
 		'P'    => array(
@@ -63,6 +64,11 @@ final class PermissionMatrixTest extends TestCase {
 			self::ADMIN  => true,
 			self::EDITOR => true,
 			self::AUTHOR => true,
+		),
+		'M'    => array(
+			self::ADMIN  => true,
+			self::EDITOR => false,
+			self::AUTHOR => false,
 		),
 	);
 
@@ -148,6 +154,8 @@ final class PermissionMatrixTest extends TestCase {
 		'affibloom/remove-icon'                => 'S',
 		'affibloom/run-background-task'        => 'S',
 		'affibloom/run-cleanup-task'           => 'S',
+		'affibloom/repair-database'           => 'S',
+		'affibloom/run-upgrade'               => 'M',
 		'affibloom/get-settings'               => 'S',
 		'affibloom/get-display-settings'       => 'S',
 		'affibloom/preview-display'            => 'S',
@@ -272,7 +280,7 @@ final class PermissionMatrixTest extends TestCase {
 
 		$this->assertSame( array(), array_values( array_diff( $names, array_keys( self::MATRIX ) ) ), 'An ability with no row in the permission matrix' );
 		$this->assertSame( array(), array_values( array_diff( array_keys( self::MATRIX ), $names ) ), 'A row for an ability that is not registered' );
-		$this->assertCount( 95, $names );
+		$this->assertCount( 97, $names );
 		foreach ( self::MATRIX as $name => $level ) {
 			$this->assertArrayHasKey( $level, self::LEVELS, $name );
 		}
@@ -289,7 +297,7 @@ final class PermissionMatrixTest extends TestCase {
 				++$checked;
 			}
 		}
-		$this->assertSame( 95 * 3, $checked );
+		$this->assertSame( 97 * 3, $checked );
 	}
 
 	public function test_a_person_with_no_right_at_all_is_refused_everything(): void {
@@ -304,7 +312,8 @@ final class PermissionMatrixTest extends TestCase {
 		$all = self::registered();
 		$this->act_as( self::EDITOR, 'editor' );
 		foreach ( $all as $name => $ability ) {
-			$this->assertTrue( ( $ability->permission )( self::input( $name ) ), "$name for an Editor when Permission is Editor" );
+			// manage_options is no Affibloom right: the Permissions setting never opens an M ability.
+			$this->assertSame( 'M' !== self::MATRIX[ $name ], ( $ability->permission )( self::input( $name ) ), "$name for an Editor when Permission is Editor" );
 		}
 		$this->act_as( self::AUTHOR, 'editor' );
 		foreach ( $all as $name => $ability ) {
@@ -312,7 +321,7 @@ final class PermissionMatrixTest extends TestCase {
 		}
 		$this->act_as( self::AUTHOR, 'author' );
 		foreach ( $all as $name => $ability ) {
-			$this->assertTrue( ( $ability->permission )( self::input( $name ) ), "$name for an Author when Permission is Author" );
+			$this->assertSame( 'M' !== self::MATRIX[ $name ], ( $ability->permission )( self::input( $name ) ), "$name for an Author when Permission is Author" );
 		}
 	}
 

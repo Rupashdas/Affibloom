@@ -62,6 +62,7 @@ use Affibloom\Application\Logs\LoggedCatalog;
 use Affibloom\Application\Logs\LogReader;
 use Affibloom\Application\Schema\EditorSchema;
 use Affibloom\Application\Schema\TableRepair;
+use Affibloom\Application\Shell\TableSetup;
 use Affibloom\Infrastructure\Schema\AffibloomTables;
 use Affibloom\Infrastructure\WordPress\OptionRepairState;
 use Affibloom\Domain\Lifecycle\DataInventory;
@@ -1179,7 +1180,7 @@ final class Plugin {
 				new TablesScreen( $this->template(), $this->table_service(), $notice ),
 				new TableScreen( $this->template(), $this->table_service(), $choices ),
 				new LogsScreen( $this->template(), $settings, $this->file_log(), $notice ),
-				new DbStatusScreen( $this->template(), $settings ),
+				new DbStatusScreen( $this->template(), $settings, new TableSetup( new AffibloomTables() ) ),
 				new SetupScreen( $this->template(), $settings, $display, $choices, $amazon ),
 				$extensions
 			),
@@ -1243,6 +1244,8 @@ final class Plugin {
 					link_index_rebuild: fn(): LinkIndexRebuild => $this->link_index_rebuild(),
 					icon_service: static fn(): IconService => $icons,
 					run_now: fn(): RunNow => $this->run_now(),
+					table_setup: static fn(): TableSetup => new TableSetup( new AffibloomTables() ),
+					upgrader: static fn(): Upgrader => $upgrader,
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(

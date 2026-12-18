@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Infrastructure\Schema;
 
 use Affibloom\Application\Schema\Schema;
+use Affibloom\Domain\Schema\Tables;
 use Affibloom\Infrastructure\WordPress\TableAmazonProductRepository;
 use Affibloom\Infrastructure\WordPress\TableAmazonShortLinkRepository;
 use Affibloom\Infrastructure\WordPress\TableClickStore;
@@ -17,13 +18,14 @@ use Affibloom\Infrastructure\WordPress\TableDetectedLinkRepository;
 use Affibloom\Infrastructure\WordPress\TableLinkIssueRepository;
 use Affibloom\Infrastructure\WordPress\TableLinkLocationRepository;
 use Affibloom\Infrastructure\WordPress\TableVariantRepository;
+use RuntimeException;
 
 /**
  * Affibloom's tables as they are defined now (F37 R10, D4; Task TL4): each repository's TABLE and COLUMNS, the same
  * definitions the Migrator's steps create. The DB Status page runs them on load and the table repair after an error.
  * A table added to the plugin is added here (DataInventoryTest checks the names match DataInventory::TABLES).
  */
-final class AffibloomTables implements Schema {
+final class AffibloomTables implements Schema, Tables {
 
 	/**
 	 * Every table.
@@ -54,6 +56,33 @@ final class AffibloomTables implements Schema {
 		}
 
 		return $changes;
+	}
+
+	/**
+	 * Creates every missing table and adds what a table lacks (the DB Status page's loop; Task AG51); a table that cannot
+	 * be made is reported, and the rest still run.
+	 *
+	 * @return list<array{table: string, changes: list<string>, error: string}>
+	 */
+	public function repair(): array {
+		global $wpdb;
+
+		$rows = array();
+		foreach ( self::all() as $table ) {
+			$row = array(
+				'table'   => $wpdb->prefix . $table->name(),
+				'changes' => array(),
+				'error'   => '',
+			);
+			try {
+				$row['changes'] = $table->create();
+			} catch ( RuntimeException $failed ) {
+				$row['error'] = $failed->getMessage();
+			}
+			$rows[] = $row;
+		}
+
+		return $rows;
 	}
 
 	/**

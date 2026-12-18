@@ -44,7 +44,10 @@ final class Table {
 	public function create(): array {
 		global $wpdb;
 
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		// WordPress loads dbDelta() on demand; a unit test stubs it.
+		if ( ! function_exists( 'dbDelta' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		}
 
 		$table   = $wpdb->prefix . $this->name;
 		$changes = dbDelta( "CREATE TABLE {$table} (\n{$this->columns}\n) {$this->collation()};" );
