@@ -45,6 +45,8 @@ final class Messages {
 			'invalid_name' => __( 'Give the field a title of 1 to 80 characters.', 'affibloom' ),
 			'invalid_type' => __( 'Choose a field type.', 'affibloom' ),
 			'not_found'    => __( 'That field does not exist.', 'affibloom' ),
+			// A built-in field takes only a new title (F26 D4); the abilities refuse the rest where the screen ignores it.
+			'field_built_in_locked' => __( 'A built-in field can only be renamed.', 'affibloom' ),
 			// The Fields area (Task FL2): Lasso's "Title is required." (settings.js 3191-3241), now also under the dialog's
 			// title, where Lasso says nothing; and the description's 1,000 characters (F26 D8).
 			'field_title_required'   => __( 'Title is required.', 'affibloom' ),

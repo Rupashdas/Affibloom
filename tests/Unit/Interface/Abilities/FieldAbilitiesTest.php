@@ -63,11 +63,11 @@ final class FieldAbilitiesTest extends TestCase {
 		return $id;
 	}
 
-	public function test_the_two_abilities_and_what_they_cover(): void {
+	public function test_the_two_read_abilities_and_what_they_cover(): void {
 		$list = $this->ability( 'affibloom/list-fields' );
 		$get  = $this->ability( 'affibloom/get-field' );
 
-		$this->assertCount( 2, $this->abilities() );
+		$this->assertCount( 5, $this->abilities() );
 		foreach ( array( $list, $get ) as $ability ) {
 			$this->assertSame( Category::Fields, $ability->category );
 			$this->assertTrue( $ability->annotations->readonly );
@@ -178,7 +178,7 @@ final class FieldAbilitiesTest extends TestCase {
 			}
 		) )->abilities();
 
-		$this->assertCount( 2, $abilities );
+		$this->assertCount( 5, $abilities );
 		$this->assertSame( 0, $built );
 	}
 }

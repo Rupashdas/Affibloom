@@ -59,11 +59,6 @@ return array(
 		'rest:POST /tour/done'                            => 'affibloom/dismiss-notice',
 		'rest:POST /icons'                                => 'affibloom/add-icon',
 		'rest:DELETE /icons/(?P<class>[a-z0-9_-]+)'       => 'affibloom/remove-icon',
-		'rest:POST /fields/(?P<id>\d+)'                   => 'affibloom/update-field',
-		'rest:PUT /fields/(?P<id>\d+)'                    => 'affibloom/update-field',
-		'rest:PATCH /fields/(?P<id>\d+)'                  => 'affibloom/update-field',
-		'rest:DELETE /fields/(?P<id>\d+)'                 => 'affibloom/delete-field',
-		'rest:POST /fields'                               => 'affibloom/create-field',
 		'rest:POST /link-index/rebuild'                   => 'affibloom/rebuild-link-index',
 		'rest:POST /jobs/run-due'                         => 'affibloom/run-due-jobs',
 
@@ -94,8 +89,6 @@ return array(
 		// Design 6.5: Extension API.
 		'ext:Api::save_settings'                          => 'affibloom/update-settings',
 		'ext:Api::save_display'                           => 'affibloom/update-display-settings',
-		'ext:Api::create_field'                           => 'affibloom/create-field',
-		'ext:Api::rename_field'                           => 'affibloom/update-field',
 		'ext:Api::amazon_product'                         => 'affibloom/lookup-amazon-item',
 		'ext:Api::import_amazon_product'                  => 'affibloom/import-amazon-data',
 		'ext:Api::save_view'                              => 'affibloom/save-view',

@@ -145,7 +145,7 @@ final class FieldsService {
 	 * @param int   $usage How many products have it.
 	 * @return array{id: int, name: string, type: string, type_label: string, description: string, built_in: bool, usage: int}
 	 */
-	private function entry( Field $field, int $usage ): array {
+	public function entry( Field $field, int $usage ): array {
 		return $this->row( $field ) + array(
 			'built_in' => $field->built_in,
 			'usage'    => $usage,
@@ -235,20 +235,55 @@ final class FieldsService {
 	 * @throws InvalidField  When the title, the kind or the description breaks its rule.
 	 */
 	public function edit( int $id, string $name, string $type, string $description ): Field {
+		$field = $this->get( $id );
+
+		return $this->change(
+			$id,
+			null !== $field && $field->built_in
+				? array( 'name' => $name )
+				: array(
+					'name'        => $name,
+					'type'        => $type,
+					'description' => $description,
+				)
+		);
+	}
+
+	/**
+	 * Changes a field, each key only when sent: a key left out keeps what is stored (the abilities' partial update and the
+	 * Extension API's rename). A built-in field takes only its title: a kind or a description sent for it is refused, where
+	 * edit() ignores them. A created field's kind must be one a field can be created with.
+	 *
+	 * @param int                                                       $id      The field's ID.
+	 * @param array{name?: string, type?: string, description?: string} $partial What to change.
+	 * @throws FieldNotFound When there is no such field.
+	 * @throws InvalidField  When a key breaks its rule; nothing is stored.
+	 */
+	public function change( int $id, array $partial ): Field {
 		$library = $this->library->load();
 		$field   = $library->find( $id );
 		if ( null === $field ) {
 			throw new FieldNotFound( 'No such field.' );
 		}
+		$name = $partial['name'] ?? $field->name;
 
 		if ( $field->built_in ) {
+			if ( array_key_exists( 'type', $partial ) ) {
+				throw new InvalidField( 'type', 'field_built_in_locked' );
+			}
+			if ( array_key_exists( 'description', $partial ) ) {
+				throw new InvalidField( 'description', 'field_built_in_locked' );
+			}
 			$library = $library->rename( $id, $name );
 		} else {
-			$kind = FieldType::tryFrom( $type );
-			if ( null === $kind || ! $kind->is_choosable() ) {
-				throw new InvalidField( 'type', 'invalid_type' );
+			$kind = $field->type;
+			if ( array_key_exists( 'type', $partial ) ) {
+				$kind = FieldType::tryFrom( $partial['type'] );
+				if ( null === $kind || ! $kind->is_choosable() ) {
+					throw new InvalidField( 'type', 'invalid_type' );
+				}
 			}
-			$library = $library->update( $id, $name, $kind, $description );
+			$library = $library->update( $id, $name, $kind, $partial['description'] ?? $field->description );
 		}
 		$this->library->save( $library );
 

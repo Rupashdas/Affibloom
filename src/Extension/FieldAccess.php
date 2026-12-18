@@ -71,12 +71,11 @@ final class FieldAccess {
 	 * @throws InvalidArgumentException When there is no such field or the name is refused.
 	 */
 	public function rename( int $id, string $name ): void {
-		$field = $this->fields->get( $id );
-		if ( null === $field ) {
+		if ( null === $this->fields->get( $id ) ) {
 			throw new InvalidArgumentException( esc_html( "No field $id." ) );
 		}
 		try {
-			$this->fields->edit( $id, $name, $field->type->value, $field->description );
+			$this->fields->change( $id, array( 'name' => $name ) );
 		} catch ( InvalidField $refused ) {
 			throw new InvalidArgumentException( esc_html( $refused->field . ': ' . $refused->reason ) );
 		}

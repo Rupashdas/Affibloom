@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 56 of 106 built (39 reads, 17 of 67 writes). Next: C.3, AG35.**
+**Abilities: 59 of 106 built (39 reads, 20 of 67 writes). Next: C.3, AG36.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -783,7 +783,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 |---|---|---|---|---|---|
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.2 Products | Done, approved 2026-12-19 | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.3 Groups, fields, views | In progress | 1 of 3 (AG34) | 7 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), AG34 (hash in the next commit) | 2,735 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.3 Groups, fields, views | In progress | 2 of 3 (AG34, AG35) | 10 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), AG35 (hash in the next commit) | 2,800 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.4 Tables | Not started | 0 of 4 | 0 of 14 | — | — |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
 | C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
@@ -1179,7 +1179,7 @@ All are P.
 
 ## Task AG35: Field writes (3)
 
-- [ ] Done
+- [x] Done
 
 **Files:** `FieldsService` (new `change( int $id, array $partial )`); `FieldsController`; `FieldAccess::rename` uses `change`; `Definitions/FieldAbilities.php`; tests.
 
@@ -1187,6 +1187,8 @@ All are P.
 - `create-field`: W. `name`, `type` (enum = `FieldType::choosable()`), `description`. Output: the field row.
 - `update-field`: W I. `id`, `name`?, `type`?, `description`?; partial; built-in fields take `name` only, other keys give 422.
 - `delete-field`: D. `id`, `confirm`. Refusals: 409 `affibloom_field_built_in`, 409 `affibloom_field_in_use` (trashed products count).
+
+**As built (differences from the text above):** `FieldsController` keeps calling `edit()`, now a thin wrapper over `change()`, because REST ignores `type` and `description` on a built-in field and must answer as before; the ability refuses them instead with 422 `affibloom_invalid_field` (new reason `field_built_in_locked`, "A built-in field can only be renamed."). `create-field` and `update-field` answer the `list-fields` row; `delete-field` is `Confirm::Always`. Names are capped at 80 characters (`Field::NAME_MAX`) and descriptions at 1,000.
 
 **Commit:** "Let AI agents create, rename and delete fields"
 

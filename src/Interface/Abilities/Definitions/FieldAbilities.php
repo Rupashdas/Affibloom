@@ -10,10 +10,13 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Abilities\Definitions;
 
 use Affibloom\Application\Fields\FieldsService;
+use Affibloom\Domain\Fields\Field;
+use Affibloom\Domain\Fields\FieldType;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
+use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
@@ -38,9 +41,19 @@ final class FieldAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		$int   = array( 'type' => 'integer' );
-		$text  = array( 'type' => 'string' );
-		$field = array(
+		return array_merge( $this->reads(), $this->writes() );
+	}
+
+	/**
+	 * The schema of a field's row, as list-fields and the write abilities answer it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function field_schema(): array {
+		$int  = array( 'type' => 'integer' );
+		$text = array( 'type' => 'string' );
+
+		return array(
 			'type'       => 'object',
 			'properties' => array(
 				'id'          => $int,
@@ -53,6 +66,17 @@ final class FieldAbilities implements AbilityDefinitions {
 			),
 			'required'   => array( 'id', 'name', 'type', 'type_label', 'description', 'built_in', 'usage' ),
 		);
+	}
+
+	/**
+	 * The two read abilities.
+	 *
+	 * @return list<Ability>
+	 */
+	private function reads(): array {
+		$int   = array( 'type' => 'integer' );
+		$text  = array( 'type' => 'string' );
+		$field = self::field_schema();
 
 		return array(
 			new Ability(
@@ -140,6 +164,173 @@ final class FieldAbilities implements AbilityDefinitions {
 				},
 				array()
 			),
+		);
+	}
+
+	/**
+	 * The three write abilities (Task AG35), through the same FieldsService as the Fields screens' REST routes.
+	 *
+	 * @return list<Ability>
+	 */
+	private function writes(): array {
+		return array( $this->create_field(), $this->update_field(), $this->delete_field() );
+	}
+
+	/**
+	 * The properties the field writes take, the same lengths storage keeps.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	private static function details(): array {
+		return array(
+			'name'        => array(
+				'type'        => 'string',
+				'maxLength'   => Field::NAME_MAX,
+				'description' => __( 'The field\'s name, 1 to 80 characters.', 'affibloom' ),
+			),
+			'type'        => array(
+				'type'        => 'string',
+				'enum'        => array_map( static fn( FieldType $type ): string => $type->value, FieldType::choosable() ),
+				'description' => __( 'What the field holds.', 'affibloom' ),
+			),
+			'description' => array(
+				'type'        => 'string',
+				'maxLength'   => Field::DESCRIPTION_MAX,
+				'description' => __( 'What the field is for, at most 1,000 characters.', 'affibloom' ),
+			),
+		);
+	}
+
+	/**
+	 * What a call sent, cleaned as the Fields screens' REST routes clean it; a key not sent is not in the answer.
+	 *
+	 * @param array<string, mixed> $input What the agent sent.
+	 * @return array{name?: string, type?: string, description?: string}
+	 */
+	private static function sent( array $input ): array {
+		$sent = array();
+		if ( is_string( $input['name'] ?? null ) ) {
+			$sent['name'] = sanitize_text_field( $input['name'] );
+		}
+		if ( is_string( $input['type'] ?? null ) ) {
+			$sent['type'] = $input['type'];
+		}
+		if ( is_string( $input['description'] ?? null ) ) {
+			$sent['description'] = sanitize_textarea_field( $input['description'] );
+		}
+
+		return $sent;
+	}
+
+	/**
+	 * The create-field ability.
+	 */
+	private function create_field(): Ability {
+		return new Ability(
+			'affibloom/create-field',
+			__( 'Create a field', 'affibloom' ),
+			__( 'Makes a new custom field in the library, as the Fields screen\'s Create Field does. Send name and type (required) and, if you like, description. The name is trimmed and may be at most 80 characters; the description may be at most 1,000. A blank name or a long one is refused with 422 (code affibloom_invalid_field, the message under name) and nothing is made. The field is not added to any product: do that with set-product-fields. Answers the new field as list-fields shows it.', 'affibloom' ),
+			Category::Fields,
+			new Annotations( false, false, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => self::details(),
+				'required'             => array( 'name', 'type' ),
+			),
+			self::field_schema(),
+			Permissions::products(),
+			function ( array $input ): array {
+				$sent    = self::sent( $input );
+				$service = ( $this->fields )();
+
+				return $service->entry( $service->create( $sent['name'] ?? '', $sent['type'] ?? '', $sent['description'] ?? '' ), 0 );
+			},
+			array( 'rest:POST /fields', 'ext:Api::create_field' )
+		);
+	}
+
+	/**
+	 * The update-field ability.
+	 */
+	private function update_field(): Ability {
+		return new Ability(
+			'affibloom/update-field',
+			__( 'Change a field', 'affibloom' ),
+			__( 'Changes a field\'s name, type, description, or any of them. A key you leave out keeps what the field has; a description sent as an empty string clears it. Changing the type touches no product\'s stored value. A built-in field takes only a new name: sending its type or description is refused with 422 (code affibloom_invalid_field) and nothing is changed. A blank name, one over 80 characters, or a description over 1,000 is refused the same way. An unknown field is a 404. Answers the field as list-fields shows it.', 'affibloom' ),
+			Category::Fields,
+			new Annotations( false, false, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array( 'id' => self::id() ) + self::details(),
+				'required'             => array( 'id' ),
+			),
+			self::field_schema(),
+			Permissions::products(),
+			function ( array $input ): array {
+				$service = ( $this->fields )();
+				$id      = (int) ( $input['id'] ?? 0 );
+				$field   = $service->change( $id, self::sent( $input ) );
+
+				return $service->entry( $field, $service->usage_of( $id ) );
+			},
+			array( 'rest:POST /fields/(?P<id>\d+)', 'rest:PUT /fields/(?P<id>\d+)', 'rest:PATCH /fields/(?P<id>\d+)', 'ext:Api::rename_field' )
+		);
+	}
+
+	/**
+	 * The delete-field ability.
+	 */
+	private function delete_field(): Ability {
+		return new Ability(
+			'affibloom/delete-field',
+			__( 'Delete a field', 'affibloom' ),
+			__( 'Deletes a field from the library for good, as the Fields screen does. A built-in field cannot be deleted: the call is refused with 409 (code affibloom_field_built_in). A field any product has is refused with 409 (code affibloom_field_in_use), trashed products included, so take it off those products first. Nothing is changed when it is refused. Without confirm: true the call is refused with a 400 and deletes nothing; send confirm: true only after the user agreed. An unknown field is a 404. Answers the id it deleted.', 'affibloom' ),
+			Category::Fields,
+			new Annotations( false, true, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'      => self::id(),
+					'confirm' => Schemas::confirm(),
+				),
+				'required'             => array( 'id' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'id' => array( 'type' => 'integer' ),
+				),
+				'required'   => array( 'id' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$id = (int) ( $input['id'] ?? 0 );
+				( $this->fields )()->delete( $id );
+
+				return array( 'id' => $id );
+			},
+			array( 'rest:DELETE /fields/(?P<id>\d+)' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The `id` input of a field.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function id(): array {
+		return array(
+			'type'        => 'integer',
+			'minimum'     => 1,
+			'description' => __( "The field's id, from list-fields.", 'affibloom' ),
 		);
 	}
 }
