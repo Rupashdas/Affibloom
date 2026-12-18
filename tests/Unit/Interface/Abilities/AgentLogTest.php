@@ -130,8 +130,6 @@ final class AgentLogTest extends TestCase {
 		return array(
 			'false'         => array( array( 'confirm' => false ) ),
 			'missing'       => array( array() ),
-			'string "true"' => array( array( 'confirm' => 'true' ) ),
-			'one'           => array( array( 'confirm' => 1 ) ),
 		);
 	}
 

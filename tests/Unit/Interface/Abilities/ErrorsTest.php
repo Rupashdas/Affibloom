@@ -284,8 +284,12 @@ final class ErrorsTest extends TestCase {
 		$this->assertSame( array( 'affibloom_amazon_unavailable', 503, Messages::for_reason( 'amazon_unavailable' ) ), array( $unavailable->error_code, $unavailable->status, $unavailable->getMessage() ) );
 	}
 
-	public function test_an_invalid_argument_is_a_422_with_its_own_message(): void {
-		$failure = Errors::from( new InvalidArgumentException( 'name: required' ) );
+	public function test_a_plain_invalid_argument_is_not_in_the_map(): void {
+		$this->assertNull( Errors::from( new InvalidArgumentException( 'name: required' ) ) );
+	}
+
+	public function test_an_extension_refusal_is_a_422_with_its_own_message(): void {
+		$failure = Errors::extension_refusal( new InvalidArgumentException( 'name: required' ) );
 
 		$this->assertSame( 'affibloom_invalid_input', $failure->error_code );
 		$this->assertSame( 422, $failure->status );

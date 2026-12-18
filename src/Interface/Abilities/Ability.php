@@ -35,7 +35,7 @@ final class Ability {
 	 * @param Confirm                                                        $confirm       When the call needs `confirm: true`.
 	 * @param Closure(array<string, mixed>): list<array<string, mixed>>|null $confirm_check For `Confirm::When`: the items this call would remove or change; it only reads.
 	 * @param string                                                         $confirm_key   Where a refusal lists them: `would_remove` or `would_change`.
-	 * @param Closure(array<string, mixed>): array<string, mixed>|null       $preview  What a `dry_run: true` call answers; it only reads and never calls the write method.
+	 * @param Closure(array<string, mixed>): array<string, mixed>|null       $preview  What a `dry_run: true` call answers; it only reads and never calls the write method. Its answer (plus `dry_run: true`) must satisfy the output schema, so `required` may list only keys both the preview and `execute` return, and the schema must declare a `dry_run` boolean.
 	 * @param bool                                                           $spends_quota  Whether it spends Amazon's request quota.
 	 */
 	public function __construct(

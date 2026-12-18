@@ -62,12 +62,12 @@ final class Runner {
 			$input   = is_array( $input ) ? $input : array();
 			$dry_run = $input['dry_run'] ?? false;
 
-			if ( true === $dry_run ) {
-				return $this->dry_run( $ability, $input );
+			// WordPress 7.1 does not sanitize ability input, so a client may send "true" or 1: refuse it, and run nothing, rather than guess.
+			if ( ! is_bool( $dry_run ) || ! in_array( $input['confirm'] ?? null, array( null, false, true ), true ) ) {
+				return $this->refuse( $ability, self::not_boolean() );
 			}
-			if ( false !== $dry_run ) {
-				// Not a boolean: the schema refuses it; if it got here, a preview or a write must not guess.
-				return $this->refuse( $ability, Errors::no_dry_run() );
+			if ( $dry_run ) {
+				return $this->dry_run( $ability, $input );
 			}
 
 			try {
@@ -83,6 +83,13 @@ final class Runner {
 
 			return $answer;
 		};
+	}
+
+	/**
+	 * The refusal for a `dry_run` or `confirm` that is not a JSON boolean (the answer a client that stringifies values needs).
+	 */
+	private static function not_boolean(): WP_Error {
+		return new WP_Error( 'affibloom_invalid_input', __( 'dry_run and confirm must be JSON true or false.', 'affibloom' ), array( 'status' => 400 ) );
 	}
 
 	/**

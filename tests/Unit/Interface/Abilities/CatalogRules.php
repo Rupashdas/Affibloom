@@ -207,6 +207,16 @@ final class CatalogRules {
 		if ( $annotations->destructive && Confirm::Never === $ability->confirm ) {
 			$problems[] = "$name: a destructive ability needs the confirm policy Always or When";
 		}
+		if ( Confirm::Always === $ability->confirm && ! $annotations->destructive ) {
+			$problems[] = "$name: the confirm policy Always needs the destructive annotation";
+		}
+		if ( ! in_array( $ability->confirm_key, array( 'would_remove', 'would_change' ), true ) ) {
+			$problems[] = "$name: confirm_key must be would_remove or would_change";
+		}
+		if ( null !== $ability->preview && 'boolean' !== ( $output['dry_run']['type'] ?? null ) ) {
+			// Core validates the dry-run answer against the output schema, which has additionalProperties: false.
+			$problems[] = "$name: the output schema must declare a dry_run boolean (the ability has a preview)";
+		}
 		if ( Confirm::When === $ability->confirm && null === $ability->confirm_check ) {
 			$problems[] = "$name: the confirm policy When needs a confirm_check";
 		}

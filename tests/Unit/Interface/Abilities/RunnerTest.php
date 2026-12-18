@@ -2,6 +2,7 @@
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
 use Affibloom\Application\Logs\Logger;
+use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Domain\Logs\LogType;
 use Affibloom\Interface\Abilities\AbilityFailure;
 use Affibloom\Interface\Abilities\AgentLog;
@@ -24,6 +25,17 @@ final class RunnerTest extends TestCase {
 		parent::setUp();
 		\Brain\Monkey\Functions\when( '__' )->returnArg();
 	}
+
+	/** The write abilities' output schema: what a preview and `execute` may answer. */
+	private const OUTPUT = array(
+		'type'                 => 'object',
+		'additionalProperties' => false,
+		'properties'           => array(
+			'done'         => array( 'type' => 'boolean' ),
+			'would_remove' => array( 'type' => 'integer' ),
+			'dry_run'      => array( 'type' => 'boolean' ),
+		),
+	);
 
 	private static function ability( Closure $permission, Closure $execute ): Ability {
 		return new Ability( 'affibloom/get-thing', 'Get thing', 'Gets a thing.', Category::System, Annotations::read(), array(), array(), $permission, $execute );
@@ -247,6 +259,7 @@ final class RunnerTest extends TestCase {
 			),
 			$answer
 		);
+		$this->assertSame( array(), OutputSchema::violations( self::OUTPUT, $answer ) );
 		$this->assertSame( 1, $previews );
 		$this->assertSame( 0, $writes );
 	}
@@ -260,6 +273,7 @@ final class RunnerTest extends TestCase {
 
 			$this->assertIsArray( $answer );
 			$this->assertTrue( $answer['dry_run'] );
+			$this->assertSame( array(), OutputSchema::violations( self::OUTPUT, $answer ) );
 			$this->assertSame( 0, $writes );
 		}
 	}
@@ -276,6 +290,7 @@ final class RunnerTest extends TestCase {
 		);
 
 		$this->assertSame( 0, $writes );
+		$this->assertSame( array(), OutputSchema::violations( self::OUTPUT, $answer ) );
 		$this->assertTrue( $answer['dry_run'] );
 	}
 
@@ -300,7 +315,7 @@ final class RunnerTest extends TestCase {
 	}
 
 	public function test_always_without_confirm_writes_nothing(): void {
-		foreach ( array( array(), array( 'confirm' => false ), array( 'confirm' => 'true' ), array( 'dry_run' => false ) ) as $input ) {
+		foreach ( array( array(), array( 'confirm' => false ), array( 'confirm' => null ), array( 'dry_run' => false ) ) as $input ) {
 			$writes  = 0;
 			$ability = self::write( Confirm::Always, null, null, $writes );
 
@@ -381,7 +396,7 @@ final class RunnerTest extends TestCase {
 		$this->assertSame( array( 'done' => true ), ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'confirm' => true ) ) );
 	}
 
-	public function test_a_dry_run_without_a_preview_is_ignored_as_input(): void {
+	public function test_a_dry_run_without_a_preview_is_refused_and_writes_nothing(): void {
 		// The schema leaves dry_run out of an ability with no preview, so the Runner should never see it. If it does, it refuses
 		// with a 400 and runs nothing, rather than writing for a caller who asked only to look.
 		foreach ( array( Confirm::Never, Confirm::Always ) as $policy ) {
@@ -402,24 +417,107 @@ final class RunnerTest extends TestCase {
 		}
 	}
 
-	public function test_a_dry_run_that_is_not_a_boolean_writes_nothing(): void {
-		$writes  = 0;
-		$ability = self::write( Confirm::Never, null, static fn(): array => array(), $writes );
+	public function test_a_dry_run_that_is_not_a_boolean_is_refused_and_writes_nothing(): void {
+		foreach ( array( 'true', 'false', 1, 0, array() ) as $value ) {
+			$writes  = 0;
+			$ability = self::write( Confirm::Never, null, static fn(): array => array(), $writes );
 
-		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'dry_run' => 'true' ) );
+			$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'dry_run' => $value ) );
 
-		$this->assertSame( 'affibloom_invalid_input', $result->get_error_code() );
-		$this->assertSame( 0, $writes );
+			$this->assertInstanceOf( WP_Error::class, $result );
+			$this->assertSame( 'affibloom_invalid_input', $result->get_error_code() );
+			$this->assertSame( 'dry_run and confirm must be JSON true or false.', $result->get_error_message() );
+			$this->assertSame( array( 'status' => 400 ), $result->get_error_data() );
+			$this->assertSame( 0, $writes );
+		}
+	}
+
+	public function test_a_confirm_that_is_not_a_boolean_is_refused_and_writes_nothing(): void {
+		foreach ( array( 'true', 'false', 1, 0, array( 'x' ) ) as $value ) {
+			foreach ( array( Confirm::Always, Confirm::When ) as $policy ) {
+				$writes  = 0;
+				$ability = self::write( $policy, static fn(): array => array( array( 'id' => 1 ) ), null, $writes );
+
+				$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'confirm' => $value ) );
+
+				$this->assertInstanceOf( WP_Error::class, $result );
+				$this->assertSame( 'affibloom_invalid_input', $result->get_error_code() );
+				$this->assertSame( 'dry_run and confirm must be JSON true or false.', $result->get_error_message() );
+				$this->assertSame( array( 'status' => 400 ), $result->get_error_data() );
+				$this->assertSame( 0, $writes );
+			}
+		}
 	}
 
 	public function test_a_policy_never_ignores_destructive_and_runs(): void {
 		$writes  = 0;
-		$ability = self::write( Confirm::Never, null, null, $writes );
+		$ability = new Ability(
+			'affibloom/set-things',
+			'Set things',
+			'Sets things.',
+			Category::System,
+			new Annotations( false, true, false, false ),
+			array(),
+			self::OUTPUT,
+			static fn(): bool => true,
+			static function () use ( &$writes ): array {
+				++$writes;
+				return array( 'done' => true );
+			}
+		);
 
 		$this->assertSame( array( 'done' => true ), ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() ) );
+		$this->assertSame( 1, $writes );
 	}
 
-	public function test_an_exception_the_rest_layer_answers_keeps_its_code_and_status(): void {
+	public function test_a_throwing_confirm_check_runs_nothing_and_answers_failed(): void {
+		$writes  = 0;
+		$ability = self::write(
+			Confirm::When,
+			static function (): array {
+				throw new RuntimeException( 'check broke' );
+			},
+			null,
+			$writes
+		);
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_failed', $result->get_error_code() );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_a_throwing_preview_on_an_always_refusal_runs_nothing(): void {
+		$writes  = 0;
+		$ability = self::write(
+			Confirm::Always,
+			null,
+			static function (): array {
+				throw new RuntimeException( 'preview broke' );
+			},
+			$writes
+		);
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_failed', $result->get_error_code() );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_a_plain_invalid_argument_answers_failed_and_is_logged_with_its_class(): void {
+		$lines   = array();
+		$log     = new AgentLog(
+			new class( $lines ) implements Logger {
+				public function __construct( private array &$lines ) {}
+				public function write( LogType $type, string $message, bool $force = false ): void {
+					$this->lines[] = $message;
+				}
+			},
+			static fn(): string => 'admin',
+			static fn(): bool => true
+		);
 		$ability = self::ability(
 			static fn(): bool => true,
 			static function (): array {
@@ -427,10 +525,24 @@ final class RunnerTest extends TestCase {
 			}
 		);
 
+		$result = ( new Runner( $log ) )->execute( $ability )( array() );
+
+		$this->assertSame( 'affibloom_failed', $result->get_error_code() );
+		$this->assertSame( array( 'status' => 500 ), $result->get_error_data() );
+		$this->assertSame( array( 'admin affibloom/get-thing error InvalidArgumentException: name: required' ), $lines );
+	}
+
+	public function test_an_exception_the_rest_layer_answers_keeps_its_code_and_status(): void {
+		$ability = self::ability(
+			static fn(): bool => true,
+			static function (): array {
+				throw new ProductNotFound();
+			}
+		);
+
 		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() );
 
-		$this->assertSame( 'affibloom_invalid_input', $result->get_error_code() );
-		$this->assertSame( 'name: required', $result->get_error_message() );
-		$this->assertSame( array( 'status' => 422 ), $result->get_error_data() );
+		$this->assertSame( 'affibloom_not_found', $result->get_error_code() );
+		$this->assertSame( array( 'status' => 404 ), $result->get_error_data() );
 	}
 }

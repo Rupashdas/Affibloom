@@ -64,8 +64,8 @@ final class AbilitiesModule implements Module {
 	}
 
 	/**
-	 * The meta an ability is registered with: public (WordPress 7.2's high-level flag, which connectors such as the MCP
-	 * Adapter fall back to), shown in REST and public to every MCP connector, with its own `meta`
+	 * The meta an ability is registered with: public (WordPress 7.2's high-level flag, which connectors fall back to),
+	 * shown in REST and public to every connector, with its own `meta`
 	 * merged over those defaults. Its annotations always come from its `Annotations` object, whatever `meta` says, so
 	 * what a connector is told about an ability can never differ from what the Runner enforces.
 	 *

@@ -161,10 +161,20 @@ final class Errors {
 			$e instanceof RefreshFailed => self::refresh_failed( $e ),
 			// AmazonController refusal; the card's `state` is not in the exception.
 			$e instanceof CredentialsNotValidated => self::credentials_refused( $e ),
-			// The Extension adapters' "field: reason" codes, which are Affibloom's own words.
-			$e instanceof InvalidArgumentException => self::answer( new WP_Error( 'affibloom_invalid_input', $e->getMessage(), array( 'status' => 422 ) ) ),
 			default => null,
 		};
+	}
+
+	/**
+	 * The answer for an Extension adapter's refusal, an `\InvalidArgumentException` whose message is a "field: reason" in
+	 * Affibloom's own words: 422 `affibloom_invalid_input` with that message. Not part of `from()`, because about thirty
+	 * other places throw `\InvalidArgumentException` (settings, templates, core's HTTP library) for a bug the agent cannot fix. An
+	 * ability calls this explicitly, around its Extension adapter calls only, and throws the result.
+	 *
+	 * @param InvalidArgumentException $e What the Extension adapter threw.
+	 */
+	public static function extension_refusal( InvalidArgumentException $e ): AbilityFailure {
+		return new AbilityFailure( 'affibloom_invalid_input', $e->getMessage(), 422 );
 	}
 
 	/**

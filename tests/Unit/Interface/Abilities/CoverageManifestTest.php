@@ -218,6 +218,10 @@ final class CoverageManifestTest extends TestCase {
 			'confirm required'              => array( static fn(): array => array( self::ability( array( 'confirm' => Confirm::Always, 'input_schema' => self::with_properties( 'confirm', true ) ) ) ), 'confirm must not be required' ),
 			'dry_run required'              => array( static fn(): array => array( self::ability( array( 'preview' => static fn( array $input ): array => array(), 'input_schema' => self::with_properties( 'dry_run', true ) ) ) ), 'dry_run must not be required' ),
 			'destructive, policy Never'     => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, true, false, false ) ) ) ), 'policy Always or When' ),
+			'a preview, no dry_run in the output' => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, true, false, false ), 'confirm' => Confirm::Always, 'input_schema' => self::with_properties( array( 'confirm', 'dry_run' ) ), 'preview' => static fn( array $input ): array => array(), 'output_schema' => self::output( 'would_remove' ) ) ) ), 'output schema must declare a dry_run boolean' ),
+			'dry_run in the output, not a boolean' => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, true, false, false ), 'confirm' => Confirm::Always, 'input_schema' => self::with_properties( array( 'confirm', 'dry_run' ) ), 'preview' => static fn( array $input ): array => array(), 'output_schema' => array( 'type' => 'object', 'properties' => array( 'dry_run' => array( 'type' => 'string' ) ) ) ) ) ), 'output schema must declare a dry_run boolean' ),
+			'confirm_key not would_remove or would_change' => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, true, false, false ), 'confirm' => Confirm::Always, 'input_schema' => self::with_properties( 'confirm' ), 'confirm_key' => 'would_delete' ) ) ), 'confirm_key must be would_remove or would_change' ),
+			'policy Always, not destructive' => array( static fn(): array => array( self::ability( array( 'confirm' => Confirm::Always, 'input_schema' => self::with_properties( 'confirm' ) ) ) ), 'policy Always needs the destructive annotation' ),
 			'When without a check'          => array( static fn(): array => array( self::ability( array( 'confirm' => Confirm::When, 'input_schema' => self::with_properties( 'confirm' ) ) ) ), 'needs a confirm_check' ),
 		);
 	}
@@ -242,11 +246,26 @@ final class CoverageManifestTest extends TestCase {
 				'input_schema'  => self::with_properties( array( 'confirm', 'dry_run' ) ),
 				'confirm'       => Confirm::Always,
 				'preview'       => static fn( array $input ): array => array(),
-				'output_schema' => self::output( 'would_remove' ),
+				'output_schema' => self::output( 'would_remove', 'dry_run' ),
 			)
 		);
 
 		self::assertSame( array(), CatalogRules::problems( array( $ability ) ) );
+	}
+
+	public function test_both_confirm_keys_pass(): void {
+		foreach ( array( 'would_remove', 'would_change' ) as $key ) {
+			$ability = self::ability(
+				array(
+					'annotations'   => new Annotations( false, true, false, false ),
+					'input_schema'  => self::with_properties( 'confirm' ),
+					'confirm'       => Confirm::Always,
+					'confirm_key'   => $key,
+				)
+			);
+
+			self::assertSame( array(), CatalogRules::problems( array( $ability ) ), $key );
+		}
 	}
 
 	public function test_a_when_write_with_a_check_and_a_quota_spender_pass(): void {
@@ -408,6 +427,7 @@ final class CoverageManifestTest extends TestCase {
 				'meta'          => array(),
 				'confirm'       => Confirm::Never,
 				'confirm_check' => null,
+				'confirm_key'   => 'would_remove',
 				'preview'       => null,
 				'spends_quota'  => false,
 			),
@@ -428,7 +448,7 @@ final class CoverageManifestTest extends TestCase {
 			$parts['meta'],
 			$parts['confirm'],
 			$parts['confirm_check'],
-			'would_remove',
+			$parts['confirm_key'],
 			$parts['preview'],
 			$parts['spends_quota'],
 		);
@@ -456,11 +476,16 @@ final class CoverageManifestTest extends TestCase {
 	 *
 	 * @return array<string, mixed>
 	 */
-	private static function output( string $property ): array {
-		return array(
+	private static function output( string ...$properties ): array {
+		$schema = array(
 			'type'       => 'object',
-			'properties' => array( $property => array( 'type' => 'integer' ) ),
+			'properties' => array(),
 		);
+		foreach ( $properties as $property ) {
+			$schema['properties'][ $property ] = array( 'type' => 'dry_run' === $property ? 'boolean' : 'integer' );
+		}
+
+		return $schema;
 	}
 
 	/**

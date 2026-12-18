@@ -890,7 +890,7 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 
 ## Review Focus (part 3)
 
-1. **A destructive call without `confirm: true`** changes nothing, whoever calls it and through whichever path. → `RunnerTest::test_an_unconfirmed_destructive_call_runs_no_service` (exists); each destructive ability's `*_without_confirm_*` test; AG57 through both connectors.
+1. **A destructive call without `confirm: true`** changes nothing, whoever calls it and through whichever path. → `RunnerTest::test_always_without_confirm_writes_nothing` and `AgentLogTest::test_a_destructive_ability_without_confirm_true_is_refused_and_logged` (exist); each destructive ability's `*_without_confirm_*` test; AG57 through both connectors.
 2. **A user without the right capability** is refused every write, including through a connector:
    - an Author for P and S writes;
    - an Editor while Permission is Administrator;

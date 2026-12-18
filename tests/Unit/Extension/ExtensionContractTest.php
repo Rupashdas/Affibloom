@@ -179,7 +179,7 @@ final class ExtensionContractTest extends TestCase {
 		Functions\when( 'sanitize_text_field' )->alias( 'trim' );
 		Functions\when( 'sanitize_title' )->alias( 'strtolower' );
 		Functions\when( 'wp_kses_post' )->returnArg();
-		Functions\when( 'is_wp_error' )->justReturn( false );
+		Functions\when( 'is_wp_error' )->alias( static fn( $value ): bool => $value instanceof \WP_Error );
 	}
 
 	/**
@@ -417,7 +417,7 @@ final class ExtensionContractTest extends TestCase {
 		self::assertSame( array( 'button' ), $refused );
 		self::assertSame( '#111111', $this->api->display_settings()['grid']['palette']['main'] );
 		self::assertSame( 2, $this->api->display_settings()['columns'] );
-		$this->refusal( fn () => $this->api->save_display( 'nope', array() ) );
+		self::assertSame( 'Unknown display type nope.', $this->refusal( fn () => $this->api->save_display( 'nope', array() ) ) );
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
@@ -453,7 +453,7 @@ final class ExtensionContractTest extends TestCase {
 		self::assertSame( 'name: field_title_required', $this->refusal( fn () => $this->api->create_field( '', 'text' ) ) );
 		self::assertSame( 'No field 4242.', $this->refusal( fn () => $this->api->rename_field( 4242, 'X' ) ) );
 		self::assertSame( 'No published product 999.', $this->refusal( fn () => $this->api->set_product_field_rows( 999, array() ) ) );
-		self::assertNotSame( '', $this->refusal( fn () => $this->api->set_product_field_rows( $product, array( array( 'field' => 4242, 'value' => 'x' ) ) ) ) );
+		self::assertSame( 'field: not_found', $this->refusal( fn () => $this->api->set_product_field_rows( $product, array( array( 'field' => 4242, 'value' => 'x' ) ) ) ) );
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------
@@ -508,7 +508,9 @@ final class ExtensionContractTest extends TestCase {
 	public function test_set_group_members_with_one_unpublished_product_throws_invalid_argument( bool $cron ): void {
 		$this->run_as( $cron );
 		$published  = $this->product( 'a' );
-		$unpublished = 4242; // A draft is no published product: the repository does not find it.
+		// The in-memory fake has no draft status, so a missing ID stands for the unpublished product; tools/extension-contract.php
+		// covers a real draft on a live site.
+		$unpublished = 4242;
 		$id         = $this->api->create_group( 'Best shoes', '' );
 		$this->api->set_group_members( $id, array( $published ) );
 
@@ -536,7 +538,7 @@ final class ExtensionContractTest extends TestCase {
 		self::assertSame( '$89.99', $stored['price'] );
 		self::assertTrue( $stored['is_prime'] );
 		self::assertSame( 'imported', $stored['source'] );
-		self::assertNotSame( '', $this->refusal( fn () => $this->api->import_amazon_product( 'nope', 'us', array() ) ) );
+		self::assertSame( 'Not an ASIN and store: nope, us.', $this->refusal( fn () => $this->api->import_amazon_product( 'nope', 'us', array() ) ) );
 	}
 
 	/**
@@ -1039,7 +1041,9 @@ final class ExtensionContractTest extends TestCase {
 	 */
 	public function test_tie_link_ties_a_link_to_a_draft_product( bool $cron ): void {
 		$this->run_as( $cron );
-		$draft = 4242; // Not in the published list: the access holds no product repository to ask.
+		// The in-memory fake has no draft status, so a missing ID stands for the draft; tools/extension-contract.php covers a real
+		// draft on a live site. It is not in the published list: the access holds no product repository to ask.
+		$draft = 4242;
 		self::assertNull( $this->products->get( $draft ) );
 		$this->locations->replace_host( 7, array( $this->link_row( 1, 0 ) ) );
 
