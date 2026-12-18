@@ -11,7 +11,7 @@ namespace Affibloom\Domain\Export;
 
 /**
  * Lasso's formula guard (`sanitize_spreadsheet_cell`; F11 R28, F22 R61): a cell whose text, after leading spaces, starts
- * with `=`, `+`, `@`, or a `-` not followed by a digit gets a leading tab, so a spreadsheet shows it as text. Taken out
+ * with `=`, `+`, `@`, or a `-` that is not a plain negative number (`-12`, `-12.5`) gets a leading tab, so a spreadsheet shows it as text. Taken out
  * of the broken-links export on its second use (Task O9), with Lasso's leading-space rule it had missed.
  */
 final class SpreadsheetCell {
@@ -22,6 +22,8 @@ final class SpreadsheetCell {
 	 * @param string $cell The cell.
 	 */
 	public static function guard( string $cell ): string {
-		return 1 === preg_match( '/^(?:[=+@]|-(?!\d))/', ltrim( $cell ) ) ? "\t" . $cell : $cell;
+		$text = ltrim( $cell );
+
+		return 1 === preg_match( '/^(?:[=+@]|-(?!\d+(?:\.\d+)?\z))/', $text ) ? "\t" . $cell : $cell;
 	}
 }

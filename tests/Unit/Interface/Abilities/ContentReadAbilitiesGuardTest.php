@@ -32,6 +32,8 @@ use Affibloom\Infrastructure\WordPress\BoxDetector;
 use Affibloom\Infrastructure\WordPress\WpPostSlugGuard;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
+use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
+use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Front\ClickScript;
@@ -70,7 +72,7 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 	);
 
 	/** The strings that name the post the user cannot read, or what is in it. */
-	private const SECRETS = array( 'SECRETTITLE', 'SECRETANCHOR', 'secret.example', 'secret-post', '?p=8', 'SecretCat' );
+	private const SECRETS = array( 'SECRETTITLE', 'SECRETANCHOR', 'secret.example', 'secret-post', '?p=8', 'SecretCat', 'SUGGESTEDSECRET' );
 
 	/** @var list<string> The capabilities the acting user holds. */
 	private array $caps = array( 'affibloom_products' );
@@ -83,6 +85,9 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 
 	/** @var list<array{int, int}> What the posts index was asked: offset, limit. */
 	private array $index_asked = array();
+
+	/** @var list<list<int>> The hosts each opportunities query and each posts-index page was told to leave out. */
+	private array $left_out = array();
 
 	private InMemoryProductRepository $repo;
 
@@ -150,19 +155,51 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 	private function fill_repository(): void {
 		$repo = $this->opportunities;
 		$repo->method( 'links' )->willReturnCallback(
-			fn( OpportunityQuery $q ): OpportunityPage => new OpportunityPage(
-				array(
-					new Opportunity( $this->place( 1, 'https://shop.test/a', 'Public anchor' ), 'shop.test', 7, 'Public post', 'https://site.test/p', 5, 'Product' ),
-					new Opportunity( $this->place( 2 ), 'secret.example', 8, 'SECRETTITLE', 'https://site.test/?p=8', 5, 'Product' ),
-				),
-				2,
-				$q->page
-			)
+			function ( OpportunityQuery $q ): OpportunityPage {
+				$this->left_out[] = $q->hidden;
+				$rows             = array_values(
+					array_filter(
+						array(
+							new Opportunity( $this->place( 1, 'https://shop.test/a', 'Public anchor' ), 'shop.test', 7, 'Public post', 'https://site.test/p', 5, 'Product' ),
+							new Opportunity( $this->place( 2 ), 'secret.example', 8, 'SECRETTITLE', 'https://site.test/?p=8', 5, 'Product' ),
+						),
+						static fn( Opportunity $row ): bool => ! in_array( $row->host_id, $q->hidden, true )
+					)
+				);
+
+				return new OpportunityPage( $rows, count( $rows ), $q->page );
+			}
 		);
-		$repo->method( 'domains' )->willReturn( new OpportunityPage( array( new DomainCount( 'shop.test', 3, 'Product' ) ), 1, 1 ) );
-		$repo->method( 'domain_links' )->willReturn( new OpportunityPage( array( new DetectedLink( $this->place( 3 ), 8, 'SECRETTITLE', 'https://site.test/?p=8', true, 'secret.example', 5, 'Product' ) ), 1, 1 ) );
-		$repo->method( 'content' )->willReturn( new OpportunityPage( array( new ContentRow( 8, 'SECRETTITLE', 'https://site.test/?p=8', '2026-01-01 00:00:00', 4, 1 ), new ContentRow( 7, 'Public post', 'https://site.test/p', '2026-01-01 00:00:00', 4, 1 ) ), 2, 1 ) );
-		$repo->method( 'post_links' )->willReturn( new OpportunityPage( array( new DetectedLink( $this->place( 4 ), 8, 'SECRETTITLE', 'https://site.test/?p=8' ) ), 1, 1 ) );
+		$repo->method( 'domains' )->willReturnCallback(
+			function ( OpportunityQuery $q ): OpportunityPage {
+				$this->left_out[] = $q->hidden;
+
+				return new OpportunityPage( array( new DomainCount( 'shop.test', 3, 'Product' ) ), 1, 1 );
+			}
+		);
+		$repo->method( 'domain_links' )->willReturnCallback(
+			function ( string $domain, OpportunityQuery $q ): OpportunityPage {
+				$this->left_out[] = $q->hidden;
+				$rows             = in_array( 8, $q->hidden, true ) ? array() : array( new DetectedLink( $this->place( 3 ), 8, 'SECRETTITLE', 'https://site.test/?p=8', true, 'secret.example', 5, 'Product' ) );
+
+				return new OpportunityPage( $rows, count( $rows ), 1 );
+			}
+		);
+		$repo->method( 'content' )->willReturnCallback(
+			function ( OpportunityQuery $q ): OpportunityPage {
+				$this->left_out[] = $q->hidden;
+				$rows             = array_values(
+					array_filter(
+						array( new ContentRow( 8, 'SECRETTITLE', 'https://site.test/?p=8', '2026-01-01 00:00:00', 4, 1 ), new ContentRow( 7, 'Public post', 'https://site.test/p', '2026-01-01 00:00:00', 4, 1 ) ),
+						static fn( ContentRow $row ): bool => ! in_array( $row->host_id, $q->hidden, true )
+					)
+				);
+
+				return new OpportunityPage( $rows, count( $rows ), 1 );
+			}
+		);
+		// A post's links are only ever the readable post asked for (the unreadable one is a 403 before this is read).
+		$repo->method( 'post_links' )->willReturnCallback( fn( int $post, OpportunityQuery $q ): OpportunityPage => new OpportunityPage( array( new DetectedLink( $this->place( 4, 'https://shop.test/p', 'Public anchor' ), $post, 'Public post', 'https://site.test/p' ) ), 1, 1 ) );
 
 		$post = static fn( string $id, string $title, string $url ): array => array(
 			'host_id'       => $id,
@@ -192,7 +229,14 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 				8 => 'SecretCat',
 			)
 		);
-		$repo->method( 'suggestions' )->willReturn( array() );
+		$repo->method( 'suggestions' )->willReturn(
+			array(
+				'secret.example' => array(
+					'id'    => 5,
+					'title' => 'SUGGESTEDSECRET',
+				),
+			)
+		);
 		$repo->method( 'export_count' )->willReturn( 2 );
 	}
 
@@ -218,11 +262,13 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 			public function first( int $limit ): array {
 				return $this->page( 0, $limit );
 			}
-			public function page( int $offset, int $limit ): array {
-				$this->test->index_asked( $offset, $limit );
+			public function page( int $offset, int $limit, array $hidden = array() ): array {
+				$this->test->index_asked( $offset, $limit, $hidden );
+				$kept = array_values( array_diff( array( 8, 7, 6 ), $hidden ) );
+
 				return array(
-					'ids'   => array_slice( array( 8, 7, 6 ), $offset, $limit ),
-					'total' => 3,
+					'ids'   => array_slice( $kept, $offset, $limit ),
+					'total' => count( $kept ),
 				);
 			}
 		};
@@ -236,10 +282,11 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 		$cloak    = new CloakTargetPreview( new CloakResolver( $this->repo, new InMemoryVariantRepository() ), $settings, new WpPostSlugGuard(), $sub_ids );
 		$rendered = new RenderedLinks( new InMemoryLinkLocations(), new InMemoryProductRepository() );
 		$public   = new PublicLinks( $settings );
-		$inspect  = new PostLinkInspector( new LinkAttributesFilter( $rendered, $public ), new DisplayRenderFilter( $rendered, $settings ), new ClickScript( 'https://site.test/p/', '1', $settings ), new BoxDetector(), $public );
+		$inspect  = new PostLinkInspector( new LinkAttributesFilter( $rendered, $public ), new DisplayRenderFilter( $rendered, $settings ), new ClickScript( 'https://site.test/p/', '1', $settings ), new BoxDetector(), $public, $settings );
 
 		$abilities = array_merge(
-			( new ContentAbilities( $never, static fn() => $builder, static fn(): int => 1797588000, static fn() => $index, static fn() => $network, static fn() => $cloak, static fn() => $inspect ) )->abilities(),
+			( new ContentAbilities( $never, static fn() => $builder, static fn(): int => 1797588000, static fn() => $index, static fn() => new HiddenHosts( static fn( int $limit ): array => array( 6, 7, 8 ) ) ) )->abilities(),
+			( new LinkAbilities( static fn() => $network, static fn() => $cloak, static fn() => $inspect ) )->abilities(),
 			( new ReportAbilities( fn() => $this->kit->query(), static fn(): int => 1797588000, $never, $never, $never, $never, static fn(): IssueLinksExport => $issues, static fn(): ContentExport => $content, static fn(): CsvBuilder => $csv ) )->abilities()
 		);
 		$named     = array();
@@ -252,8 +299,14 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 		return $named;
 	}
 
-	public function index_asked( int $offset, int $limit ): void {
+	/**
+	 * Called by the fake posts index.
+	 *
+	 * @param list<int> $hidden The hosts the ability told it to leave out.
+	 */
+	public function index_asked( int $offset, int $limit, array $hidden = array() ): void {
 		$this->index_asked[] = array( $offset, $limit );
+		$this->left_out[]    = $hidden;
 	}
 
 	private function ability( string $name ): Ability {
@@ -461,9 +514,30 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 			}
 			$this->assertSame( array(), OutputSchema::violations( $this->ability( 'affibloom/list-opportunities' )->output_schema, $answer ), json_encode( $input ) );
 		}
-		$hidden_rows = $this->run_ability( 'affibloom/list-opportunities', array( 'kind' => 'content' ) )['items'];
-		$this->assertSame( array( 8, 7 ), array_column( $hidden_rows, 'post_id' ), 'The row stays, so the counts are right.' );
-		$this->assertSame( array( '', 'Public post' ), array_column( $hidden_rows, 'title' ) );
+		$content = $this->run_ability( 'affibloom/list-opportunities', array( 'kind' => 'content' ) );
+		$this->assertSame( array( 7 ), array_column( $content['items'], 'post_id' ), 'A post the user cannot read is not listed.' );
+		$this->assertSame( 1, $content['total'], 'Nor counted.' );
+		$links = $this->run_ability( 'affibloom/list-opportunities', array() );
+		$this->assertSame( array( 7 ), array_column( $links['items'], 'post_id' ) );
+		$this->assertSame( 1, $links['total'] );
+	}
+
+	public function test_the_hosts_a_user_cannot_read_are_taken_out_of_the_query_for_every_kind_that_lists_posts(): void {
+		foreach ( array( array(), array( 'kind' => 'domains' ), array( 'kind' => 'domain_links', 'domain' => 'shop.test' ), array( 'kind' => 'content', 'search' => 'SECRETTITLE' ) ) as $input ) {
+			$this->left_out = array();
+			$this->assertIsArray( $this->run_ability( 'affibloom/list-opportunities', $input ), json_encode( $input ) );
+			$this->assertSame( array( array( 8 ) ), $this->left_out, json_encode( $input ) . ' reads the index once, without post 8.' );
+		}
+	}
+
+	public function test_a_user_who_may_read_every_post_leaves_none_out(): void {
+		$this->hidden   = array();
+		$this->left_out = array();
+
+		$answer = $this->run_ability( 'affibloom/list-opportunities', array() );
+
+		$this->assertSame( array( array() ), $this->left_out );
+		$this->assertSame( array( 7, 8 ), array_column( $answer['items'], 'post_id' ) );
 	}
 
 	public function test_a_post_that_cannot_be_read_is_never_named_by_the_content_export_in_json_or_csv(): void {
@@ -485,16 +559,39 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 		}
 	}
 
+	public function test_the_content_export_blanks_everything_but_the_ids_of_a_post_that_cannot_be_read(): void {
+		$answer = $this->run_ability(
+			'affibloom/export-data',
+			array(
+				'dataset' => 'content-opportunities',
+				'format'  => 'json',
+			)
+		);
+
+		$this->assertIsArray( $answer );
+		$rows = array_column( $answer['items'], null, 'post_id' );
+		foreach ( array( 'post_title', 'post_url', 'post_categories', 'post_modified', 'content_link_clicks', 'anchor_text', 'anchor_context', 'destination_url', 'link_domain', 'link_type', 'suggested_product_title' ) as $column ) {
+			$this->assertSame( '', $rows['8'][ $column ], "$column of a post the user cannot read" );
+		}
+		foreach ( array( 'post_title', 'post_url', 'post_categories', 'post_modified', 'content_link_clicks', 'anchor_text', 'destination_url', 'link_domain', 'link_type' ) as $column ) {
+			$this->assertNotSame( '', $rows['7'][ $column ], "$column of a readable post is kept" );
+		}
+		$this->assertSame( '8', $rows['8']['post_id'] );
+		$this->assertSame( '12', $rows['8']['link_location_id'], 'The ids stay.' );
+	}
+
 	public function test_a_post_that_cannot_be_read_is_never_named_by_the_posts_that_use_affibloom(): void {
 		$answer = $this->run_ability( 'affibloom/list-posts-using-affibloom', array() );
 
-		$this->assertSame( array( 8, 7, 6 ), array_column( $answer['items'], 'id' ) );
+		$this->assertSame( array( 7, 6 ), array_column( $answer['items'], 'id' ), 'A post the user cannot read is not listed.' );
+		$this->assertSame( 2, $answer['total'], 'Nor counted.' );
 		$json = (string) json_encode( $answer );
 		foreach ( self::SECRETS as $secret ) {
 			$this->assertStringNotContainsString( $secret, $json, $secret );
 		}
-		$this->assertSame( array( '', 'Post 7', 'Post 6' ), array_column( $answer['items'], 'title' ) );
-		$this->assertSame( array( '', 'https://site.test/post-7/', 'https://site.test/post-6/' ), array_column( $answer['items'], 'url' ) );
+		$this->assertSame( array( 'Post 7', 'Post 6' ), array_column( $answer['items'], 'title' ) );
+		$this->assertSame( array( 'https://site.test/post-7/', 'https://site.test/post-6/' ), array_column( $answer['items'], 'url' ) );
+		$this->assertSame( array( array( 8 ) ), $this->left_out );
 	}
 
 	public function test_the_links_of_a_post_that_cannot_be_read_are_refused_not_listed(): void {

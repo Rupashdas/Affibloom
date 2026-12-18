@@ -129,4 +129,27 @@ final class IssueLinksExportTest extends TestCase {
 		$this->assertSame( array( 1, 1, 2 ), array( $page['page'], $page['per_page'], $page['pages'] ) );
 		$this->assertCount( 1, $page['items'] );
 	}
+
+	public function test_the_field_library_is_read_once_for_a_whole_download(): void {
+		Functions\when( 'sanitize_text_field' )->returnArg();
+		$kit = new DashboardKit( new InMemoryProductRepository(), $this->createMock( OpportunityRepository::class ) );
+		for ( $i = 0; $i < 205; $i++ ) {
+			$kit->products->save( Product::draft( 'P' . $i, AffiliateUrl::from_string( 'https://shop.example/' . $i ), Settings::from_array( array() ) ) );
+		}
+		$library = new class() implements \Affibloom\Domain\Fields\FieldRepository {
+			public int $loads = 0;
+			public function load(): \Affibloom\Domain\Fields\FieldLibrary {
+				++$this->loads;
+
+				return \Affibloom\Domain\Fields\FieldLibrary::from_array( array() );
+			}
+			public function save( \Affibloom\Domain\Fields\FieldLibrary $library ): void {}
+		};
+		$export  = new IssueLinksExport( $kit->products, $kit->issues, new FieldsService( $library, $kit->products, new InMemoryFieldUsage( $kit->products ) ), static fn( array $ids ): array => array(), static fn( array $ids ): array => array(), $kit->alerts() );
+
+		$file = iterator_to_array( $export->rows( SearchTerm::from_input( '' ), LinkKind::All, 0, $kit->alerts()->listing( '', AlertListing::BROKEN ), Placement::Any, TableFilter::Any ), false );
+
+		$this->assertCount( 206, $file, 'The header and the 205 products, over three pages.' );
+		$this->assertSame( 1, $library->loads );
+	}
 }

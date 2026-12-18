@@ -11,7 +11,7 @@ use Affibloom\Domain\Settings\Settings;
 use Affibloom\Infrastructure\WordPress\WpPostSlugGuard;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
-use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
+use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
@@ -60,7 +60,7 @@ final class ResolveCloakedLinkAbilityTest extends TestCase {
 			}
 		};
 		$preview  = new CloakTargetPreview( new CloakResolver( $this->repo, new InMemoryVariantRepository() ), new InMemorySettingsRepository( array( 'link_prefix' => 'go' ) ), new WpPostSlugGuard(), $networks );
-		$all      = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn(): int => 0, static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn() => $preview ) )->abilities();
+		$all      = ( new LinkAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => $preview, static fn() => throw new LogicException( 'not built' ) ) )->abilities();
 		foreach ( $all as $ability ) {
 			if ( 'affibloom/resolve-cloaked-link' === $ability->name ) {
 				return $ability;
@@ -226,8 +226,8 @@ final class ResolveCloakedLinkAbilityTest extends TestCase {
 	}
 
 	public function test_the_service_is_built_only_when_called(): void {
-		$abilities = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn(): int => 0, static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ) ) )->abilities();
+		$abilities = ( new LinkAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ) ) )->abilities();
 
-		$this->assertSame( 'affibloom/resolve-cloaked-link', $abilities[4]->name );
+		$this->assertSame( 'affibloom/resolve-cloaked-link', $abilities[1]->name );
 	}
 }

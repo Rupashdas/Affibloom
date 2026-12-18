@@ -12,6 +12,7 @@ namespace Affibloom\Application\LinkHealth;
 use Affibloom\Application\Dashboard\DashboardFilters;
 use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Domain\Export\SpreadsheetCell;
+use Affibloom\Domain\Fields\FieldLibrary;
 use Affibloom\Domain\LinkHealth\AlertListing;
 use Affibloom\Domain\LinkHealth\IssueType;
 use Affibloom\Domain\LinkHealth\LinkIssue;
@@ -73,10 +74,11 @@ final class IssueLinksExport {
 	 */
 	public function rows( SearchTerm $term, LinkKind $link_kind, int $group, AlertListing $listing, Placement $placement = Placement::Any, TableFilter $tables = TableFilter::Any ): Generator {
 		yield self::COLUMNS;
-		$page = 1;
+		$library = $this->fields->all();
+		$page    = 1;
 		do {
 			$list = $this->products->page( $term, $link_kind, $page, self::PAGE, $group, 0, $listing, $placement, new ListOrder(), $tables );
-			foreach ( $this->lines( $list->items ) as $line ) {
+			foreach ( $this->lines( $list->items, $library ) as $line ) {
 				yield array_map( array( SpreadsheetCell::class, 'guard' ), $line );
 			}
 			++$page;
@@ -97,7 +99,7 @@ final class IssueLinksExport {
 		$listing = $this->alerts->listing( $f->asked->direction_of( ListOrder::ALERT ), $tab );
 		$list    = $this->products->page( $f->term, $f->link_kind, max( 1, $page ), max( 1, $per_page ), $f->group, 0, $listing, $f->placement, new ListOrder(), $f->tables );
 		$items   = array();
-		foreach ( $this->lines( $list->items ) as $line ) {
+		foreach ( $this->lines( $list->items, $this->fields->all() ) as $line ) {
 			$items[] = array_combine( self::COLUMNS, $line );
 		}
 
@@ -114,16 +116,16 @@ final class IssueLinksExport {
 	 * The unguarded row of each product on a page, in order; the product's issue, groups, fields and locations read once
 	 * for the page.
 	 *
-	 * @param list<Product> $items The products.
+	 * @param list<Product> $items   The products.
+	 * @param FieldLibrary  $library The field library, read once by the caller (once for a whole download).
 	 * @return list<list<string>>
 	 */
-	private function lines( array $items ): array {
-		$library = $this->fields->all();
-		$ids     = array_map( static fn( Product $product ): int => (int) $product->id, $items );
-		$rows    = $this->issues->rows( $ids );
-		$tags    = ( $this->groups )( $ids );
-		$used    = ( $this->locations )( $ids );
-		$lines   = array();
+	private function lines( array $items, FieldLibrary $library ): array {
+		$ids   = array_map( static fn( Product $product ): int => (int) $product->id, $items );
+		$rows  = $this->issues->rows( $ids );
+		$tags  = ( $this->groups )( $ids );
+		$used  = ( $this->locations )( $ids );
+		$lines = array();
 		foreach ( $items as $product ) {
 			$id     = (int) $product->id;
 			$custom = array();

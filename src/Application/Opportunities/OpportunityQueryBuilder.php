@@ -44,17 +44,18 @@ final class OpportunityQueryBuilder {
 	/**
 	 * The list a request asks for.
 	 *
-	 * @param string $kind    Which list (OpportunityQuery's constants).
-	 * @param string $search  The search.
-	 * @param string $orderby The sort column.
-	 * @param string $order   The direction.
-	 * @param int    $page    The page.
-	 * @param int    $product The "Filter by Link" product, 0 for none.
+	 * @param string          $kind    Which list (OpportunityQuery's constants).
+	 * @param string          $search  The search.
+	 * @param string          $orderby The sort column.
+	 * @param string          $order   The direction.
+	 * @param int             $page    The page.
+	 * @param int             $product The "Filter by Link" product, 0 for none.
+	 * @param array<int, int> $hidden Host posts to leave out of the list (the agent abilities pass the ones the user may not read).
 	 */
-	public static function query( string $kind, string $search, string $orderby, string $order, int $page, int $product = 0 ): OpportunityQuery {
+	public static function query( string $kind, string $search, string $orderby, string $order, int $page, int $product = 0, array $hidden = array() ): OpportunityQuery {
 		$kind = isset( OpportunityQuery::COLUMNS[ $kind ] ) ? $kind : OpportunityQuery::LINKS;
 
-		return new OpportunityQuery( trim( $search ), $orderby, $order, max( 1, $page ), OpportunityQuery::LINKS === $kind ? max( 0, $product ) : 0, $kind );
+		return new OpportunityQuery( trim( $search ), $orderby, $order, max( 1, $page ), OpportunityQuery::LINKS === $kind ? max( 0, $product ) : 0, $kind, array_values( array_unique( array_map( 'intval', $hidden ) ) ) );
 	}
 
 	/**

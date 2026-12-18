@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Preview;
 
 use Affibloom\Infrastructure\WordPress\BoxDetector;
+use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Interface\Front\ClickScript;
 use Affibloom\Interface\Front\DisplayRenderFilter;
 use Affibloom\Interface\Front\LinkAttributesFilter;
@@ -37,13 +38,15 @@ final class PostLinkInspector {
 	 * @param ClickScript          $clicks       Says whether the click script would load.
 	 * @param BoxDetector          $boxes        Says whether the box CSS would load.
 	 * @param PublicLinks          $public_links The products' public links.
+	 * @param SettingsRepository   $settings     Smart CSS Loading: off, the box CSS loads on every page.
 	 */
 	public function __construct(
 		private LinkAttributesFilter $links,
 		private DisplayRenderFilter $sitestripe,
 		private ClickScript $clicks,
 		private BoxDetector $boxes,
-		private PublicLinks $public_links
+		private PublicLinks $public_links,
+		private SettingsRepository $settings
 	) {}
 
 	/**
@@ -59,7 +62,8 @@ final class PostLinkInspector {
 		$stored  = (string) get_post_field( 'post_content', $post );
 		$printed = $this->links->printed( $stored, $post );
 		$changes = array();
-		$this->sitestripe->drawn( $printed, $post, static fn( string $text ): string => $text, $changes );
+		// What readers get after both steps: a tied SiteStripe embed is a box (its shortcode is not drawn here).
+		$final = $this->sitestripe->drawn( $printed, $post, static fn( string $text ): string => $text, $changes );
 
 		$before = self::anchors( $stored );
 		$after  = self::anchors( $printed );
@@ -85,8 +89,9 @@ final class PostLinkInspector {
 		return array(
 			'links'        => $links,
 			'sitestripe'   => array_slice( $changes, 0, self::MAX_LINKS ),
-			'box_css'      => $this->boxes->post_holds_box( $post, $stored ),
-			'click_script' => $this->clicks->would_load( $printed, $post ),
+			// As BoxAssets asks: every page with Smart CSS Loading off, else a page that holds a box.
+			'box_css'      => ! $this->settings->get()->bool( 'smart_css' ) || $this->boxes->post_holds_box( $post, $stored ) || BoxDetector::holds_box( $final ),
+			'click_script' => $this->clicks->would_load( $final, $post ),
 			'total_links'  => count( $after ),
 			'truncated'    => count( $after ) > self::MAX_LINKS || count( $changes ) > self::MAX_LINKS,
 		);

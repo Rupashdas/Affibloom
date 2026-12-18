@@ -16,6 +16,7 @@ use Affibloom\Domain\Cloak\NetworkSubIds;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Module;
+use InvalidArgumentException;
 
 /**
  * F24 R15-R17, R21, R24, R25, D2-D5: `/<slug>/` (or `/<prefix>/<slug>/`) of a published or retired product answers 302
@@ -39,16 +40,26 @@ final class CloakedLinkRedirect implements Module {
 	private CloakTargetPreview $preview;
 
 	/**
-	 * Builds the redirect.
+	 * Builds the redirect from the shared answer, which is all it uses (Plugin builds it that way).
 	 *
-	 * @param CloakResolver           $resolver Finds the product.
-	 * @param SettingsRepository      $settings The Cloaked Link Prefix.
-	 * @param SlugGuard               $guard    The site's own posts and terms.
-	 * @param NetworkSubIds           $networks The networks whose links take a reader's `sid` (CL2).
-	 * @param CloakTargetPreview|null $preview  The answer to share; built from the four above when null.
+	 * For the older callers and the characterization tests the answer may instead be built here from the four things it is
+	 * made of: pass the resolver first, then the settings, the slug guard and the networks.
+	 *
+	 * @param CloakTargetPreview|CloakResolver $source   The shared answer, or the resolver that finds the product.
+	 * @param SettingsRepository|null          $settings The Cloaked Link Prefix (with a resolver).
+	 * @param SlugGuard|null                   $guard    The site's own posts and terms (with a resolver).
+	 * @param NetworkSubIds|null               $networks The networks whose links take a reader's `sid` (with a resolver; CL2).
+	 * @throws InvalidArgumentException When a resolver is given without the settings, the guard and the networks.
 	 */
-	public function __construct( CloakResolver $resolver, SettingsRepository $settings, SlugGuard $guard, NetworkSubIds $networks, ?CloakTargetPreview $preview = null ) {
-		$this->preview = $preview ?? new CloakTargetPreview( $resolver, $settings, $guard, $networks );
+	public function __construct( CloakTargetPreview|CloakResolver $source, ?SettingsRepository $settings = null, ?SlugGuard $guard = null, ?NetworkSubIds $networks = null ) {
+		if ( $source instanceof CloakTargetPreview ) {
+			$this->preview = $source;
+			return;
+		}
+		if ( null === $settings || null === $guard || null === $networks ) {
+			throw new InvalidArgumentException( 'A resolver needs the settings, the slug guard and the networks.' );
+		}
+		$this->preview = new CloakTargetPreview( $source, $settings, $guard, $networks );
 	}
 
 	/**

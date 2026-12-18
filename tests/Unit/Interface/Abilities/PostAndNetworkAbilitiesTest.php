@@ -8,6 +8,8 @@ use Affibloom\Domain\Monetize\NetworkRegistry;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
+use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
+use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\TestCase;
@@ -28,6 +30,9 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 
 	/** @var list<array{int, int}> What the index was asked: offset, limit. */
 	private array $asked = array();
+
+	/** @var list<int> The posts the index was last told to leave out. */
+	private array $told_out = array();
 
 	/** @var list<int> What the index holds, newest first. */
 	private array $index = array( 30, 20, 10 );
@@ -57,18 +62,22 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 			public function first( int $limit ): array {
 				return $this->page( 0, $limit );
 			}
-			public function page( int $offset, int $limit ): array {
-				$this->test->record( $offset, $limit );
+			public function page( int $offset, int $limit, array $hidden = array() ): array {
+				$this->test->record( $offset, $limit, $hidden );
+				$kept = array_values( array_diff( $this->test->index(), $hidden ) );
+
 				return array(
-					'ids'   => array_slice( $this->test->index(), $offset, $limit ),
-					'total' => count( $this->test->index() ),
+					'ids'   => array_slice( $kept, $offset, $limit ),
+					'total' => count( $kept ),
 				);
 			}
 		};
 	}
 
-	public function record( int $offset, int $limit ): void {
-		$this->asked[] = array( $offset, $limit );
+	/** @param list<int> $hidden The posts the ability told the index to leave out. */
+	public function record( int $offset, int $limit, array $hidden = array() ): void {
+		$this->asked[]  = array( $offset, $limit );
+		$this->told_out = $hidden;
 	}
 
 	/** @return list<int> */
@@ -81,7 +90,12 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 		$posts   = $this->posts();
 		$network = new NetworkDetection( NetworkRegistry::from_array( require dirname( __DIR__, 4 ) . '/resources/networks.php' ) );
 
-		return ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn(): int => 0, static fn() => $posts, static fn() => $network ) )->abilities();
+		$hidden  = new HiddenHosts( fn( int $limit ): array => $this->index );
+
+		return array_merge(
+			( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn(): int => 0, static fn() => $posts, static fn() => $hidden ) )->abilities(),
+			( new LinkAbilities( static fn() => $network, static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ) ) )->abilities()
+		);
 	}
 
 	private function ability( string $name ): Ability {
@@ -177,18 +191,24 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 		$this->assertSame( array( 3, 9, 1 ), array( $answer['total'], $answer['page'], $answer['pages'] ) );
 	}
 
-	public function test_a_post_the_user_cannot_read_is_never_named(): void {
+	public function test_a_post_the_user_cannot_read_is_not_listed_counted_or_described(): void {
 		$this->unreadable = array( 20 );
 
 		$answer = $this->run_ability( 'list-posts-using-affibloom', null );
 
-		$this->assertCount( 3, $answer['items'] );
-		$this->assertSame( 3, $answer['total'] );
-		$hidden = $answer['items'][1];
-		$this->assertSame( array( 20, '', '', 'draft', 'post' ), array( $hidden['id'], $hidden['title'], $hidden['url'], $hidden['status'], $hidden['type'] ) );
+		$this->assertSame( array( 30, 10 ), array_column( $answer['items'], 'id' ) );
+		$this->assertSame( array( 2, 1 ), array( $answer['total'], $answer['pages'] ) );
+		$this->assertSame( array( 20 ), $this->told_out, 'The index is told to leave the post out, so it cannot move the counts or the paging.' );
 		$this->assertStringNotContainsString( 'Post 20', (string) json_encode( $answer ) );
 		$this->assertStringNotContainsString( 'p=20', (string) json_encode( $answer ) );
+		$this->assertStringNotContainsString( 'draft', (string) json_encode( $answer ), 'Not even its status.' );
 		$this->assertSame( 'Post 30', $answer['items'][0]['title'] );
+	}
+
+	public function test_nothing_is_left_out_for_a_user_who_may_read_every_post(): void {
+		$this->run_ability( 'list-posts-using-affibloom', null );
+
+		$this->assertSame( array(), $this->told_out );
 	}
 
 	public function test_the_edit_link_needs_edit_post(): void {
@@ -201,14 +221,6 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 		$this->assertNotSame( '', $answer['items'][1]['edit_url'] );
 	}
 
-	public function test_an_unreadable_post_gets_no_edit_link_even_if_editable(): void {
-		$this->unreadable = array( 30 );
-
-		$answer = $this->run_ability( 'list-posts-using-affibloom', null );
-
-		$this->assertNotSame( '', $answer['items'][0]['edit_url'] );
-		$this->assertSame( '', $answer['items'][0]['title'] );
-	}
 
 	public function test_a_known_network_answers_its_ids_and_matches_the_output_schema(): void {
 		$answer = $this->run_ability( 'detect-affiliate-network', array( 'url' => 'https://goto.walmart.com/c/3512787/565706/9383?u=https%3A%2F%2Fwww.walmart.com%2Fip%2F1' ) );
@@ -249,7 +261,8 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 	}
 
 	public function test_the_services_are_built_only_when_called(): void {
-		$abilities = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn(): int => 0, static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ) ) )->abilities();
+		$never     = static fn() => throw new LogicException( 'not built' );
+		$abilities = array_merge( ( new ContentAbilities( $never, $never, static fn(): int => 0, $never, $never ) )->abilities(), ( new LinkAbilities( $never, $never, $never ) )->abilities() );
 
 		$this->assertCount( 6, $abilities );
 		$this->assertSame( array( 'affibloom/list-posts-using-affibloom', 'affibloom/detect-affiliate-network' ), array( $abilities[2]->name, $abilities[3]->name ) );

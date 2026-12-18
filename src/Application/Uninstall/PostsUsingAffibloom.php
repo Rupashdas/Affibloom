@@ -26,9 +26,10 @@ interface PostsUsingAffibloom {
 	/**
 	 * One page of the posts, newest first, and how many there are in all.
 	 *
-	 * @param int $offset How many posts to skip.
-	 * @param int $limit  How many IDs to give.
+	 * @param int             $offset How many posts to skip.
+	 * @param int             $limit  How many IDs to give.
+	 * @param array<int, int> $hidden Posts to leave out whole (list, total and paging), as the agent ability does for posts its user may not read.
 	 * @return array{ids: list<int>, total: int}
 	 */
-	public function page( int $offset, int $limit ): array;
+	public function page( int $offset, int $limit, array $hidden = array() ): array;
 }

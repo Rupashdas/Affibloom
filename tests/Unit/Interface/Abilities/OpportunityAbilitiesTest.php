@@ -16,6 +16,7 @@ use Affibloom\Domain\Opportunity\OpportunityRepository;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
+use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\Fakes\InMemoryLinkLocations;
@@ -37,6 +38,9 @@ final class OpportunityAbilitiesTest extends TestCase {
 
 	/** @var list<int> The posts the acting user was asked about. */
 	private array $checked = array();
+
+	/** @var list<int> The non-public posts in the link index. */
+	private array $candidates = array( 7, 8 );
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -118,7 +122,8 @@ final class OpportunityAbilitiesTest extends TestCase {
 
 	private function ability(): Ability {
 		$builder = new OpportunityQueryBuilder( new OpportunityService( $this->repo(), new InMemoryLinkLocations() ) );
-		$all     = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => $builder, static fn(): int => 1767225600, static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ) ) )->abilities();
+		$hidden  = new HiddenHosts( fn( int $limit ): array => $this->candidates );
+		$all     = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => $builder, static fn(): int => 1767225600, static fn() => throw new LogicException( 'not built' ), static fn() => $hidden ) )->abilities();
 
 		return $all[1];
 	}
@@ -325,30 +330,42 @@ final class OpportunityAbilitiesTest extends TestCase {
 		$this->assertSame( array(), $this->asked );
 	}
 
-	public function test_a_post_the_user_cannot_read_is_never_named_but_its_row_stays(): void {
+	public function test_a_post_the_user_cannot_read_is_left_out_of_the_query_of_every_list_that_names_posts(): void {
 		$this->hidden = array( 8 );
 
-		$links = $this->run_ability( array( 'kind' => 'links' ) );
-
-		$this->assertIsArray( $links );
-		$this->assertSame( 25, $links['total'] );
-		$this->assertCount( 2, $links['items'] );
-		$this->assertSame( 'Public post', $links['items'][0]['post_title'] );
-		$this->assertSame( array( 2, 8, '', '', '' ), array( $links['items'][1]['row_id'], $links['items'][1]['post_id'], $links['items'][1]['post_title'], $links['items'][1]['url'], $links['items'][1]['anchor'] ) );
-		$this->assertStringNotContainsString( 'Secret', (string) json_encode( $links ) );
-
-		$detected = $this->run_ability(
-			array(
-				'kind'   => 'domain_links',
-				'domain' => 'shop.test',
-			)
-		);
-		$this->assertIsArray( $detected );
-		$this->assertSame( array( 3, '', '', '', '' ), array( $detected['items'][0]['row_id'], $detected['items'][0]['post_title'], $detected['items'][0]['post_url'], $detected['items'][0]['url'], $detected['items'][0]['anchor'] ) );
-		$this->assertStringNotContainsString( 'Secret', (string) json_encode( $detected ) );
+		foreach ( array( array( 'kind' => 'links' ), array( 'kind' => 'domains' ), array(
+			'kind'   => 'domain_links',
+			'domain' => 'shop.test',
+		), array( 'kind' => 'content' ) ) as $input ) {
+			$this->asked = array();
+			$this->assertIsArray( $this->run_ability( $input ), json_encode( $input ) );
+			$this->assertCount( 1, $this->asked, json_encode( $input ) );
+			$this->assertSame( array( 8 ), $this->asked[0][1]->hidden, json_encode( $input ) );
+		}
 	}
 
-	public function test_a_post_is_asked_about_once_however_many_rows_it_has(): void {
+	public function test_with_every_post_readable_nothing_is_left_out(): void {
+		$this->run_ability( array( 'kind' => 'links' ) );
+
+		$this->assertSame( array(), $this->asked[0][1]->hidden );
+	}
+
+	public function test_the_links_of_one_readable_post_ask_only_about_that_post(): void {
+		$this->hidden = array( 8 );
+
+		$answer = $this->run_ability(
+			array(
+				'kind' => 'post_links',
+				'post' => 7,
+			)
+		);
+
+		$this->assertIsArray( $answer );
+		$this->assertSame( array( 7 ), $this->checked );
+		$this->assertSame( array(), $this->asked[0][1]->hidden );
+	}
+
+	public function test_each_candidate_post_is_asked_about_once(): void {
 		$this->run_ability( array( 'kind' => 'links' ) );
 
 		$this->assertSame( array( 7, 8 ), $this->checked );

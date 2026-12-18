@@ -23,4 +23,12 @@ final class SpreadsheetCellTest extends TestCase {
 		$this->assertSame( "\t  =1+1", SpreadsheetCell::guard( '  =1+1' ) );
 		$this->assertSame( ' -5', SpreadsheetCell::guard( ' -5' ) );
 	}
+
+	public function test_a_minus_that_starts_a_formula_is_guarded_but_a_negative_number_is_not(): void {
+		$this->assertSame( "\t-1+cmd|'/c calc'!A0", SpreadsheetCell::guard( "-1+cmd|'/c calc'!A0" ) );
+		$this->assertSame( "\t-2-3", SpreadsheetCell::guard( '-2-3' ) );
+		$this->assertSame( "\t-1.", SpreadsheetCell::guard( '-1.' ) );
+		$this->assertSame( '-12', SpreadsheetCell::guard( '-12' ) );
+		$this->assertSame( '-12.50', SpreadsheetCell::guard( '-12.50' ) );
+	}
 }

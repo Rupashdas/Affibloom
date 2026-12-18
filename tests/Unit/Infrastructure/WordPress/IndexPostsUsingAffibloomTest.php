@@ -113,4 +113,26 @@ final class IndexPostsUsingAffibloomTest extends TestCase {
 
 		$this->assertStringContainsString( 'LIMIT 1 OFFSET 0', $wpdb->ran[0] );
 	}
+
+	public function test_hosts_the_user_may_not_read_are_left_out_of_the_list_and_the_total(): void {
+		$wpdb = self::wpdb( array( '7' ), 1 );
+
+		$found = ( new IndexPostsUsingAffibloom() )->page( 0, 5, array( 8, 9 ) );
+
+		$this->assertSame( array( 7 ), $found['ids'] );
+		foreach ( $wpdb->ran as $sql ) {
+			$this->assertStringContainsString( "OR display_ref LIKE 'table:%' ) AND host_id NOT IN (8,9)", $sql );
+		}
+		$this->assertStringContainsString( 'LIMIT 5 OFFSET 0', $wpdb->ran[0] );
+	}
+
+	public function test_with_no_hidden_hosts_the_query_is_the_settings_pages_own(): void {
+		$wpdb = self::wpdb( array(), 0 );
+
+		( new IndexPostsUsingAffibloom() )->page( 0, 5 );
+
+		foreach ( $wpdb->ran as $sql ) {
+			$this->assertStringNotContainsString( 'NOT IN', $sql );
+		}
+	}
 }

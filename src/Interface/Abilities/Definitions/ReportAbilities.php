@@ -426,7 +426,7 @@ final class ReportAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/export-data',
 			__( 'Export data', 'affibloom' ),
-			__( 'One page of what the Export CSV buttons write, as json (items, one object per row) or csv (the file\'s text with its header row on every page). dataset: products (every published product with every field, as the library export writes it), broken-links and out-of-stock (the Dashboard lists, with the 24 WP All Import columns; see list-link-issues), content-opportunities (one row per unmonetized anchor of the posts Content Opportunities lists, with post_title, post_url, post_id, post_type, post_categories, post_modified, content_link_clicks, anchor_text, anchor_context, destination_url, link_domain, link_type, display_type, link_location_id, unmonetized_link_count and the suggested product). Filters: the Dashboard\'s (search, link_type, group, placements, comparison_table, orderby alert, order) for the two Dashboard lists; the Content list\'s (search, orderby, order, show, content_type, category, min_clicks) for content-opportunities; products takes none. Page with page and per_page (1 to 50, 10 by default); total counts the rows of all pages. In csv, cells a spreadsheet would run as a formula start with a tab, as in the download. A content-opportunities row in a post you may not read keeps its place and ids but leaves out the post\'s title, address and categories and the link\'s address, domain and text. Read-only: it reads stored state and asks nobody for anything. Use list-products, list-link-issues or list-opportunities to read rows without a file.', 'affibloom' ),
+			__( 'One page of what the Export CSV buttons write, as json (items, one object per row) or csv (the file\'s text with its header row on every page). dataset: products (every published product with every field, as the library export writes it), broken-links and out-of-stock (the Dashboard lists, with the 24 WP All Import columns; see list-link-issues), content-opportunities (one row per unmonetized anchor of the posts Content Opportunities lists, with post_title, post_url, post_id, post_type, post_categories, post_modified, content_link_clicks, anchor_text, anchor_context, destination_url, link_domain, link_type, display_type, link_location_id, unmonetized_link_count and the suggested product). Filters: the Dashboard\'s (search, link_type, group, placements, comparison_table, orderby alert, order) for the two Dashboard lists; the Content list\'s (search, orderby, order, show, content_type, category, min_clicks) for content-opportunities; products takes none. Page with page and per_page (1 to 50, 10 by default); total counts the rows of all pages. In csv, cells a spreadsheet would run as a formula start with a tab, as in the download. A content-opportunities row in a post you may not read keeps its place and ids but leaves out the post\'s title, address, categories, modified date and click count and the link\'s address, domain, type, text and suggested product title. Read-only: it reads stored state and asks nobody for anything. Use list-products, list-link-issues or list-opportunities to read rows without a file.', 'affibloom' ),
 			Category::Reports,
 			Toolset::Main,
 			Annotations::read(),
@@ -564,8 +564,9 @@ final class ReportAbilities implements AbilityDefinitions {
 	// phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
 
 	/**
-	 * Content rows with the post's name and the link blank where the acting user cannot read the post. The row stays, so
-	 * the counts and the paging stay right. The downloads the REST routes send are not changed by this.
+	 * Content rows with everything that describes the post or its link blank (name, address, categories, modified date,
+	 * clicks, anchor, destination, domain, link type and the suggested product's title) where the acting user cannot read
+	 * the post. The row and its IDs stay, so the counts and the paging stay right. The downloads the REST routes send are not changed by this.
 	 *
 	 * @param list<array<string, string>> $rows The rows, under the file's headers.
 	 * @return list<array<string, string>>
@@ -579,7 +580,7 @@ final class ReportAbilities implements AbilityDefinitions {
 			}
 			$read[ $post ] ??= HostAccess::can_read( $post );
 			if ( ! $read[ $post ] ) {
-				foreach ( array( 'post_title', 'post_url', 'post_categories', 'anchor_text', 'anchor_context', 'destination_url', 'link_domain' ) as $key ) {
+				foreach ( array( 'post_title', 'post_url', 'post_categories', 'post_modified', 'content_link_clicks', 'anchor_text', 'anchor_context', 'destination_url', 'link_domain', 'link_type', 'suggested_product_title' ) as $key ) {
 					$rows[ $i ][ $key ] = '';
 				}
 			}

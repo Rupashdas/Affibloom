@@ -75,7 +75,7 @@ final class PostLinkInspectorTest extends TestCase {
 		$rendered   = new RenderedLinks( $this->rows, $this->products );
 		$public     = new PublicLinks( $repository );
 
-		return new PostLinkInspector( new LinkAttributesFilter( $rendered, $public ), new DisplayRenderFilter( $rendered, $repository ), new ClickScript( 'https://site.test/p/', '1', $repository ), new BoxDetector(), $public );
+		return new PostLinkInspector( new LinkAttributesFilter( $rendered, $public ), new DisplayRenderFilter( $rendered, $repository ), new ClickScript( 'https://site.test/p/', '1', $repository ), new BoxDetector(), $public, $repository );
 	}
 
 	public function test_each_link_answers_what_a_reader_gets(): void {
@@ -163,6 +163,26 @@ final class PostLinkInspectorTest extends TestCase {
 		$tied = $this->inspector()->inspect( 5 );
 		$this->assertFalse( $tied['box_css'] );
 		$this->assertTrue( $tied['click_script'], 'A tied link is stamped with its product, which asks for the script.' );
+	}
+
+	public function test_a_tied_sitestripe_embed_is_a_box_for_readers_so_the_assets_load(): void {
+		$this->content = '<p>Intro</p><iframe src="' . self::SITESTRIP . '"></iframe>';
+		$this->rows->replace_host( 5, array( $this->row( self::SITESTRIP, (int) $this->shoe->id ) ) );
+
+		$on  = $this->inspector( array( 'scan_sitestripe_in_post_content' => true ) )->inspect( 5 );
+		$off = $this->inspector( array( 'scan_sitestripe_in_post_content' => false ) )->inspect( 5 );
+
+		$this->assertTrue( $on['box_css'], 'The embed is drawn as a box, which asks for the stylesheet.' );
+		$this->assertTrue( $on['click_script'], 'The box asks for the click script.' );
+		$this->assertFalse( $off['box_css'], 'With the scan off the iframe stays an iframe.' );
+		$this->assertFalse( $off['click_script'] );
+	}
+
+	public function test_the_box_css_loads_on_every_page_with_smart_css_loading_off(): void {
+		$this->content = '<p><a href="https://other.test/">x</a></p>';
+
+		$this->assertTrue( $this->inspector( array( 'smart_css' => false ) )->inspect( 5 )['box_css'] );
+		$this->assertFalse( $this->inspector( array( 'smart_css' => true ) )->inspect( 5 )['box_css'] );
 	}
 
 	public function test_the_click_script_is_off_when_tracking_is_off(): void {

@@ -63,12 +63,13 @@ final class OpportunityQuery {
 	/**
 	 * Builds the query; a sort outside the list's allow-list is its default order.
 	 *
-	 * @param string $search  What the editor typed, trimmed.
-	 * @param string $orderby A sortable column, or ''.
-	 * @param string $order   `asc` or `desc`.
-	 * @param int    $page    The page, from 1.
-	 * @param int    $product One product's opportunities only; 0 for all (Link Opportunities).
-	 * @param string $kind    Which list: LINKS, DOMAINS, DOMAIN_LINKS or CONTENT.
+	 * @param string          $search  What the editor typed, trimmed.
+	 * @param string          $orderby A sortable column, or ''.
+	 * @param string          $order   `asc` or `desc`.
+	 * @param int             $page    The page, from 1.
+	 * @param int             $product One product's opportunities only; 0 for all (Link Opportunities).
+	 * @param string          $kind    Which list: LINKS, DOMAINS, DOMAIN_LINKS or CONTENT.
+	 * @param array<int, int> $hidden Host posts left out of the list, whole (rows, total, search, sort and counts): the posts the asking user may not read. The screen leaves it empty.
 	 */
 	public function __construct(
 		public readonly string $search = '',
@@ -77,6 +78,7 @@ final class OpportunityQuery {
 		public readonly int $page = 1,
 		public readonly int $product = 0,
 		public readonly string $kind = self::LINKS,
+		public readonly array $hidden = array(),
 	) {
 		$valid         = isset( self::COLUMNS[ $kind ][ $orderby ] ) && in_array( $order, array( 'asc', 'desc' ), true );
 		$this->orderby = $valid ? $orderby : '';

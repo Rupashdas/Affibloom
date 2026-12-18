@@ -89,4 +89,10 @@ final class OpportunityQueryBuilderTest extends TestCase {
 		$this->assertSame( 'text', $detected[0]['type'] );
 		$this->assertTrue( $detected[0]['tied'] );
 	}
+
+	public function test_the_hosts_to_leave_out_ride_on_the_query_and_default_to_none(): void {
+		$this->assertSame( array(), OpportunityQueryBuilder::query( OpportunityQuery::LINKS, '', '', '', 1 )->hidden );
+		$this->assertSame( array( 8, 9 ), OpportunityQueryBuilder::query( OpportunityQuery::DOMAINS, '', '', '', 1, 0, array( 8, 9 ) )->hidden );
+		$this->assertSame( array(), ( new OpportunityQuery() )->hidden );
+	}
 }

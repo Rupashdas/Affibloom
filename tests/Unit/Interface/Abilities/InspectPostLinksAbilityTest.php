@@ -6,7 +6,7 @@ use Affibloom\Application\LinkIndex\RenderedLinks;
 use Affibloom\Infrastructure\WordPress\BoxDetector;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
-use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
+use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Front\ClickScript;
@@ -81,9 +81,9 @@ final class InspectPostLinksAbilityTest extends TestCase {
 		$fail       = static fn() => throw new LogicException( 'not built' );
 		$inspector  = function () use ( $rendered, $repository, $public ): PostLinkInspector {
 			++$this->built;
-			return new PostLinkInspector( new LinkAttributesFilter( $rendered, $public ), new DisplayRenderFilter( $rendered, $repository ), new ClickScript( 'https://site.test/p/', '1', $repository ), new BoxDetector(), $public );
+			return new PostLinkInspector( new LinkAttributesFilter( $rendered, $public ), new DisplayRenderFilter( $rendered, $repository ), new ClickScript( 'https://site.test/p/', '1', $repository ), new BoxDetector(), $public, $repository );
 		};
-		foreach ( ( new ContentAbilities( $fail, $fail, static fn(): int => 0, $fail, $fail, $fail, $inspector ) )->abilities() as $ability ) {
+		foreach ( ( new LinkAbilities( $fail, $fail, $inspector ) )->abilities() as $ability ) {
 			if ( 'affibloom/inspect-post-links' === $ability->name ) {
 				return $ability;
 			}
