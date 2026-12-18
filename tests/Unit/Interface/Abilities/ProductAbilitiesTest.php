@@ -24,6 +24,7 @@ use Affibloom\Domain\Settings\Settings;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
+use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\HostAccess;
@@ -56,6 +57,9 @@ final class ProductAbilitiesTest extends TestCase {
 
 	/** @var BackgroundJob&object{dispatched: int} */
 	private $job;
+
+	/** @var list<int> The hosts that might be hidden from the acting user (HiddenHosts' candidates). */
+	private array $candidates = array();
 
 	protected function setUp(): void {
 		parent::setUp();
@@ -95,7 +99,7 @@ final class ProductAbilitiesTest extends TestCase {
 
 		$query = $this->dashboard()->query();
 
-		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder(), static fn() => $query ) )->abilities();
+		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder(), static fn() => $query, fn() => new HiddenHosts( fn( int $limit ): array => $this->candidates, fn(): array => array() === $this->candidates ? array() : array( 'post' => true ) ) ) )->abilities();
 	}
 
 	private function dashboard(): DashboardKit {
@@ -281,7 +285,7 @@ final class ProductAbilitiesTest extends TestCase {
 			++$built;
 			throw new LogicException( 'built' );
 		};
-		$abilities = ( new ProductAbilities( $fail, $fail, static fn(): int => 0, $fail, $fail, $fail, $fail ) )->abilities();
+		$abilities = ( new ProductAbilities( $fail, $fail, static fn(): int => 0, $fail, $fail, $fail, $fail, $fail ) )->abilities();
 
 		$this->assertCount( 5, $abilities );
 		$this->assertSame( 0, $built );
@@ -377,6 +381,41 @@ final class ProductAbilitiesTest extends TestCase {
 		$this->assertSame( array( 7, 9 ), $read );
 		$this->assertSame( array( array( 7, '', '' ), array( 9, 'Socks', 'https://site.test/socks/' ) ), array_map( static fn( array $row ): array => array( $row['post_id'], $row['title'], $row['url'] ), $answer['items'] ) );
 		$this->assertSame( 2, $answer['total'] );
+	}
+
+	public function test_a_search_that_matches_only_a_post_the_user_cannot_read_answers_nothing(): void {
+		Functions\when( 'current_user_can' )->alias( static fn( string $cap, int ...$args ): bool => 'read_post' === $cap && 7 !== $args[0] );
+		$this->candidates              = array( 7 );
+		$product                       = $this->product();
+		$this->kit->locations->filters = true;
+		$this->kit->locations->located = new LocationPage(
+			array(
+				new LocationHost( 7, 'Secret draft', 'draft', 'https://site.test/?p=7', array( new ProductLocation( 31, 'Text', 'https://www.example.com/boots', 'buy' ) ) ),
+				new LocationHost( 9, 'Socks', 'publish', 'https://site.test/socks/', array( new ProductLocation( 40, 'Grid', 'affibloom/product-box {}' ) ) ),
+			),
+			2,
+			1
+		);
+
+		$probe = $this->run_ability(
+			array(
+				'id'     => $product->id,
+				'search' => 'secret',
+			),
+			'affibloom/list-product-locations'
+		);
+		$all   = $this->run_ability(
+			array(
+				'id'    => $product->id,
+				'order' => 'asc',
+			),
+			'affibloom/list-product-locations'
+		);
+
+		$this->assertSame( array( 0, array() ), array( $probe['total'], $probe['items'] ), 'The draft is not found by its title, and not counted.' );
+		$this->assertSame( array( array( 7 ), array( 7 ) ), $this->kit->locations->asked_hidden, 'The unreadable host goes to the query.' );
+		$this->assertSame( array( 1, array( 9 ) ), array( $all['total'], array_column( $all['items'], 'post_id' ) ), 'The readable rows and their total are as they were.' );
+		$this->assertSame( 'asc', $this->kit->locations->asked[1][2], 'The sort is the one asked for.' );
 	}
 
 	public function test_an_empty_list_answers_its_schema_and_an_unknown_product_is_a_404(): void {

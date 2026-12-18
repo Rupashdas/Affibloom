@@ -186,6 +186,7 @@ final class TableAbilitiesTest extends TestCase {
 		// A table with no products answers empty maps and lists that still pass.
 		$bare = $this->run_ability( 'affibloom/get-table', array( 'id' => $this->table( 'Bare' ) ) );
 		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $bare ) );
+		$this->assertStringContainsString( '"values":{},"buttons":{}', (string) json_encode( $bare ) );
 	}
 
 	public function test_the_locations_answer_matches_its_schema_and_never_names_a_post_the_user_cannot_read(): void {

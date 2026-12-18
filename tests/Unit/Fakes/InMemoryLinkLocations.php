@@ -65,8 +65,19 @@ final class InMemoryLinkLocations implements LinkLocationRepository {
 	/** What product_locations() answers when a test sets it; an empty page otherwise. */
 	public ?\Affibloom\Domain\LinkIndex\LocationPage $located = null;
 
-	public function product_locations( int $product_id, string $search, string $order, int $page, int $per_page ): \Affibloom\Domain\LinkIndex\LocationPage {
-		$this->asked[] = array( $product_id, $search, $order, $page, $per_page );
+	/** @var list<list<int>> The hosts left out of each product_locations() call. */
+	public array $asked_hidden = array();
+
+	/** When true, product_locations() answers like the SQL: the hidden hosts and the hosts whose title does not hold the search are left out of the rows and the total. */
+	public bool $filters = false;
+
+	public function product_locations( int $product_id, string $search, string $order, int $page, int $per_page, array $hidden = array() ): \Affibloom\Domain\LinkIndex\LocationPage {
+		$this->asked[]        = array( $product_id, $search, $order, $page, $per_page );
+		$this->asked_hidden[] = $hidden;
+		if ( $this->filters && null !== $this->located ) {
+			$kept = array_values( array_filter( $this->located->items, static fn( \Affibloom\Domain\LinkIndex\LocationHost $host ): bool => ! in_array( $host->id, $hidden, true ) && ( '' === $search || false !== stripos( $host->title, $search ) ) ) );
+			return new \Affibloom\Domain\LinkIndex\LocationPage( $kept, count( $kept ), $page, $per_page );
+		}
 		return $this->located ?? new \Affibloom\Domain\LinkIndex\LocationPage( array(), 0, $page, $per_page );
 	}
 

@@ -270,6 +270,9 @@ final class AgentSettingsReadGuardTest extends TestCase {
 			$answer = $this->run_ability( $name, $input );
 			$this->assertIsArray( $answer, $name );
 			$this->assertSame( array(), OutputSchema::violations( $this->ability( $name )->output_schema, $answer ), $name );
+			if ( 'affibloom/get-link-index-status' === $name ) {
+				$this->assertStringContainsString( '"by_type":{}', (string) json_encode( $answer ), 'An empty map by link type encodes as {}' );
+			}
 		}
 
 		$this->assertSame( 0, $this->amazon->touched, 'No job woken, no run or dismissal saved' );

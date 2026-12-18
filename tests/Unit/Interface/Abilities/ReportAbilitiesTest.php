@@ -337,8 +337,9 @@ final class ReportAbilitiesTest extends TestCase {
 		$answer = $this->run_ability( null, 'get-click-report' );
 
 		$this->assertSame( 41, $answer['total'] );
-		$this->assertSame( array(), $answer['products'] );
-		$this->assertSame( array(), $answer['locations'] );
+		$this->assertEquals( new \stdClass(), $answer['products'] );
+		$this->assertEquals( new \stdClass(), $answer['locations'] );
+		$this->assertStringContainsString( '"products":{},"locations":{}', (string) json_encode( $answer ) );
 		$this->assertSame( array(), $this->store_calls );
 		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'get-click-report' )->output_schema, $answer ) );
 	}

@@ -6,6 +6,7 @@ use Affibloom\Application\Icons\SiteIcons;
 use Affibloom\Domain\Icons\Icon;
 use Affibloom\Domain\Icons\IconRepository;
 use Affibloom\Domain\Icons\IconSet;
+use Affibloom\Infrastructure\WordPress\OptionIconRepository;
 use Affibloom\Interface\IconStyles;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
@@ -57,5 +58,41 @@ final class IconStylesTest extends TestCase {
 		self::assertStringStartsWith( "span.medal-icon{content:url('/m.svg')}", $css );
 		self::assertStringContainsString( 'span.star-icon{content:url("https://example.com/s.svg")', $css );
 		self::assertStringNotContainsString( '<', $css );
+	}
+
+	private function site_with_one_imported_icon(): SiteIcons {
+		return new class() implements SiteIcons {
+			public function found(): array {
+				return array( Icon::imported( 'medal-icon', '/m.svg', 1 ) );
+			}
+		};
+	}
+
+	/**
+	 * An agent's read (render-display, preview-product, and every other preview frame) reads the icon set without
+	 * storing it, on a site that never stored one.
+	 */
+	public function test_a_preview_frame_stores_nothing_on_a_site_that_never_stored_the_set(): void {
+		Functions\when( 'wp_get_custom_css' )->justReturn( '' );
+		Functions\when( 'get_option' )->justReturn( null );
+		Functions\expect( 'update_option' )->never();
+		Functions\expect( 'add_option' )->never();
+		$css = new IconStyles( new IconService( new OptionIconRepository(), $this->site_with_one_imported_icon() ) );
+
+		$css->preview_css();
+		$css->preview_css();
+		$this->addToAssertionCount( 1 );
+	}
+
+	public function test_the_front_end_still_stores_the_set_the_first_time(): void {
+		Functions\when( 'get_option' )->justReturn( null );
+		Functions\expect( 'update_option' )->once();
+		Functions\when( 'wp_register_style' )->justReturn( true );
+		Functions\when( 'wp_enqueue_style' )->justReturn( null );
+		Functions\when( 'wp_add_inline_style' )->justReturn( true );
+		$css = new IconStyles( new IconService( new OptionIconRepository(), $this->site_with_one_imported_icon() ) );
+
+		$css->enqueue();
+		$this->addToAssertionCount( 1 );
 	}
 }

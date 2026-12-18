@@ -26,7 +26,12 @@ final class OutputSchema {
 			'object'  => 'is_array',
 			'null'    => 'is_null',
 		);
-		$type   = $schema['type'];
+		// An empty map answered as an object (\stdClass) encodes as {}; an empty PHP array encodes as [].
+		$is_object = $value instanceof \stdClass;
+		if ( $is_object ) {
+			$value = (array) $value;
+		}
+		$type = $schema['type'];
 		if ( is_array( $type ) ) {
 			// A nullable value: ['object', 'null'] and the like.
 			if ( null === $value && in_array( 'null', $type, true ) ) {
@@ -41,6 +46,12 @@ final class OutputSchema {
 					break;
 				}
 			}
+		}
+		if ( 'object' === $type && ! $is_object && array() === $value ) {
+			return array( "{$path}: an empty array encodes as [], not {} (answer an empty object as a \\stdClass; see Schemas::map)" );
+		}
+		if ( $is_object && 'object' !== $type ) {
+			return array( "{$path}: expected {$type}, got an object" );
 		}
 		if ( ! $types[ $type ]( $value ) ) {
 			return array( "{$path}: expected {$type}, got " . get_debug_type( $value ) );

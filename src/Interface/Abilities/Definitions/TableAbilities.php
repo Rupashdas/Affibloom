@@ -186,6 +186,10 @@ final class TableAbilities implements AbilityDefinitions {
 						throw Errors::not_found( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 					}
 
+					// Only the ability's answer: a table with no cells has empty maps, which must encode as {} (TableData stays as REST uses it).
+					$table['values']  = Schemas::map( $table['values'] );
+					$table['buttons'] = Schemas::map( $table['buttons'] );
+
 					return $table;
 				},
 				array( 'ext:Api::table' )

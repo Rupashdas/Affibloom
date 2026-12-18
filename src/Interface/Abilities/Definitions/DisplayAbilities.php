@@ -19,6 +19,7 @@ use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Preview\DisplayRenderer;
@@ -56,7 +57,7 @@ final class DisplayAbilities implements AbilityDefinitions {
 	}
 
 	/**
-	 * A map of text to text, as an object (empty maps encode as `[]`, which core's validator accepts as an object).
+	 * A map of text to text, as an object (answered through Schemas::map, so an empty one encodes as `{}`).
 	 *
 	 * @return array<string, mixed>
 	 */
@@ -136,14 +137,14 @@ final class DisplayAbilities implements AbilityDefinitions {
 
 				return array(
 					'kind'       => $found['kind'],
-					'attributes' => $found['attributes'],
+					'attributes' => Schemas::map( $found['attributes'] ),
 					'block'      => null === $block ? null : array(
 						'type'       => $block['type'],
 						'product_id' => $block['product'],
 						'group_id'   => $block['group_id'],
 						'table_id'   => $block['table'],
-						'overrides'  => $block['overrides'],
-						'schema'     => $block['schema'],
+						'overrides'  => Schemas::map( $block['overrides'] ),
+						'schema'     => Schemas::map( $block['schema'] ),
 						'lost'       => $block['lost'],
 					),
 				);

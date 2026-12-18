@@ -34,13 +34,14 @@ final class LocationService {
 	/**
 	 * One page of the posts that use the product.
 	 *
-	 * @param int    $product_id The product.
-	 * @param string $search     What the editor typed.
-	 * @param string $order      'asc', 'desc', or '' for Lasso's default (the title descending).
-	 * @param int    $page       The page asked for.
+	 * @param int       $product_id The product.
+	 * @param string    $search     What the editor typed.
+	 * @param string    $order      'asc', 'desc', or '' for Lasso's default (the title descending).
+	 * @param int       $page       The page asked for.
+	 * @param list<int> $hidden  Hosts to leave out of the query itself (the agents' list), so the search, the sort and the total never see them; none for the tab and its REST list.
 	 */
-	public function page( int $product_id, string $search, string $order, int $page ): LocationPage {
-		$found = $this->rows->product_locations( $product_id, trim( $search ), 'asc' === $order ? 'asc' : 'desc', max( 1, $page ), LocationPage::PER_PAGE );
+	public function page( int $product_id, string $search, string $order, int $page, array $hidden = array() ): LocationPage {
+		$found = $this->rows->product_locations( $product_id, trim( $search ), 'asc' === $order ? 'asc' : 'desc', max( 1, $page ), LocationPage::PER_PAGE, $hidden );
 		if ( null === $this->can_read ) {
 			return $found;
 		}
@@ -69,15 +70,16 @@ final class LocationService {
 	 * One page of the places that use the product, a row to a place, each with its clicks (what an agent reads; the tab
 	 * itself draws the same page from page() and clicks()).
 	 *
-	 * @param int    $product_id The product.
-	 * @param string $search     What was typed.
-	 * @param string $order      'asc', 'desc', or '' for the title descending.
-	 * @param int    $page       The page asked for.
-	 * @param int    $now        Now, as a Unix time.
+	 * @param int       $product_id The product.
+	 * @param string    $search     What was typed.
+	 * @param string    $order      'asc', 'desc', or '' for the title descending.
+	 * @param int       $page       The page asked for.
+	 * @param int       $now        Now, as a Unix time.
+	 * @param list<int> $hidden  Hosts the reader may not read, left out of the query (as page() takes them).
 	 * @return array{items: list<array{id: int, post_id: int, title: string, url: string, type: string, clicks_30d: int}>, total: int, page: int, per_page: int, pages: int}
 	 */
-	public function listing( int $product_id, string $search, string $order, int $page, int $now ): array {
-		$found  = $this->page( $product_id, $search, $order, $page );
+	public function listing( int $product_id, string $search, string $order, int $page, int $now, array $hidden = array() ): array {
+		$found  = $this->page( $product_id, $search, $order, $page, $hidden );
 		$clicks = $this->clicks( $found, $now );
 		$items  = array();
 		foreach ( $found->items as $host ) {

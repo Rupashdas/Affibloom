@@ -20,6 +20,7 @@ use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
+use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Abilities\Toolset;
@@ -49,8 +50,9 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @param Closure(): BulkAddService        $bulk      Builds the bulk-add service when an ability runs.
 	 * @param Closure(): ProductPreviewBuilder $preview Builds the preview builder when an ability runs.
 	 * @param Closure(): DashboardQuery        $dashboard Builds the Dashboard's query when an ability runs.
+	 * @param Closure(): HiddenHosts           $hidden    Builds the set of posts the acting user may not read when an ability runs.
 	 */
-	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview, private Closure $dashboard ) {}
+	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview, private Closure $dashboard, private Closure $hidden ) {}
 
 	/**
 	 * The abilities.
@@ -348,7 +350,7 @@ final class ProductAbilities implements AbilityDefinitions {
 					'search' => array(
 						'type'        => 'string',
 						'maxLength'   => 200,
-						'description' => __( 'Part of a post title.', 'affibloom' ),
+						'description' => __( 'Part of a post title, of a link\'s text, or of a link\'s address.', 'affibloom' ),
 					),
 					'order'  => array(
 						'type'        => 'string',
@@ -386,7 +388,8 @@ final class ProductAbilities implements AbilityDefinitions {
 					trim( sanitize_text_field( is_string( $input['search'] ?? null ) ? $input['search'] : '' ) ),
 					is_string( $input['order'] ?? null ) ? $input['order'] : '',
 					max( 1, (int) ( $input['page'] ?? 1 ) ),
-					( $this->now )()
+					( $this->now )(),
+					( $this->hidden )()->ids()
 				);
 			},
 			array( 'rest:GET /products/(?P<id>\d+)/locations' )

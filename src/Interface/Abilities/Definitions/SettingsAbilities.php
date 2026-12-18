@@ -29,6 +29,7 @@ use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Admin\IconChoices;
 use Affibloom\Interface\Preview\DisplayPreviewBuilder;
@@ -344,8 +345,21 @@ final class SettingsAbilities implements AbilityDefinitions {
 					$site[ $key ] = $stored[ $key ];
 				}
 
+				$display = ( $this->display )()->current()->to_array();
+				foreach ( $display as $key => $config ) {
+					if ( is_array( $config ) ) {
+						// Each type's maps may be empty; they must encode as {} (the schema says object).
+						$display[ $key ]['palette']           = Schemas::map( $config['palette'] );
+						$display[ $key ]['elements']          = Schemas::map( $config['elements'] );
+						$display[ $key ]['density']['values'] = Schemas::map( $config['density']['values'] );
+						if ( isset( $config['layout']['mobile'] ) ) {
+							$display[ $key ]['layout']['mobile'] = Schemas::map( $config['layout']['mobile'] );
+						}
+					}
+				}
+
 				return array(
-					'display'  => ( $this->display )()->current()->to_array(),
+					'display'  => $display,
 					'settings' => $site,
 				);
 			},
@@ -622,7 +636,12 @@ final class SettingsAbilities implements AbilityDefinitions {
 				'required'   => array( 'status', 'done', 'total', 'eta', 'last_updated', 'links_indexed', 'tied', 'hosts', 'products', 'by_type' ),
 			),
 			Permissions::settings(),
-			fn(): array => ( $this->link_index )()->details( (int) ( $this->now )() ),
+			function (): array {
+				$status            = ( $this->link_index )()->details( (int) ( $this->now )() );
+				$status['by_type'] = Schemas::map( $status['by_type'] );
+
+				return $status;
+			},
 			array( 'rest:GET /link-index' )
 		);
 	}

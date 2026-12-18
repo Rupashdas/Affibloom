@@ -98,7 +98,7 @@ final class DashboardReadAbilitiesGuardTest extends TestCase {
 		};
 
 		$abilities = array_merge(
-			( new ProductAbilities( $never, $never, static fn(): int => self::NOW, $never, $never, $never, static fn() => $query ) )->abilities(),
+			( new ProductAbilities( $never, $never, static fn(): int => self::NOW, $never, $never, $never, static fn() => $query, $never ) )->abilities(),
 			( new ReportAbilities(
 				static fn() => $query,
 				static fn(): int => self::NOW,
@@ -342,8 +342,10 @@ final class DashboardReadAbilitiesGuardTest extends TestCase {
 		); // phpcs:ignore Universal.Arrays.MultiLineArrayItem
 
 		$this->assertSame( array(), $this->asked );
-		$this->assertSame( array(), $answer['products'] );
-		$this->assertSame( array(), $answer['locations'] );
+		$this->assertEquals( new \stdClass(), $answer['products'] );
+		$this->assertEquals( new \stdClass(), $answer['locations'] );
+		// The MCP Adapter answers json_decode( wp_json_encode( $answer ) ): an empty map must be {} for type: object.
+		$this->assertStringContainsString( '"products":{},"locations":{}', (string) json_encode( $answer ) );
 		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'affibloom/get-click-report' )->output_schema, $answer ) );
 		// The schema calls both an object. Core's rest_validate_value_from_schema() takes an empty PHP array as one
 		// (rest_is_object), and its run controller turns it into {} for the client, so the answer stays a map by id.

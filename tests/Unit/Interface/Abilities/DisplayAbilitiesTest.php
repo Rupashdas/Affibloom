@@ -362,6 +362,11 @@ final class DisplayAbilitiesTest extends TestCase {
 		$group = $this->run_ability( 'affibloom/parse-shortcode', array( 'text' => '[affibloom type="list" group="' . $this->slug . '"]' ) );
 		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $group ) );
 		$this->assertSame( 'list', $group['block']['type'] );
+		// A block with no overrides or schema settings: empty maps encode as {} (the schema says object), never [].
+		$this->assertStringContainsString( '"overrides":{}', (string) json_encode( $group ) );
+		$this->assertStringContainsString( '"schema":{}', (string) json_encode( $group ) );
+		$bare = $this->run_ability( 'affibloom/parse-shortcode', array( 'text' => '[affibloom]' ) );
+		$this->assertStringContainsString( '"attributes":{}', (string) json_encode( $bare ) );
 	}
 
 	public function test_parse_of_text_that_is_not_one_shortcode_is_a_400(): void {

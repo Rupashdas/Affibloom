@@ -234,8 +234,8 @@ final class ReportAbilities implements AbilityDefinitions {
 				return array(
 					'days'      => 30,
 					'total'     => $clicks->total( $now ),
-					'products'  => $products,
-					'locations' => $clicks->by_location( self::ids( $input['location_ids'] ?? null ), $now ),
+					'products'  => Schemas::map( $products ),
+					'locations' => Schemas::map( $clicks->by_location( self::ids( $input['location_ids'] ?? null ), $now ) ),
 				);
 			},
 			array( 'ext:Api::imported_clicks' )

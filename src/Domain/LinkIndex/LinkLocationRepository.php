@@ -82,13 +82,14 @@ interface LinkLocationRepository {
 	 * L1 counts, hosts ordered by title, their rows by ID; a search keeps the rows whose host title, text or URL holds
 	 * it.
 	 *
-	 * @param int    $product_id The product.
-	 * @param string $search     The search, '' for none.
-	 * @param string $order      'asc' or 'desc', by host title.
-	 * @param int    $page       The page, from 1.
-	 * @param int    $per_page   Hosts per page.
+	 * @param int       $product_id The product.
+	 * @param string    $search     The search, '' for none.
+	 * @param string    $order      'asc' or 'desc', by host title.
+	 * @param int       $page       The page, from 1.
+	 * @param int       $per_page   Hosts per page.
+	 * @param list<int> $hidden  Hosts to leave out of the total, the page and the rows, so the search and the sort never see them; none for the admin and REST path.
 	 */
-	public function product_locations( int $product_id, string $search, string $order, int $page, int $per_page ): LocationPage;
+	public function product_locations( int $product_id, string $search, string $order, int $page, int $per_page, array $hidden = array() ): LocationPage;
 
 	/**
 	 * One row by its ID (the Locations tab's preview, Task 36C); null when it is gone.
