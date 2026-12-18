@@ -234,4 +234,13 @@ final class LogReaderTest extends TestCase {
 		self::assertSame( $row . '02015', $last );
 		self::assertSame( array(), $this->reader()->tail( LogType::Amazon, 1, 9986 )['lines'] );
 	}
+
+	public function test_a_24_kb_sql_line_hides_every_value(): void {
+		$this->log()->write( LogType::SqlErrors, "Duplicate; query: INSERT INTO wp_x VALUES ('jane', 'Hunter2plain', '" . str_repeat( 'lorem ipsum ', 2000 ) . "')" );
+
+		$line = $this->reader()->tail( LogType::SqlErrors, 1, 0 )['lines'][0];
+
+		self::assertStringNotContainsString( 'Hunter2plain', $line );
+		self::assertStringNotContainsString( 'jane', $line );
+	}
 }

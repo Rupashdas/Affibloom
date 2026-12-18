@@ -46,7 +46,7 @@ This part of Affibloom is read-only. You cannot create, change, retire or delete
 
 ## Who may call what
 
-Rights: **P** is the right to manage products, **S** the right to manage settings, **IB** the right to insert boxes (the edit-posts right authors hold). An administrator holds all three. Each ability is in exactly one line.
+Rights: **P** is the right to manage products, **S** the right to manage settings, **IB** the right to insert boxes (the edit-posts right authors hold). An administrator holds all three. Each ability is in exactly one of the P, S, IB and P-or-IB lines.
 
 - **P**: `affibloom/list-products`, `affibloom/get-product`, `affibloom/list-product-locations`, `affibloom/get-bulk-add-status`, `affibloom/preview-product`, `affibloom/preview-location`, `affibloom/get-dashboard-summary`, `affibloom/get-click-report`, `affibloom/list-saved-views`, `affibloom/list-jobs`, `affibloom/list-link-issues`, `affibloom/export-data`, `affibloom/list-fields`, `affibloom/get-field`, `affibloom/get-group`, `affibloom/get-table`, `affibloom/list-table-locations`, `affibloom/preview-table`, `affibloom/list-opportunities`, `affibloom/list-posts-using-affibloom`, `affibloom/resolve-cloaked-link`, `affibloom/detect-affiliate-network`, `affibloom/inspect-post-links`, `affibloom/get-amazon-status`.
 - **S**: `affibloom/get-settings`, `affibloom/get-display-settings`, `affibloom/preview-display`, `affibloom/list-icons`, `affibloom/get-link-index-status`, `affibloom/get-logs`, `affibloom/get-system-status`.

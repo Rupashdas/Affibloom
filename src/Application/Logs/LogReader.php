@@ -73,7 +73,11 @@ final class LogReader {
 	 * @param bool   $sql  Whether it is a SQL error line.
 	 */
 	public static function clean( string $line, bool $sql = false ): string {
-		$line = Redactor::redact( trim( (string) preg_replace( '/\s+/', ' ', $line ) ), $sql );
+		$flat = preg_replace( '/\s+/', ' ', $line );
+		if ( null === $flat ) {
+			return Redactor::WITHHELD;
+		}
+		$line = Redactor::redact( trim( $flat ), $sql );
 		if ( mb_strlen( $line ) > self::LINE_LIMIT ) {
 			$line = mb_substr( $line, 0, self::LINE_LIMIT ) . '…[line cut]';
 		}

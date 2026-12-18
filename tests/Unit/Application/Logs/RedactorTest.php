@@ -133,4 +133,87 @@ final class RedactorTest extends TestCase {
 			self::assertStringNotContainsString( $gone, $out, $gone );
 		}
 	}
+
+	/** @return array<string, array{string, list<string>}> */
+	public static function round_two(): array {
+		return array(
+			'encoded equals'     => array( 'sent token%3Dabcdef123 ok', array( 'abcdef123' ) ),
+			'encoded url'        => array( 'x=https%3A%2F%2Fh%2F%3Fapi_key%3DSECRET', array( 'SECRET' ) ),
+			'encoded at sign'    => array( 'mail user%40example.com failed', array( 'user', 'example.com' ) ),
+			'escaped json'       => array( '{\"password\":\"hunter2x\"}', array( 'hunter2x' ) ),
+			'national literal'   => array( "query: UPDATE wp_users SET a = N'natsecret'", array( 'natsecret' ) ),
+			'charset literal'    => array( "query: UPDATE wp_users SET a = _utf8mb4'charsecret'", array( 'charsecret' ) ),
+			'lowercase select'   => array( "select * from wp_users where display_name = 'lowsecret'", array( 'lowsecret' ) ),
+			'a comma in a value' => array( 'login pass=ab,cd123 done', array( 'cd123', 'ab,' ) ),
+			'a semicolon value'  => array( 'login pass=ab;cd123 done', array( 'cd123' ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider round_two
+	 * @param list<string> $gone What must not survive.
+	 */
+	public function test_round_two_shapes_are_masked( string $line, array $gone ): void {
+		$out = Redactor::redact( $line );
+
+		foreach ( $gone as $text ) {
+			self::assertStringNotContainsString( $text, $out, $text );
+		}
+		self::assertStringContainsString( '[redacted]', $out );
+	}
+
+	public function test_a_value_that_is_already_the_mask_is_not_masked_again(): void {
+		self::assertSame( 'a Authorization: [redacted]', Redactor::redact( 'a Authorization: Bearer x' ) );
+		self::assertSame( 'Cookie: [redacted]', Redactor::redact( 'Cookie: sid=abc' ) );
+		self::assertSame( 'X-Api-Key: [redacted]', Redactor::redact( 'X-Api-Key: k' ) );
+	}
+
+	public function test_a_class_call_is_not_an_ipv6_address(): void {
+		$line = 'Error in Affibloom\\Db::add() and Affibloom\\Db::add( $x )';
+
+		self::assertSame( $line, Redactor::redact( $line ) );
+		self::assertStringNotContainsString( '2001:db8::1', Redactor::redact( 'a 2001:db8::1 b' ) );
+	}
+
+	/**
+	 * Runs alone: a pattern already compiled with JIT would ignore the limit.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_a_failing_pattern_withholds_the_whole_line(): void {
+		ini_set( 'pcre.jit', '0' );
+		$limit = (string) ini_get( 'pcre.backtrack_limit' );
+		ini_set( 'pcre.backtrack_limit', '20' );
+		try {
+			$out = Redactor::redact( "INSERT INTO wp_users VALUES ('jane', 'Hunter2plain', '" . str_repeat( 'lorem ipsum ', 300 ) . "')", true );
+		} finally {
+			ini_set( 'pcre.backtrack_limit', $limit );
+		}
+
+		self::assertSame( '[line withheld]', $out );
+	}
+
+	/** @return array<string, array{string}> */
+	public static function huge(): array {
+		return array(
+			'a'              => array( str_repeat( 'a', 1048576 ) ),
+			'a-b-c'          => array( str_repeat( 'a-', 524288 ) ),
+			'a.a.a@'         => array( str_repeat( 'a.', 524288 ) . '@' ),
+			'a quoted value' => array( "x; query: INSERT INTO t VALUES ('jane', 'Hunter2plain', '" . str_repeat( 'lorem ipsum ', 2000 ) . "')" ),
+		);
+	}
+
+	/** @dataProvider huge */
+	public function test_a_huge_line_is_bounded_fast_and_never_fails_open( string $line ): void {
+		$start = microtime( true );
+		$out   = Redactor::redact( $line );
+		$spent = microtime( true ) - $start;
+
+		self::assertSame( PREG_NO_ERROR, preg_last_error() );
+		self::assertLessThan( 1.0, $spent );
+		self::assertLessThanOrEqual( 8100, strlen( $out ) );
+		self::assertStringNotContainsString( 'Hunter2plain', $out );
+		self::assertNotSame( $line, $out );
+	}
 }
