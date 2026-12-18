@@ -48,11 +48,12 @@ final class IconUpload {
 	}
 
 	/**
-	 * A name for an icon whose caller gave none: the media item's title, cleaned and cut to the longest name an icon has.
+	 * A name for an icon whose caller gave none: the media item's raw title (what the Display screen's popover shows, not the
+	 * display-filtered one that has curly quotes, `&#038;` or a "Private: " prefix), cleaned and cut to the longest name an icon has.
 	 *
 	 * @param int $attachment The media library item's ID.
 	 */
 	public function title( int $attachment ): string {
-		return trim( mb_substr( sanitize_text_field( get_the_title( $attachment ) ), 0, Icon::NAME_MAX ) );
+		return trim( mb_substr( sanitize_text_field( wp_specialchars_decode( (string) get_post_field( 'post_title', $attachment, 'raw' ), ENT_QUOTES ) ), 0, Icon::NAME_MAX ) );
 	}
 }

@@ -110,7 +110,8 @@ final class IconAbilitiesTest extends TestCase {
 		Functions\when( 'wp_attachment_is_image' )->alias( fn( int $id ): bool => $this->media[ $id ]['image'] ?? false );
 		Functions\when( 'get_post_mime_type' )->alias( fn( int $id ) => $this->media[ $id ]['mime'] ?? false );
 		Functions\when( 'wp_get_attachment_url' )->alias( fn( int $id ) => $this->media[ $id ]['url'] ?? false );
-		Functions\when( 'get_the_title' )->alias( fn( int $id ): string => $this->media[ $id ]['title'] ?? '' );
+		Functions\when( 'get_post_field' )->alias( fn( string $field, int $id, string $context = 'display' ): string => 'post_title' === $field && 'raw' === $context ? ( $this->media[ $id ]['title'] ?? '' ) : '' );
+		Functions\when( 'wp_specialchars_decode' )->alias( static fn( string $text, $quotes = ENT_NOQUOTES ): string => htmlspecialchars_decode( $text, $quotes ) );
 		Functions\when( 'get_attached_file' )->justReturn( '' );
 		Functions\when( 'wp_get_upload_dir' )->justReturn(
 			array(
@@ -345,6 +346,13 @@ final class IconAbilitiesTest extends TestCase {
 		// Cut at 40 characters, which ends on a space the trim then drops.
 		$this->assertSame( 39, mb_strlen( (string) $name ) );
 		$this->assertStringStartsWith( 'Long Long', (string) $name );
+	}
+
+	public function test_the_title_fallback_is_the_raw_title_the_screen_shows(): void {
+		$this->media[18] = self::item( 'image/png', 'https://site.test/wp-content/uploads/shoes.png', 'Men&#039;s shoes &amp; socks' );
+
+		$this->assertSame( array( 'class' => 'men-s-shoes-socks-icon' ), $this->call( 'add-icon', array( 'attachment_id' => 18 ) ) );
+		$this->assertSame( "Men's shoes & socks", $this->store->load()?->find( 'men-s-shoes-socks-icon' )?->name );
 	}
 
 	public function test_a_name_taken_by_an_icon_is_numbered(): void {

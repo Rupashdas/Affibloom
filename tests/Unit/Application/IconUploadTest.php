@@ -82,7 +82,9 @@ final class IconUploadTest extends TestCase {
 		Functions\when( 'wp_attachment_is_image' )->alias( fn( int $id ): bool => $this->media[ $id ]['image'] ?? false );
 		Functions\when( 'get_post_mime_type' )->alias( fn( int $id ) => $this->media[ $id ]['mime'] ?? false );
 		Functions\when( 'wp_get_attachment_url' )->alias( fn( int $id ) => $this->media[ $id ]['url'] ?? false );
-		Functions\when( 'get_the_title' )->alias( fn( int $id ): string => $this->media[ $id ]['title'] ?? '' );
+		Functions\when( 'get_post_field' )->alias( fn( string $field, int $id, string $context = 'display' ): string => 'post_title' === $field && 'raw' === $context ? ( $this->media[ $id ]['title'] ?? '' ) : '' );
+		Functions\when( 'wp_specialchars_decode' )->alias( static fn( string $text, $quotes = ENT_NOQUOTES ): string => htmlspecialchars_decode( $text, $quotes ) );
+		Functions\expect( 'get_the_title' )->never();
 	}
 
 	public function test_an_svg_a_png_and_a_webp_give_their_link_cleaned_as_a_link_is(): void {
@@ -144,5 +146,17 @@ final class IconUploadTest extends TestCase {
 			'readable' => true,
 		);
 		$this->assertSame( 40, mb_strlen( $upload->title( 8 ) ) );
+	}
+
+	public function test_the_title_is_the_raw_one_without_display_filters_or_entities(): void {
+		$this->media[9] = array(
+			'mime'     => 'image/png',
+			'image'    => true,
+			'url'      => 'https://site.test/i.png',
+			'title'    => 'Men&#039;s shoes &amp; socks',
+			'readable' => true,
+		);
+
+		$this->assertSame( "Men's shoes & socks", ( new IconUpload() )->title( 9 ) );
 	}
 }
