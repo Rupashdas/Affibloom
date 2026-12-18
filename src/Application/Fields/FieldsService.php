@@ -21,6 +21,7 @@ use Affibloom\Domain\InvalidField;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductPage;
 use Affibloom\Domain\Product\ProductRepository;
+use Closure;
 
 /**
  * Custom field use cases: the library (search, create) and a product's fields (add, save, remove), each stored as
@@ -38,11 +39,13 @@ final class FieldsService {
 	 * @param FieldRepository      $library  The field definitions.
 	 * @param ProductRepository    $products The products, for their fields.
 	 * @param FieldUsageRepository $usage    How many products have each field (the Fields list's Usage column).
+	 * @param Closure|null         $held     The highest field ID the comparison tables hold, in their groups and stored values: fn(): int. It seeds the counter of a site that has none stored. Null: no tables.
 	 */
 	public function __construct(
 		private FieldRepository $library,
 		private ProductRepository $products,
 		private FieldUsageRepository $usage,
+		private ?Closure $held = null,
 	) {}
 
 	/**
@@ -176,10 +179,26 @@ final class FieldsService {
 		if ( null === $kind ) {
 			throw new InvalidField( 'type', 'invalid_type' );
 		}
-		[ $library, $field ] = $this->library->load()->create( $name, $kind, $description );
+		[ $library, $field ] = $this->seeded( $this->library->load() )->create( $name, $kind, $description );
 		$this->library->save( $library );
 
 		return $field;
+	}
+
+	/**
+	 * The library with a counter. A site that stores none gets one above every field ID found in the library, the tables (groups
+	 * and the values they keep for a field taken out) and the products, so an ID that was ever used is never given again. A
+	 * stored counter is trusted, and nothing is read.
+	 *
+	 * @param FieldLibrary $library The library as stored.
+	 */
+	private function seeded( FieldLibrary $library ): FieldLibrary {
+		if ( null !== $library->next() ) {
+			return $library;
+		}
+		$held = null === $this->held ? 0 : ( $this->held )();
+
+		return $library->with_floor( max( $held, $this->usage->usage()->highest() ) );
 	}
 
 	/**
@@ -300,7 +319,7 @@ final class FieldsService {
 	 * @throws FieldInUse    When a product has it.
 	 */
 	public function delete( int $id ): void {
-		$library = $this->library->load();
+		$library = $this->seeded( $this->library->load() );
 		$field   = $library->find( $id );
 		if ( null === $field ) {
 			throw new FieldNotFound( 'No such field.' );

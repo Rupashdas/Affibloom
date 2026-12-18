@@ -1807,7 +1807,9 @@ Also, the route's `groups` argument has no `items` type, and `GroupService::reso
 
 ### 6. Field ids are reused
 
-- [ ] Done
+- [x] Done
+
+Fixed: a field id is never given twice. `FieldLibrary` carries a `next` counter (stored in the `affibloom_fields` option beside `fields` and `names`; never saved lower than the stored one) that `create` and `delete` only raise. A site with no counter is seeded once in `FieldsService` (on create or delete) above every id in the library, in every table's groups and stored values (`TableService::highest_field_id()`, 50 tables a page) and in the products' field rows. Every create path (screen, REST, Extension, abilities) goes through `FieldsService::create`.
 
 `FieldLibrary::create` takes the highest existing field id plus one (`array_reduce` over the created fields, from 100). If the highest field is deleted while a table still holds its values (hidden values that `remove_group` and `remove_field` keep), the next field created gets that id, and `Table::add_field` reuses `$values[ $product ][ $field ]`, so the new field can show or inherit the old values.
 

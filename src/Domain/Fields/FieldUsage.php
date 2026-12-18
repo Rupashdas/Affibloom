@@ -30,4 +30,11 @@ final class FieldUsage {
 	public function of( int $field ): int {
 		return $this->counts[ $field ] ?? 0;
 	}
+
+	/**
+	 * The highest field ID any product has; 0 when none has one.
+	 */
+	public function highest(): int {
+		return array() === $this->counts ? 0 : max( array_keys( $this->counts ) );
+	}
 }

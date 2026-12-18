@@ -29,7 +29,7 @@ final class FieldLibraryTest extends TestCase {
 		self::assertSame( 'Sizes', $first->name );
 		self::assertSame( 101, $second->id );
 		self::assertSame( $first, $library->find( 100 ) );
-		self::assertEquals( $library, FieldLibrary::from_array( $library->to_array() ) );
+		self::assertEquals( $library, FieldLibrary::from_array( $library->to_array(), $library->names(), $library->next() ) );
 	}
 
 	/**
@@ -148,8 +148,8 @@ final class FieldLibraryTest extends TestCase {
 
 		self::assertNull( $changed->delete( 100 )->find( 100 ) );
 		self::assertSame( 'Primary Rating', $changed->delete( 1 )->find( 1 )?->name );
-		// Deleting the last field leaves the next ID free to be reused only from 100 on.
-		self::assertSame( 100, $changed->delete( 100 )->create( 'Again', FieldType::Text, '' )[1]->id );
+		// A deleted field's ID is not given again (pre-release item 6).
+		self::assertSame( 101, $changed->delete( 100 )->create( 'Again', FieldType::Text, '' )[1]->id );
 	}
 
 	public function test_a_description_over_1000_characters_is_refused(): void {
@@ -180,5 +180,44 @@ final class FieldLibraryTest extends TestCase {
 		self::assertSame( 'Sizes', $library->find( 100 )?->name );
 		self::assertNull( $library->find( 101 ) );
 		self::assertSame( 'Pros', $library->find( 2 )?->name );
+	}
+
+	public function test_deleting_the_highest_field_does_not_free_its_id(): void {
+		[ $library ]          = FieldLibrary::from_array( array() )->create( 'A', FieldType::Text, '' );
+		[ $library, $second ] = $library->create( 'B', FieldType::Text, '' );
+
+		[ , $third ] = $library->delete( $second->id )->create( 'C', FieldType::Text, '' );
+
+		self::assertSame( 101, $second->id );
+		self::assertSame( 102, $third->id );
+	}
+
+	public function test_the_counter_never_goes_down(): void {
+		$library = FieldLibrary::from_array( array(), array(), 200 );
+
+		self::assertSame( 200, $library->with_floor( 150 )->next() );
+		self::assertSame( 301, $library->with_floor( 300 )->next() );
+		self::assertSame( 200, $library->rename( 1, 'Ours' )->next() );
+		[ $library, $field ] = $library->create( 'A', FieldType::Text, '' );
+		self::assertSame( 200, $field->id );
+		self::assertSame( 201, $library->next() );
+		self::assertSame( 201, $library->delete( 200 )->next() );
+		self::assertSame( 201, $library->update( 200, 'B', FieldType::Text, '' )->next() );
+	}
+
+	public function test_the_floor_seeds_a_library_with_no_counter(): void {
+		$library = FieldLibrary::from_array( array( array( 'id' => 105, 'name' => 'A', 'type' => 'text', 'description' => '' ) ) );
+
+		self::assertNull( $library->next() );
+		self::assertSame( 106, $library->with_floor( 0 )->next() );
+		self::assertSame( 141, $library->with_floor( 140 )->next() );
+		[ , $field ] = $library->with_floor( 140 )->create( 'B', FieldType::Text, '' );
+		self::assertSame( 141, $field->id );
+	}
+
+	public function test_a_counter_that_is_not_an_id_is_no_counter(): void {
+		foreach ( array( 'abc', 5, null, 1.5, array() ) as $stored ) {
+			self::assertNull( FieldLibrary::from_array( array(), array(), $stored )->next() );
+		}
 	}
 }

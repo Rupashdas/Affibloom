@@ -43,4 +43,60 @@ final class OptionFieldRepositoryTest extends TestCase {
 
 		self::assertCount( 9, ( new OptionFieldRepository() )->load()->all() );
 	}
+
+	public function test_the_counter_is_read_and_written_beside_fields_and_names(): void {
+		Functions\when( 'get_option' )->justReturn( array( 'fields' => array(), 'names' => array(), 'next' => 120 ) );
+		$library = ( new OptionFieldRepository() )->load();
+		self::assertSame( 120, $library->next() );
+
+		$written = null;
+		Functions\when( 'update_option' )->alias(
+			static function ( string $name, $value ) use ( &$written ): bool {
+				$written = $value;
+				return true;
+			}
+		);
+		( new OptionFieldRepository() )->save( $library );
+
+		self::assertSame( 120, $written['next'] );
+	}
+
+	public function test_the_flat_list_and_a_site_with_no_counter_have_none(): void {
+		Functions\when( 'get_option' )->justReturn( array( array( 'id' => 100, 'name' => 'Sizes', 'type' => 'text', 'description' => '' ) ) );
+		self::assertNull( ( new OptionFieldRepository() )->load()->next() );
+
+		Functions\when( 'get_option' )->justReturn( array( 'fields' => array(), 'names' => array() ) );
+		self::assertNull( ( new OptionFieldRepository() )->load()->next() );
+	}
+
+	public function test_a_save_never_sets_the_stored_counter_back(): void {
+		$stale = \Affibloom\Domain\Fields\FieldLibrary::from_array( array(), array(), 110 );
+		Functions\when( 'get_option' )->justReturn( array( 'fields' => array(), 'names' => array(), 'next' => 125 ) );
+		$written = null;
+		Functions\when( 'update_option' )->alias(
+			static function ( string $name, $value ) use ( &$written ): bool {
+				$written = $value;
+				return true;
+			}
+		);
+
+		( new OptionFieldRepository() )->save( $stale );
+
+		self::assertSame( 125, $written['next'] );
+	}
+
+	public function test_a_library_with_no_counter_writes_none(): void {
+		Functions\when( 'get_option' )->justReturn( false );
+		$written = null;
+		Functions\when( 'update_option' )->alias(
+			static function ( string $name, $value ) use ( &$written ): bool {
+				$written = $value;
+				return true;
+			}
+		);
+
+		( new OptionFieldRepository() )->save( \Affibloom\Domain\Fields\FieldLibrary::from_array( array() ) );
+
+		self::assertArrayNotHasKey( 'next', $written );
+	}
 }

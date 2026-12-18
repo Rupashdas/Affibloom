@@ -53,14 +53,24 @@ final class FieldLibrary {
 	private array $names;
 
 	/**
+	 * The lowest ID a new field may take: a counter that only goes up, so an ID is never given twice, even after its field
+	 * is deleted. Null on a site that has not stored one yet.
+	 *
+	 * @var int|null
+	 */
+	private ?int $next;
+
+	/**
 	 * Builds the library.
 	 *
 	 * @param list<Field>        $created The fields created here.
 	 * @param array<int, string> $names   The built-in fields' own titles, by ID.
+	 * @param int|null           $next    The counter, or null when none is stored.
 	 */
-	private function __construct( array $created, array $names ) {
+	private function __construct( array $created, array $names, ?int $next = null ) {
 		$this->created = $created;
 		$this->names   = $names;
+		$this->next    = $next;
 	}
 
 	/**
@@ -84,8 +94,9 @@ final class FieldLibrary {
 	 *
 	 * @param array<mixed> $stored Rows as to_array() writes them (the fields created here).
 	 * @param array<mixed> $names  The built-in fields' own titles, by ID, as names() writes them.
+	 * @param mixed        $next   The stored counter, as next() writes it; anything but an integer is no counter.
 	 */
-	public static function from_array( array $stored, array $names = array() ): self {
+	public static function from_array( array $stored, array $names = array(), mixed $next = null ): self {
 		$created = array();
 		foreach ( $stored as $row ) {
 			$type = is_array( $row ) && is_string( $row['type'] ?? null ) ? FieldType::tryFrom( $row['type'] ) : null;
@@ -108,7 +119,7 @@ final class FieldLibrary {
 			}
 		}
 
-		return new self( $created, $kept );
+		return new self( $created, $kept, is_int( $next ) && $next >= self::FIRST_ID ? $next : null );
 	}
 
 	/**
@@ -126,6 +137,23 @@ final class FieldLibrary {
 			),
 			$this->created
 		);
+	}
+
+	/**
+	 * The counter as stored: the lowest ID a new field may take, or null when the site has none yet.
+	 */
+	public function next(): ?int {
+		return $this->next;
+	}
+
+	/**
+	 * A library whose counter is above this ID, and above every ID created here. The counter only goes up: a lower ID
+	 * changes nothing. Used to seed a site that has no counter, from the IDs found in its tables and products.
+	 *
+	 * @param int $highest The highest field ID found anywhere.
+	 */
+	public function with_floor( int $highest ): self {
+		return new self( $this->created, $this->names, max( $this->next ?? 0, $highest + 1, self::FIRST_ID, $this->after_created() ) );
 	}
 
 	/**
@@ -171,10 +199,17 @@ final class FieldLibrary {
 	 * @throws InvalidField When the name or the description breaks its rule.
 	 */
 	public function create( string $name, FieldType $type, string $description ): array {
-		$next  = array_reduce( $this->created, static fn( int $max, Field $field ): int => max( $max, $field->id + 1 ), self::FIRST_ID );
-		$field = new Field( $next, trim( $name ), $type, trim( $description ) );
+		$id    = max( $this->next ?? 0, $this->after_created() );
+		$field = new Field( $id, trim( $name ), $type, trim( $description ) );
 
-		return array( new self( array_merge( $this->created, array( $field ) ), $this->names ), $field );
+		return array( new self( array_merge( $this->created, array( $field ) ), $this->names, $id + 1 ), $field );
+	}
+
+	/**
+	 * The ID after the highest created one, and never below the first.
+	 */
+	private function after_created(): int {
+		return array_reduce( $this->created, static fn( int $max, Field $field ): int => max( $max, $field->id + 1 ), self::FIRST_ID );
 	}
 
 	/**
@@ -199,7 +234,7 @@ final class FieldLibrary {
 				$names[ $id ] = $title;
 			}
 
-			return new self( $this->created, $names );
+			return new self( $this->created, $names, $this->next );
 		}
 
 		return $this;
@@ -221,7 +256,7 @@ final class FieldLibrary {
 			$changed[] = $field->id === $id ? new Field( $id, trim( $name ), $type, trim( $description ) ) : $field;
 		}
 
-		return new self( $changed, $this->names );
+		return new self( $changed, $this->names, $this->next );
 	}
 
 	/**
@@ -230,7 +265,8 @@ final class FieldLibrary {
 	 * @param int $id The field's ID.
 	 */
 	public function delete( int $id ): self {
-		return new self( array_values( array_filter( $this->created, static fn( Field $field ): bool => $field->id !== $id ) ), $this->names );
+		// A counter that is stored keeps the deleted field's ID behind it, so the ID is never given again.
+		return new self( array_values( array_filter( $this->created, static fn( Field $field ): bool => $field->id !== $id ) ), $this->names, null === $this->next ? null : max( $this->next, $this->after_created() ) );
 	}
 
 	/**
