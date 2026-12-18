@@ -10,7 +10,9 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Abilities;
 
 use Affibloom\Application\Amazon\BulkSyncRefused;
+use Affibloom\Application\Amazon\CatalogError;
 use Affibloom\Application\Amazon\CredentialsNotValidated;
+use Affibloom\Application\Amazon\LookupRefused;
 use Affibloom\Application\Amazon\RefreshFailed;
 use Affibloom\Application\Amazon\SearchRefused;
 use Affibloom\Application\Dashboard\ViewNotFound;
@@ -98,6 +100,45 @@ final class Errors {
 	 */
 	public static function invalid_input( string $message ): AbilityFailure {
 		return new AbilityFailure( 'affibloom_invalid_input', $message, 400 );
+	}
+
+	/**
+	 * A lookup of one Amazon item refused before Amazon was asked (AmazonLookup, the checks of `wp affibloom amazon get`): a
+	 * bad ASIN or store is 400 `affibloom_invalid_input`; credentials that are not set up are 409 `affibloom_amazon_not_configured`,
+	 * as the refresh route answers it; credentials Amazon refused are 409 `affibloom_amazon_refused`, with the command's sentence.
+	 *
+	 * @param LookupRefused $e The refusal.
+	 */
+	public static function lookup_refused( LookupRefused $e ): AbilityFailure {
+		return match ( $e->reason ) {
+			LookupRefused::INVALID_ASIN => self::invalid_input( __( 'That is not an ASIN: send its letters and digits (up to 20).', 'affibloom' ) ),
+			LookupRefused::UNKNOWN_STORE => self::invalid_input( __( 'That is not one of the Amazon stores Affibloom knows.', 'affibloom' ) ),
+			LookupRefused::NOT_SET_UP => self::answer( new WP_Error( 'affibloom_amazon_not_configured', __( 'Needs the Amazon API', 'affibloom' ), array( 'status' => 409 ) ) ),
+			default => self::answer( new WP_Error( 'affibloom_amazon_refused', $e->getMessage(), array( 'status' => 409 ) ) ),
+		};
+	}
+
+	/**
+	 * Amazon did not give the item (the Creators API's answer to a lookup): an item it does not know or will not give is
+	 * 404 `affibloom_amazon_item_not_found`; Amazon throttling, unreachable or refusing the token is 503
+	 * `affibloom_amazon_unavailable` (with `retry_after` seconds when Amazon said how long); any other error answer is 502
+	 * `affibloom_amazon_failed`. Only the error's kind is told, never Amazon's own words.
+	 *
+	 * @param CatalogError $e What Amazon answered.
+	 */
+	public static function amazon_item( CatalogError $e ): AbilityFailure {
+		if ( CatalogError::NOT_FOUND === $e->kind ) {
+			return self::answer( new WP_Error( 'affibloom_amazon_item_not_found', __( 'Amazon does not know an item with this ASIN in this store.', 'affibloom' ), array( 'status' => 404 ) ) );
+		}
+		if ( CatalogError::NOT_ACCESSIBLE === $e->kind ) {
+			return self::answer( new WP_Error( 'affibloom_amazon_item_not_found', __( 'Amazon does not give this item to this account.', 'affibloom' ), array( 'status' => 404 ) ) );
+		}
+		if ( in_array( $e->kind, array( CatalogError::THROTTLED, CatalogError::HTTP_ERROR, CatalogError::AUTH_FAILED ), true ) ) {
+			return self::answer( new WP_Error( 'affibloom_amazon_unavailable', __( 'Amazon is temporarily unavailable. Try again later.', 'affibloom' ), array( 'status' => 503 ) + ( $e->retry_after > 0 ? array( 'retry_after' => $e->retry_after ) : array() ) ) );
+		}
+
+		/* translators: %s: Amazon's error code, such as ApiError. */
+		return self::answer( new WP_Error( 'affibloom_amazon_failed', sprintf( __( 'Amazon fetch failed (%s).', 'affibloom' ), $e->kind ), array( 'status' => 502 ) ) );
 	}
 
 	/**

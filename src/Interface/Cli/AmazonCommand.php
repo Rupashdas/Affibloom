@@ -9,13 +9,11 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Cli;
 
-use Affibloom\Application\Amazon\AmazonCatalog;
+use Affibloom\Application\Amazon\AmazonLookup;
 use Affibloom\Application\Amazon\CatalogError;
-use Affibloom\Application\Amazon\CredentialsService;
+use Affibloom\Application\Amazon\LookupRefused;
 use Affibloom\Domain\Amazon\Asin;
-use Affibloom\Domain\Amazon\Credentials;
 use Affibloom\Domain\Amazon\CatalogItem;
-use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Module;
 use WP_CLI;
 
@@ -32,10 +30,9 @@ final class AmazonCommand implements Module {
 	/**
 	 * Builds the command.
 	 *
-	 * @param CredentialsService $credentials The saved credentials and the Default Tracking ID.
-	 * @param AmazonCatalog      $catalog     The Creators API.
+	 * @param AmazonLookup $lookup The checks and the call (Task AG43); this command only prints.
 	 */
-	public function __construct( private CredentialsService $credentials, private AmazonCatalog $catalog ) {}
+	public function __construct( private AmazonLookup $lookup ) {}
 
 	/**
 	 * Adds the command when WP-CLI is running.
@@ -76,9 +73,10 @@ final class AmazonCommand implements Module {
 	 * @param array<string, string|bool> $assoc_args --country, --raw, --all, --resources.
 	 */
 	public function __invoke( array $args, array $assoc_args ): void {
-		$asin = Asin::from( $args[0] ?? '' );
-		if ( null === $asin ) {
-			WP_CLI::error( 'InvalidAsin: ASIN is required.' );
+		try {
+			$asin = $this->lookup->asin( $args[0] ?? '' );
+		} catch ( LookupRefused $refused ) {
+			WP_CLI::error( $refused->getMessage() );
 		}
 
 		$raw = ! empty( $assoc_args['raw'] );
@@ -86,27 +84,16 @@ final class AmazonCommand implements Module {
 			WP_CLI::error( '--all and --resources need --raw.' );
 		}
 
-		$country = strtolower( (string) ( $assoc_args['country'] ?? $this->credentials->default_country() ) );
-		if ( ! Marketplace::is_country( $country ) ) {
-			WP_CLI::error( sprintf( 'Unknown store "%s". Use one of: %s.', $country, implode( ', ', array_keys( Marketplace::names() ) ) ) );
-		}
-
-		$credentials = $this->credentials->stored();
-		if ( ! $credentials->configured() ) {
-			WP_CLI::error( 'Not set up: enter the Creators API credentials in Settings → Amazon, Amazon Product Data API.' );
-		}
-		$refusal = $this->credentials->refusal();
-		if ( null !== $refusal ) {
-			WP_CLI::error( sprintf( 'Refused by Amazon on %s UTC (%s): check the credentials and Validate them again in Settings → Amazon.', $refusal->at, $refusal->reason ) );
-		}
-
+		$country = isset( $assoc_args['country'] ) ? (string) $assoc_args['country'] : null;
 		if ( $raw ) {
-			$this->print_raw( $credentials, $asin, $country, isset( $assoc_args['resources'] ) && empty( $assoc_args['all'] ) ? (string) $assoc_args['resources'] : null );
+			$this->print_raw( $asin, $country, isset( $assoc_args['resources'] ) && empty( $assoc_args['all'] ) ? (string) $assoc_args['resources'] : null );
 			return;
 		}
 
 		try {
-			$item = $this->catalog->item( $credentials, $asin, $country );
+			$item = $this->lookup->item( $asin, $country );
+		} catch ( LookupRefused $refused ) {
+			WP_CLI::error( $refused->getMessage() );
 		} catch ( CatalogError $error ) {
 			WP_CLI::error( $error->kind . ': ' . $error->getMessage() );
 		}
@@ -119,15 +106,16 @@ final class AmazonCommand implements Module {
 	/**
 	 * Prints Amazon's answer as received; an error answer is printed too, then reported with its status.
 	 *
-	 * @param Credentials $credentials The saved credentials.
-	 * @param Asin        $asin        The item.
-	 * @param string      $country     The store.
-	 * @param string|null $paths       Comma-separated resource paths, or null for every one.
+	 * @param Asin        $asin    The item.
+	 * @param string|null $country The store asked for, or null for the default.
+	 * @param string|null $paths   Comma-separated resource paths, or null for every one.
 	 */
-	private function print_raw( Credentials $credentials, Asin $asin, string $country, ?string $paths ): void {
+	private function print_raw( Asin $asin, ?string $country, ?string $paths ): void {
 		$resources = null === $paths ? null : array_values( array_filter( array_map( 'trim', explode( ',', $paths ) ), static fn( string $path ): bool => '' !== $path ) );
 		try {
-			$answer = $this->catalog->raw( $credentials, $asin, $country, $resources );
+			$answer = $this->lookup->raw( $asin, $country, $resources );
+		} catch ( LookupRefused $refused ) {
+			WP_CLI::error( $refused->getMessage() );
 		} catch ( CatalogError $error ) {
 			WP_CLI::error( $error->kind . ': ' . $error->getMessage() );
 		}

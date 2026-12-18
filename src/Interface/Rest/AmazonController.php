@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Amazon\AmazonDataService;
+use Affibloom\Application\Amazon\AmazonResults;
 use Affibloom\Application\Amazon\AmazonSearchService;
 use Affibloom\Application\Amazon\AmazonStatus;
 use Affibloom\Application\Amazon\BulkSyncRefused;
@@ -18,8 +19,6 @@ use Affibloom\Application\Amazon\CredentialsNotValidated;
 use Affibloom\Application\Amazon\CredentialsService;
 use Affibloom\Application\Amazon\RefreshFailed;
 use Affibloom\Application\Amazon\SearchRefused;
-use Affibloom\Domain\Amazon\CatalogItem;
-use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Domain\Amazon\SearchPage;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\SiteStripeNotice;
@@ -187,35 +186,7 @@ final class AmazonController implements Module {
 			return new WP_Error( 'affibloom_search_' . $refused->reason, $message, array( 'status' => $status ) );
 		}
 
-		return new WP_REST_Response(
-			array(
-				'data' => array(
-					'items'    => array_map( fn( CatalogItem $item ): array => self::search_item( $item, Marketplace::host( $this->search->country() ) ), $found->items ),
-					'page'     => $found->page,
-					'has_more' => $found->has_more(),
-				),
-			)
-		);
-	}
-
-	/**
-	 * A search result as the tab draws it. The image and the product page are kept only when they are https links
-	 * (Lasso's tab shows no other); the product page falls back to the ASIN's page on amazon.com, as Lasso's.
-	 *
-	 * @param CatalogItem $item  The result.
-	 * @param string      $store The searched store's host, for an item without its page (Task GF2).
-	 * @return array{asin: string, title: string, image: string, price: string, url: string}
-	 */
-	private static function search_item( CatalogItem $item, string $store ): array {
-		$asin = strtoupper( $item->asin );
-
-		return array(
-			'asin'  => $asin,
-			'title' => '' === $item->title ? $asin : $item->title,
-			'image' => str_starts_with( $item->image, 'https://' ) ? $item->image : '',
-			'price' => $item->price,
-			'url'   => str_starts_with( $item->url, 'https://' ) ? $item->url : 'https://' . $store . '/dp/' . $asin,
-		);
+		return new WP_REST_Response( array( 'data' => AmazonResults::page( $found, $this->search->country() ) ) );
 	}
 
 	/**

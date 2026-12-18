@@ -98,6 +98,9 @@ final class FakeAmazonCatalog implements AmazonCatalog {
 
 	public function search( Credentials $credentials, string $keywords, int $page, string $country ): SearchPage {
 		$this->searched[] = array( $keywords, $page, $country );
+		if ( $this->throttled > 0 ) {
+			throw new CatalogError( CatalogError::THROTTLED, 'Request was denied due to request throttling.', '', $this->throttled );
+		}
 		if ( $this->failing ) {
 			throw new CatalogError( CatalogError::HTTP_ERROR, 'down' );
 		}
@@ -110,8 +113,15 @@ final class FakeAmazonCatalog implements AmazonCatalog {
 	/** @var list<list<string>|null> The resources raw() was asked for. */
 	public array $raw = array();
 
+	/** @var array{status: int, body: string} What raw() answers. */
+	public array $raw_answer = array( 'status' => 200, 'body' => '{}' );
+
+	/** @var list<string> The store of each raw() call. */
+	public array $raw_countries = array();
+
 	public function raw( Credentials $credentials, Asin $asin, string $country, ?array $resources ): array {
-		$this->raw[] = $resources;
-		return array( 'status' => 200, 'body' => '{}' );
+		$this->raw[]           = $resources;
+		$this->raw_countries[] = $country;
+		return $this->raw_answer;
 	}
 }

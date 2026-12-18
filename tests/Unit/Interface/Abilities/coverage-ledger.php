@@ -24,7 +24,6 @@ return array(
 		'rest:POST /products/(?P<id>\d+)/amazon/refresh'  => 'affibloom/refresh-product-amazon',
 		'rest:POST /amazon/bulk-sync'                     => 'affibloom/start-amazon-bulk-sync',
 		'rest:POST /notices/sitestripe/dismiss'           => 'affibloom/dismiss-notice',
-		'rest:GET /amazon/search'                         => 'affibloom/search-amazon',
 		'rest:POST /amazon/bulk-sync/dismiss'             => 'affibloom/dismiss-notice',
 		'rest:POST /settings/link-defaults/apply'         => 'affibloom/apply-link-default-to-all',
 		'rest:POST /settings/tabs/(?P<tab>[a-z_]+)'       => 'affibloom/update-settings',
@@ -43,7 +42,6 @@ return array(
 		// `check-links` is one key, covered by check-product-link (AG42); its `--all` is run-background-task's link_check_pass (AG50).
 		// `links status` → get-link-index-status; `links detect` → detect-affiliate-network.
 		'cli:wp affibloom links'                          => 'affibloom/rebuild-link-index',
-		'cli:wp affibloom amazon get'                     => 'affibloom/lookup-amazon-item',
 		'cli:wp affibloom upgrade'                        => 'affibloom/run-upgrade',
 
 		// Design 6.4: cron.
@@ -62,7 +60,6 @@ return array(
 		// Design 6.5: Extension API.
 		'ext:Api::save_settings'                          => 'affibloom/update-settings',
 		'ext:Api::save_display'                           => 'affibloom/update-display-settings',
-		'ext:Api::amazon_product'                         => 'affibloom/lookup-amazon-item',
 		'ext:Api::import_amazon_product'                  => 'affibloom/import-amazon-data',
 		'ext:Api::finish_tour'                            => 'affibloom/dismiss-notice',
 		'ext:Api::dismiss_bulk_sync'                      => 'affibloom/dismiss-notice',

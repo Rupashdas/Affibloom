@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 80 of 106 built (39 reads, 41 of 67 writes). Next: C.6, AG43.**
+**Abilities: 82 of 106 built (39 reads, 43 of 67 writes). Next: C.6, AG44.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -786,7 +786,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.3 Groups, fields, views | Done, approved 2026-12-19 | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), `28945e2` (AG36 fixes), `4567378` (`delete-field` table check, after approval) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.4 Tables | Done, waiting for approval | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), `ae99ca4` (AG40), `341a4a3` (table review fixes) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
+| C.6 Amazon | In progress | 1 of 3 (AG43) | 2 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), AG43 (hash in the next commit) | 3,344 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
 | C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
@@ -1325,7 +1325,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG43: `search-amazon`, `lookup-amazon-item` (`AmazonResults`, `AmazonLookup`)
 
-- [ ] Done
+- [x] Done
 
 **Files:**
 - New `src/Application/Amazon/AmazonResults.php`: `search_item` shaping, `AmazonController.php:209-219`.
@@ -1343,6 +1343,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
   - **Input:** `asin`, `country`?, `cached_only`, `raw`, `resources` (array) or `all_resources`.
   - **Output:** the normalised item, `raw`?, `quota_left_today`.
   - `cached_only` makes no Amazon call. It covers `ext:Api::amazon_product`.
+
+**As built (differences from the text above):** both abilities are in a new `Definitions/AmazonWriteAbilities.php`, listed after `AmazonAbilities` (catalog 82), so `AmazonAbilities`' one-argument constructor and its test builders stay as they are. `AmazonResults` (Application/Amazon) holds the search-result and page shaping that `AmazonController::search` now calls (REST answers unchanged, pinned by `AmazonControllerSearchTest`) and the lookup's item shape. `AmazonLookup` holds the `wp affibloom amazon get` checks (ASIN, store, not set up, refused by Amazon) and the `item`, `raw` and stored-copy reads; it throws `LookupRefused`, whose message is the CLI's sentence, so `AmazonCommand` only prints (pinned by the expanded `AmazonCommandTest`). `search-amazon` goes through `AmazonSearchService`, so its results are the same one-hour transient `create-products` reads, and a `SearchRefused` is mapped as REST answers it (409 `affibloom_search_not_configured`, 503 `affibloom_search_unavailable`, 502 `affibloom_search_failed`). `lookup-amazon-item` answers `source` (`amazon` or `cache`), `item` (its own normalised shape, or null), `raw` (`{status, body}` or null) and `quota_left_today`; its refusals are 409 `affibloom_amazon_not_configured`, 409 `affibloom_amazon_refused`, 404 `affibloom_amazon_item_not_found`, 503 `affibloom_amazon_unavailable` (with `retry_after` when Amazon gave a wait) and 502 `affibloom_amazon_failed`, and an impossible mix of keys is 400 `affibloom_invalid_input`. Its permission is a closure that needs the products right, and the settings right as well when `raw` is set, and builds no service. `cached_only` reads the stored copy through `AmazonLookup::cached` (what `ext:Api::amazon_product` returns; nothing stored is `item: null`, not an error) and skips the reserve check through `spends_quota_when`, but still counts towards the 30 calls a minute. With `raw`, `item` is null (one Amazon call, not two). There is no REST lookup route. Ledger keys moved: `rest:GET /amazon/search`, `cli:wp affibloom amazon get` and `ext:Api::amazon_product`. Never run against the real Amazon API: plugin-dev has no Amazon credentials, so every Amazon answer is from `FakeAmazonCatalog`; the live checks covered only "Needs the Amazon API", the schema refusals, the key-mix 400s, `cached_only` with nothing stored, and the permission refusal.
 
 **Commit:** "Let AI agents search Amazon and look up an item"
 

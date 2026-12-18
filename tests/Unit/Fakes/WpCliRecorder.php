@@ -12,5 +12,14 @@ if ( ! class_exists( 'WP_CLI', false ) ) {
 		public static function line( string $message = '' ): void {
 			self::$lines[] = $message;
 		}
+
+		/**
+		 * Stops the command as WP-CLI does, with the message in an exception.
+		 *
+		 * @param string $message What WP-CLI would print as the error.
+		 */
+		public static function error( $message ): never {
+			throw new \RuntimeException( $message );
+		}
 	}
 }

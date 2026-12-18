@@ -85,6 +85,7 @@ use Affibloom\Infrastructure\WordPress\OptionRefreshRunRepository;
 use Affibloom\Application\Amazon\AmazonStatus;
 use Affibloom\Application\Amazon\PriceRefreshService;
 use Affibloom\Application\Amazon\AmazonDataService;
+use Affibloom\Application\Amazon\AmazonLookup;
 use Affibloom\Application\Box\BoxBuilder;
 use Affibloom\Application\Shortcode\DisplayPreload;
 use Affibloom\Application\Shortcode\ShortcodeCodec;
@@ -984,6 +985,7 @@ final class Plugin {
 		$groups         = $this->group_service();
 		$amazon         = new CredentialsService( new OptionCredentialsRepository(), $catalog, $this->settings_repository() );
 		$search         = new AmazonSearchService( $data, $catalog, $this->settings_repository(), new TransientSearchResults() );
+		$lookup         = new AmazonLookup( $amazon, $catalog, new TableAmazonProductRepository() );
 		$upgrader       = self::upgrader();
 		$click_js       = new ClickScript( plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $this->settings_repository() );
 		$box_assets     = new BoxAssets( plugin_dir_path( $this->file ), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $display, $this->settings_repository(), new BoxDetector(), $click_js );
@@ -1144,6 +1146,8 @@ final class Plugin {
 					auto_detect_run: fn(): AutoDetectRun => $this->auto_detect_run( $products ),
 					link_checks: fn(): LinkCheckService => $this->link_checks(),
 					due_jobs_run: fn(): DueJobsRun => $this->due_jobs_run(),
+					amazon_search: static fn(): AmazonSearchService => $search,
+					amazon_lookup: static fn(): AmazonLookup => $lookup,
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(
@@ -1223,7 +1227,7 @@ final class Plugin {
 			$icon_css,
 			$this->upgrade_hooks(),
 			new UpgradeCommand( $upgrader ),
-			new AmazonCommand( $amazon, $catalog ),
+			new AmazonCommand( $lookup ),
 			new LinksCommand( $this->link_index_rebuild(), new TableLinkLocationRepository(), new OptionLinkIndexState(), $this->networks() ),
 			new LinkIndexHooks( $this->link_indexer(), new TableLinkLocationRepository(), $this->host_query() ),
 			new LinkIndexCron( $this->link_index_rebuild(), new OptionLinkIndexState(), new OptionLock( 'affibloom_link_index_lock', 60 ), new WpCronBackgroundJob( LinkIndexCron::BATCH ), $this->cpu_guard(), $this->settings_repository(), $this->job_slots() ),
