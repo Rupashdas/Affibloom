@@ -22,4 +22,13 @@ interface PostsUsingAffibloom {
 	 * @return array{ids: list<int>, total: int}
 	 */
 	public function first( int $limit ): array;
+
+	/**
+	 * One page of the posts, newest first, and how many there are in all.
+	 *
+	 * @param int $offset How many posts to skip.
+	 * @param int $limit  How many IDs to give.
+	 * @return array{ids: list<int>, total: int}
+	 */
+	public function page( int $offset, int $limit ): array;
 }

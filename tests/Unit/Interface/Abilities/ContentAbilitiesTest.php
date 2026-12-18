@@ -46,7 +46,7 @@ final class ContentAbilitiesTest extends TestCase {
 			$sources
 		);
 
-		return ( new ContentAbilities( static fn() => $builder, static fn() => throw new LogicException( 'not built' ), static fn(): int => 0 ) )->abilities();
+		return ( new ContentAbilities( static fn() => $builder, static fn() => throw new LogicException( 'not built' ), static fn(): int => 0, static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ) ) )->abilities();
 	}
 
 	private function ability(): Ability {
@@ -72,7 +72,7 @@ final class ContentAbilitiesTest extends TestCase {
 		$abilities = $this->abilities();
 		$ability   = $abilities[0];
 
-		$this->assertCount( 2, $abilities );
+		$this->assertCount( 4, $abilities );
 		$this->assertSame( 'affibloom/preview-location', $ability->name );
 		$this->assertSame( Category::Content, $ability->category );
 		$this->assertSame( Toolset::Main, $ability->toolset );
@@ -164,10 +164,12 @@ final class ContentAbilitiesTest extends TestCase {
 				throw new LogicException( 'built' );
 			},
 			static fn() => throw new LogicException( 'not built' ),
-			static fn(): int => 0
+			static fn(): int => 0,
+			static fn() => throw new LogicException( 'not built' ),
+			static fn() => throw new LogicException( 'not built' )
 		) )->abilities();
 
-		$this->assertCount( 2, $abilities );
+		$this->assertCount( 4, $abilities );
 		$this->assertSame( 0, $built );
 	}
 }

@@ -25,6 +25,17 @@ final class IndexPostsUsingAffibloom implements PostsUsingAffibloom {
 	 * @return array{ids: list<int>, total: int}
 	 */
 	public function first( int $limit ): array {
+		return $this->page( 0, $limit );
+	}
+
+	/**
+	 * One page of the posts, newest first, and how many there are in all.
+	 *
+	 * @param int $offset How many posts to skip.
+	 * @param int $limit  How many IDs to give.
+	 * @return array{ids: list<int>, total: int}
+	 */
+	public function page( int $offset, int $limit ): array {
 		global $wpdb;
 
 		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
@@ -33,11 +44,12 @@ final class IndexPostsUsingAffibloom implements PostsUsingAffibloom {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, the Settings page only.
 		$ids   = $wpdb->get_col(
 			$wpdb->prepare(
-				'SELECT DISTINCT host_id FROM %i WHERE product_id > 0 OR assigned_product_id > 0 OR display_ref LIKE %s OR display_ref LIKE %s ORDER BY host_id DESC LIMIT %d',
+				'SELECT DISTINCT host_id FROM %i WHERE product_id > 0 OR assigned_product_id > 0 OR display_ref LIKE %s OR display_ref LIKE %s ORDER BY host_id DESC LIMIT %d OFFSET %d',
 				$table,
 				$group,
 				$used,
-				max( 1, $limit )
+				max( 1, $limit ),
+				max( 0, $offset )
 			)
 		);
 		$total = (int) $wpdb->get_var(

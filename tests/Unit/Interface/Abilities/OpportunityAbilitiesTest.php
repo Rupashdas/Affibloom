@@ -118,7 +118,7 @@ final class OpportunityAbilitiesTest extends TestCase {
 
 	private function ability(): Ability {
 		$builder = new OpportunityQueryBuilder( new OpportunityService( $this->repo(), new InMemoryLinkLocations() ) );
-		$all     = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => $builder, static fn(): int => 1767225600 ) )->abilities();
+		$all     = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => $builder, static fn(): int => 1767225600, static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ) ) )->abilities();
 
 		return $all[1];
 	}
@@ -355,7 +355,7 @@ final class OpportunityAbilitiesTest extends TestCase {
 	}
 
 	public function test_the_builder_is_built_only_when_called(): void {
-		$all = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn(): int => 0 ) )->abilities();
+		$all = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn(): int => 0, static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ) ) )->abilities();
 
 		$this->assertSame( 'affibloom/list-opportunities', $all[1]->name );
 	}

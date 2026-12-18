@@ -10,12 +10,11 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Cli;
 
 use Affibloom\Application\LinkIndex\LinkIndexRebuild;
+use Affibloom\Application\Monetize\NetworkDetection;
 use Affibloom\Domain\LinkIndex\LinkIndexStats;
 use Affibloom\Domain\LinkIndex\LinkLocationRepository;
 use Affibloom\Domain\LinkIndex\LinkType;
 use Affibloom\Domain\LinkIndex\RebuildStateRepository;
-use Affibloom\Domain\Monetize\Network;
-use Affibloom\Domain\Monetize\NetworkExtractor;
 use Affibloom\Domain\Monetize\NetworkRegistry;
 use Affibloom\Module;
 use RuntimeException;
@@ -97,32 +96,31 @@ final class LinksCommand implements Module {
 	 */
 	public function detect( array $args, array $assoc_args ): void {
 		unset( $assoc_args );
-		$network = $this->networks?->match( $args[0] ?? '' );
-		WP_CLI::line( null === $network ? 'No known network.' : self::detected( $network, $args[0] ) );
+		$found = null === $this->networks ? null : ( new NetworkDetection( $this->networks ) )->detect( $args[0] ?? '' );
+		WP_CLI::line( null === $found ? 'No known network.' : self::detected( $found ) );
 	}
 
 	/**
 	 * The line for a network link: Amazon is the Amazon import's (R5), the four of R8 are affiliate links Lasso never
 	 * detects, the 32 others say what they carry.
 	 *
-	 * @param Network $network The network.
-	 * @param string  $url     The link.
+	 * @param array{network: array{slug: string, name: string}, is_amazon: bool, auto_detected: bool, affiliate_id: string, advertiser_id: string, deep_link: string, domain: string} $found What NetworkDetection found.
 	 */
-	private static function detected( Network $network, string $url ): string {
-		if ( $network->is_amazon() ) {
-			return $network->name . ": not detected (Amazon is the Amazon import's)";
+	private static function detected( array $found ): string {
+		$name = $found['network']['name'];
+		if ( $found['is_amazon'] ) {
+			return $name . ": not detected (Amazon is the Amazon import's)";
 		}
-		$head = sprintf( '%1$s (%2$s)', $network->name, $network->slug );
-		if ( ! $network->is_detected() ) {
+		$head = sprintf( '%1$s (%2$s)', $name, $found['network']['slug'] );
+		if ( ! $found['auto_detected'] ) {
 			return $head . ': an affiliate link, not auto-detected';
 		}
-		$link  = NetworkExtractor::read( $network, $url );
 		$parts = array_filter(
 			array(
-				'' === $link->affiliate_id ? '' : 'affiliate ' . $link->affiliate_id,
-				'' === $link->advertiser_id ? '' : 'advertiser ' . $link->advertiser_id,
-				'' === $link->deep_link ? '' : 'deep link ' . $link->deep_link,
-				'' === $link->domain ? '' : 'domain ' . $link->domain,
+				'' === $found['affiliate_id'] ? '' : 'affiliate ' . $found['affiliate_id'],
+				'' === $found['advertiser_id'] ? '' : 'advertiser ' . $found['advertiser_id'],
+				'' === $found['deep_link'] ? '' : 'deep link ' . $found['deep_link'],
+				'' === $found['domain'] ? '' : 'domain ' . $found['domain'],
 			)
 		);
 

@@ -17,6 +17,7 @@ use Affibloom\Application\Monetize\AffiliateDetector;
 use Affibloom\Application\Monetize\AmazonImport;
 use Affibloom\Application\Monetize\AmazonImportStatusService;
 use Affibloom\Application\Monetize\AmazonShortLinks;
+use Affibloom\Application\Monetize\NetworkDetection;
 use Affibloom\Application\Exports\CsvBuilder;
 use Affibloom\Application\Opportunities\ContentExport;
 use Affibloom\Application\Opportunities\IntroBoxes;
@@ -122,6 +123,7 @@ use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Application\Variants\VariantService;
 use Affibloom\Application\Shell\NoticeBoard;
 use Affibloom\Application\Shell\UpdateAvailableNotice;
+use Affibloom\Application\Uninstall\PostsUsingAffibloom;
 use Affibloom\Application\Upgrade\Upgrader;
 use Affibloom\Infrastructure\Http\CreatorsApiCatalog;
 use Affibloom\Infrastructure\Http\WpPageFetcher;
@@ -529,6 +531,13 @@ final class Plugin {
 	private ?NetworkRegistry $networks = null;
 
 	/**
+	 * The affiliate-network detection, once built (Phase A, Task AG19).
+	 *
+	 * @var NetworkDetection|null
+	 */
+	private ?NetworkDetection $network_detection = null;
+
+	/**
 	 * The link indexer, shared by the rebuild and the save hooks (F21); built on first use.
 	 *
 	 * @var LinkIndexer|null
@@ -925,6 +934,7 @@ final class Plugin {
 		$product_preview = new ProductPreviewBuilder( $products, new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css );
 		// The ability only reads: its preview never asks a page (a geni.us button stays as typed).
 		$ability_preview  = new ProductPreviewBuilder( $this->offline_product_service(), new PostTypeProductRepository(), new OptionFieldRepository(), new TableAmazonProductRepository(), $display, $this->settings_repository(), $box_builder, $box_html, $box_assets, $icon_css );
+		$posts_using      = new IndexPostsUsingAffibloom();
 		$location_preview = new LocationPreviewBuilder( new LocationPreview( new TableLinkLocationRepository(), new PostContentSource( $this->host_query(), $this->settings_repository(), self::builders() ) ), $display, $box_assets, $icon_css, HostAccess::can_read( ... ) );
 		$display_html     = new DisplayHtml( plugin_dir_path( $this->file ) . 'templates/front/', $box_html, $box_assets );
 		// The block draws its Button and Image displays through the shortcode (Task 23C).
@@ -1018,7 +1028,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time() ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time(), static fn(): PostsUsingAffibloom => $posts_using, fn(): NetworkDetection => $this->network_detection() ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(
@@ -1247,6 +1257,15 @@ final class Plugin {
 	 */
 	private function affiliate_detector( ProductService $products ): AffiliateDetector {
 		return new AffiliateDetector( $this->networks(), new TableDetectedLinkRepository(), $products );
+	}
+
+	/**
+	 * Which network a link belongs to (Phase A, Task AG19), over the registry below.
+	 */
+	private function network_detection(): NetworkDetection {
+		$this->network_detection ??= new NetworkDetection( $this->networks() );
+
+		return $this->network_detection;
 	}
 
 	/**

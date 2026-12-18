@@ -9,7 +9,9 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\Monetize\NetworkDetection;
 use Affibloom\Application\Opportunities\OpportunityQueryBuilder;
+use Affibloom\Application\Uninstall\PostsUsingAffibloom;
 use Affibloom\Domain\Opportunity\OpportunityQuery;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
@@ -26,8 +28,8 @@ use Affibloom\Interface\Preview\LocationPreviewBuilder;
 use Closure;
 
 /**
- * Reading Affibloom in the content (Phase A design 5.6; Tasks AG13, AG17): a link in its paragraph, or a display, as the
- * Locations tab previews it, and the lists of the Opportunities screen.
+ * Reading Affibloom in the content (Phase A design 5.6; Tasks AG13, AG17, AG19): a link in its paragraph, or a display, as the
+ * Locations tab previews it, the lists of the Opportunities screen, the posts that use Affibloom, and a link's network.
  */
 final class ContentAbilities implements AbilityDefinitions {
 
@@ -37,8 +39,10 @@ final class ContentAbilities implements AbilityDefinitions {
 	 * @param Closure(): LocationPreviewBuilder  $preview       Builds the preview when an ability runs.
 	 * @param Closure(): OpportunityQueryBuilder $opportunities Builds the Opportunities lists when an ability runs.
 	 * @param Closure(): int                     $now           Now, as a Unix time.
+	 * @param Closure(): PostsUsingAffibloom     $posts         Builds the list of posts that use Affibloom when an ability runs.
+	 * @param Closure(): NetworkDetection        $detection     Builds the network detection when an ability runs.
 	 */
-	public function __construct( private Closure $preview, private Closure $opportunities, private Closure $now ) {}
+	public function __construct( private Closure $preview, private Closure $opportunities, private Closure $now, private Closure $posts, private Closure $detection ) {}
 
 	/**
 	 * The abilities.
@@ -46,7 +50,7 @@ final class ContentAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->preview_location(), $this->list_opportunities() );
+		return array( $this->preview_location(), $this->list_opportunities(), $this->list_posts_using_affibloom(), $this->detect_affiliate_network() );
 	}
 
 	/**
@@ -227,6 +231,165 @@ final class ContentAbilities implements AbilityDefinitions {
 			)
 		);
 	}
+
+	/**
+	 * The list-posts-using-affibloom ability.
+	 */
+	private function list_posts_using_affibloom(): Ability {
+		$text = array( 'type' => 'string' );
+
+		return new Ability(
+			'affibloom/list-posts-using-affibloom',
+			__( 'List the posts that use Affibloom', 'affibloom' ),
+			__( 'Lists the posts, pages and other content whose Affibloom boxes, displays or product links would stop drawing if Affibloom\'s data were removed (the Uninstall card\'s list), newest first, per_page 1 to 50 (default 10). Each item answers its id, type, status, title, address and edit_url. Any post is listed, drafts, private posts and other authors\' posts included; for a post you may not read, the title and address are blank (its row stays, so the counts and paging are right), and edit_url is blank unless you may edit it. Read-only. Answers the page, total, per_page and pages.', 'affibloom' ),
+			Category::Content,
+			Toolset::Main,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => Schemas::paging( 10, 50 ),
+			),
+			Schemas::page_of(
+				array(
+					'type'       => 'object',
+					'properties' => array(
+						'id'       => array( 'type' => 'integer' ),
+						'title'    => $text,
+						'type'     => $text,
+						'status'   => $text,
+						'edit_url' => $text,
+						'url'      => $text,
+					),
+					'required'   => array( 'id', 'title', 'type', 'status', 'edit_url', 'url' ),
+				)
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				return $this->posts_using( $input );
+			}
+		);
+	}
+
+	/**
+	 * What list-posts-using-affibloom answers.
+	 *
+	 * @param array<string, mixed> $input The validated input.
+	 * @return array<string, mixed>
+	 */
+	private function posts_using( array $input ): array {
+		$per_page = min( 50, max( 1, is_int( $input['per_page'] ?? null ) ? $input['per_page'] : 10 ) );
+		$page     = max( 1, is_int( $input['page'] ?? null ) ? $input['page'] : 1 );
+		$found    = ( $this->posts )()->page( ( $page - 1 ) * $per_page, $per_page );
+		$items    = array();
+
+		foreach ( $found['ids'] as $id ) {
+			// A post the user cannot read is never named: its row stays, its status and type stay (the counts and the
+			// paging are about them), its title and address go.
+			$read    = HostAccess::can_read( $id );
+			$items[] = array(
+				'id'       => $id,
+				'title'    => $read ? (string) get_the_title( $id ) : '',
+				'type'     => (string) get_post_type( $id ),
+				'status'   => (string) get_post_status( $id ),
+				'edit_url' => current_user_can( 'edit_post', $id ) ? (string) get_edit_post_link( $id, 'raw' ) : '',
+				'url'      => $read ? (string) get_permalink( $id ) : '',
+			);
+		}
+
+		return array(
+			'items'    => $items,
+			'total'    => $found['total'],
+			'page'     => $page,
+			'per_page' => $per_page,
+			'pages'    => max( 1, (int) ceil( $found['total'] / $per_page ) ),
+		);
+	}
+
+	/**
+	 * The detect-affiliate-network ability.
+	 */
+	private function detect_affiliate_network(): Ability {
+		$text = array( 'type' => 'string' );
+		$bool = array( 'type' => 'boolean' );
+
+		return new Ability(
+			'affibloom/detect-affiliate-network',
+			__( 'Identify the affiliate network of a link', 'affibloom' ),
+			__( 'Says which affiliate network a link belongs to, as "wp affibloom links detect" does, and what it carries: the affiliate and advertiser IDs, the deep link and its domain. It reads the text of the link only: it follows no redirect, resolves no short link, makes no request and saves nothing, so a short or cloaked link is not seen through. The url must be a full http or https address (otherwise a 400). found is false for a link no network claims. Amazon Associates is named (is_amazon) but its IDs are not read, and four more networks are never auto-detected: they are named with auto_detected false and no IDs. Read-only.', 'affibloom' ),
+			Category::Content,
+			Toolset::Main,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'url' => array(
+						'type'        => 'string',
+						'minLength'   => 1,
+						'maxLength'   => 2000,
+						'description' => __( 'The link, a full http or https address.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'url' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'found'         => $bool,
+					'network'       => array(
+						'type'       => array( 'object', 'null' ),
+						'properties' => array(
+							'slug' => $text,
+							'name' => $text,
+						),
+					),
+					'is_amazon'     => $bool,
+					'auto_detected' => $bool,
+					'affiliate_id'  => $text,
+					'advertiser_id' => $text,
+					'deep_link'     => $text,
+					'domain'        => $text,
+				),
+				'required'   => array( 'found', 'network', 'is_amazon', 'auto_detected', 'affiliate_id', 'advertiser_id', 'deep_link', 'domain' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				return $this->detected( is_string( $input['url'] ?? null ) ? trim( $input['url'] ) : '' );
+			}
+		);
+	}
+
+	// phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing -- the Errors factory builds the AbilityFailure the tag names.
+	/**
+	 * What detect-affiliate-network answers.
+	 *
+	 * @param string $url The link.
+	 * @return array<string, mixed>
+	 * @throws AbilityFailure When the value is not a full http or https address (400).
+	 */
+	private function detected( string $url ): array {
+		$parts = wp_parse_url( $url );
+		if ( ! is_array( $parts ) || ! in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), array( 'http', 'https' ), true ) || '' === (string) ( $parts['host'] ?? '' ) ) {
+			throw Errors::invalid_input( __( 'The url must be a full http or https address, such as https://example.com/offer.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		}
+		$found = ( $this->detection )()->detect( $url );
+
+		return array(
+			'found'         => null !== $found,
+			'network'       => $found['network'] ?? null,
+			'is_amazon'     => $found['is_amazon'] ?? false,
+			'auto_detected' => $found['auto_detected'] ?? false,
+			'affiliate_id'  => $found['affiliate_id'] ?? '',
+			'advertiser_id' => $found['advertiser_id'] ?? '',
+			'deep_link'     => $found['deep_link'] ?? '',
+			'domain'        => $found['domain'] ?? '',
+		);
+	}
+
+	// phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
 
 	// phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing -- the Errors factories build the AbilityFailure the tag names.
 	/**
