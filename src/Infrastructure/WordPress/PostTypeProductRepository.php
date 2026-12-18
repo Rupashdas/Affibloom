@@ -329,7 +329,8 @@ final class PostTypeProductRepository implements ProductRepository {
 
 	/**
 	 * How many products set_flag_for_all() would change for this switch and value: every product of any status that has no
-	 * row for the switch (it would be inserted) or a row holding the other value. One SELECT; nothing is written.
+	 * row for the switch (it would be inserted) or at least one row holding another value (the UPDATE rewrites every row, so
+	 * duplicate rows holding both values count). One SELECT; nothing is written.
 	 *
 	 * @param string $field The product field.
 	 * @param bool   $value The value that would be set.
@@ -346,8 +347,9 @@ final class PostTypeProductRepository implements ProductRepository {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a count of the products one statement would change; there is no WP_Query for "has no such meta row or another value" over every status.
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->posts} AS p WHERE p.post_type = %s AND NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS m WHERE m.post_id = p.ID AND m.meta_key = %s AND m.meta_value = %s )",
+				"SELECT COUNT(*) FROM {$wpdb->posts} AS p WHERE p.post_type = %s AND ( NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS m WHERE m.post_id = p.ID AND m.meta_key = %s ) OR EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS m WHERE m.post_id = p.ID AND m.meta_key = %s AND ( m.meta_value IS NULL OR m.meta_value <> %s ) ) )",
 				ProductPostType::NAME,
+				'_affibloom_' . $field,
 				'_affibloom_' . $field,
 				self::flag( $value )
 			)

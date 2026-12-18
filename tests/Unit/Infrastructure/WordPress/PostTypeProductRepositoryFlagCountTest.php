@@ -67,10 +67,21 @@ final class PostTypeProductRepositoryFlagCountTest extends TestCase {
 		$this->assertCount( 1, $wpdb->selected );
 		$sql = $wpdb->selected[0];
 		$this->assertStringStartsWith( 'SELECT COUNT(*) FROM wp_posts AS p WHERE p.post_type = \'affibloom_product\'', $sql );
-		// A product with no row for the key counts (set_flag_for_all inserts it), and so does one whose row holds the other value.
-		$this->assertStringContainsString( 'NOT EXISTS', $sql );
-		$this->assertStringContainsString( "m.meta_key = '_affibloom_nofollow' AND m.meta_value = '0'", $sql );
+		// A product with no row for the key counts (set_flag_for_all inserts it), and so does one with any row holding another value.
+		$this->assertStringContainsString( "NOT EXISTS ( SELECT 1 FROM wp_postmeta AS m WHERE m.post_id = p.ID AND m.meta_key = '_affibloom_nofollow' )", $sql );
+		$this->assertStringContainsString( "OR EXISTS ( SELECT 1 FROM wp_postmeta AS m WHERE m.post_id = p.ID AND m.meta_key = '_affibloom_nofollow' AND ( m.meta_value IS NULL OR m.meta_value <> '0' ) )", $sql );
 		$this->assertStringNotContainsString( 'post_status', $sql, 'Every status, as the write' );
+	}
+
+	public function test_a_product_with_duplicate_rows_holding_both_values_is_counted(): void {
+		$wpdb = self::wpdb( 1 );
+
+		( new PostTypeProductRepository() )->count_flag_differing( 'nofollow', true );
+
+		// set_flag_for_all rewrites every row of the key, so a '0' row beside a '1' row is a change: the test is "any row differs", not "no row matches".
+		$sql = $wpdb->selected[0];
+		$this->assertStringNotContainsString( "m.meta_value = '1'", $sql, 'Not the old "no row holds the value" test' );
+		$this->assertStringContainsString( "m.meta_value <> '1'", $sql );
 	}
 
 	public function test_the_value_asked_for_is_stored_as_one_or_zero(): void {
@@ -78,7 +89,7 @@ final class PostTypeProductRepositoryFlagCountTest extends TestCase {
 
 		( new PostTypeProductRepository() )->count_flag_differing( 'cloak', true );
 
-		$this->assertStringContainsString( "m.meta_key = '_affibloom_cloak' AND m.meta_value = '1'", $wpdb->selected[0] );
+		$this->assertStringContainsString( "m.meta_key = '_affibloom_cloak' AND ( m.meta_value IS NULL OR m.meta_value <> '1' )", $wpdb->selected[0] );
 	}
 
 	public function test_a_field_that_is_not_a_link_switch_is_refused_before_any_query(): void {
