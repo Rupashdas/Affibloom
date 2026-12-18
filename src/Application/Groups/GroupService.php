@@ -27,6 +27,12 @@ final class GroupService {
 	/** Lasso's page size for the Groups list (`lasso_get_groups`). */
 	public const PER_PAGE = 10;
 
+	/** The characters a name may take as stored: the term name column is varchar(200). */
+	public const NAME_MAX = 200;
+
+	/** The group taxonomy, the second argument core gives the `pre_term_name` filters. */
+	private const TAXONOMY = 'affibloom_group';
+
 	/**
 	 * Builds the service.
 	 *
@@ -180,7 +186,7 @@ final class GroupService {
 	 *
 	 * @param string $name        The name as typed; surrounding space is dropped.
 	 * @param string $description The description as typed.
-	 * @throws InvalidField With "group_name_required" or "group_name_taken" on the field "name".
+	 * @throws InvalidField With "group_name_required", "group_name_too_long" or "group_name_taken" on the field "name".
 	 */
 	public function create( string $name, string $description ): Group {
 		$name = $this->checked_name( $name, 0 );
@@ -399,7 +405,10 @@ final class GroupService {
 				$already[] = $product;
 				continue;
 			}
-			$this->add( $id, $product );
+			// Written without add()'s own checks: the group and every product were checked above, so a product
+			// trashed meanwhile cannot leave the call half done.
+			$this->groups->add_to_groups( array( $product ), array( $id ) );
+			$this->place_last( $id, $product );
 			$added[] = $product;
 		}
 
@@ -439,6 +448,7 @@ final class GroupService {
 	 * @return array{groups: list<int>, updated: int} The groups the products joined (new ones included), and how many products were given.
 	 * @throws GroupNotFound   When a group ID is no group.
 	 * @throws ProductNotFound When a product is not published.
+	 * @throws NoGroupToAddTo  When no group ID was sent and every name is blank or refused; a new name too long once stored is refused as create() does (InvalidField).
 	 */
 	public function add_to_groups( array $products, array $group_ids, array $names ): array {
 		$group_ids = array_values( array_unique( array_map( 'intval', $group_ids ) ) );
@@ -451,7 +461,14 @@ final class GroupService {
 		if ( ! $this->all_published( $products ) ) {
 			throw new ProductNotFound( 'No published product.' );
 		}
-		$groups = array_values( array_unique( array_merge( $group_ids, $this->resolve_names( $names ) ) ) );
+		foreach ( $names as $name ) {
+			$this->check_length( trim( $name ) );
+		}
+		$resolved = array() === $names ? array() : $this->resolve_names( $names );
+		$groups   = array_values( array_unique( array_merge( $group_ids, $resolved ) ) );
+		if ( array() === $groups ) {
+			throw new NoGroupToAddTo( 'No group to add the products to.' );
+		}
 
 		return array(
 			'groups'  => $groups,
@@ -646,17 +663,33 @@ final class GroupService {
 	 *
 	 * @param string $name   The name as typed.
 	 * @param int    $except The group being renamed; 0 for a new one.
-	 * @throws InvalidField With "group_name_required" or "group_name_taken".
+	 * @throws InvalidField With "group_name_required", "group_name_too_long" or "group_name_taken".
 	 */
 	private function checked_name( string $name, int $except ): string {
 		$name = trim( $name );
 		if ( '' === $name ) {
 			throw new InvalidField( 'name', 'group_name_required' );
 		}
+		$this->check_length( $name );
 		if ( $this->groups->name_taken( $name, $except ) ) {
 			throw new InvalidField( 'name', 'group_name_taken' );
 		}
 
 		return $name;
+	}
+
+	/**
+	 * Refuses a name that would not fit once stored. Core stores the name after its `pre_term_name` filters, which turn "&"
+	 * into "&amp;" and "<" into "&lt;", so a name within the limit as typed can be longer as stored, and the insert
+	 * would then fail as if the name were taken.
+	 *
+	 * @param string $name The name, trimmed.
+	 * @throws InvalidField With "group_name_too_long" on the field "name".
+	 */
+	private function check_length( string $name ): void {
+		$stored = apply_filters( 'pre_term_name', $name, self::TAXONOMY ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- core's own filter, applied to see what core will store.
+		if ( mb_strlen( is_string( $stored ) ? $stored : $name ) > self::NAME_MAX ) {
+			throw new InvalidField( 'name', 'group_name_too_long' );
+		}
 	}
 }

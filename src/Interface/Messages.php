@@ -64,6 +64,7 @@ final class Messages {
 			'table_button_text'   => __( 'Missing the "Button Text" information', 'affibloom' ),
 			'table_button_url'    => __( 'Missing the "Button URL" information', 'affibloom' ),
 			'group_name_taken'    => __( 'A group with this name already exists.', 'affibloom' ),
+			'group_name_too_long' => __( 'A group name can be at most 200 characters (an & or < counts as several).', 'affibloom' ),
 			// The Product Data API card's Validate (C1 R21): Lasso's words.
 			'amazon_validated'    => __( 'Amazon Creators API credentials verified successfully.', 'affibloom' ),
 			'amazon_rejected'     => __( 'Invalid Amazon Creators API credentials.', 'affibloom' ),

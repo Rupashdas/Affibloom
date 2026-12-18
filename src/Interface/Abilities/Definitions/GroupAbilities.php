@@ -11,8 +11,10 @@ namespace Affibloom\Interface\Abilities\Definitions;
 
 use Affibloom\Application\Groups\GroupNotFound;
 use Affibloom\Application\Groups\GroupService;
+use Affibloom\Application\Groups\NoGroupToAddTo;
 use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Interface\Abilities\Ability;
+use Affibloom\Interface\Abilities\AbilityFailure;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
@@ -173,7 +175,8 @@ final class GroupAbilities implements AbilityDefinitions {
 	}
 
 	/**
-	 * The name and description a group is given, at the lengths storage keeps.
+	 * The name and description a group is given. The name's 200 is the column's length; the description's 2,000 is this
+	 * ability's own cap (the column holds more).
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -230,13 +233,20 @@ final class GroupAbilities implements AbilityDefinitions {
 	}
 
 	/**
+	 * The 400 for a call with no group to add the products to.
+	 */
+	private static function no_group(): AbilityFailure {
+		return Errors::invalid_input( __( 'Send group_ids, new_group_names, or both: there is no group to add the products to.', 'affibloom' ) );
+	}
+
+	/**
 	 * The create-group ability.
 	 */
 	private function create_group(): Ability {
 		return new Ability(
 			'affibloom/create-group',
 			__( 'Create a group', 'affibloom' ),
-			__( 'Makes a new group of products, as the Groups screen\'s Add New does. Send name (required) and, if you like, description. The name is trimmed; a blank name, or one another group already has, is refused with 422 (code affibloom_invalid_field, the message under name) and nothing is made. A name may be at most 200 characters and a description 2,000. Answers the new group\'s id. Put products in it with add-group-products or set-group-products.', 'affibloom' ),
+			__( 'Makes a new group of products, as the Groups screen\'s Add New does. Send name (required) and, if you like, description. The name is trimmed; a blank name, or one another group already has, is refused with 422 (code affibloom_invalid_field, the message under name) and nothing is made. A name may be at most 200 characters (an & or < counts as several, and a longer one is refused with 422 under name) and a description 2,000. Answers the new group\'s id. Put products in it with add-group-products or set-group-products.', 'affibloom' ),
 			Category::Groups,
 			new Annotations( false, false, false, false ),
 			array(
@@ -273,7 +283,7 @@ final class GroupAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/update-group',
 			__( 'Change a group\'s name or description', 'affibloom' ),
-			__( 'Changes a group\'s name, its description, or both. A key you leave out keeps what the group has; a description sent as an empty string clears it. The slug is kept. A name that is blank, or that another group already has, is refused with 422 (code affibloom_invalid_field, the message under name) and nothing is changed. A name may be at most 200 characters and a description 2,000. An unknown group is a 404. Answers the group as get-group shows it (id, name, slug, description and the number of published products).', 'affibloom' ),
+			__( 'Changes a group\'s name, its description, or both. A key you leave out keeps what the group has; a description sent as an empty string clears it. The slug is kept. A name that is blank, or that another group already has, is refused with 422 (code affibloom_invalid_field, the message under name) and nothing is changed. A name may be at most 200 characters (an & or < counts as several) and a description 2,000. An unknown group is a 404. Answers the group as get-group shows it (id, name, slug, description and the number of published products).', 'affibloom' ),
 			Category::Groups,
 			new Annotations( false, false, true, false ),
 			array(
@@ -495,7 +505,7 @@ final class GroupAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/add-products-to-groups',
 			__( 'Add products to several groups at once', 'affibloom' ),
-			__( 'Adds published products to groups, as the Dashboard\'s bulk Add to Group does, and keeps the groups they already have. Name the groups apart: group_ids are the ids of groups that exist, and new_group_names are names, each the group of that name or a new group made for it; a name made of digits is a name, never an id. Send at least one of the two. Send 1 to 50 product ids, up to 20 group ids and up to 20 names. An unknown group id, or a product that does not exist or is not published, is a 404 (code affibloom_not_found) and nothing is added or made. A product already in a group stays where it is in it; one that joins goes last. A name that is blank once cleaned, or that WordPress refuses, is left out. Answers groups (the ids of the groups the products joined, new ones included) and updated (how many products were given).', 'affibloom' ),
+			__( 'Adds published products to groups, as the Dashboard\'s bulk Add to Group does, and keeps the groups they already have. Name the groups apart: group_ids are the ids of groups that exist, and new_group_names are names, each the group of that name or a new group made for it; a name made of digits is a name, never an id. Send at least one of the two. Send 1 to 50 product ids, up to 20 group ids and up to 20 names. An unknown group id, or a product that does not exist or is not published, is a 404 (code affibloom_not_found) and nothing is added or made. A product already in a group stays where it is in it; one that joins goes last. A name that is blank once cleaned is left out; a new name longer than 200 characters once stored (an & or < counts as several) refuses the whole call with 422 (code affibloom_invalid_field, under name) and nothing is added or made. If no group is left to add to (no group_ids and every name blank or refused by WordPress) the call is refused with a 400 and nothing is written. Answers groups (the ids of the groups the products joined, new ones included) and updated (how many products were given).', 'affibloom' ),
 			Category::Groups,
 			new Annotations( false, false, false, false ),
 			array(
@@ -549,11 +559,14 @@ final class GroupAbilities implements AbilityDefinitions {
 				}
 				$group_ids = self::ids( $input, 'group_ids' );
 				if ( array() === $group_ids && array() === $names ) {
-					$failure = Errors::invalid_input( __( 'Send group_ids, new_group_names, or both: there is no group to add the products to.', 'affibloom' ) );
-					throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					throw self::no_group(); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 				}
 
-				return ( $this->groups )()->add_to_groups( self::ids( $input, 'products' ), $group_ids, $names );
+				try {
+					return ( $this->groups )()->add_to_groups( self::ids( $input, 'products' ), $group_ids, $names );
+				} catch ( NoGroupToAddTo ) {
+					throw self::no_group(); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
 			},
 			array( 'rest:POST /products/groups' )
 		);

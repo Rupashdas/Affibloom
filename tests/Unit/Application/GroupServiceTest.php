@@ -7,6 +7,7 @@ use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Application\Groups\AlreadyInGroup;
 use Affibloom\Application\Groups\GroupInUse;
 use Affibloom\Application\Groups\GroupNotFound;
+use Affibloom\Application\Groups\NoGroupToAddTo;
 use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\Product;
@@ -396,5 +397,99 @@ final class GroupServiceTest extends TestCase {
 		}
 		self::assertCount( 1, $this->groups->groups, 'No group was made.' );
 		self::assertSame( array(), $this->groups->member_ids( $shoes->id ) );
+	}
+
+	/** Core's pre_term_name filters end in _wp_specialchars(): "&" and "<" are stored as "&amp;" and "&lt;". */
+	private function escape_names_as_core_does(): void {
+		\Brain\Monkey\Functions\when( 'apply_filters' )->alias(
+			static fn( string $hook, $value ) => 'pre_term_name' === $hook ? htmlspecialchars( (string) $value, ENT_NOQUOTES, 'UTF-8', false ) : $value
+		);
+	}
+
+	public function test_a_name_whose_stored_form_is_over_200_characters_is_refused_when_made_or_renamed(): void {
+		$this->escape_names_as_core_does();
+		$fits = $this->service()->create( str_repeat( 'a', 200 ), '' );
+		self::assertSame( 200, strlen( $fits->name ) );
+		$group = $this->service()->create( 'Shoes', '' );
+
+		foreach ( array( str_repeat( 'a', 201 ), str_repeat( '&', 100 ), str_repeat( '<', 50 ) . 'a' ) as $name ) {
+			foreach ( array( fn() => $this->service()->create( $name, '' ), fn() => $this->service()->update( $group->id, $name, '' ), fn() => $this->service()->change( $group->id, array( 'name' => $name ) ) ) as $attempt ) {
+				try {
+					$attempt();
+					self::fail( 'A name too long once stored must be refused.' );
+				} catch ( InvalidField $error ) {
+					self::assertSame( 'name', $error->field );
+					self::assertSame( 'group_name_too_long', $error->reason );
+				}
+			}
+		}
+		self::assertCount( 2, $this->groups->groups );
+		self::assertSame( 'Shoes', $this->groups->find( $group->id )?->name );
+		self::assertSame( 'group_name_too_long', $this->reason_of( fn() => $this->service()->create( str_repeat( '&', 101 ), '' ) ), '101 ampersands store as 505 characters.' );
+		$this->service()->create( str_repeat( '&', 40 ), '' );
+	}
+
+	private function reason_of( callable $attempt ): string {
+		try {
+			$attempt();
+		} catch ( InvalidField $error ) {
+			return $error->reason;
+		}
+
+		return '';
+	}
+
+	public function test_add_to_groups_refuses_a_name_too_long_once_stored_and_makes_nothing(): void {
+		$this->escape_names_as_core_does();
+		$shoes = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+
+		try {
+			$this->service()->add_to_groups( array( $one ), array( $shoes->id ), array( 'Fresh', str_repeat( '&', 100 ) ) );
+			self::fail( 'A name too long once stored must refuse the whole call.' );
+		} catch ( InvalidField $error ) {
+			self::assertSame( 'group_name_too_long', $error->reason );
+		}
+		self::assertCount( 1, $this->groups->groups, 'No group was made.' );
+		self::assertSame( array(), $this->groups->member_ids( $shoes->id ) );
+	}
+
+	public function test_add_to_groups_with_no_group_after_the_names_are_resolved_is_refused_before_anything_is_written(): void {
+		$one = $this->product( 'One' );
+
+		foreach ( array( array(), array( '   ' ), array( '' ) ) as $names ) {
+			try {
+				$this->service()->add_to_groups( array( $one ), array(), $names );
+				self::fail( 'A call with no group to add to must be refused.' );
+			} catch ( NoGroupToAddTo ) {
+				self::assertSame( array(), $this->groups->groups );
+				self::assertSame( array(), $this->groups->members );
+			}
+		}
+	}
+
+	public function test_add_all_is_all_or_nothing_even_when_a_product_goes_mid_call(): void {
+		$group = $this->service()->create( 'Shoes', '' );
+		$one   = $this->product( 'One' );
+		$two   = $this->product( 'Two' );
+		$seen  = 0;
+		$store = $this->products;
+		$racy  = $this->createMock( \Affibloom\Domain\Product\ProductRepository::class );
+		// The product "Two" is published for the up-front check and gone by the time it would be written.
+		$racy->method( 'get' )->willReturnCallback(
+			static function ( int $id ) use ( $store, $two, &$seen ) {
+				if ( $id === $two && ++$seen > 1 ) {
+					return null;
+				}
+
+				return $store->get( $id );
+			}
+		);
+
+		$answer = ( new GroupService( $this->groups, $racy ) )->add_all( $group->id, array( $one, $two ) );
+
+		self::assertSame( array( 'added' => array( $one, $two ), 'already' => array() ), $answer );
+		self::assertSame( array( $one, $two ), $this->groups->member_ids( $group->id ) );
+		self::assertSame( array( $one, $two ), $this->groups->saved_order( $group->id ) );
 	}
 }

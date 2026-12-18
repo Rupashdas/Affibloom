@@ -531,4 +531,48 @@ final class GroupWriteAbilitiesTest extends TestCase {
 
 		$this->assertSame( $before, $this->store() );
 	}
+
+	public function test_products_to_groups_refuses_the_whole_call_for_a_new_name_too_long_once_stored(): void {
+		Functions\when( 'apply_filters' )->alias(
+			static fn( string $hook, $value ) => 'pre_term_name' === $hook ? htmlspecialchars( (string) $value, ENT_NOQUOTES, 'UTF-8', false ) : $value
+		);
+		$one    = $this->product( 'One' );
+		$shoes  = $this->group( 'Shoes' );
+		$before = $this->store();
+
+		$answer = $this->call( 'add-products-to-groups', array( 'products' => array( $one ), 'group_ids' => array( $shoes ), 'new_group_names' => array( 'Fresh', str_repeat( '&', 100 ) ) ) );
+
+		$this->assertRefused( $answer, 'affibloom_invalid_field', 422 );
+		$this->assertSame( array( 'name' => 'A group name can be at most 200 characters (an & or < counts as several).' ), $answer->get_error_data()['fields'] );
+		$this->assertSame( $before, $this->store(), 'No group was made and the product joined none.' );
+		$this->assertStringContainsString( 'refused', $this->ability( 'add-products-to-groups' )->description );
+		$this->assertStringContainsString( 'counts as several', $this->ability( 'add-products-to-groups' )->description );
+	}
+
+	public function test_create_and_update_refuse_a_name_too_long_once_stored_with_422(): void {
+		Functions\when( 'apply_filters' )->alias(
+			static fn( string $hook, $value ) => 'pre_term_name' === $hook ? htmlspecialchars( (string) $value, ENT_NOQUOTES, 'UTF-8', false ) : $value
+		);
+		$shoes  = $this->group( 'Shoes' );
+		$before = $this->store();
+		$long   = str_repeat( '&', 100 );
+
+		$this->assertRefused( $this->call( 'create-group', array( 'name' => $long ) ), 'affibloom_invalid_field', 422 );
+		$this->assertRefused( $this->call( 'update-group', array( 'id' => $shoes, 'name' => $long ) ), 'affibloom_invalid_field', 422 );
+		$this->assertSame( $before, $this->store() );
+	}
+
+	public function test_products_to_groups_with_only_names_that_clean_to_nothing_is_the_400_before_anything_is_written(): void {
+		$one    = $this->product( 'One' );
+		$before = $this->store();
+
+		$this->assertRefused( $this->call( 'add-products-to-groups', array( 'products' => array( $one ), 'group_ids' => array(), 'new_group_names' => array( '<i></i>' ) ) ), 'affibloom_invalid_input', 400 );
+		$this->assertSame( $before, $this->store() );
+	}
+
+	public function test_the_text_limits_are_not_called_storage_limits(): void {
+		foreach ( array( 'create-group', 'update-group' ) as $name ) {
+			$this->assertStringNotContainsString( 'storage', $this->ability( $name )->description );
+		}
+	}
 }

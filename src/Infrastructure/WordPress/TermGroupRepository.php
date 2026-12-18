@@ -154,9 +154,10 @@ final class TermGroupRepository implements GroupRepository {
 		$result = wp_update_term(
 			$id,
 			GroupTaxonomy::NAME,
+			// Core unslashes what it is given, as it expects slashed input: without wp_slash() a backslash is lost.
 			array(
-				'name'        => $name,
-				'description' => $description,
+				'name'        => wp_slash( $name ),
+				'description' => wp_slash( $description ),
 			)
 		);
 
@@ -289,7 +290,7 @@ final class TermGroupRepository implements GroupRepository {
 	 * @return Group|null The new group, or null when WordPress refused it.
 	 */
 	public function create( string $name, string $description ): ?Group {
-		$made = wp_insert_term( $name, GroupTaxonomy::NAME, array( 'description' => $description ) );
+		$made = wp_insert_term( wp_slash( $name ), GroupTaxonomy::NAME, array( 'description' => wp_slash( $description ) ) ); // Slashed, as core unslashes it.
 		if ( is_wp_error( $made ) ) {
 			return null;
 		}

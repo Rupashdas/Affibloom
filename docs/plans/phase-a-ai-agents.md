@@ -1690,7 +1690,7 @@ The Migrator 1.0.10 (`D:\wpplugins\affibloom-lasso-migrator-1.0.10.zip`) writes 
 | `dismiss_issue` | Refuses an ID that is not an Affibloom product. Any status passes; bar names and `until` as today (AG33) | None |
 | `import_clicks` | Refuses an ID that is not an Affibloom product. Any status passes (AG54) | None |
 | `retire_product` | Refuses a `to` that is not 0, is the product itself, or is not an Affibloom product. `to = 0` still works (AG53) | None in a normal run: `to` is 0 or a product from its own map. A map entry pointing at a product deleted since becomes an error row instead of a dangling pointer |
-| `set_group_members` | Checks every product before changing anything: all or nothing. Same exception and message (AG34) | None: it sends published products only. A refused call now leaves the group unchanged instead of half-changed |
+| `set_group_members` | Checks every product before changing anything: all or nothing. Same exception and message (AG34). Also: a product listed twice is counted once (it used to throw an uncaught `AlreadyInGroup`), and non-integer ids are cast to integers (they used to be a `TypeError`) | None: it sends published products only, each once, as integers. A refused call now leaves the group unchanged instead of half-changed |
 | `rename_field`, `set_product_variants` | The same logic, moved into `FieldsService::change` and `VariantInput` (AG35, AG33) | None (pinned by the contract test) |
 
 **Left unchanged on purpose**, though an earlier draft of this plan changed them:
