@@ -17,6 +17,7 @@ use Affibloom\Interface\Abilities\Definitions\DisplayAbilities;
 use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
 use Affibloom\Interface\Abilities\Definitions\GuideAbilities;
+use Affibloom\Interface\Abilities\Definitions\IconAbilities;
 use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
 use Affibloom\Interface\Abilities\Definitions\LinkHealthAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
@@ -95,6 +96,7 @@ final class AbilityCatalogFactory {
 	 * @param Closure $amazon_credentials Closure(): CredentialsService.
 	 * @param Closure $settings_save      Closure(): SettingsSave.
 	 * @param Closure $link_defaults      Closure(): LinkDefaultsService.
+	 * @param Closure $icon_service      Closure(): IconService.
 	 * @param Closure $guide_path        Closure(): string, the path of the guide file.
 	 */
 	public function __construct(
@@ -152,6 +154,7 @@ final class AbilityCatalogFactory {
 		private readonly Closure $amazon_credentials,
 		private readonly Closure $settings_save,
 		private readonly Closure $link_defaults,
+		private readonly Closure $icon_service,
 		private readonly Closure $guide_path,
 	) {}
 
@@ -180,6 +183,7 @@ final class AbilityCatalogFactory {
 				new AmazonAbilities( $this->amazon_status ),
 				new AmazonWriteAbilities( $this->amazon_search, $this->amazon_lookup, $this->amazon_quota, $this->amazon_data, $this->bulk_sync, $this->product_service, $this->amazon_credentials, $this->settings ),
 				new SettingsWriteAbilities( $this->settings_save, $this->settings, $this->link_defaults ),
+				new IconAbilities( $this->icon_service ),
 				new GuideAbilities( $this->guide_path ),
 			)
 		);

@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Icons\IconService;
+use Affibloom\Application\Icons\IconUpload;
 use Affibloom\Domain\InvalidField;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\IconChoices;
@@ -26,16 +27,15 @@ use WP_REST_Server;
  */
 final class IconsController implements Module {
 
-	private const TYPES = array( 'image/svg+xml', 'image/png', 'image/webp' );
-
 	/**
 	 * Builds the controller.
 	 *
 	 * @param IconService $icons    The icon set.
 	 * @param IconChoices $choices  The icons as the card and the pickers show them.
 	 * @param Template    $template Draws the new icon's row and menu item.
+	 * @param IconUpload  $upload   The checks on the media library image (the add-icon ability's too).
 	 */
-	public function __construct( private IconService $icons, private IconChoices $choices, private Template $template ) {}
+	public function __construct( private IconService $icons, private IconChoices $choices, private Template $template, private IconUpload $upload ) {}
 
 	/**
 	 * Hooks into WordPress.
@@ -94,11 +94,9 @@ final class IconsController implements Module {
 	public function add( WP_REST_Request $request ): WP_REST_Response {
 		$name       = sanitize_text_field( (string) $request['name'] );
 		$attachment = absint( $request['attachment'] );
-		$url        = $attachment > 0 && current_user_can( 'read_post', $attachment ) && wp_attachment_is_image( $attachment )
-			&& in_array( get_post_mime_type( $attachment ), self::TYPES, true ) ? (string) wp_get_attachment_url( $attachment ) : '';
 
 		try {
-			$icon = $this->icons->add( $name, esc_url_raw( $url ), $attachment );
+			$icon = $this->icons->add( $name, $this->upload->url( $attachment ), $attachment );
 		} catch ( InvalidField ) {
 			return self::answer( 'icon-refused' );
 		}

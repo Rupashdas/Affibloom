@@ -26,8 +26,6 @@ return array(
 		'rest:POST /amazon-import/dismiss'                => 'affibloom/dismiss-notice',
 		'rest:POST /setup/done'                           => 'affibloom/dismiss-notice',
 		'rest:POST /tour/done'                            => 'affibloom/dismiss-notice',
-		'rest:POST /icons'                                => 'affibloom/add-icon',
-		'rest:DELETE /icons/(?P<class>[a-z0-9_-]+)'       => 'affibloom/remove-icon',
 		'rest:POST /link-index/rebuild'                   => 'affibloom/rebuild-link-index',
 
 		// Design 6.3: WP-CLI. A command with subcommands is one key; the others cover the rest of it.

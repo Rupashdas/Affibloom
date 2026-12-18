@@ -143,6 +143,8 @@ final class PermissionMatrixTest extends TestCase {
 		'affibloom/update-display-settings'    => 'S',
 		'affibloom/reset-display-settings'     => 'S',
 		'affibloom/apply-link-default-to-all'  => 'S',
+		'affibloom/add-icon'                   => 'S',
+		'affibloom/remove-icon'                => 'S',
 		'affibloom/get-settings'               => 'S',
 		'affibloom/get-display-settings'       => 'S',
 		'affibloom/preview-display'            => 'S',
@@ -175,6 +177,7 @@ final class PermissionMatrixTest extends TestCase {
 	 */
 	private const INPUT = array(
 		'affibloom/dismiss-product-alert'      => array( 'id' => self::AUTHORS_POST ),
+		'affibloom/add-icon'                   => array( 'attachment_id' => self::AUTHORS_POST ),
 		'affibloom/set-opportunity-dismissed'  => array(
 			'post' => self::AUTHORS_POST,
 			'url'  => 'https://shop.example/boots',
@@ -200,6 +203,11 @@ final class PermissionMatrixTest extends TestCase {
 					$author = self::AUTHORS_POST === ( $args[0] ?? 0 ) ? self::AUTHOR : self::ADMIN;
 
 					return ! empty( $this->held['edit_posts'] ) && ( $author === $this->user || ! empty( $this->held['edit_others_posts'] ) );
+				}
+
+				// Anyone who is signed in may read the media item the matrix names (add-icon's read_post).
+				if ( 'read_post' === $cap ) {
+					return ! empty( $this->held['read'] );
 				}
 
 				return ! empty( $this->held[ $cap ] );
@@ -261,7 +269,7 @@ final class PermissionMatrixTest extends TestCase {
 
 		$this->assertSame( array(), array_values( array_diff( $names, array_keys( self::MATRIX ) ) ), 'An ability with no row in the permission matrix' );
 		$this->assertSame( array(), array_values( array_diff( array_keys( self::MATRIX ), $names ) ), 'A row for an ability that is not registered' );
-		$this->assertCount( 90, $names );
+		$this->assertCount( 92, $names );
 		foreach ( self::MATRIX as $name => $level ) {
 			$this->assertArrayHasKey( $level, self::LEVELS, $name );
 		}
@@ -278,7 +286,7 @@ final class PermissionMatrixTest extends TestCase {
 				++$checked;
 			}
 		}
-		$this->assertSame( 90 * 3, $checked );
+		$this->assertSame( 92 * 3, $checked );
 	}
 
 	public function test_a_person_with_no_right_at_all_is_refused_everything(): void {

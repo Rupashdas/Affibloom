@@ -101,6 +101,7 @@ use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Icons\IconService;
+use Affibloom\Application\Icons\IconUpload;
 use Affibloom\Application\Cloak\CloakResolver;
 use Affibloom\Application\Cloak\CloakTargetPreview;
 use Affibloom\Application\Lifecycle;
@@ -1154,6 +1155,7 @@ final class Plugin {
 					amazon_credentials: static fn(): CredentialsService => $amazon,
 					settings_save: static fn(): SettingsSave => new SettingsSave( $settings, $display, $amazon, $genius ),
 					link_defaults: static fn(): LinkDefaultsService => new LinkDefaultsService( new PostTypeProductRepository() ),
+					icon_service: static fn(): IconService => $icons,
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(
@@ -1220,7 +1222,7 @@ final class Plugin {
 			new AmazonBulkSyncCron( $this->bulk_sync() ),
 			new GeniusCleanupCron( $genius ),
 			new AmazonRefreshCron( $this->price_refresh() ),
-			new IconsController( $icons, $choices, $this->template() ),
+			new IconsController( $icons, $choices, $this->template(), new IconUpload() ),
 			new FieldsController( $fields, $this->template() ),
 			new GroupsController( $groups, $this->template() ),
 			new LinkIndexController( $this->link_index_status(), $this->link_index_rebuild() ),

@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 90 of 106 built (39 reads, 51 of 67 writes). Next: C.7, AG48.**
+**Abilities: 92 of 106 built (39 reads, 53 of 67 writes). Next: C.7, AG49.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -787,7 +787,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.4 Tables | Done, waiting for approval | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), `ae99ca4` (AG40), `341a4a3` (table review fixes) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
-| C.7 Settings | In progress | 2 of 4 (AG46, AG47) | 4 of 7 | `5cf3144` (AG46), AG47 (hash in the next commit) | 3,526 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.7 Settings | In progress | 3 of 4 (AG46–AG48) | 6 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), AG48 (hash in the next commit) | 3,583 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
@@ -1462,13 +1462,15 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG48: `add-icon`, `remove-icon` (`IconUpload`)
 
-- [ ] Done
+- [x] Done
 
 **Files:** new `src/Application/Icons/IconUpload.php` (the attachment checks from `IconsController.php:99-103`: `read_post`, image, SVG/PNG/WebP); `IconsController` delegates; tests.
 
 **Abilities** (both S):
 - `add-icon`: W. `attachment_id`. Output: `class`. Refused icons: 422 `affibloom_icon_refused` (REST: 200 with a failure flag).
 - `remove-icon`: D. `class`, `confirm`. Refused: 422 `affibloom_icon_kept` (built-in or unknown).
+
+**As built (differences from the text above):** `IconUpload` (`Application/Icons`) holds the attachment checks: `readable()` (`read_post`), `url()` (readable, an image, SVG/PNG/WebP, `esc_url_raw` of the attachment URL, else `''`) and `title()`; `IconsController::add` delegates to it, so REST answers are unchanged (pinned by `IconsControllerTest`, written first). `Definitions/IconAbilities.php` holds both abilities, both S (catalog 92). `add-icon` takes `attachment_id` and an optional `name` (not in the text above: `IconSet::add` needs a name of 1–40 characters, as the screen asks for one; left out, the media title is used, cut to 40) and answers `class`; it is W, `Confirm::Never`. Its permission is the settings right plus `read_post` on the attachment, decided before any service is built, so an unreadable or missing attachment is a 403 (REST: 200 with the failure flag); `execute` checks again, so nothing is stored for a caller that skips the permission. Anything the screen refuses (not an image, not SVG/PNG/WebP, a bad name) is 422 `affibloom_icon_refused`, and a refused add writes nothing. Affibloom reads no SVG content: an icon is stored as a link only (the same `esc_url_raw` as the screen, and `Icon`'s URL rule refuses quotes, brackets, spaces and angle brackets) and drawn as CSS `content:url(…)`, so an SVG is shown as a picture and never run. `remove-icon` takes `class` and `confirm`, is destructive, `Confirm::Always`, no preview, `idempotent: false` (a repeat is a 422), and answers `class`; an icon the site's CSS draws, or an unknown class, is 422 `affibloom_icon_kept`. Texts that name a removed icon are untouched and just show no picture; the media item is not deleted. Ledger keys moved: `rest:POST /icons`, `rest:DELETE /icons/(?P<class>[a-z0-9_-]+)`. Live on plugin-dev (restored; the made-up test picture removed from uploads): an 8×8 PNG uploaded as media was added as `cart-icon` and listed; a missing attachment and an editor were refused with 403; removal was refused without `confirm` and done with it; an unknown class was 422.
 
 **Commit:** "Let AI agents add and remove button icons"
 

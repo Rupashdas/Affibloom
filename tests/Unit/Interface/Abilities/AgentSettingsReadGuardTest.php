@@ -577,6 +577,10 @@ final class AgentSettingsReadGuardTest extends TestCase {
 	 */
 	private function may( Ability $ability, array $caps ): bool {
 		$this->caps = self::needs_a_post( $ability->name ) ? array_merge( $caps, array( 'edit_post' ) ) : $caps;
+		if ( 'affibloom/add-icon' === $ability->name ) {
+			// add-icon also asks for read_post on the media item; whoever holds the level's right is given that too.
+			$this->caps = array_merge( $caps, array( 'read_post' ) );
+		}
 
 		return (bool) ( $ability->permission )( self::input( $ability->name ) );
 	}
@@ -593,6 +597,10 @@ final class AgentSettingsReadGuardTest extends TestCase {
 				'post' => 5,
 				'url'  => 'https://shop.example/boots',
 			);
+		}
+
+		if ( 'affibloom/add-icon' === $name ) {
+			return array( 'attachment_id' => 5 );
 		}
 
 		return self::needs_a_post( $name ) ? array( 'id' => 5 ) : array();
