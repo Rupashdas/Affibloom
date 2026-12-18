@@ -89,7 +89,6 @@ return array(
 		'rest:PUT /groups/(?P<id>\d+)/order'              => 'affibloom/set-group-products',
 		'rest:PATCH /groups/(?P<id>\d+)/order'            => 'affibloom/set-group-products',
 		'rest:POST /products/groups'                      => 'affibloom/add-products-to-groups',
-		'rest:GET /link-index'                            => 'affibloom/get-link-index-status',
 		'rest:POST /link-index/rebuild'                   => 'affibloom/rebuild-link-index',
 		'rest:POST /jobs/run-due'                         => 'affibloom/run-due-jobs',
 		'rest:POST /products/(?P<id>\d+)/fields'          => 'affibloom/set-product-fields',

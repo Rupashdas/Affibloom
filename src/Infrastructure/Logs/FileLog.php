@@ -78,15 +78,29 @@ final class FileLog implements Logger, LogFiles {
 	 * @param LogType $type Which log.
 	 */
 	public function newest( LogType $type ): string {
+		$file = $this->newest_file( $type );
+		if ( '' === $file ) {
+			return '';
+		}
+		$text = (string) file_get_contents( $file );
+
+		return str_starts_with( $text, self::GUARD ) ? substr( $text, strlen( self::GUARD ) ) : $text;
+	}
+
+	/**
+	 * The path of the newest log file of a type, or ''.
+	 *
+	 * @param LogType $type Which log.
+	 */
+	public function newest_file( LogType $type ): string {
 		$files = glob( $this->folder() . '/*_' . $type->value . self::SUFFIX );
 		$files = array_values( array_filter( false === $files ? array() : $files, static fn( string $file ): bool => 1 === preg_match( '/\/\d{4}_\d{2}_\d{2}_' . preg_quote( $type->value, '/' ) . '\.log\.php$/', $file ) ) );
 		if ( array() === $files ) {
 			return '';
 		}
 		rsort( $files );
-		$text = (string) file_get_contents( $files[0] );
 
-		return str_starts_with( $text, self::GUARD ) ? substr( $text, strlen( self::GUARD ) ) : $text;
+		return $files[0];
 	}
 
 	/**

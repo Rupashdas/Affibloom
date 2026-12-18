@@ -3,9 +3,22 @@ namespace Affibloom\Tests\Unit\Interface\Abilities;
 
 use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Display\DisplaySettingsService;
+use Affibloom\Application\Icons\IconService;
+use Affibloom\Application\Icons\SiteIcons;
+use Affibloom\Application\LinkIndex\LinkIndexStatus;
+use Affibloom\Application\Logs\LogFiles;
+use Affibloom\Application\Logs\LogReader;
 use Affibloom\Application\Settings\DetectionChoices;
 use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Domain\Display\DisplaySettings;
+use Affibloom\Domain\Icons\Icon;
+use Affibloom\Domain\Icons\IconRepository;
+use Affibloom\Domain\Icons\IconSet;
+use Affibloom\Domain\LinkIndex\LinkIndexStats;
+use Affibloom\Domain\LinkIndex\LinkLocationRepository;
+use Affibloom\Domain\LinkIndex\RebuildState;
+use Affibloom\Domain\LinkIndex\RebuildStateRepository;
+use Affibloom\Domain\Logs\LogType;
 use Affibloom\Domain\Display\DisplayType;
 use Affibloom\Domain\Display\Elements;
 use Affibloom\Domain\Display\Theme;
@@ -18,9 +31,11 @@ use Affibloom\Interface\Abilities\Definitions\SettingsAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Admin\Capabilities;
+use Affibloom\Interface\Admin\IconChoices;
 use Affibloom\Tests\Unit\Fakes\DisplayPreviewKit;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
+use Mockery;
 
 /**
  * Phase A, Task AG22: get-settings and get-display-settings.
@@ -41,12 +56,29 @@ final class SettingsAbilitiesTest extends TestCase {
 	/** @var array<string, string> The ACF fields the site offers. */
 	private array $custom_fields = array();
 
+	/** @var list<Icon> The icons the site holds. */
+	private array $icon_set = array();
+
+	/** @var RebuildState The link index's rebuild state. */
+	private RebuildState $rebuild;
+
+	/** @var LinkIndexStats The link index's counts. */
+	private LinkIndexStats $index_stats;
+
+	/** @var string The log file the logs hold ('' for none). */
+	private string $log_file = '';
+
+	/** @var bool Whether Enable Logs is on. */
+	private bool $logging = true;
+
 	/** @var DisplayPreviewKit|null The preview's parts, built from the stored settings when first asked. */
 	private ?DisplayPreviewKit $kit = null;
 
 	protected function setUp(): void {
 		parent::setUp();
 		DisplayPreviewKit::stub();
+		$this->rebuild     = new RebuildState();
+		$this->index_stats = new LinkIndexStats();
 	}
 
 	private function kit(): DisplayPreviewKit {
@@ -113,7 +145,71 @@ final class SettingsAbilitiesTest extends TestCase {
 
 		$kit = $this->kit();
 
-		return ( new SettingsAbilities( static fn() => $settings, static fn() => $display, static fn() => $kit->builder() ) )->abilities();
+		$icons = $this->icon_choices();
+		$index = $this->link_index();
+		$logs  = $this->log_reader();
+
+		return ( new SettingsAbilities( static fn() => $settings, static fn() => $display, static fn() => $kit->builder(), static fn() => $icons, static fn() => $index, static fn() => $logs, static fn() => 1000 ) )->abilities();
+	}
+
+	private function icon_choices(): IconChoices {
+		Functions\when( 'wp_get_upload_dir' )->justReturn(
+			array(
+				'baseurl' => 'http://shop.local/wp-content/uploads',
+				'basedir' => 'C:/site/wp-content/uploads',
+			)
+		);
+		Functions\when( 'home_url' )->alias( static fn( string $path = '' ): string => 'http://shop.local' . $path );
+		Functions\when( 'wp_get_attachment_url' )->justReturn( '' );
+		Functions\when( 'get_attached_file' )->justReturn( '' );
+		$store = new class( new IconSet( $this->icon_set ) ) implements IconRepository {
+			public function __construct( private IconSet $set ) {}
+			public function load(): ?IconSet {
+				return $this->set;
+			}
+			public function save( IconSet $set ): void {}
+		};
+		$site  = new class() implements SiteIcons {
+			public function found(): array {
+				return array();
+			}
+		};
+
+		return new IconChoices( new IconService( $store, $site ) );
+	}
+
+	private function link_index(): LinkIndexStatus {
+		$test   = $this;
+		$states = new class( $this->rebuild, $test ) implements RebuildStateRepository {
+			public function __construct( private RebuildState $state, private SettingsAbilitiesTest $test ) {}
+			public function get(): RebuildState {
+				return $this->state;
+			}
+			public function save( RebuildState $state ): void {
+				$this->test->wrote();
+			}
+		};
+		$rows   = Mockery::mock( LinkLocationRepository::class );
+		$rows->shouldReceive( 'stats' )->andReturn( $this->index_stats );
+
+		return new LinkIndexStatus( $states, $rows );
+	}
+
+	private function log_reader(): LogReader {
+		$files = new class( $this->log_file ) implements LogFiles {
+			public function __construct( private string $file ) {}
+			public function newest( LogType $type ): string {
+				return '';
+			}
+			public function newest_file( LogType $type ): string {
+				return $this->file;
+			}
+			public function prune( int $now ): int {
+				return 0;
+			}
+		};
+
+		return new LogReader( $files );
 	}
 
 	private function ability( string $name ): Ability {
@@ -185,7 +281,7 @@ final class SettingsAbilitiesTest extends TestCase {
 	}
 
 	public function test_the_abilities_and_what_they_cover(): void {
-		$this->assertSame( array( 'affibloom/get-settings', 'affibloom/get-display-settings', 'affibloom/preview-display' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
+		$this->assertSame( array( 'affibloom/get-settings', 'affibloom/get-display-settings', 'affibloom/preview-display', 'affibloom/list-icons', 'affibloom/get-link-index-status', 'affibloom/get-logs' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
 		foreach ( $this->abilities() as $ability ) {
 			$this->assertSame( Category::Settings, $ability->category );
 			$this->assertSame( Toolset::Admin, $ability->toolset );
@@ -195,6 +291,9 @@ final class SettingsAbilitiesTest extends TestCase {
 		$this->assertSame( array( 'ext:Api::settings' ), $this->ability( 'affibloom/get-settings' )->covers );
 		$this->assertSame( array( 'ext:Api::display_settings' ), $this->ability( 'affibloom/get-display-settings' )->covers );
 		$this->assertSame( array( 'rest:POST /display-preview' ), $this->ability( 'affibloom/preview-display' )->covers );
+		$this->assertSame( array(), $this->ability( 'affibloom/list-icons' )->covers );
+		$this->assertSame( array( 'rest:GET /link-index' ), $this->ability( 'affibloom/get-link-index-status' )->covers );
+		$this->assertSame( array(), $this->ability( 'affibloom/get-logs' )->covers );
 		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
 	}
 
@@ -629,5 +728,161 @@ final class SettingsAbilitiesTest extends TestCase {
 
 		$this->assertStringContainsString( 'Essentialism', $answer['html'] );
 		$this->assertStringContainsString( 'Atomic Habits', $answer['html'] );
+	}
+
+	protected function tearDown(): void {
+		if ( '' !== $this->log_file && is_file( $this->log_file ) ) {
+			unlink( $this->log_file );
+		}
+		parent::tearDown();
+	}
+
+	public function test_list_icons_answers_class_name_src_imported_and_missing(): void {
+		$this->icon_set = array(
+			Icon::imported( 'amazon-icon', '/wp-content/themes/x/amazon.svg', 0 ),
+			new Icon( 'mine-icon', 'Mine', 'http://shop.local/wp-content/uploads/mine.svg', 0, false ),
+		);
+		$ability        = $this->ability( 'affibloom/list-icons' );
+
+		$this->assertArrayNotHasKey( 'properties', $ability->input_schema );
+		$this->assertFalse( $ability->input_schema['additionalProperties'] );
+		$this->assertTrue( $this->accepts( 'affibloom/list-icons', array() ) );
+		$this->assertFalse( $this->accepts( 'affibloom/list-icons', array( 'x' => 1 ) ) );
+
+		$answer = $this->run_ability( 'affibloom/list-icons', array() );
+
+		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $answer ) );
+		$this->assertSame( array( 'icons' ), array_keys( $answer ) );
+		$this->assertSame(
+			array(
+				'class'    => 'amazon-icon',
+				'name'     => 'Amazon',
+				'src'      => 'http://shop.local/wp-content/themes/x/amazon.svg',
+				'imported' => true,
+				'missing'  => false,
+			),
+			$answer['icons'][0]
+		);
+		$this->assertFalse( $answer['icons'][1]['imported'] );
+		foreach ( $answer['icons'] as $row ) {
+			$this->assertMatchesRegularExpression( '#^https?://#', $row['src'] );
+		}
+		$this->assertSame( 0, $this->writes );
+	}
+
+	public function test_get_link_index_status_answers_the_figures_and_the_counts_without_a_write(): void {
+		$this->rebuild     = new RebuildState( RebuildState::RUNNING, RebuildState::FULL, 100, 400, gmdate( 'Y-m-d H:i:s', 900 ) );
+		$this->index_stats = new LinkIndexStats( 3, 40, 12, 5, array( 'amazon' => 30 ), '2026-12-01 10:00:00' );
+		$ability           = $this->ability( 'affibloom/get-link-index-status' );
+
+		$this->assertFalse( $ability->input_schema['additionalProperties'] );
+		$this->assertTrue( $this->accepts( 'affibloom/get-link-index-status', array() ) );
+		$this->assertFalse( $this->accepts( 'affibloom/get-link-index-status', array( 'x' => 1 ) ) );
+
+		$answer = $this->run_ability( 'affibloom/get-link-index-status', array() );
+
+		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $answer ) );
+		$this->assertSame( 'running', $answer['status'] );
+		$this->assertSame( 300, $answer['eta'] );
+		$this->assertSame( 40, $answer['links_indexed'] );
+		$this->assertSame( 12, $answer['tied'] );
+		$this->assertSame( array( 'amazon' => 30 ), $answer['by_type'] );
+		$this->assertSame( 0, $this->writes );
+	}
+
+	public function test_get_logs_takes_a_log_type_a_bounded_page_and_nothing_else(): void {
+		$name   = 'affibloom/get-logs';
+		$schema = $this->ability( $name )->input_schema;
+
+		$this->assertFalse( $schema['additionalProperties'] );
+		$this->assertSame( array_map( static fn( LogType $t ): string => $t->value, LogType::cases() ), $schema['properties']['type']['enum'] );
+		$this->assertSame( array( 'type' ), $schema['required'] );
+		$this->assertSame( 1, $schema['properties']['lines']['minimum'] );
+		$this->assertSame( 200, $schema['properties']['lines']['maximum'] );
+		$this->assertSame( 50, $schema['properties']['lines']['default'] );
+		$this->assertSame( 0, $schema['properties']['offset']['minimum'] );
+		$this->assertGreaterThan( 0, $schema['properties']['offset']['maximum'] );
+
+		$this->assertTrue( $this->accepts( $name, array( 'type' => 'amazon' ) ) );
+		$this->assertTrue(
+			$this->accepts(
+				$name,
+				array(
+					'type'   => 'agent',
+					'lines'  => 200,
+					'offset' => 10,
+				)
+			)
+		);
+		$bad = array(
+			'an unknown type'      => array( 'type' => 'wp_config' ),
+			'a path'               => array( 'type' => '../../wp-config.php' ),
+			'a path key'           => array(
+				'type' => 'amazon',
+				'path' => '/etc/passwd',
+			),
+			'too many lines'       => array(
+				'type'  => 'amazon',
+				'lines' => 201,
+			),
+			'no lines'             => array(
+				'type'  => 'amazon',
+				'lines' => 0,
+			),
+			'a negative offset'    => array(
+				'type'   => 'amazon',
+				'offset' => -1,
+			),
+			'an offset too far'    => array(
+				'type'   => 'amazon',
+				'offset' => 10000000,
+			),
+			'a text for the lines' => array(
+				'type'  => 'amazon',
+				'lines' => 'all',
+			),
+		);
+		foreach ( $bad as $why => $input ) {
+			$this->assertFalse( $this->accepts( $name, $input ), $why );
+		}
+	}
+
+	public function test_get_logs_answers_cleaned_lines_newest_first_and_whether_logging_is_on(): void {
+		$this->log_file = sys_get_temp_dir() . '/affibloom-ability-' . uniqid() . '.log.php';
+		file_put_contents( $this->log_file, "<?php exit; ?>\n[a] older\n[b] call ?secret=SENTINEL42 failed for jane@example.com\n" );
+		$this->stored = array( 'enable_logs' => true );
+		$ability      = $this->ability( 'affibloom/get-logs' );
+
+		$answer = $this->run_ability( 'affibloom/get-logs', array( 'type' => 'amazon_api_error' ) );
+
+		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $answer ) );
+		$this->assertSame( array( 'type', 'lines', 'total', 'has_more', 'logging_enabled' ), array_keys( $answer ) );
+		$this->assertSame( 'amazon_api_error', $answer['type'] );
+		$this->assertSame( 2, $answer['total'] );
+		$this->assertSame( '[a] older', $answer['lines'][1] );
+		$this->assertStringNotContainsString( 'SENTINEL42', (string) json_encode( $answer ) );
+		$this->assertStringNotContainsString( 'jane@', (string) json_encode( $answer ) );
+		$this->assertTrue( $answer['logging_enabled'] );
+
+		$this->stored = array( 'enable_logs' => false );
+		$this->assertFalse( $this->run_ability( 'affibloom/get-logs', array( 'type' => 'agent' ) )['logging_enabled'] );
+	}
+
+	public function test_the_new_abilities_are_for_whoever_may_change_settings(): void {
+		$can = array( Capabilities::SETTINGS );
+		Functions\when( 'current_user_can' )->alias(
+			static function ( string $cap ) use ( &$can ): bool {
+				return in_array( $cap, $can, true );
+			}
+		);
+		foreach ( array( 'affibloom/list-icons', 'affibloom/get-link-index-status', 'affibloom/get-logs' ) as $name ) {
+			$ability = $this->ability( $name );
+			$can     = array( Capabilities::SETTINGS );
+			$this->assertTrue( ( $ability->permission )( array() ), $name );
+			$can = array( 'edit_posts' );
+			$this->assertFalse( ( $ability->permission )( array() ), $name );
+			$this->assertSame( Toolset::Admin, $ability->toolset, $name );
+			$this->assertTrue( $ability->annotations->readonly, $name );
+		}
 	}
 }

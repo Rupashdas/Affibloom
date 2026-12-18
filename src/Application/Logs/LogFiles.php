@@ -27,6 +27,14 @@ interface LogFiles {
 	public function newest( LogType $type ): string;
 
 	/**
+	 * The path of the newest log file of a type, or '' when there is none. Only Affibloom's own files are ever answered
+	 * (a name made of a day and the type), so a reader that takes this path reads nothing else.
+	 *
+	 * @param LogType $type Which log.
+	 */
+	public function newest_file( LogType $type ): string;
+
+	/**
 	 * Deletes the logs older than KEEP_DAYS.
 	 *
 	 * @param int $now The time, as a Unix timestamp.

@@ -35,6 +35,17 @@ final class LinkIndexStatus {
 	 * @return array{status: string, done: int, total: int, eta: int|null, last_updated: string, links_indexed: int}
 	 */
 	public function figures( int $now ): array {
+		return array_slice( $this->details( $now ), 0, 6 );
+	}
+
+	/**
+	 * The figures and the index's counts: tied (links tied to a product), hosts (posts with links), products (distinct
+	 * products tied) and by_type (links by type). Two reads of stored data; nothing is scheduled or started.
+	 *
+	 * @param int $now Now, as a Unix time.
+	 * @return array{status: string, done: int, total: int, eta: int|null, last_updated: string, links_indexed: int, tied: int, hosts: int, products: int, by_type: array<string, int>}
+	 */
+	public function details( int $now ): array {
 		$state = $this->state->get();
 		$stats = $this->rows->stats();
 		$eta   = null;
@@ -50,6 +61,10 @@ final class LinkIndexStatus {
 			'eta'           => $eta,
 			'last_updated'  => $stats->latest,
 			'links_indexed' => $stats->links,
+			'tied'          => $stats->tied,
+			'hosts'         => $stats->hosts,
+			'products'      => $stats->products,
+			'by_type'       => $stats->by_type,
 		);
 	}
 }

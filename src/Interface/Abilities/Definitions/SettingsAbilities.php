@@ -10,6 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Abilities\Definitions;
 
 use Affibloom\Application\Display\DisplaySettingsService;
+use Affibloom\Application\LinkIndex\LinkIndexStatus;
+use Affibloom\Application\Logs\LogReader;
 use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Domain\Display\Density;
@@ -19,6 +21,7 @@ use Affibloom\Domain\Display\Elements;
 use Affibloom\Domain\Display\Layout;
 use Affibloom\Domain\Display\Palette;
 use Affibloom\Domain\Display\Theme;
+use Affibloom\Domain\Logs\LogType;
 use Affibloom\Domain\Settings\Permission;
 use Affibloom\Domain\Settings\Settings;
 use Affibloom\Interface\Abilities\Ability;
@@ -27,13 +30,15 @@ use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Toolset;
+use Affibloom\Interface\Admin\IconChoices;
 use Affibloom\Interface\Preview\DisplayPreviewBuilder;
 use Closure;
 
 /**
- * Reading the Settings screens (Phase A design 5.7; Tasks AG22, AG23): `get-settings` answers every field of a tab with its
+ * Reading the Settings screens and what sits beside them (Phase A design 5.7, 5.8; Tasks AG22 to AG24): `get-settings` answers every field of a tab with its
  * value, its default and what it accepts, `get-display-settings` answers how each display type looks, and `preview-display`
- * draws a sample of a display type with values not saved yet. All three read the stored options only: they write nothing,
+ * draws a sample of a display type with values not saved yet; `list-icons`, `get-link-index-status` and `get-logs` answer
+ * the button icons, the Link Index card's figures and the end of a log (cleaned of secrets by LogReader). All six read the stored options only: they write nothing,
  * wake no job and ask no network. A field is answered only if the screen's own field
  * list holds it; the Amazon credentials live outside that list and are never read here, and a field that is named like a
  * secret would answer only whether it is set.
@@ -63,8 +68,12 @@ final class SettingsAbilities implements AbilityDefinitions {
 	 * @param Closure(): SettingsService        $settings Builds the settings service when an ability runs.
 	 * @param Closure(): DisplaySettingsService $display  Builds the display settings service when an ability runs.
 	 * @param Closure(): DisplayPreviewBuilder  $preview  Builds the Display preview when an ability runs.
+	 * @param Closure(): IconChoices            $icons      Builds the icon choices when an ability runs.
+	 * @param Closure(): LinkIndexStatus        $link_index Builds the Link Index status when an ability runs.
+	 * @param Closure(): LogReader              $logs       Builds the log reader when an ability runs.
+	 * @param Closure(): int                    $now        The time, as a Unix timestamp.
 	 */
-	public function __construct( private Closure $settings, private Closure $display, private Closure $preview ) {}
+	public function __construct( private Closure $settings, private Closure $display, private Closure $preview, private Closure $icons, private Closure $link_index, private Closure $logs, private Closure $now ) {}
 
 	/**
 	 * The abilities.
@@ -72,7 +81,7 @@ final class SettingsAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->get_settings(), $this->get_display_settings(), $this->preview_display() );
+		return array( $this->get_settings(), $this->get_display_settings(), $this->preview_display(), $this->list_icons(), $this->get_link_index_status(), $this->get_logs() );
 	}
 
 	/**
@@ -515,6 +524,178 @@ final class SettingsAbilities implements AbilityDefinitions {
 				return ( $this->preview )()->build( $type, $display, $settings, false );
 			},
 			array( 'rest:POST /display-preview' )
+		);
+	}
+
+	/**
+	 * `list-icons`: the button icons, each with a picture address.
+	 */
+	private function list_icons(): Ability {
+		$text = array( 'type' => 'string' );
+
+		return new Ability(
+			'affibloom/list-icons',
+			__( 'List the button icons', 'affibloom' ),
+			__( 'Lists the button icons a display or table can use (Settings → Display, Button icons): class (what a button text names, in <span class="…"></span>), name, src (the picture\'s web address), imported (true when the site\'s own CSS draws it) and missing (true when the picture\'s file is not on the site). Read-only. The first read on a site stores the icon set found in its CSS, as the Display tab does.', 'affibloom' ),
+			Category::Settings,
+			Toolset::Admin,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'icons' => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'class'    => $text,
+								'name'     => $text,
+								'src'      => $text,
+								'imported' => array( 'type' => 'boolean' ),
+								'missing'  => array( 'type' => 'boolean' ),
+							),
+							'required'   => array( 'class', 'name', 'src', 'imported', 'missing' ),
+						),
+					),
+				),
+				'required'   => array( 'icons' ),
+			),
+			Permissions::settings(),
+			function (): array {
+				$icons = array();
+				foreach ( ( $this->icons )()->rows() as $row ) {
+					$icons[] = array(
+						'class'    => $row['icon']->css_class,
+						'name'     => $row['icon']->name,
+						'src'      => $row['src'],
+						'imported' => $row['icon']->imported,
+						'missing'  => $row['missing'],
+					);
+				}
+
+				return array( 'icons' => $icons );
+			},
+			array()
+		);
+	}
+
+	/**
+	 * `get-link-index-status`: the Link Index card's figures and the index's counts. Two stored reads; the indexer is not woken.
+	 */
+	private function get_link_index_status(): Ability {
+		$integer = array( 'type' => 'integer' );
+
+		return new Ability(
+			'affibloom/get-link-index-status',
+			__( 'Read the Link Index state', 'affibloom' ),
+			__( 'Reads the Link Index card of Settings → General: status (idle or running), done and total (posts of the rebuild), eta (seconds left, null before the first batch), last_updated (UTC time of the newest index row, empty when never indexed), links_indexed, tied (links tied to a product), hosts (posts holding links), products (distinct products tied) and by_type (links by type). Read-only: it never starts or schedules a rebuild (use rebuild-link-index for that).', 'affibloom' ),
+			Category::Settings,
+			Toolset::Admin,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'status'        => array( 'type' => 'string' ),
+					'done'          => $integer,
+					'total'         => $integer,
+					'eta'           => array( 'type' => array( 'integer', 'null' ) ),
+					'last_updated'  => array( 'type' => 'string' ),
+					'links_indexed' => $integer,
+					'tied'          => $integer,
+					'hosts'         => $integer,
+					'products'      => $integer,
+					'by_type'       => array(
+						'type'                 => 'object',
+						'additionalProperties' => $integer,
+					),
+				),
+				'required'   => array( 'status', 'done', 'total', 'eta', 'last_updated', 'links_indexed', 'tied', 'hosts', 'products', 'by_type' ),
+			),
+			Permissions::settings(),
+			fn(): array => ( $this->link_index )()->details( (int) ( $this->now )() ),
+			array( 'rest:GET /link-index' )
+		);
+	}
+
+	/**
+	 * `get-logs`: the end of the newest log of a type, cleaned of secrets by LogReader.
+	 */
+	private function get_logs(): Ability {
+		$types = array_map( static fn( LogType $type ): string => $type->value, LogType::cases() );
+
+		return new Ability(
+			'affibloom/get-logs',
+			__( 'Read the Affibloom logs', 'affibloom' ),
+			__( 'Reads the end of the newest log of one type (Settings → Logs), newest line first: lines, total (lines in the part of the file that is read: its last megabyte), has_more (more lines follow at offset + lines) and logging_enabled (whether Enable Logs is on; the agent log is written either way). type is one of link_database, amazon, amazon_api_error, url_issue_check, duplicated_slug, sql_errors or agent. lines is 1 to 200 (default 50); offset skips the newest lines. Each line has whitespace collapsed, anything that looks like a secret replaced by [redacted] (values after secret=, token=, key=, password=, signature= and X-Amz-* parameters, Authorization and X-Api-Key headers, access key ids, long keys and hashes, email addresses) and is cut at 2,000 characters. Only Affibloom\'s own log files are read. Read-only.', 'affibloom' ),
+			Category::Settings,
+			Toolset::Admin,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'type'   => array(
+						'type'        => 'string',
+						'enum'        => $types,
+						'description' => __( 'Which log.', 'affibloom' ),
+					),
+					'lines'  => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+						'maximum' => LogReader::MAX_LINES,
+						'default' => 50,
+					),
+					'offset' => array(
+						'type'        => 'integer',
+						'minimum'     => 0,
+						'maximum'     => 10000,
+						'default'     => 0,
+						'description' => __( 'How many of the newest lines to skip.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'type' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'type'            => array( 'type' => 'string' ),
+					'lines'           => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'string' ),
+					),
+					'total'           => array( 'type' => 'integer' ),
+					'has_more'        => array( 'type' => 'boolean' ),
+					'logging_enabled' => array( 'type' => 'boolean' ),
+				),
+				'required'   => array( 'type', 'lines', 'total', 'has_more', 'logging_enabled' ),
+			),
+			Permissions::settings(),
+			function ( array $input ): array {
+				$type  = LogType::tryFrom( is_string( $input['type'] ?? null ) ? $input['type'] : '' ) ?? LogType::Agent;
+				$lines = is_int( $input['lines'] ?? null ) ? $input['lines'] : 50;
+				$skip  = is_int( $input['offset'] ?? null ) ? $input['offset'] : 0;
+				$page  = ( $this->logs )()->tail( $type, $lines, $skip );
+
+				return array(
+					'type'            => $type->value,
+					'lines'           => $page['lines'],
+					'total'           => $page['total'],
+					'has_more'        => $page['has_more'],
+					'logging_enabled' => ( $this->settings )()->current()->bool( 'enable_logs' ),
+				);
+			},
+			array()
 		);
 	}
 }
