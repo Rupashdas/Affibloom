@@ -97,7 +97,7 @@ final class DashboardReadAbilitiesGuardTest extends TestCase {
 		};
 
 		$abilities = array_merge(
-			( new ProductAbilities( $never, $never, static fn(): int => self::NOW, $never, $never, $never, static fn() => $query, $never ) )->abilities(),
+			( new ProductAbilities( $never, $never, static fn(): int => self::NOW, $never, $never, $never, static fn() => $query, $never, $never, $never ) )->abilities(),
 			( new ReportAbilities(
 				static fn() => $query,
 				static fn(): int => self::NOW,

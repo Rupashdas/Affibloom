@@ -34,9 +34,6 @@ return array(
 		'rest:POST /settings/tracking-id'                 => 'affibloom/set-default-tracking-id',
 		'rest:POST /products'                             => 'affibloom/create-products',
 		'rest:DELETE /products'                           => 'affibloom/trash-products',
-		'rest:POST /products/(?P<id>\d+)'                 => 'affibloom/update-product',
-		'rest:PUT /products/(?P<id>\d+)'                  => 'affibloom/update-product',
-		'rest:PATCH /products/(?P<id>\d+)'                => 'affibloom/update-product',
 		'rest:DELETE /products/(?P<id>\d+)'               => 'affibloom/delete-product',
 		'rest:POST /products/(?P<id>\d+)/repoint'         => 'affibloom/repoint-product',
 		'rest:POST /products/bulk'                        => 'affibloom/start-bulk-add',
@@ -121,8 +118,6 @@ return array(
 		'cron:affibloom_auto_detect_daily'                => 'affibloom/create-products-from-detected-links',
 
 		// Design 6.5: Extension API.
-		'ext:Api::check_product'                          => 'affibloom/update-product',
-		'ext:Api::update_product'                         => 'affibloom/update-product',
 		'ext:Api::save_settings'                          => 'affibloom/update-settings',
 		'ext:Api::save_display'                           => 'affibloom/update-display-settings',
 		'ext:Api::create_field'                           => 'affibloom/create-field',

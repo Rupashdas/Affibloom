@@ -775,14 +775,14 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 39 of 106 built (39 reads, 0 of 67 writes). Next: C.2, AG30.**
+**Abilities: 40 of 106 built (39 reads, 1 of 67 writes). Next: C.2, AG31.**
 
-Each task's commit updates this table and ticks its own "Done" box below.
+Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
 | Batch | Status | Tasks done | Abilities built | Commits | Tests (`composer test:unit`) |
 |---|---|---|---|---|---|
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 pass, 60 skipped; lint and analyse clean |
-| C.2 Products | Not started | 0 of 4 | 0 of 10 | — | — |
+| C.2 Products | In progress | 1 of 4 (AG30) | 1 of 10 | AG30 (this row's hashes are filled in by the next task's commit) | 2,373 pass, 60 skipped; lint and analyse clean |
 | C.3 Groups, fields, views | Not started | 0 of 3 | 0 of 12 | — | — |
 | C.4 Tables | Not started | 0 of 4 | 0 of 14 | — | — |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
@@ -1014,7 +1014,7 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 
 ## Task AG30: `update-product` (`ProductSave`)
 
-- [ ] Done
+- [x] Done
 
 **Files:** new `src/Application/Products/ProductSave.php`; `src/Interface/Rest/ProductsController.php` (`update` delegates, lines 243-304); no change to `src/Extension/ProductAccess.php`: `update_product` already calls `ProductService::update`, and delegating to `ProductSave` would change its exception from `InvalidArgumentException` to `DuplicateLink`, which the Migrator does not catch; `Definitions/ProductAbilities.php`; `AbilityCatalogFactory`; tests `ProductsControllerUpdateTest` (new), `ProductSaveTest`, `ProductWriteAbilitiesTest`.
 

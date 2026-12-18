@@ -15,6 +15,7 @@ use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Products\DuplicateLink;
 use Affibloom\Application\Products\ProductInUse;
 use Affibloom\Application\Products\ProductNotFound;
+use Affibloom\Application\Products\ProductSave;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Products\RepointRefused;
 use Affibloom\Application\Products\ValidationFailed;
@@ -25,6 +26,7 @@ use Affibloom\Domain\Product\ProductType;
 use Affibloom\Domain\Amazon\SearchPage;
 use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Infrastructure\WordPress\WpSlugConflicts;
+use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Admin\AdminMenu;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\ProductScreen;
@@ -44,6 +46,13 @@ final class ProductsController implements Module {
 	public const NAMESPACE = 'affibloom/v1';
 
 	/**
+	 * Save Changes (Task AG30), shared with the update-product ability.
+	 *
+	 * @var ProductSave
+	 */
+	private ProductSave $save;
+
+	/**
 	 * Builds the controller.
 	 *
 	 * @param ProductService       $products         Product use cases.
@@ -52,7 +61,9 @@ final class ProductsController implements Module {
 	 * @param AmazonSearchService  $search           The Amazon tab's selections (C1M).
 	 * @param WpSlugConflicts|null $conflicts       Who else uses a saved slug (F24 R5; Task CL3).
 	 */
-	public function __construct( private ProductService $products, private ProductResource $product_resource, private GroupService $groups, private AmazonSearchService $search, private ?WpSlugConflicts $conflicts = null ) {}
+	public function __construct( private ProductService $products, private ProductResource $product_resource, private GroupService $groups, private AmazonSearchService $search, ?WpSlugConflicts $conflicts = null ) {
+		$this->save = new ProductSave( $products, $groups, null === $conflicts ? null : static fn( string $slug ): ?array => $conflicts->used_by( $slug ) );
+	}
 
 	/**
 	 * Hooks into WordPress.
@@ -242,13 +253,11 @@ final class ProductsController implements Module {
 	 */
 	public function update( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$input  = array_intersect_key( $request->get_params(), self::field_args() );
-		$groups = array_key_exists( 'groups', $input ) ? (array) $input['groups'] : null;
+		$groups = array_key_exists( 'groups', $input ) ? array_values( (array) $input['groups'] ) : null;
 		unset( $input['groups'] );
 
 		try {
-			$product = $this->products->update( (int) $request['id'], $input );
-		} catch ( ProductNotFound $missing ) {
-			return new WP_Error( 'affibloom_not_found', __( 'This product does not exist.', 'affibloom' ), array( 'status' => 404 ) );
+			$saved = $this->save->save( (int) $request['id'], $input, $groups );
 		} catch ( DuplicateLink $duplicate ) {
 			// Lasso's repoint_offer: nothing saved; both products for the dialog (url-save.php's second panel).
 			$current = $this->products->get( (int) $request['id'] );
@@ -261,42 +270,20 @@ final class ProductsController implements Module {
 					'to'     => self::offer( $duplicate->other ),
 				)
 			);
-		} catch ( ValidationFailed $refused ) {
-			$fields = array_map( array( Messages::class, 'for_reason' ), $refused->errors );
-
-			return new WP_Error(
-				'affibloom_invalid',
-				(string) reset( $fields ),
-				array(
-					'status' => 422,
-					'fields' => $fields,
-				)
-			);
+		} catch ( ProductNotFound | ValidationFailed $refused ) {
+			// The one map the abilities answer with (404 `affibloom_not_found`, 422 `affibloom_invalid` with a message per field).
+			$failure = Errors::from( $refused );
+			return null === $failure ? Errors::failed() : new WP_Error( $failure->error_code, $failure->getMessage(), array_merge( $failure->data, array( 'status' => $failure->status ) ) );
 		}
 
-		// After the product is stored: a refused save (422, 409) stores no groups either.
-		if ( null !== $groups ) {
-			$values = array();
-			foreach ( $groups as $value ) {
-				if ( is_int( $value ) || is_string( $value ) ) {
-					$values[] = is_string( $value ) ? sanitize_text_field( $value ) : $value;
-				}
-			}
-			$this->groups->set_for_product( (int) $product->id, $values );
-		}
-		$of = $this->groups->for_products( array( (int) $product->id ) );
-
-		$answer = array( 'data' => $this->product_resource->full( $product, $of[ (int) $product->id ] ?? array() ) );
-		// F24 R5, N7 (Task CL3): a post or page with the slug takes its address; the save stands, the editor is told.
-		$conflict = ProductType::Amazon === $product->type || null === $this->conflicts ? null : $this->conflicts->used_by( $product->slug );
-		if ( null !== $conflict ) {
-			// Logged under Duplicate Slug Changes (F37 R3; Task TL3, LogHooks).
-			do_action( 'affibloom_slug_conflict', (int) $product->id, $product->slug, $conflict['type'] );
-			$answer['warnings'] = array(
-				array(
-					'text' => Messages::slug_in_use( $product->slug, $conflict['type'] ),
-					'link' => $conflict['edit'],
+		$answer = array( 'data' => $this->product_resource->full( $saved['product'], $saved['groups'] ) );
+		if ( array() !== $saved['warnings'] ) {
+			$answer['warnings'] = array_map(
+				static fn( array $warning ): array => array(
+					'text' => Messages::slug_in_use( $warning['slug'], $warning['type'] ),
+					'link' => $warning['edit'],
 				),
+				$saved['warnings']
 			);
 		}
 

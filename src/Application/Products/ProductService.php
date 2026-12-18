@@ -114,6 +114,15 @@ final class ProductService {
 	}
 
 	/**
+	 * Whether a published product has this ID. Unlike get(), it renames nothing and stores nothing, so a dry run may ask it.
+	 *
+	 * @param int $id Post ID.
+	 */
+	public function exists( int $id ): bool {
+		return $id > 0 && null !== $this->products->get( $id );
+	}
+
+	/**
 	 * Delete This Link on the product page (Task 17A; F1 requirements 11, X3, D33): the product is deleted for good, as
 	 * Lasso's lasso_delete_post( id, true ). Only a published product can be deleted, and only while no post uses it
 	 * (F12 L14-L16, D26; F1 D34: block only; Task 36E): ProductInUse otherwise.

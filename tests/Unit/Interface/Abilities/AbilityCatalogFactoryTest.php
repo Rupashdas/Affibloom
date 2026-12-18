@@ -27,6 +27,7 @@ final class AbilityCatalogFactoryTest extends TestCase {
 		'affibloom/list-product-locations',
 		'affibloom/get-bulk-add-status',
 		'affibloom/preview-product',
+		'affibloom/update-product',
 		'affibloom/get-dashboard-summary',
 		'affibloom/get-click-report',
 		'affibloom/list-saved-views',
@@ -75,10 +76,10 @@ final class AbilityCatalogFactoryTest extends TestCase {
 		return new AbilityCatalogFactory( ...$arguments );
 	}
 
-	public function test_the_catalog_lists_the_39_abilities_in_order(): void {
+	public function test_the_catalog_lists_the_40_abilities_in_order(): void {
 		$names = array_map( static fn( Ability $ability ): string => $ability->name, self::factory()->create()->all() );
 
-		$this->assertCount( 39, $names );
+		$this->assertCount( 40, $names );
 		$this->assertSame( self::NAMES, $names );
 	}
 

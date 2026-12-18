@@ -71,6 +71,8 @@ final class AbilityCatalogFactory {
 	 * @param Closure $link_index_status  Closure(): LinkIndexStatus.
 	 * @param Closure $log_reader         Closure(): LogReader.
 	 * @param Closure $amazon_status      Closure(): AmazonStatus.
+	 * @param Closure $product_save       Closure(): ProductSave.
+	 * @param Closure $amazon_quota       Closure(): GuardedCatalog.
 	 * @param Closure $guide_path         Closure(): string, the path of the guide file.
 	 */
 	public function __construct(
@@ -109,6 +111,8 @@ final class AbilityCatalogFactory {
 		private readonly Closure $link_index_status,
 		private readonly Closure $log_reader,
 		private readonly Closure $amazon_status,
+		private readonly Closure $product_save,
+		private readonly Closure $amazon_quota,
 		private readonly Closure $guide_path,
 	) {}
 
@@ -124,7 +128,7 @@ final class AbilityCatalogFactory {
 				new SystemAbilities( $this->system_status ),
 				new GroupAbilities( $this->groups ),
 				new FieldAbilities( $this->fields ),
-				new ProductAbilities( $this->product_lookup, $this->product_view, $now, $this->locations, $this->bulk_add, $this->product_preview, $this->dashboard, $this->hidden_hosts ),
+				new ProductAbilities( $this->product_lookup, $this->product_view, $now, $this->locations, $this->bulk_add, $this->product_preview, $this->dashboard, $this->hidden_hosts, $this->product_save, $this->amazon_quota ),
 				new ReportAbilities( $this->dashboard, $now, $this->click_report, $this->imported_clicks, $this->saved_views, $this->job_board, $this->issue_links_export, $this->content_export, $this->csv_builder, $this->hidden_hosts ),
 				new TableAbilities( $this->table_data, $this->table_preview ),
 				new ContentAbilities( $this->location_preview, $this->opportunities, $now, $this->posts_using, $this->hidden_hosts ),

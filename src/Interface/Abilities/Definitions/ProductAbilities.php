@@ -9,16 +9,21 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Dashboard\DashboardQuery;
 use Affibloom\Application\Locations\LocationService;
 use Affibloom\Application\Products\BulkAddService;
+use Affibloom\Application\Products\DuplicateLink;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductNotFound;
+use Affibloom\Application\Products\ProductSave;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
+use Affibloom\Interface\Abilities\AbilityFailure;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
+use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Permissions;
@@ -28,14 +33,17 @@ use Affibloom\Domain\LinkHealth\AlertState;
 use Affibloom\Domain\Product\LinkKind;
 use Affibloom\Domain\Product\ListOrder;
 use Affibloom\Domain\Product\Placement;
+use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\TableFilter;
+use Affibloom\Interface\Admin\ProductScreen;
+use Affibloom\Interface\Messages;
 use Affibloom\Interface\Preview\ProductPreviewBuilder;
 use Affibloom\Interface\Products\ProductView;
 use Affibloom\Interface\Rest\ProductsController;
 use Closure;
 
 /**
- * Reading a product (Phase A design 5.2; Tasks AG7 to AG9): everything the product page knows, found by id, link, slug or ASIN; where it is used; how a bulk add is going; how its box looks with changes not yet saved.
+ * Reading a product (Phase A design 5.2; Tasks AG7 to AG9): everything the product page knows, found by id, link, slug or ASIN; where it is used; how a bulk add is going; how its box looks with changes not yet saved. And editing one (Task AG30).
  */
 final class ProductAbilities implements AbilityDefinitions {
 
@@ -50,8 +58,10 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @param Closure(): ProductPreviewBuilder $preview Builds the preview builder when an ability runs.
 	 * @param Closure(): DashboardQuery        $dashboard Builds the Dashboard's query when an ability runs.
 	 * @param Closure(): HiddenHosts           $hidden    Builds the set of posts the acting user may not read when an ability runs.
+	 * @param Closure(): ProductSave           $save      Builds the product save when an ability runs.
+	 * @param Closure(): GuardedCatalog        $quota     Builds the Amazon quota guard when an ability runs.
 	 */
-	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview, private Closure $dashboard, private Closure $hidden ) {}
+	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview, private Closure $dashboard, private Closure $hidden, private Closure $save, private Closure $quota ) {}
 
 	/**
 	 * The abilities.
@@ -59,7 +69,7 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->list_products(), $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status(), $this->preview_product() );
+		return array( $this->list_products(), $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status(), $this->preview_product(), $this->update_product() );
 	}
 
 	/**
@@ -479,6 +489,228 @@ final class ProductAbilities implements AbilityDefinitions {
 				}
 			},
 			array( 'rest:POST /products/(?P<id>\d+)/preview' )
+		);
+	}
+
+	/**
+	 * The update-product ability.
+	 */
+	private function update_product(): Ability {
+		$changes = array_diff_key( ProductsController::field_args(), array( 'groups' => true ) );
+		foreach ( self::field_help() as $field => $help ) {
+			$changes[ $field ]['description'] = $help;
+		}
+		// A button is { url, text, new_tab, nofollow } and nothing else.
+		$changes['buttons']['items']['additionalProperties'] = false;
+		$int = array( 'type' => 'integer' );
+
+		return new Ability(
+			'affibloom/update-product',
+			__( 'Update a product', 'affibloom' ),
+			__( 'Changes a product as the product page\'s Save Changes does, with the same rules. Send the id and only the fields to change: a field you leave out keeps what it has. Lists replace the whole list: features and buttons (with primary_position, which only counts when buttons is sent) are the full list you want, and groups (ids of groups, and names, which become new groups when none has that name) are all the groups the product ends up in, so send groups with empty lists to take it out of all of them. Everything is checked first and nothing is saved when a field is refused (422 with a message for each field). A new link that another product already has is refused with 409 and nothing is saved: the answer names both products as from and to, and repoint-product retires this one in favour of the other. A product named exactly "Amazon" is renamed to the name stored from Amazon first, as opening it in the admin does. A new Amazon link may ask Amazon for the item, which spends the day\'s request quota (quota_left_today says what is left); changing the link also schedules a link check. Answers the saved product (as get-product), warnings (for example that a post or page already uses the product\'s permalink, which then opens that post) and quota_left_today. With dry_run: true nothing is saved and nothing is asked of Amazon: it answers valid and, for each refused field, fields (the message), and checks only the fields (not the groups, nor whether the link belongs to another product). An unknown product is a 404.', 'affibloom' ),
+			Category::Products,
+			new Annotations( false, false, true, true ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'      => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( "The product's id.", 'affibloom' ),
+					),
+					'groups'  => array(
+						'type'                 => 'object',
+						'additionalProperties' => false,
+						'description'          => __( 'All the groups the product should be in, replacing its groups now; leave it out to keep them.', 'affibloom' ),
+						'properties'           => array(
+							'ids'   => array(
+								'type'        => 'array',
+								'items'       => array(
+									'type'    => 'integer',
+									'minimum' => 1,
+								),
+								'maxItems'    => 50,
+								'uniqueItems' => true,
+								'description' => __( 'Ids of existing groups.', 'affibloom' ),
+							),
+							'names' => array(
+								'type'        => 'array',
+								'items'       => array(
+									'type'      => 'string',
+									'minLength' => 1,
+									'maxLength' => 200,
+								),
+								'maxItems'    => 50,
+								'uniqueItems' => true,
+								'description' => __( 'Names of groups; one that does not exist is made.', 'affibloom' ),
+							),
+						),
+					),
+					'dry_run' => Schemas::dry_run(),
+				) + $changes,
+				'required'             => array( 'id' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'dry_run'          => array( 'type' => 'boolean' ),
+					'product'          => self::output_schema(),
+					'warnings'         => array(
+						'type'  => 'array',
+						'items' => array( 'type' => 'string' ),
+					),
+					'quota_left_today' => $int,
+					'valid'            => array(
+						'type'        => 'boolean',
+						'description' => __( 'A dry run only: whether every field would be accepted.', 'affibloom' ),
+					),
+					'fields'           => array(
+						'type'                 => 'object',
+						'additionalProperties' => array( 'type' => 'string' ),
+						'description'          => __( 'A dry run only: the message for each refused field, by field name.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'dry_run' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$id = (int) ( $input['id'] ?? 0 );
+				try {
+					$saved = ( $this->save )()->save( $id, self::fields( $input ), self::groups( $input ) );
+				} catch ( DuplicateLink $duplicate ) {
+					throw $this->duplicate( $duplicate, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+
+				return array(
+					'dry_run'          => false,
+					'product'          => ( $this->view )()->of( $saved['product'], ( $this->now )() ),
+					'warnings'         => array_map( static fn( array $warning ): string => Messages::slug_in_use( $warning['slug'], $warning['type'] ), $saved['warnings'] ),
+					'quota_left_today' => ( $this->quota )()->left_today(),
+				);
+			},
+			array(
+				'rest:POST /products/(?P<id>\d+)',
+				'rest:PUT /products/(?P<id>\d+)',
+				'rest:PATCH /products/(?P<id>\d+)',
+				'ext:Api::check_product',
+				'ext:Api::update_product',
+			),
+			array(),
+			Confirm::Never,
+			null,
+			'would_remove',
+			function ( array $input ): array {
+				$refused = ( $this->save )()->check( (int) ( $input['id'] ?? 0 ), self::fields( $input ) );
+
+				return array(
+					'valid'  => array() === $refused,
+					'fields' => Schemas::map( array_map( array( Messages::class, 'for_reason' ), $refused ) ),
+				);
+			},
+			true
+		);
+	}
+
+	/**
+	 * The product fields an update sends on: the ones the product page saves, without the groups.
+	 *
+	 * @param array<string, mixed> $input What the agent sent.
+	 * @return array<string, mixed>
+	 */
+	private static function fields( array $input ): array {
+		return array_diff_key( array_intersect_key( $input, ProductsController::field_args() ), array( 'groups' => true ) );
+	}
+
+	/**
+	 * The groups to store as the product page sends them: ids, then names; null when the agent sent none.
+	 *
+	 * @param array<string, mixed> $input What the agent sent.
+	 * @return list<int|string>|null
+	 */
+	private static function groups( array $input ): ?array {
+		if ( ! is_array( $input['groups'] ?? null ) ) {
+			return null;
+		}
+		$values = array();
+		foreach ( array( 'ids', 'names' ) as $key ) {
+			foreach ( is_array( $input['groups'][ $key ] ?? null ) ? $input['groups'][ $key ] : array() as $value ) {
+				if ( is_int( $value ) || is_string( $value ) ) {
+					$values[] = $value;
+				}
+			}
+		}
+
+		return $values;
+	}
+
+	/**
+	 * The 409 for a link another product has: the REST answer, with the product being saved as `from` (the exception does not carry it) and what to do next.
+	 *
+	 * @param DuplicateLink $duplicate The refusal.
+	 * @param int           $id        The product being saved.
+	 */
+	private function duplicate( DuplicateLink $duplicate, int $id ): AbilityFailure {
+		$failure = Errors::from( $duplicate ) ?? new AbilityFailure( 'affibloom_duplicate', '', 409 );
+		$current = ( $this->lookup )()->find( array( 'id' => $id ) );
+
+		return new AbilityFailure(
+			$failure->error_code,
+			__( 'This Product Already Exists: another product has this link, so nothing was saved. To retire this product in favour of that one, use repoint-product.', 'affibloom' ),
+			$failure->status,
+			array(
+				'from' => null === $current ? null : self::offer( $current ),
+				'to'   => self::offer( $duplicate->other ),
+			)
+		);
+	}
+
+	/**
+	 * One side of "This Product Already Exists", as the REST answer gives it.
+	 *
+	 * @param Product $product A stored product.
+	 * @return array{id: int, name: string, url: string, page: string}
+	 */
+	private static function offer( Product $product ): array {
+		return array(
+			'id'   => (int) $product->id,
+			'name' => $product->name,
+			'url'  => $product->url->value(),
+			'page' => ProductScreen::url( (int) $product->id ),
+		);
+	}
+
+	/**
+	 * What each field of an update means, for the agent.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function field_help(): array {
+		return array(
+			'name'             => __( 'The name; not empty.', 'affibloom' ),
+			'url'              => __( "The product's primary link. A link another product has is refused (409).", 'affibloom' ),
+			'button_text'      => __( 'The text of the main button.', 'affibloom' ),
+			'theme'            => __( 'The box theme\'s name; "" for the default.', 'affibloom' ),
+			'image_url'        => __( 'The image\'s address; ignored when image_id names a media item.', 'affibloom' ),
+			'badge'            => __( 'The badge text.', 'affibloom' ),
+			'price'            => __( 'The price as shown.', 'affibloom' ),
+			'description'      => __( 'The description (basic HTML).', 'affibloom' ),
+			'disclosure'       => __( 'The disclosure text.', 'affibloom' ),
+			'permalink'        => __( 'The slug of the cloaked link.', 'affibloom' ),
+			'new_tab'          => __( 'Whether the link opens in a new tab.', 'affibloom' ),
+			'nofollow'         => __( 'Whether the link carries rel="nofollow".', 'affibloom' ),
+			'sponsored'        => __( 'Whether the link carries rel="sponsored".', 'affibloom' ),
+			'show_disclosure'  => __( 'Whether the disclosure is shown.', 'affibloom' ),
+			'prime'            => __( 'Whether the Prime badge is shown.', 'affibloom' ),
+			'show_price'       => __( 'Whether the price is shown.', 'affibloom' ),
+			'show_features'    => __( 'Whether the features list is shown.', 'affibloom' ),
+			'link_cloaking'    => __( 'Whether the public link is the cloaked address.', 'affibloom' ),
+			'is_opportunity'   => __( 'Whether posts are scanned for link opportunities for this product.', 'affibloom' ),
+			'image_id'         => __( 'A media library item; 0 for none. It wins over image_url.', 'affibloom' ),
+			'primary_position' => __( 'Where the main button sits among buttons, from 0; counts only when buttons is sent.', 'affibloom' ),
+			'features'         => __( 'The feature bullets, in order; replaces the whole list.', 'affibloom' ),
+			'buttons'          => __( 'The buttons after the main one, in order; replaces the whole list. A toggle left out is on.', 'affibloom' ),
 		);
 	}
 
