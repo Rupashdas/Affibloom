@@ -31,7 +31,6 @@ use Affibloom\Domain\InvalidField;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Table\TableChanged;
 use Affibloom\Domain\Table\TableRuleBroken;
-use Affibloom\Interface\Admin\ProductScreen;
 use Affibloom\Interface\Messages;
 use InvalidArgumentException;
 use Throwable;
@@ -241,17 +240,16 @@ final class Errors {
 	}
 
 	/**
-	 * The offer a duplicate link makes, as ProductsController::offer() builds it.
+	 * The offer a duplicate link makes, as ProductsController::offer() builds it but without its admin `page` address: an ability answers with data only.
 	 *
 	 * @param Product $product A stored product.
-	 * @return array{id: int, name: string, url: string, page: string}
+	 * @return array{id: int, name: string, url: string}
 	 */
 	private static function offer( Product $product ): array {
 		return array(
 			'id'   => (int) $product->id,
 			'name' => $product->name,
 			'url'  => $product->url->value(),
-			'page' => ProductScreen::url( (int) $product->id ),
 		);
 	}
 

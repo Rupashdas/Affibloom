@@ -1,6 +1,7 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
+use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Groups\GroupService;
@@ -13,6 +14,7 @@ use Affibloom\Application\Products\ProductInput;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductSave;
 use Affibloom\Application\Products\ProductService;
+use Affibloom\Domain\Amazon\AmazonProduct;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\BulkRun;
 use Affibloom\Domain\Product\BulkRunRepository;
@@ -29,7 +31,7 @@ use Affibloom\Tests\Unit\Fakes\DashboardKit;
 use Affibloom\Tests\Unit\Fakes\FakeAmazonCatalog;
 use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
 use Affibloom\Tests\Unit\Fakes\FixedLocationClicks;
-use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
+use Affibloom\Tests\Unit\Fakes\InMemoryCredentials;
 use Affibloom\Tests\Unit\Fakes\InMemoryRequestLedger;
 use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
 use Affibloom\Tests\Unit\Fakes\ProductPreviewKit;
@@ -72,12 +74,17 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		Functions\when( 'current_user_can' )->alias( fn( string $cap ): bool => in_array( $cap, $this->caps, true ) );
 	}
 
-	/** @return list<Ability> */
-	private function abilities(): array {
+	private function service(): ProductService {
 		$settings = new InMemorySettingsRepository();
 		$resolver = new LinkResolver( new FakePageFetcher() );
 		$links    = new LinkNormaliser( $resolver, $settings );
-		$service  = new ProductService( $this->kit->products, $resolver, $settings, new ProductInput( $links ), $links, InMemoryAmazonProducts::without_amazon() );
+
+		return new ProductService( $this->kit->products, $resolver, $settings, new ProductInput( $links ), $links, new AmazonDataService( new InMemoryCredentials(), new FakeAmazonCatalog(), $this->kit->amazon_rows, $this->kit->products ) );
+	}
+
+	/** @return list<Ability> */
+	private function abilities(): array {
+		$service  = $this->service();
 		$lookup   = new ProductLookup( $service, $this->kit->products );
 		$save     = new ProductSave( $service, new GroupService( $this->kit->groups, $this->kit->products ), fn( string $slug ): ?array => null === $this->posts ? null : array(
 			'type' => 'Page',
@@ -371,7 +378,27 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		$this->assertSame( array( 'Shoes' ), array_column( $answer['product']['groups'], 'name' ) );
 	}
 
-	public function test_groups_with_empty_lists_take_the_product_out_of_all(): void {
+	/**
+	 * @return array<string, array{array<string, mixed>}>
+	 */
+	public static function empty_groups(): array {
+		return array(
+			'empty lists'  => array(
+				array(
+					'ids'   => array(),
+					'names' => array(),
+				),
+			),
+			'empty object' => array( array() ),
+		);
+	}
+
+	/**
+	 * @dataProvider empty_groups
+	 *
+	 * @param array<string, mixed> $groups What the agent sent as groups.
+	 */
+	public function test_groups_with_empty_lists_take_the_product_out_of_all( array $groups ): void {
 		$product = $this->product();
 		$this->kit->groups->create( 'Shoes', '' );
 		$this->kit->groups->set_groups( (int) $product->id, array( 1 ) );
@@ -379,11 +406,27 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		$answer = $this->call(
 			array(
 				'id'     => (int) $product->id,
-				'groups' => array(),
+				'groups' => $groups,
 			)
 		);
 
 		$this->assertSame( array(), $answer['product']['groups'] );
+	}
+
+	public function test_a_group_name_of_digits_is_a_name_never_a_group_id(): void {
+		$product = $this->product();
+		$this->kit->groups->create( 'Shoes', '' );
+
+		$answer = $this->call(
+			array(
+				'id'     => (int) $product->id,
+				'groups' => array( 'names' => array( '1' ) ),
+			)
+		);
+
+		$this->assertSame( array( 'Shoes', '1' ), array_column( $this->kit->groups->groups, 'name' ) );
+		$this->assertSame( array( 2 ), array_column( $answer['product']['groups'], 'id' ), 'The product joins the new group "1", not group 1' );
+		$this->assertSame( array( '1' ), array_column( $answer['product']['groups'], 'name' ) );
 	}
 
 	public function test_the_output_passes_the_output_schema(): void {
@@ -477,11 +520,25 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		$this->assertSame( 'https://www.example.com/boots', $data['from']['url'] );
 		$this->assertSame( (int) $other->id, $data['to']['id'] );
 		$this->assertSame( 'https://www.example.com/sandals', $data['to']['url'] );
+		$this->assertSame( array( 'id', 'name', 'url' ), array_keys( $data['from'] ) );
+		$this->assertSame( array( 'id', 'name', 'url' ), array_keys( $data['to'] ) );
+		$this->assertArrayNotHasKey( 'page', $data['from'] );
+		$this->assertArrayNotHasKey( 'page', $data['to'] );
 		$this->assertSame( 'Boots', $this->kit->products->get( (int) $product->id )->name );
 	}
 
 	public function test_a_dry_run_answers_dry_run_true_and_calls_check_only(): void {
-		$product = $this->product();
+		// A product named "Amazon" with an ASIN whose real name is stored: reading it with get() would rename it.
+		$product = $this->product(
+			'Amazon',
+			'https://www.amazon.com/dp/B0STUBITEM',
+			array(
+				'type'           => ProductType::Amazon,
+				'asin'           => 'B0STUBITEM',
+				'amazon_country' => 'us',
+			)
+		);
+		$this->kit->amazon_rows->save( new AmazonProduct( 'B0STUBITEM', 'us', 'Real Amazon name', '$5.00', 'USD', 'b', 'm', '', false, '', 0, '', array(), 'imported', '2026-11-09 00:11:00' ) );
 		$this->kit->groups->create( 'Shoes', '' );
 		$before = $this->kit->products->saved;
 		Actions\expectDone( 'affibloom_slug_conflict' )->never();
@@ -501,9 +558,14 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		$this->assertInstanceOf( \stdClass::class, $answer['fields'] );
 		$this->assertSame( array(), OutputSchema::violations( $this->ability()->output_schema, $answer ) );
 		$this->assertSame( $before, $this->kit->products->saved, 'Nothing is stored' );
+		$this->assertSame( 'Amazon', $this->kit->products->get( (int) $product->id )->name, 'A dry run does not rename the product' );
 		$this->assertSame( array(), $this->kit->groups->groups_of( array( (int) $product->id ) )[ (int) $product->id ] ?? array(), 'No group is stored' );
 		$this->assertArrayNotHasKey( 'product', $answer );
 		$this->assertArrayNotHasKey( 'quota_left_today', $answer );
+
+		// Control: the fixture is one that reading the product renames, so the assertions above can fail.
+		$service = $this->service();
+		$this->assertSame( 'Real Amazon name', $service->get( (int) $product->id )?->name );
 	}
 
 	public function test_a_dry_run_names_the_fields_a_save_would_refuse(): void {

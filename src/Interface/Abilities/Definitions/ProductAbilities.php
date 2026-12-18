@@ -37,7 +37,6 @@ use Affibloom\Domain\Product\ListOrder;
 use Affibloom\Domain\Product\Placement;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\TableFilter;
-use Affibloom\Interface\Admin\ProductScreen;
 use Affibloom\Interface\Messages;
 use Affibloom\Interface\Preview\ProductPreviewBuilder;
 use Affibloom\Interface\Products\ProductView;
@@ -581,7 +580,7 @@ final class ProductAbilities implements AbilityDefinitions {
 			function ( array $input ): array {
 				$id = (int) ( $input['id'] ?? 0 );
 				try {
-					$saved = ( $this->save )()->save( $id, self::fields( $input ), self::groups( $input ) );
+					$saved = ( $this->save )()->save( $id, self::fields( $input ), self::group_ids( $input ), self::group_names( $input ) );
 				} catch ( DuplicateLink $duplicate ) {
 					throw $this->duplicate( $duplicate, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 				}
@@ -836,25 +835,40 @@ final class ProductAbilities implements AbilityDefinitions {
 	}
 
 	/**
-	 * The groups to store as the product page sends them: ids, then names; null when the agent sent none.
+	 * The ids of the groups to store: null when the agent sent no groups.
 	 *
 	 * @param array<string, mixed> $input What the agent sent.
-	 * @return list<int|string>|null
+	 * @return list<int>|null
 	 */
-	private static function groups( array $input ): ?array {
+	private static function group_ids( array $input ): ?array {
 		if ( ! is_array( $input['groups'] ?? null ) ) {
 			return null;
 		}
-		$values = array();
-		foreach ( array( 'ids', 'names' ) as $key ) {
-			foreach ( is_array( $input['groups'][ $key ] ?? null ) ? $input['groups'][ $key ] : array() as $value ) {
-				if ( is_int( $value ) || is_string( $value ) ) {
-					$values[] = $value;
-				}
+		$ids = array();
+		foreach ( is_array( $input['groups']['ids'] ?? null ) ? $input['groups']['ids'] : array() as $value ) {
+			if ( is_int( $value ) ) {
+				$ids[] = $value;
 			}
 		}
 
-		return $values;
+		return $ids;
+	}
+
+	/**
+	 * The names of the groups to store, which are looked up (or made) as names only, even when they are digits.
+	 *
+	 * @param array<string, mixed> $input What the agent sent.
+	 * @return list<string>
+	 */
+	private static function group_names( array $input ): array {
+		$names = array();
+		foreach ( is_array( $input['groups']['names'] ?? null ) ? $input['groups']['names'] : array() as $value ) {
+			if ( is_string( $value ) ) {
+				$names[] = $value;
+			}
+		}
+
+		return $names;
 	}
 
 	/**
@@ -879,17 +893,16 @@ final class ProductAbilities implements AbilityDefinitions {
 	}
 
 	/**
-	 * One side of "This Product Already Exists", as the REST answer gives it.
+	 * One side of "This Product Already Exists", as the REST answer gives it but without its admin `page` address: an ability answers with data only.
 	 *
 	 * @param Product $product A stored product.
-	 * @return array{id: int, name: string, url: string, page: string}
+	 * @return array{id: int, name: string, url: string}
 	 */
 	private static function offer( Product $product ): array {
 		return array(
 			'id'   => (int) $product->id,
 			'name' => $product->name,
 			'url'  => $product->url->value(),
-			'page' => ProductScreen::url( (int) $product->id ),
 		);
 	}
 

@@ -360,6 +360,25 @@ final class GroupService {
 	}
 
 	/**
+	 * Turns names into group IDs, strictly as names: the group of that name, or a new one. A name of digits is a name, not
+	 * a group ID (unlike resolve()). A name WordPress refuses is left out.
+	 *
+	 * @param list<string> $names Group names.
+	 * @return list<int>
+	 */
+	public function resolve_names( array $names ): array {
+		$ids = array();
+		foreach ( $names as $name ) {
+			$id = $this->resolve_name( $name );
+			if ( null !== $id && ! in_array( $id, $ids, true ) ) {
+				$ids[] = $id;
+			}
+		}
+
+		return $ids;
+	}
+
+	/**
 	 * Makes a product's groups exactly these (R14): new ones are joined last, dropped ones leave their order.
 	 *
 	 * @param int              $product The product's ID.
@@ -450,7 +469,17 @@ final class GroupService {
 				return null;
 			}
 		}
-		$name = trim( (string) $value );
+
+		return $this->resolve_name( (string) $value );
+	}
+
+	/**
+	 * The ID of the group with this name, made when there is none; null for an empty name or one WordPress refuses.
+	 *
+	 * @param string $name A group name, as typed.
+	 */
+	private function resolve_name( string $name ): ?int {
+		$name = trim( $name );
 		if ( '' === $name ) {
 			return null;
 		}

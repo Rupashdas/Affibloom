@@ -1034,6 +1034,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 - **Refusals:** 404 `affibloom_not_found`, 409 `affibloom_duplicate` (offer: use `repoint-product`), 422 fields.
 - The description notes the "Amazon"-name repair.
 
+**As built (differences from the text above):** the dry run is a separate read-only `ProductSave::check( int $id, array $fields )`, not `save(…, $dry_run)` (part 3's preview rule); `ProductService::exists()` checks a product without the "Amazon"-name rename `get()` does; the answer's `product` is `ProductView::of` (the `get-product` shape); `groups.names` are always names (`GroupService::resolve_names`), never IDs; the ability's 409 `from`/`to` are `{id, name, url}`, with no admin URL (REST keeps `page`).
+
 **Commit:** "Let AI agents edit a product with the screen's rules"
 
 ## Task AG31: `create-products` and `start-bulk-add` (`ProductAdd`, `RateGuard`)

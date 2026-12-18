@@ -282,7 +282,7 @@ final class ProductsController implements Module {
 		} catch ( ProductNotFound | ValidationFailed $refused ) {
 			// The one map the abilities answer with (404 `affibloom_not_found`, 422 `affibloom_invalid` with a message per field).
 			$failure = Errors::from( $refused );
-			return null === $failure ? Errors::failed() : new WP_Error( $failure->error_code, $failure->getMessage(), array_merge( $failure->data, array( 'status' => $failure->status ) ) );
+			return null === $failure ? Errors::failed() : new WP_Error( $failure->error_code, $failure->getMessage(), array( 'status' => $failure->status ) + $failure->data );
 		}
 
 		$answer = array( 'data' => $this->product_resource->full( $saved['product'], $saved['groups'] ) );

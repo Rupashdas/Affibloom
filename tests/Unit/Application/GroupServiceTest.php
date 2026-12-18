@@ -183,6 +183,18 @@ final class GroupServiceTest extends TestCase {
 		self::assertSame( 'Fresh Group', $this->groups->find( $ids[1] )?->name );
 	}
 
+	public function test_resolve_names_treats_digits_as_a_name_not_an_id(): void {
+		$shoes = $this->service()->create( 'Shoes', '' );
+
+		$ids = $this->service()->resolve_names( array( (string) $shoes->id, 'shoes', 'Fresh Group', 'Fresh Group', ' ' ) );
+
+		self::assertCount( 3, $ids );
+		self::assertNotContains( $shoes->id, array_slice( $ids, 0, 1 ), 'The name "' . $shoes->id . '" is not group ' . $shoes->id );
+		self::assertSame( (string) $shoes->id, $this->groups->find( $ids[0] )?->name );
+		self::assertSame( $shoes->id, $ids[1], 'A name that exists is found' );
+		self::assertSame( 'Fresh Group', $this->groups->find( $ids[2] )?->name );
+	}
+
 	public function test_a_products_groups_become_exactly_the_chosen_ones(): void {
 		$a       = $this->service()->create( 'A', '' );
 		$b       = $this->service()->create( 'B', '' );

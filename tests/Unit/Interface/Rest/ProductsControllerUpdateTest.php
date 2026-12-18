@@ -180,6 +180,7 @@ final class ProductsControllerUpdateTest extends TestCase {
 		$this->assertSame( 'affibloom_invalid', $response->get_error_code() );
 		$data = $response->get_error_data();
 		$this->assertSame( 422, $data['status'] );
+		$this->assertSame( array( 'status', 'fields' ), array_keys( $data ), 'The answer keeps its key order: status, then fields' );
 		$this->assertSame( array( 'name', 'url' ), array_keys( $data['fields'] ) );
 		$this->assertSame( reset( $data['fields'] ), $response->get_error_message() );
 		$this->assertSame( 'Boots', $this->products->get( (int) $product->id )->name );

@@ -39,12 +39,13 @@ final class ProductSave {
 	 * @param int                  $id     Product ID.
 	 * @param array<string, mixed> $fields Field => value; a field not sent is kept.
 	 * @param list<mixed>|null     $groups The groups the product is in: IDs, or names that become groups; null leaves them.
+	 * @param list<string>         $names  More groups, strictly by name (an all-digit name is a name, not an ID): found or made. Only counts when $groups is given.
 	 * @return array{product: Product, groups: list<Group>, warnings: list<array{slug: string, type: string, edit: string}>}
 	 * @throws ProductNotFound  When there is no published product with that ID.
 	 * @throws ValidationFailed When a field is refused.
 	 * @throws DuplicateLink    When the new Primary URL is another product's.
 	 */
-	public function save( int $id, array $fields, ?array $groups ): array {
+	public function save( int $id, array $fields, ?array $groups, array $names = array() ): array {
 		$product = $this->products->update( $id, $fields );
 
 		// After the product is stored: a refused save (422, 409) stores no groups either.
@@ -55,7 +56,9 @@ final class ProductSave {
 					$values[] = is_string( $value ) ? sanitize_text_field( $value ) : $value;
 				}
 			}
-			$this->groups->set_for_product( (int) $product->id, $values );
+			// Names by name only: the IDs they come to are then plain IDs.
+			$named = $this->groups->resolve_names( array_map( 'sanitize_text_field', $names ) );
+			$this->groups->set_for_product( (int) $product->id, array_merge( $this->groups->resolve( $values ), $named ) );
 		}
 		$of = $this->groups->for_products( array( (int) $product->id ) );
 

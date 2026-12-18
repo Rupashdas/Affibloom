@@ -115,6 +115,8 @@ final class ErrorsTest extends TestCase {
 	public function test_a_duplicate_link_offers_the_other_product(): void {
 		$other     = new Product( 7, 'Other', AffiliateUrl::from_string( 'https://www.example.com/other' ), ProductType::Other, true, true, false, true );
 		$offer     = ( new ReflectionMethod( ProductsController::class, 'offer' ) )->invoke( null, $other );
+		// The one deliberate difference: an ability answers with data only, so the controller's admin `page` address is left out.
+		unset( $offer['page'] );
 		$failure   = Errors::from( new DuplicateLink( $other ) );
 		$expected  = new WP_Error(
 			'affibloom_duplicate',
@@ -128,6 +130,8 @@ final class ErrorsTest extends TestCase {
 
 		// ProductsController::update(): `from` is the product being saved, which the exception does not carry.
 		$this->assertSameAnswer( $expected, $failure );
+		$this->assertSame( array( 'id', 'name', 'url' ), array_keys( $failure->data['to'] ) );
+		$this->assertArrayNotHasKey( 'page', $failure->data['to'] );
 	}
 
 	public function test_a_validation_failure_is_the_422_of_the_products_controller(): void {

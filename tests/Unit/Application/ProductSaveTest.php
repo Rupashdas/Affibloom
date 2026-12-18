@@ -1,6 +1,7 @@
 <?php
 namespace Affibloom\Tests\Unit\Application;
 
+use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Products\DuplicateLink;
 use Affibloom\Application\Products\LinkNormaliser;
@@ -14,8 +15,11 @@ use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductType;
 use Affibloom\Domain\Settings\Settings;
+use Affibloom\Domain\Amazon\AmazonProduct;
+use Affibloom\Tests\Unit\Fakes\FakeAmazonCatalog;
 use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
 use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
+use Affibloom\Tests\Unit\Fakes\InMemoryCredentials;
 use Affibloom\Tests\Unit\Fakes\InMemoryGroupRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
 use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
@@ -32,6 +36,8 @@ final class ProductSaveTest extends TestCase {
 
 	private InMemoryGroupRepository $groups;
 
+	private InMemoryAmazonProducts $amazon;
+
 	/** @var array{type: string, edit: string}|null Whoever uses the slug. */
 	private ?array $conflict = null;
 
@@ -39,18 +45,24 @@ final class ProductSaveTest extends TestCase {
 		parent::setUp();
 		$this->products = new InMemoryProductRepository();
 		$this->groups   = new InMemoryGroupRepository();
+		$this->amazon   = new InMemoryAmazonProducts();
 		Functions\when( 'sanitize_text_field' )->alias( static fn( string $text ): string => trim( $text ) );
 		Functions\when( 'wp_kses' )->returnArg();
 		Functions\when( 'sanitize_title' )->alias( static fn( string $title ): string => strtolower( trim( preg_replace( '/[^A-Za-z0-9_-]+/', '-', $title ), '-' ) ) );
 	}
 
 	private function save(): ProductSave {
+		$service  = $this->service();
+
+		return new ProductSave( $service, new GroupService( $this->groups, $this->products ), fn( string $slug ): ?array => $this->conflict );
+	}
+
+	private function service(): ProductService {
 		$settings = new InMemorySettingsRepository();
 		$resolver = new LinkResolver( new FakePageFetcher() );
 		$links    = new LinkNormaliser( $resolver, $settings );
-		$service  = new ProductService( $this->products, $resolver, $settings, new ProductInput( $links ), $links, InMemoryAmazonProducts::without_amazon() );
 
-		return new ProductSave( $service, new GroupService( $this->groups, $this->products ), fn( string $slug ): ?array => $this->conflict );
+		return new ProductService( $this->products, $resolver, $settings, new ProductInput( $links ), $links, new AmazonDataService( new InMemoryCredentials(), new FakeAmazonCatalog(), $this->amazon, $this->products ) );
 	}
 
 	private function product( string $name = 'Boots', string $url = 'https://www.example.com/boots', array $changes = array() ): Product {
@@ -169,7 +181,17 @@ final class ProductSaveTest extends TestCase {
 	}
 
 	public function test_check_writes_nothing(): void {
-		$product        = $this->product( 'Amazon', 'https://www.example.com/boots' );
+		// A product named "Amazon" with an ASIN whose real name is stored: reading it with get() would rename it.
+		$product = $this->product(
+			'Amazon',
+			'https://www.amazon.com/dp/B0STUBITEM',
+			array(
+				'type'           => ProductType::Amazon,
+				'asin'           => 'B0STUBITEM',
+				'amazon_country' => 'us',
+			)
+		);
+		$this->amazon->save( new AmazonProduct( 'B0STUBITEM', 'us', 'Real Amazon name', '$5.00', 'USD', 'b', 'm', '', false, '', 0, '', array(), 'imported', '2026-11-09 00:11:00' ) );
 		$this->conflict = array(
 			'type' => 'Page',
 			'edit' => '',
@@ -190,7 +212,11 @@ final class ProductSaveTest extends TestCase {
 
 		$this->assertSame( array(), $refused );
 		$this->assertEquals( $products_before, $this->products->saved, 'No product is stored, renamed or changed' );
+		$this->assertSame( 'Amazon', $this->products->get( (int) $product->id )->name, 'check() did not rename it' );
 		$this->assertSame( array( $this->groups->groups, $this->groups->members, $this->groups->orders ), $groups_before, 'No group is stored' );
+
+		// Control: the fixture is one that get() renames, so the assertions above can fail.
+		$this->assertSame( 'Real Amazon name', $this->service()->get( (int) $product->id )?->name );
 	}
 
 	public function test_check_of_a_missing_product_is_not_found(): void {
