@@ -1387,9 +1387,11 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 			$this->assertStringContainsString( $words, $validate, $words );
 		}
 		$tracking = $this->ability( 'set-default-tracking-id' )->description;
-		foreach ( array( 'affibloom_invalid_tracking_id', '422', 'nothing is saved', 'two or three digits', 'letters, digits', 'ability_invalid_input', 'settings right', 'tracking_id' ) as $words ) {
+		foreach ( array( 'affibloom_invalid_tracking_id', '422', 'nothing is saved', 'two or three digits', 'ASCII letters, digits', 'ability_invalid_input', 'settings right', 'tracking_id', 'A missing or empty tracking_id, one that is too long', 'percent-encoded characters', 'line breaks' ) as $words ) {
 			$this->assertStringContainsString( $words, $tracking, $words );
 		}
+		$this->assertStringNotContainsString( 'tags and outer spaces', $tracking );
+		$this->assertStringContainsString( 'lowercase two-letter store code, such as us', $this->ability( 'validate-amazon-credentials' )->input_schema['properties']['country']['description'] );
 	}
 
 	public function test_the_input_schemas_bound_every_value(): void {
@@ -1632,6 +1634,7 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$unexpected = $this->call( 'validate-amazon-credentials', $this->typed() );
 		$answers[]  = $unexpected;
 		$this->assertRefused( $unexpected, 'affibloom_failed', 500 );
+		$this->assertContains( 'Agent admin affibloom/validate-amazon-credentials error RuntimeException: RuntimeException', $this->log_lines, 'The log names the class of the error, and only that' );
 		$this->credentials_repository = null;
 		// The other ability, and the status that reports the refusal, hold none of it either.
 		$answers[] = $this->call( 'set-default-tracking-id', array( 'tracking_id' => 'mytag-20' ) );
@@ -1643,7 +1646,6 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 			}
 		}
 		$this->assertContains( 'Agent admin affibloom/validate-amazon-credentials ok', $this->log_lines, 'The calls are logged, without their input' );
-		$this->assertContains( 'Agent admin affibloom/validate-amazon-credentials refused affibloom_failed', $this->log_lines );
 		$this->assertContains( 'Agent admin affibloom/validate-amazon-credentials refused affibloom_amazon_rejected', $this->log_lines );
 		$this->assertNotSame( array(), array_filter( $this->log_lines, static fn( string $line ): bool => str_starts_with( $line, 'AmazonApiError ' ) ), 'The Amazon log wrote its own lines about the refusal and holds none of it' );
 		$this->assertSame( array(), $this->actions, 'No action carried an input' );

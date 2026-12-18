@@ -37,6 +37,7 @@ use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\Notice;
 use Affibloom\Interface\Messages;
 use Closure;
+use RuntimeException;
 use Throwable;
 use WP_Error;
 
@@ -499,7 +500,7 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 					'country'       => array(
 						'type'        => 'string',
 						'enum'        => array_keys( Marketplace::names() ),
-						'description' => __( 'The store\'s two-letter code, saved as the store of the Default Tracking ID when the credentials are valid. Default: the saved store.', 'affibloom' ),
+						'description' => __( 'The store\'s lowercase two-letter store code, such as us, saved as the store of the Default Tracking ID when the credentials are valid. Default: the saved store.', 'affibloom' ),
 					),
 				),
 			),
@@ -525,9 +526,9 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 					// As REST answers it, with the card's state as it is now (a rejection is stored, marked refused).
 					$failure = Errors::from( $refused );
 					$this->refuse( null === $failure ? self::unexplained() : new AbilityFailure( $failure->error_code, $failure->getMessage(), $failure->status, array( 'state' => $service->state()->value ) ) );
-				} catch ( Throwable ) {
-					// The Runner logs the message of an error it does not know, and a storage error may repeat what was being stored.
-					$this->refuse( self::unexplained() );
+				} catch ( Throwable $unknown ) {
+					// The Runner logs the message of an error it does not know and answers the generic 500; a storage error may repeat what was being stored, so the message is only the class name.
+					throw new RuntimeException( $unknown::class ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- goes to the agent log, never into a page.
 				}
 
 				return array(
@@ -553,7 +554,7 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/set-default-tracking-id',
 			__( 'Set the Default Tracking ID', 'affibloom' ),
-			__( 'Sets the site\'s Default Tracking ID, the Associates tracking ID Affibloom tags its Amazon links with, as the product page\'s offer to save a link\'s tracking ID as the site\'s does, and changes nothing else (not the whitelist of tracking IDs, the Amazon credentials or the store). Send tracking_id (1 to 100 characters). It is cleaned as the screen cleans it (tags and outer spaces are removed) and must then be letters, digits, dots, hyphens or underscores, followed by a hyphen and two or three digits, such as mytag-20 (case does not matter). Anything else, including a value that is empty once cleaned, is a 422 affibloom_invalid_tracking_id ("That was not a valid Tracking ID, so it was not saved."; the screen answers it with a 200 that says tracking-refused) and nothing is saved. It answers tracking_id as saved, and a repeat of the same call changes nothing. A missing tracking_id, one too long, an unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
+			__( 'Sets the site\'s Default Tracking ID, the Associates tracking ID Affibloom tags its Amazon links with, as the product page\'s offer to save a link\'s tracking ID as the site\'s does, and changes nothing else (not the whitelist of tracking IDs, the Amazon credentials or the store). Send tracking_id (1 to 100 characters). It is cleaned as the screen cleans it (WordPress\'s text-field cleaning: tags, line breaks, extra spaces and percent-encoded characters are removed) and must then be ASCII letters, digits, dots, hyphens or underscores, followed by a hyphen and two or three digits, such as mytag-20 (case does not matter). Anything else, including a value that is empty once cleaned, is a 422 affibloom_invalid_tracking_id ("That was not a valid Tracking ID, so it was not saved."; the screen answers it with a 200 that says tracking-refused) and nothing is saved. It answers tracking_id as saved, and a repeat of the same call changes nothing. A missing or empty tracking_id, one that is too long, an unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
 			Category::Amazon,
 			new Annotations( false, false, true, false ),
 			array(
