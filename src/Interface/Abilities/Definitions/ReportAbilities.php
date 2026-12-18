@@ -12,14 +12,17 @@ namespace Affibloom\Interface\Abilities\Definitions;
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Dashboard\DashboardFilters;
 use Affibloom\Application\Dashboard\DashboardQuery;
+use Affibloom\Application\Dashboard\SavedViewInput;
 use Affibloom\Application\Dashboard\SavedViewService;
 use Affibloom\Application\Exports\CsvBuilder;
 use Affibloom\Application\LinkHealth\IssueLinksExport;
 use Affibloom\Application\Opportunities\ContentExport;
 use Affibloom\Application\Opportunities\OpportunityQueryBuilder;
+use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Shell\JobBoard;
 use Affibloom\Domain\Clicks\ImportedClicks;
 use Affibloom\Domain\Dashboard\SavedView;
+use Affibloom\Domain\Dashboard\SavedViews;
 use Affibloom\Domain\Export\SpreadsheetCell;
 use Affibloom\Domain\LinkHealth\AlertListing;
 use Affibloom\Domain\Opportunity\CsvRow;
@@ -33,6 +36,7 @@ use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\AbilityFailure;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
+use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Permissions;
@@ -89,7 +93,7 @@ final class ReportAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->get_dashboard_summary(), $this->get_click_report(), $this->list_saved_views(), $this->list_jobs(), $this->list_link_issues(), $this->export_data() );
+		return array( $this->get_dashboard_summary(), $this->get_click_report(), $this->list_saved_views(), $this->list_jobs(), $this->list_link_issues(), $this->export_data(), $this->save_view(), $this->delete_view() );
 	}
 
 	/**
@@ -298,6 +302,111 @@ final class ReportAbilities implements AbilityDefinitions {
 				),
 			),
 			array( 'ext:Api::views' )
+		);
+	}
+
+	/**
+	 * The save-view ability (Task AG36), through the same SavedViewInput and SavedViewService as the Dashboard's Save as.
+	 */
+	private function save_view(): Ability {
+		return new Ability(
+			'affibloom/save-view',
+			__( 'Save a Dashboard view', 'affibloom' ),
+			__( 'Saves a Dashboard view for the acting user: a name and the filters the Dashboard list takes (search, link_type, group, placements, comparison_table, filter, orderby with order, and per_page of 10, 25 or 50, 10 when left out). Without id it adds a new view. With an id it replaces the acting user\'s view with that id as a whole: every filter you leave out goes back to its default, not to what the view had (list-saved-views shows what is saved), so send them all to keep them; an id the user has no view under adds a view with that id. Views belong to one user: nobody can read, replace or delete another user\'s view. A user may keep at most 30. The name is trimmed and may be at most 80 characters; a blank or longer name is refused with 422 (code affibloom_invalid_field, message under name), and so is a 31st view (the same code, message under views); nothing is saved. A group id that no longer exists is saved as all groups (0). Unlike the Dashboard screen it does not change the page size the Dashboard remembers for the user. Answers the id of the view.', 'affibloom' ),
+			Category::Reports,
+			new Annotations( false, false, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'name'     => array(
+						'type'        => 'string',
+						'minLength'   => 1,
+						'maxLength'   => SavedViews::NAME_LIMIT,
+						'description' => __( 'What the view\'s pill says, 1 to 80 characters.', 'affibloom' ),
+					),
+					'id'       => array(
+						'type'        => 'string',
+						'pattern'     => '^[a-z0-9_-]{1,64}$',
+						'maxLength'   => 64,
+						'description' => __( 'The id of one of the user\'s views, from list-saved-views, to replace it (lower-case letters, digits, - and _). Leave it out to add a new view.', 'affibloom' ),
+					),
+					'per_page' => array(
+						'type'        => 'integer',
+						'enum'        => ProductService::PER_PAGE_OPTIONS,
+						'default'     => ProductService::PER_PAGE_DEFAULT,
+						'description' => __( 'Products per page in the view: 10, 25 or 50.', 'affibloom' ),
+					),
+				) + ProductAbilities::filter_properties(),
+				'required'             => array( 'name' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'id' => array( 'type' => 'string' ),
+				),
+				'required'   => array( 'id' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$sent = $input;
+				if ( array_key_exists( 'search', $sent ) ) {
+					$sent['s'] = $sent['search'];
+				}
+				$asked    = $input['per_page'] ?? 0;
+				$per_page = is_int( $asked ) && in_array( $asked, ProductService::PER_PAGE_OPTIONS, true ) ? $asked : ProductService::PER_PAGE_DEFAULT;
+				$view     = ( new SavedViewInput( ( $this->dashboard )()->choose_group( ... ) ) )->view( $sent, $per_page );
+				( $this->views )()->save( get_current_user_id(), $view );
+
+				return array( 'id' => $view->id );
+			},
+			array( 'rest:POST /dashboard/views', 'ext:Api::save_view' )
+		);
+	}
+
+	/**
+	 * The delete-view ability (Task AG36).
+	 */
+	private function delete_view(): Ability {
+		return new Ability(
+			'affibloom/delete-view',
+			__( 'Delete a Dashboard view', 'affibloom' ),
+			__( 'Deletes one of the acting user\'s saved Dashboard views, as the pill\'s x does. No product or group is touched. Without confirm: true the call is refused with a 400 and deletes nothing; send confirm: true only after the user agreed. An id the user has no view under, including another user\'s view, is a 404 (code affibloom_not_found) and nothing is changed. Answers the id it deleted.', 'affibloom' ),
+			Category::Reports,
+			new Annotations( false, true, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'      => array(
+						'type'        => 'string',
+						'pattern'     => '^[A-Za-z0-9_-]{1,64}$',
+						'maxLength'   => 64,
+						'description' => __( 'The id of one of the user\'s views, from list-saved-views.', 'affibloom' ),
+					),
+					'confirm' => Schemas::confirm(),
+				),
+				'required'             => array( 'id' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'id' => array( 'type' => 'string' ),
+				),
+				'required'   => array( 'id' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$id = is_string( $input['id'] ?? null ) ? $input['id'] : '';
+				( $this->views )()->delete( get_current_user_id(), $id );
+
+				return array( 'id' => $id );
+			},
+			array( 'rest:DELETE /dashboard/views/(?P<id>[A-Za-z0-9_-]{1,64})' ),
+			array(),
+			Confirm::Always
 		);
 	}
 

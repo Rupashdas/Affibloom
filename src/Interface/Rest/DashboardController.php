@@ -14,6 +14,7 @@ use Affibloom\Domain\Product\TableFilter;
 use Affibloom\Interface\PublicLinks;
 use Affibloom\Application\Dashboard\DashboardFilters;
 use Affibloom\Application\Dashboard\DashboardQuery;
+use Affibloom\Application\Dashboard\SavedViewInput;
 use Affibloom\Application\Dashboard\SavedViewService;
 use Affibloom\Application\Dashboard\ViewNotFound;
 use Affibloom\Application\Groups\GroupService;
@@ -29,7 +30,6 @@ use Affibloom\Application\Opportunities\OpportunityService;
 use Affibloom\Domain\LinkHealth\AlertListing;
 use Affibloom\Domain\Product\ListOrder;
 use Affibloom\Domain\Product\Placement;
-use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\DashboardScreen;
 use Affibloom\Interface\Admin\DashboardUrl;
@@ -313,20 +313,7 @@ final class DashboardController implements Module {
 	 * @return WP_REST_Response|WP_Error
 	 */
 	public function save_view( WP_REST_Request $request ) {
-		$id   = sanitize_key( (string) $request->get_param( 'id' ) );
-		$view = new SavedView(
-			'' !== $id ? $id : wp_generate_uuid4(),
-			sanitize_text_field( (string) $request->get_param( 'name' ) ),
-			SearchTerm::from_input( sanitize_text_field( (string) $request->get_param( 's' ) ) )->text(),
-			LinkKind::from_input( (string) $request->get_param( 'link_type' ) ),
-			$this->per_page->choose( absint( $request->get_param( 'per_page' ) ) ),
-			$this->groups->choose_filter( (int) $request->get_param( 'group' ) ),
-			(string) $request->get_param( 'filter' ),
-			Placement::from_input( (string) $request->get_param( 'placements' ) ),
-			// F19 R10 (Task O8): a view keeps the opportunity count only with the Opportunities tab.
-			ListOrder::from_input( (string) $request->get_param( 'orderby' ), (string) $request->get_param( 'order' ) )->for_tab( (string) $request->get_param( 'filter' ) ),
-			TableFilter::from_input( (string) $request->get_param( 'comparison_table' ) )
-		);
+		$view = ( new SavedViewInput( $this->groups->choose_filter( ... ) ) )->view( $request->get_params(), $this->per_page->choose( absint( $request->get_param( 'per_page' ) ) ) );
 
 		try {
 			$views = $this->views->save( get_current_user_id(), $view );

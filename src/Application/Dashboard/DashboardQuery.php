@@ -65,6 +65,16 @@ final class DashboardQuery {
 	}
 
 	/**
+	 * The Group filter to save in a view for a value: all groups (0) and "Not in Groups" (-1) as they are, a group's ID only
+	 * while the group exists, else all groups.
+	 *
+	 * @param int $value The asked-for filter.
+	 */
+	public function choose_group( int $value ): int {
+		return $this->groups->choose_filter( $value );
+	}
+
+	/**
 	 * One page of the list with each row's columns.
 	 *
 	 * @param DashboardFilters $f   What was asked for.

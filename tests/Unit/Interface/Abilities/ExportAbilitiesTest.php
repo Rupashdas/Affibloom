@@ -191,7 +191,7 @@ final class ExportAbilitiesTest extends TestCase {
 			throw new LogicException( 'built' );
 		};
 
-		$this->assertCount( 6, ( new ReportAbilities( $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail ) )->abilities() );
+		$this->assertCount( 8, ( new ReportAbilities( $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail ) )->abilities() );
 		$this->assertSame( 0, $built );
 	}
 

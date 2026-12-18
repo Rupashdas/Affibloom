@@ -53,8 +53,6 @@ return array(
 		'rest:PATCH /tables/(?P<id>\d+)'                  => 'affibloom/update-table',
 		'rest:DELETE /tables/(?P<id>\d+)'                 => 'affibloom/delete-table',
 		'rest:POST /tables'                               => 'affibloom/create-table',
-		'rest:POST /dashboard/views'                      => 'affibloom/save-view',
-		'rest:DELETE /dashboard/views/(?P<id>[A-Za-z0-9_-]{1,64})' => 'affibloom/delete-view',
 		'rest:POST /setup/done'                           => 'affibloom/dismiss-notice',
 		'rest:POST /tour/done'                            => 'affibloom/dismiss-notice',
 		'rest:POST /icons'                                => 'affibloom/add-icon',
@@ -91,7 +89,6 @@ return array(
 		'ext:Api::save_display'                           => 'affibloom/update-display-settings',
 		'ext:Api::amazon_product'                         => 'affibloom/lookup-amazon-item',
 		'ext:Api::import_amazon_product'                  => 'affibloom/import-amazon-data',
-		'ext:Api::save_view'                              => 'affibloom/save-view',
 		'ext:Api::finish_tour'                            => 'affibloom/dismiss-notice',
 		'ext:Api::dismiss_bulk_sync'                      => 'affibloom/dismiss-notice',
 		// Phase 3g adds the SiteStripe notice state to get-system-status: this key then moves into its covers, not dismiss-notice's.

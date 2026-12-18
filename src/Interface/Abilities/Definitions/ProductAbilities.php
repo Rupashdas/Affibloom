@@ -82,11 +82,71 @@ final class ProductAbilities implements AbilityDefinitions {
 	}
 
 	/**
+	 * The filters the Dashboard list takes (list-products, and save-view for the same filters in a saved view): search, link_type,
+	 * group, placements, comparison_table, orderby, order and filter, in that order.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function filter_properties(): array {
+		$values = static fn( array $cases ): array => array_map( static fn( $option ): string => $option->value, $cases );
+
+		return array(
+			'search'           => array(
+				'type'        => 'string',
+				'maxLength'   => 200,
+				'description' => __( 'Part of a name or link; spaces match anything.', 'affibloom' ),
+			),
+			'link_type'        => array(
+				'type'        => 'string',
+				'enum'        => $values( LinkKind::cases() ),
+				'default'     => '',
+				'description' => __( 'Only Amazon products ("amazon"), only other merchants ("non_amazon"), or all ("").', 'affibloom' ),
+			),
+			'group'            => array(
+				'type'        => 'integer',
+				'minimum'     => -1,
+				'default'     => 0,
+				'description' => __( '0 for all products, -1 for products in no group, otherwise a group id.', 'affibloom' ),
+			),
+			'placements'       => array(
+				'type'        => 'string',
+				'enum'        => $values( Placement::cases() ),
+				'default'     => '',
+				'description' => __( 'Products used in posts, or not used anywhere; "" for all.', 'affibloom' ),
+			),
+			'comparison_table' => array(
+				'type'        => 'string',
+				'enum'        => $values( TableFilter::cases() ),
+				'default'     => '',
+				'description' => __( 'Products in a comparison table, or in none; "" for all.', 'affibloom' ),
+			),
+			'orderby'          => array(
+				'type'        => 'string',
+				'enum'        => array( '', ListOrder::ALERT, ListOrder::LOCATIONS, ListOrder::CLICKS, ListOrder::OPPORTUNITY_COUNT ),
+				'default'     => '',
+				'description' => __( 'The column to sort by; "" for most recently changed first. Needs order.', 'affibloom' ),
+			),
+			'order'            => array(
+				'type'        => 'string',
+				'enum'        => array( '', ListOrder::ASC, ListOrder::DESC ),
+				'default'     => '',
+				'description' => __( 'asc or desc, with orderby.', 'affibloom' ),
+			),
+			'filter'           => array(
+				'type'        => 'string',
+				'enum'        => array_merge( array( '' ), AlertListing::TABS ),
+				'default'     => '',
+				'description' => __( 'The alert tab: only products with broken links, out of stock, or with link opportunities; "" for all.', 'affibloom' ),
+			),
+		);
+	}
+
+	/**
 	 * The list-products ability.
 	 */
 	private function list_products(): Ability {
-		$int    = array( 'type' => 'integer' );
-		$values = static fn( array $cases ): array => array_map( static fn( $option ): string => $option->value, $cases );
+		$int     = array( 'type' => 'integer' );
+		$filters = self::filter_properties();
 
 		return new Ability(
 			'affibloom/list-products',
@@ -99,65 +159,19 @@ final class ProductAbilities implements AbilityDefinitions {
 				'additionalProperties' => false,
 				'default'              => array(),
 				'properties'           => array(
-					'status'           => array(
+					'status' => array(
 						'type'        => 'string',
 						'enum'        => array( 'published', RemovedStatus::Trash->value, RemovedStatus::Retired->value ),
 						'default'     => 'published',
 						'description' => __( 'published (the default) lists the library as the Dashboard does; trash or retired list those products only, with page and per_page.', 'affibloom' ),
 					),
-					'search'           => array(
-						'type'        => 'string',
-						'maxLength'   => 200,
-						'description' => __( 'Part of a name or link; spaces match anything.', 'affibloom' ),
-					),
-					'link_type'        => array(
-						'type'        => 'string',
-						'enum'        => $values( LinkKind::cases() ),
-						'default'     => '',
-						'description' => __( 'Only Amazon products ("amazon"), only other merchants ("non_amazon"), or all ("").', 'affibloom' ),
-					),
-					'group'            => array(
-						'type'        => 'integer',
-						'minimum'     => -1,
-						'default'     => 0,
-						'description' => __( '0 for all products, -1 for products in no group, otherwise a group id.', 'affibloom' ),
-					),
-					'placements'       => array(
-						'type'        => 'string',
-						'enum'        => $values( Placement::cases() ),
-						'default'     => '',
-						'description' => __( 'Products used in posts, or not used anywhere; "" for all.', 'affibloom' ),
-					),
-					'comparison_table' => array(
-						'type'        => 'string',
-						'enum'        => $values( TableFilter::cases() ),
-						'default'     => '',
-						'description' => __( 'Products in a comparison table, or in none; "" for all.', 'affibloom' ),
-					),
-					'post_id'          => array(
+				) + array_slice( $filters, 0, 5, true ) + array(
+					'post_id' => array(
 						'type'        => 'integer',
 						'minimum'     => 1,
 						'description' => __( 'Only this product (its id).', 'affibloom' ),
 					),
-					'orderby'          => array(
-						'type'        => 'string',
-						'enum'        => array( '', ListOrder::ALERT, ListOrder::LOCATIONS, ListOrder::CLICKS, ListOrder::OPPORTUNITY_COUNT ),
-						'default'     => '',
-						'description' => __( 'The column to sort by; "" for most recently changed first. Needs order.', 'affibloom' ),
-					),
-					'order'            => array(
-						'type'        => 'string',
-						'enum'        => array( '', ListOrder::ASC, ListOrder::DESC ),
-						'default'     => '',
-						'description' => __( 'asc or desc, with orderby.', 'affibloom' ),
-					),
-					'filter'           => array(
-						'type'        => 'string',
-						'enum'        => array_merge( array( '' ), AlertListing::TABS ),
-						'default'     => '',
-						'description' => __( 'The alert tab: only products with broken links, out of stock, or with link opportunities; "" for all.', 'affibloom' ),
-					),
-				) + Schemas::paging( ProductService::PER_PAGE_DEFAULT, 50 ),
+				) + array_slice( $filters, 5, null, true ) + Schemas::paging( ProductService::PER_PAGE_DEFAULT, 50 ),
 			),
 			Schemas::page_of(
 				array(

@@ -186,7 +186,7 @@ final class ReportAbilitiesTest extends TestCase {
 
 		$abilities = ( new ReportAbilities( $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail ) )->abilities();
 
-		$this->assertCount( 6, $abilities );
+		$this->assertCount( 8, $abilities );
 		$this->assertSame( 0, $built );
 	}
 
