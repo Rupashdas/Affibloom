@@ -212,6 +212,9 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		if ( is_string( $value ) && isset( $schema['maxLength'] ) && mb_strlen( $value ) > $schema['maxLength'] ) {
 			$out[] = "$at: too long";
 		}
+		if ( is_string( $value ) && isset( $schema['pattern'] ) && 1 !== preg_match( '/' . $schema['pattern'] . '/u', $value ) ) {
+			$out[] = "$at: does not match the pattern";
+		}
 		if ( is_array( $value ) && array_is_list( $value ) && ! in_array( 'object', $types, true ) ) {
 			if ( isset( $schema['maxItems'] ) && count( $value ) > $schema['maxItems'] ) {
 				$out[] = "$at: too many items";

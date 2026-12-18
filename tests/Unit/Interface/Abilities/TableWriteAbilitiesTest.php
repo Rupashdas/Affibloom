@@ -320,6 +320,15 @@ final class TableWriteAbilitiesTest extends TestCase {
 		$this->assertStringContainsString( 'at least one', $this->ability( 'update-table' )->description );
 	}
 
+	public function test_the_descriptions_name_the_title_cleaning_and_the_code_of_the_no_setting_refusal(): void {
+		$create = $this->ability( 'create-table' )->description;
+		foreach ( array( 'tags, line breaks and %-codes removed', 'spaces collapsed' ) as $words ) {
+			$this->assertStringContainsString( $words, $create, $words );
+		}
+		$this->assertStringNotContainsString( 'spaces trimmed', $create );
+		$this->assertStringContainsString( '400 (code affibloom_invalid_input)', $this->ability( 'update-table' )->description );
+	}
+
 	public function test_clone_copies_the_table_and_names_it_copy(): void {
 		$id = $this->table( 'Shoes' );
 		$this->call( 'update-table', array( 'id' => $id, 'revision' => 1, 'theme' => 'Lab' ) );

@@ -214,6 +214,7 @@ final class ErrorsTest extends TestCase {
 	public function test_a_broken_table_rule_is_the_answer_the_tables_controller_gives( string $rule, string $code, int $status, string $message ): void {
 		$this->assertSameAnswer( new WP_Error( $code, $message, array( 'status' => $status ) ), Errors::from( new TableRuleBroken( $rule ) ) );
 	}
+
 	public function test_a_bulk_add_already_running_is_the_409_of_the_bulk_add_controller(): void {
 		$this->assertSameAnswer( new WP_Error( 'affibloom_bulk_running', Messages::for_reason( 'bulk_running' ), array( 'status' => 409 ) ), Errors::from( new BulkAddRunning() ) ); // BulkAddController::start().
 	}

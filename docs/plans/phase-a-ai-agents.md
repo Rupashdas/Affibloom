@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 68 of 106 built (39 reads, 29 of 67 writes). Next: C.4, AG39.**
+**Abilities: 74 of 106 built (39 reads, 35 of 67 writes). Next: C.4, AG40.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -784,7 +784,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.2 Products | Done, approved 2026-12-19 | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.3 Groups, fields, views | Done, approved 2026-12-19 | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), `28945e2` (AG36 fixes), `4567378` (`delete-field` table check, after approval) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.4 Tables | In progress | 2 of 4 (AG37, AG38) | 7 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), AG38 (hash in the next commit) | 2,984 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.4 Tables | In progress | 3 of 4 (AG37–AG39) | 13 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), AG39 (hash in the next commit) | 3,061 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
 | C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
 | C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
@@ -1243,7 +1243,7 @@ All are P.
 
 ## Task AG39: Table rows — `add-table-row`, `remove-table-row`, `add-table-row-field`, `remove-table-row-field`, `move-table-field`, `reorder-table`
 
-- [ ] Done
+- [x] Done
 
 **Files:** `Definitions/TableAbilities.php`; tests. The service methods exist: `add_line`, `remove_group`, `add_field`, `remove_field`, `move_field`, `order`.
 
@@ -1256,6 +1256,8 @@ All are P.
 - `reorder-table`: W I. Exactly one of `products` (int[]), `rows` (string[]), `cell` (`{row, fields}`).
 
 A missing row answers 404 `affibloom_table_row_missing` from the ability. REST keeps its `affibloom_table_field_missing` code, recorded as a finding.
+
+**As built (differences from the text above):** the six abilities sit in `Definitions/TableAbilities.php` after `set-table-product-badge`; tests are in `TableRowAbilitiesTest.php`, and the REST routes are pinned by six new tests in `TablesControllerWriteTest`. Each takes `id` and `revision` and answers `revision` (`add-table-row` also answers `row`, taken from the last row of the saved table). `row` and `to_row` are strings with `pattern` `^[A-Za-z0-9_-]+$` (the characters REST's routes take; this plugin makes ids `g_` and 12 hex digits), `minLength` 1 and `maxLength` 200 (the ability's own limit). A missing row is 404 `affibloom_table_row_missing` from the ability: `row_write()` tells a missing row from a missing field by re-reading the table, and a field the row does not hold keeps REST's 404 `affibloom_table_field_missing`. REST is unchanged. The first row cannot be removed: `remove-table-row` refuses it with the same 404 `row_missing` and a message that says so. The values of a removed row or field are kept (D7); a row emptied by `remove-table-row-field` goes too, except the first row (as the builder does). A field can sit in one row of a table only, so adding one the table already holds is 409 `affibloom_table_field_exists` whatever row is named. `reorder-table` takes `products`, `rows` or `cell` `{row, fields}`; `rows` goes to the service as `groups`; two or none of the three is 400 `affibloom_invalid_input`. A list that is not the table's own is 409 `affibloom_table_invalid_order` with a clearer message than REST's "Invalid data", and `move-table-field` with `to_row` equal to `row` is 409 `affibloom_table_field_exists` with its own message; both keep REST's code and status. `position` is optional (default 0, first). `TableRevision::write()` now documents `@throws TableRuleBroken`. The same commit carries the AG37 review's wording fixes (`create-table`'s title cleaning, `update-table`'s 400 code).
 
 **Commit:** "Let AI agents shape a table's rows and fields"
 

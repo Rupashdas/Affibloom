@@ -37,6 +37,10 @@ final class DataInventoryCoverageTest extends TestCase {
 		'affibloom_location_not_found',
 		'affibloom_table_changed',
 		'affibloom_table_not_found',
+		// Error codes of the table row abilities (TableAbilities, Task AG39).
+		'affibloom_table_row_missing',
+		'affibloom_table_field_exists',
+		'affibloom_table_invalid_order',
 		// The TinyMCE ids of the product page's rich fields (RichEditorSettings).
 		'affibloom_description',
 		'affibloom_price',

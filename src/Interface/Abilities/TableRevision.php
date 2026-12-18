@@ -12,6 +12,7 @@ namespace Affibloom\Interface\Abilities;
 use Affibloom\Application\Tables\TableService;
 use Affibloom\Domain\Table\Table;
 use Affibloom\Domain\Table\TableChanged;
+use Affibloom\Domain\Table\TableRuleBroken;
 use Closure;
 
 /**
@@ -39,6 +40,7 @@ final class TableRevision {
 	 * @param int          $id     The table the write is for.
 	 * @param Closure      $write  The write: `fn(): ?Table`, a `TableService` call that carries the agent's revision. Null means the table is gone.
 	 * @return Table The table as saved, with its new revision.
+	 * @throws TableRuleBroken The write's own refusal, for `Errors::from`.
 	 * @throws AbilityFailure 404 `affibloom_table_not_found` when the table is gone; 409 `affibloom_table_changed` with `revision` (the table's current one) in its data when the revision is stale. The write's other refusals (`TableRuleBroken`, `InvalidField`) pass through for `Errors::from`.
 	 */
 	public static function write( TableService $tables, int $id, Closure $write ): Table {

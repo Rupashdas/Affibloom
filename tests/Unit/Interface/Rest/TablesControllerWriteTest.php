@@ -365,4 +365,127 @@ final class TablesControllerWriteTest extends TestCase {
 		$this->assertEquals( $before, $this->kit->tables->stored );
 		$this->assertSame( array( 'Missing the "Button Text" information', 'Missing the "Button URL" information' ), array( $text->get_error_message(), $url->get_error_message() ) );
 	}
+
+	private const MISSING = 'That field is no longer in this table. Reload to see the latest version.';
+
+	/**
+	 * A table with one product and its starting layout: the table, the controller, the product, the three groups' ids.
+	 *
+	 * @return array{int, TablesController, int, list<string>}
+	 */
+	private function with_a_layout(): array {
+		[ $controller, $id, $product ] = $this->table_with_a_product();
+		$groups                        = array_column( $this->kit->tables->stored[ $id ]->groups, 'id' );
+
+		return array( $id, $controller, $product, $groups );
+	}
+
+	/** @param array<string, mixed> $params What the route is called with. */
+	private function call( TablesController $controller, string $method, int $id, array $params = array() ): mixed {
+		return $controller->$method( new WP_REST_Request( array( 'id' => (string) $id, 'revision' => $this->kit->tables->stored[ $id ]->revision ) + $params ) );
+	}
+
+	public function test_add_line_adds_an_empty_row_last_and_answers_the_revision_and_the_builder(): void {
+		[ $id, $controller ] = $this->with_a_layout();
+
+		$answer = $this->call( $controller, 'add_line', $id );
+
+		$this->assertSame( array( 'data' => array( 'revision' => 3, 'html' => 'BUILDER Shoes r3' ) ), $answer->get_data() );
+		$groups = $this->kit->tables->stored[ $id ]->groups;
+		$this->assertCount( 4, $groups );
+		$this->assertSame( array(), $groups[3]['fields'] );
+		$this->assertMatchesRegularExpression( '/^g_[0-9a-f]{12}$/', $groups[3]['id'] );
+	}
+
+	public function test_remove_group_takes_a_row_out_keeps_its_values_and_refuses_the_heading_row_and_an_unknown_one(): void {
+		[ $id, $controller, $product, $groups ] = $this->with_a_layout();
+
+		$answer = $this->call( $controller, 'remove_group', $id, array( 'group' => $groups[1] ) );
+
+		$this->assertSame( array( 'data' => array( 'revision' => 3, 'html' => 'BUILDER Shoes r3' ) ), $answer->get_data() );
+		$saved = $this->kit->tables->stored[ $id ];
+		$this->assertSame( array( $groups[0], $groups[2] ), array_column( $saved->groups, 'id' ) );
+		$this->assertArrayHasKey( 99990, $saved->values[ $product ], 'The row\'s values stay (D7).' );
+		$before = $this->kit->tables->stored;
+		$this->assertRefused( $this->call( $controller, 'remove_group', $id, array( 'group' => $groups[0] ) ), 'affibloom_table_field_missing', 404, self::MISSING );
+		$this->assertRefused( $this->call( $controller, 'remove_group', $id, array( 'group' => 'nope' ) ), 'affibloom_table_field_missing', 404, self::MISSING );
+		$this->assertEquals( $before, $this->kit->tables->stored );
+	}
+
+	public function test_add_field_puts_a_field_in_a_row_for_every_product_and_refuses_each_rule(): void {
+		[ $id, $controller, $product, $groups ] = $this->with_a_layout();
+
+		$answer = $this->call( $controller, 'add_field', $id, array( 'group' => $groups[1], 'field' => 2 ) );
+
+		$this->assertSame( array( 'data' => array( 'revision' => 3, 'html' => 'BUILDER Shoes r3' ) ), $answer->get_data() );
+		$saved = $this->kit->tables->stored[ $id ];
+		$this->assertSame( array( 99990, 1, 99994, 2 ), $saved->groups[1]['fields'] );
+		$this->assertArrayHasKey( 2, $saved->values[ $product ] );
+		$before = $this->kit->tables->stored;
+		$this->assertRefused( $this->call( $controller, 'add_field', $id, array( 'group' => $groups[2], 'field' => 2 ) ), 'affibloom_table_field_exists', 409, 'This field already exists, please select another field' );
+		$this->assertRefused( $this->call( $controller, 'add_field', $id, array( 'group' => $groups[2], 'field' => 3 + 99999 ) ), 'affibloom_table_field_invalid', 422, 'That field does not exist.' );
+		$this->assertRefused( $this->call( $controller, 'add_field', $id, array( 'group' => 'nope', 'field' => 3 ) ), 'affibloom_table_field_missing', 404, self::MISSING );
+		$empty = $this->table( 'Empty' );
+		$this->assertRefused( $this->call( $controller, 'add_field', $empty, array( 'group' => 'x', 'field' => 3 ) ), 'affibloom_table_no_products', 409, 'Please add a Product before adding a field' );
+		$this->assertEquals( $before, array_intersect_key( $this->kit->tables->stored, $before ) );
+	}
+
+	public function test_remove_field_keeps_its_values_drops_a_row_left_empty_and_refuses_one_not_there(): void {
+		[ $id, $controller, $product, $groups ] = $this->with_a_layout();
+
+		$answer = $this->call( $controller, 'remove_field', $id, array( 'group' => $groups[2], 'field' => 99992 ) );
+
+		$this->assertSame( array( 'data' => array( 'revision' => 3, 'html' => 'BUILDER Shoes r3' ) ), $answer->get_data() );
+		$saved = $this->kit->tables->stored[ $id ];
+		$this->assertSame( array( $groups[0], $groups[1] ), array_column( $saved->groups, 'id' ) );
+		$this->assertArrayHasKey( 99992, $saved->values[ $product ], 'The values stay (D7).' );
+		$before = $this->kit->tables->stored;
+		$this->assertRefused( $this->call( $controller, 'remove_field', $id, array( 'group' => $groups[1], 'field' => 99992 ) ), 'affibloom_table_field_missing', 404, self::MISSING );
+		$this->assertRefused( $this->call( $controller, 'remove_field', $id, array( 'group' => 'nope', 'field' => 1 ) ), 'affibloom_table_field_missing', 404, self::MISSING );
+		$this->assertEquals( $before, $this->kit->tables->stored );
+	}
+
+	public function test_move_field_puts_a_field_in_another_row_at_a_place_and_refuses_each_rule(): void {
+		[ $id, $controller, , $groups ] = $this->with_a_layout();
+
+		$answer = $this->call( $controller, 'move_field', $id, array( 'group' => $groups[1], 'field' => 1, 'to_group' => $groups[2], 'position' => 0 ) );
+
+		$this->assertSame( array( 'data' => array( 'revision' => 3, 'html' => 'BUILDER Shoes r3' ) ), $answer->get_data() );
+		$saved = $this->kit->tables->stored[ $id ];
+		$this->assertSame( array( array( 99990, 99994 ), array( 1, 99992 ) ), array( $saved->groups[1]['fields'], $saved->groups[2]['fields'] ) );
+		$before = $this->kit->tables->stored;
+		$this->assertRefused( $this->call( $controller, 'move_field', $id, array( 'group' => $groups[2], 'field' => 1, 'to_group' => $groups[2], 'position' => 0 ) ), 'affibloom_table_field_exists', 409, 'This field already exists, please select another field' );
+		$this->assertRefused( $this->call( $controller, 'move_field', $id, array( 'group' => $groups[2], 'field' => 1, 'to_group' => 'nope', 'position' => 0 ) ), 'affibloom_table_field_missing', 404, self::MISSING );
+		$this->assertRefused( $this->call( $controller, 'move_field', $id, array( 'group' => $groups[1], 'field' => 1, 'to_group' => $groups[2], 'position' => 0 ) ), 'affibloom_table_field_missing', 404, self::MISSING );
+		$this->assertEquals( $before, $this->kit->tables->stored );
+	}
+
+	public function test_order_puts_the_products_the_rows_or_a_rows_fields_in_a_new_order_and_refuses_a_wrong_list(): void {
+		[ $id, $controller, $first, $groups ] = $this->with_a_layout();
+		$second                               = $this->kit->product( 'Two' );
+		$this->call( $controller, 'add_product', $id, array( 'product' => $second, 'group' => 0 ) );
+
+		$this->call( $controller, 'order', $id, array( 'products' => array( $second, $first ) ) );
+		$this->assertSame( array( $second, $first ), $this->kit->tables->stored[ $id ]->product_ids() );
+
+		$answer = $this->call( $controller, 'order', $id, array( 'groups' => array( $groups[2], $groups[1] ) ) );
+		$this->assertSame( array( 'data' => array( 'revision' => 5, 'html' => 'BUILDER Shoes r5' ) ), $answer->get_data() );
+		$this->assertSame( array( $groups[0], $groups[2], $groups[1] ), array_column( $this->kit->tables->stored[ $id ]->groups, 'id' ) );
+
+		$this->call( $controller, 'order', $id, array( 'cell' => array( 'group' => $groups[1], 'fields' => array( 99994, 1, 99990 ) ) ) );
+		$this->assertSame( array( 99994, 1, 99990 ), $this->kit->tables->stored[ $id ]->groups[2]['fields'] );
+
+		$before = $this->kit->tables->stored;
+		$invalid = array(
+			array( 'products' => array( $first ) ),
+			array( 'groups' => array( $groups[1], 'nope' ) ),
+			array( 'cell' => array( 'group' => $groups[1], 'fields' => array( 1 ) ) ),
+			array(),
+		);
+		foreach ( $invalid as $order ) {
+			$this->assertRefused( $this->call( $controller, 'order', $id, $order ), 'affibloom_table_invalid_order', 409, 'Invalid data' );
+		}
+		$this->assertRefused( $this->call( $controller, 'order', $id, array( 'cell' => array( 'group' => 'nope', 'fields' => array( 1 ) ) ) ), 'affibloom_table_field_missing', 404, self::MISSING );
+		$this->assertEquals( $before, $this->kit->tables->stored );
+	}
 }

@@ -15,9 +15,11 @@ use Affibloom\Application\Tables\TableService;
 use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Domain\Table\Table;
 use Affibloom\Domain\Table\TablePage;
+use Affibloom\Domain\Table\TableRuleBroken;
 use Affibloom\Domain\Table\TableStyle;
 use Affibloom\Domain\Table\TableTheme;
 use Affibloom\Interface\Abilities\Ability;
+use Affibloom\Interface\Abilities\AbilityFailure;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
@@ -51,6 +53,16 @@ final class TableAbilities implements AbilityDefinitions {
 	 * column holds 65,535 bytes, and a title is stored at most five bytes a character (an & becomes &amp;), so 10,000 fits.
 	 */
 	private const TITLE_MAX = 10000;
+
+	/**
+	 * What a row's id may be: the letters, digits, underscores and hyphens the REST routes take (`[A-Za-z0-9_-]+`), so every id
+	 * a table can hold is reachable. Ids this plugin makes are "g_" and twelve hex digits; a table moved in from elsewhere may
+	 * hold others of the same kind.
+	 */
+	private const ROW_PATTERN = '^[A-Za-z0-9_-]+$';
+
+	/** The most characters a row's id may have in a call: the ability's own limit, far above any id seen. */
+	private const ROW_MAX = 200;
 
 	/**
 	 * The abilities.
@@ -292,6 +304,12 @@ final class TableAbilities implements AbilityDefinitions {
 			$this->add_table_products(),
 			$this->remove_table_product(),
 			$this->set_table_product_badge(),
+			$this->add_table_row(),
+			$this->remove_table_row(),
+			$this->add_table_row_field(),
+			$this->remove_table_row_field(),
+			$this->move_table_field(),
+			$this->reorder_table(),
 		);
 	}
 
@@ -328,7 +346,7 @@ final class TableAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/create-table',
 			__( 'Create a comparison table', 'affibloom' ),
-			__( 'Makes a new, empty comparison table, as the Tables screen\'s Create Table does. Send title (required) and, if you like, style: column (the default) or row. The title is cleaned as the screen cleans it (tags stripped, spaces trimmed); a title that is blank once cleaned is refused with 422 (code affibloom_invalid_field, the message under title) and nothing is made. A title may be at most 10,000 characters, and a longer one is refused with 400 (code ability_invalid_input). Answers the new table\'s id and its revision. Add products with add-table-products.', 'affibloom' ),
+			__( 'Makes a new, empty comparison table, as the Tables screen\'s Create Table does. Send title (required) and, if you like, style: column (the default) or row. The title is cleaned as the screen cleans it (tags, line breaks and %-codes removed, spaces collapsed and trimmed); a title that is blank once cleaned is refused with 422 (code affibloom_invalid_field, the message under title) and nothing is made. A title may be at most 10,000 characters, and a longer one is refused with 400 (code ability_invalid_input). Answers the new table\'s id and its revision. Add products with add-table-products.', 'affibloom' ), // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment -- "%-codes" is text for the agent, not a placeholder.
 			Category::Tables,
 			new Annotations( false, false, false, false ),
 			array(
@@ -387,7 +405,7 @@ final class TableAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/update-table',
 			__( 'Change a table\'s settings', 'affibloom' ),
-			__( 'Changes a comparison table\'s settings: any of title, style, theme, show_headers and show_field_name. A key you leave out keeps what the table has; send at least one, or the call is refused with 400 and nothing is written. Send the revision from get-table: a table that was changed since is refused with 409 (code affibloom_table_changed), data.revision holds the current revision, and nothing is written; read the table again and repeat the call. A blank title is refused with 422 (code affibloom_invalid_field, the message under title), an unknown table with 404. A value outside style or theme, or a title over 10,000 characters, is refused with 400 (code ability_invalid_input). Answers the table\'s settings (id, title, style, theme, show_headers, show_field_name) and its new revision.', 'affibloom' ),
+			__( 'Changes a comparison table\'s settings: any of title, style, theme, show_headers and show_field_name. A key you leave out keeps what the table has; send at least one, or the call is refused with 400 (code affibloom_invalid_input) and nothing is written. Send the revision from get-table: a table that was changed since is refused with 409 (code affibloom_table_changed), data.revision holds the current revision, and nothing is written; read the table again and repeat the call. A blank title is refused with 422 (code affibloom_invalid_field, the message under title), an unknown table with 404. A value outside style or theme, or a title over 10,000 characters, is refused with 400 (code ability_invalid_input). Answers the table\'s settings (id, title, style, theme, show_headers, show_field_name) and its new revision.', 'affibloom' ),
 			Category::Tables,
 			new Annotations( false, false, true, false ),
 			array(
@@ -726,6 +744,395 @@ final class TableAbilities implements AbilityDefinitions {
 				);
 			},
 			array( 'rest:PATCH /tables/(?P<id>\d+)/products/(?P<product>\d+)' )
+		);
+	}
+
+	/**
+	 * A row's id, as the abilities that name a row take it.
+	 *
+	 * @param string $description What the row is for in this call.
+	 * @return array<string, mixed>
+	 */
+	private static function row( string $description ): array {
+		return array(
+			'type'        => 'string',
+			'pattern'     => self::ROW_PATTERN,
+			'minLength'   => 1,
+			'maxLength'   => self::ROW_MAX,
+			'description' => $description,
+		);
+	}
+
+	/**
+	 * A field's id, as the abilities that name a field of a table take it.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function field_id(): array {
+		return array(
+			'type'        => 'integer',
+			'minimum'     => 1,
+			'description' => __( "The field's id, from list-fields (get-table shows the ids of the fields a table has).", 'affibloom' ),
+		);
+	}
+
+	/**
+	 * The output of the abilities that answer only the new revision.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function revision_only(): array {
+		return array(
+			'type'       => 'object',
+			'properties' => array( 'revision' => array( 'type' => 'integer' ) ),
+			'required'   => array( 'revision' ),
+		);
+	}
+
+	/**
+	 * What every builder write's description ends with.
+	 */
+	private static function builder_refusals(): string {
+		return __( 'A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. An unknown table is refused with 404 (code affibloom_table_not_found). A wrong type, a row id with other characters than letters, digits, _ and -, or a number below its minimum is refused with 400 (code ability_invalid_input).', 'affibloom' );
+	}
+
+	/**
+	 * The 404 for a row that the table does not have. The code is the ability's own: REST answers affibloom_table_field_missing for it too.
+	 *
+	 * @param string $row  The row id sent.
+	 * @param bool   $held Whether the table has the row (so it is the first row, which a call may not remove).
+	 */
+	private static function row_missing( string $row, bool $held ): AbilityFailure {
+		if ( $held ) {
+			/* translators: %s: a row id. */
+			$message = sprintf( __( 'The row "%s" is the first row, which holds the product headers and cannot be removed.', 'affibloom' ), $row );
+		} else {
+			/* translators: %s: a row id. */
+			$message = sprintf( __( 'The row "%s" is not in this table. Read the table with get-table for its rows.', 'affibloom' ), $row );
+		}
+
+		return Errors::not_found( 'affibloom_table_row_missing', $message );
+	}
+
+	/**
+	 * One builder write on rows, with a missing row answered 404 `affibloom_table_row_missing`. The table's rule says
+	 * `group_missing` or, for a field, `field_missing`, and REST answers `affibloom_table_field_missing` for both; a field
+	 * that is not in an existing row keeps that code.
+	 *
+	 * @param TableService $service The service.
+	 * @param int          $id      The table.
+	 * @param list<string> $rows    The rows the write names, to tell a missing row from a missing field.
+	 * @param Closure      $write   The write: `fn(): ?Table`.
+	 * @throws AbilityFailure 404 `affibloom_table_row_missing` for a row the table does not have, or for the first row when it is to be removed.
+	 * @throws TableRuleBroken The write's other refusals, for `Errors::from`.
+	 */
+	private static function row_write( TableService $service, int $id, array $rows, Closure $write ): Table {
+		try {
+			return TableRevision::write( $service, $id, $write );
+		} catch ( TableRuleBroken $broken ) {
+			$table = in_array( $broken->rule, array( 'group_missing', 'field_missing' ), true ) ? $service->get( $id ) : null;
+			$gone  = null === $table ? array() : array_values( array_diff( $rows, array_column( $table->groups, 'id' ) ) );
+			$held  = null !== $table && array() === $gone && 'group_missing' === $broken->rule && array() !== $rows;
+			if ( array() === $gone && ! $held ) {
+				throw $broken;
+			}
+
+			throw self::row_missing( $gone[0] ?? $rows[0], $held ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		}
+	}
+
+	/**
+	 * The add-table-row ability.
+	 */
+	private function add_table_row(): Ability {
+		return new Ability(
+			'affibloom/add-table-row',
+			__( 'Add an empty row to a table', 'affibloom' ),
+			__( 'Adds an empty row last to a comparison table, as the builder\'s Add Row does (a column in a table whose style is row; get-table calls both rows). It shows nothing until a field is added to it with add-table-row-field. Send id and revision (from get-table). A table with no product yet is refused with 409 (code affibloom_table_no_products), and so is one that already has an empty row waiting (code affibloom_table_empty_group): add a field to that one first. Answers row (the new row\'s id) and the new revision.', 'affibloom' ) . ' ' . self::builder_refusals(),
+			Category::Tables,
+			new Annotations( false, false, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'       => self::id(),
+					'revision' => TableRevision::input(),
+				),
+				'required'             => array( 'id', 'revision' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'row'      => array(
+						'type'    => 'string',
+						'pattern' => self::ROW_PATTERN,
+					),
+					'revision' => array( 'type' => 'integer' ),
+				),
+				'required'   => array( 'row', 'revision' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$service = ( $this->tables )();
+				$id      = (int) ( $input['id'] ?? 0 );
+				$table   = TableRevision::write( $service, $id, static fn(): ?Table => $service->add_line( $id, (int) ( $input['revision'] ?? 0 ) ) );
+				$rows    = array_column( $table->groups, 'id' );
+
+				return array(
+					'row'      => (string) end( $rows ),
+					'revision' => $table->revision,
+				);
+			},
+			array( 'rest:POST /tables/(?P<id>\d+)/groups' )
+		);
+	}
+
+	/**
+	 * The remove-table-row ability.
+	 */
+	private function remove_table_row(): Ability {
+		return new Ability(
+			'affibloom/remove-table-row',
+			__( 'Remove a row from a table', 'affibloom' ),
+			__( 'Takes one row out of a comparison table, with the fields it shows, for every product (a column in a table whose style is row). The values the products have for those fields are kept: add a field back with add-table-row-field and its values come back. The products and the other rows are not changed. The first row (the one that holds the product headers) cannot be removed and is refused as a row that is not there. Without confirm: true the call is refused with a 400 (code affibloom_confirm_required) and changes nothing; send confirm: true only after the user agreed. A row the table does not have is refused with 404 (code affibloom_table_row_missing). Answers the new revision.', 'affibloom' ) . ' ' . self::builder_refusals(),
+			Category::Tables,
+			new Annotations( false, true, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'       => self::id(),
+					'revision' => TableRevision::input(),
+					'row'      => self::row( __( "The row's id, from get-table. The first row cannot be removed.", 'affibloom' ) ),
+					'confirm'  => Schemas::confirm(),
+				),
+				'required'             => array( 'id', 'revision', 'row' ),
+			),
+			self::revision_only(),
+			Permissions::products(),
+			function ( array $input ): array {
+				$service = ( $this->tables )();
+				$id      = (int) ( $input['id'] ?? 0 );
+				$row     = (string) ( $input['row'] ?? '' );
+				$table   = self::row_write( $service, $id, array( $row ), static fn(): ?Table => $service->remove_group( $id, (int) ( $input['revision'] ?? 0 ), $row ) );
+
+				return array( 'revision' => $table->revision );
+			},
+			array( 'rest:DELETE /tables/(?P<id>\d+)/groups/(?P<group>[A-Za-z0-9_-]+)' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The add-table-row-field ability.
+	 */
+	private function add_table_row_field(): Ability {
+		return new Ability(
+			'affibloom/add-table-row-field',
+			__( 'Add a field to a table row', 'affibloom' ),
+			__( 'Adds one field last to a row of a comparison table, for every product: each product\'s cell gets the value it had in this table before if any, else the value the product has for the field. A field may be in a table once. Send id, revision, row and field. A field that is in the table already (in any row) is refused with 409 (code affibloom_table_field_exists), a table with no product with 409 (code affibloom_table_no_products), a field that does not exist with 422 (code affibloom_table_field_invalid) and a row the table does not have with 404 (code affibloom_table_row_missing). Answers the new revision.', 'affibloom' ) . ' ' . self::builder_refusals(),
+			Category::Tables,
+			new Annotations( false, false, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'       => self::id(),
+					'revision' => TableRevision::input(),
+					'row'      => self::row( __( "The row's id, from get-table.", 'affibloom' ) ),
+					'field'    => self::field_id(),
+				),
+				'required'             => array( 'id', 'revision', 'row', 'field' ),
+			),
+			self::revision_only(),
+			Permissions::products(),
+			function ( array $input ): array {
+				$service = ( $this->tables )();
+				$id      = (int) ( $input['id'] ?? 0 );
+				$row     = (string) ( $input['row'] ?? '' );
+				$table   = self::row_write( $service, $id, array( $row ), static fn(): ?Table => $service->add_field( $id, (int) ( $input['revision'] ?? 0 ), $row, (int) ( $input['field'] ?? 0 ) ) );
+
+				return array( 'revision' => $table->revision );
+			},
+			array( 'rest:POST /tables/(?P<id>\d+)/groups/(?P<group>[A-Za-z0-9_-]+)/fields' )
+		);
+	}
+
+	/**
+	 * The remove-table-row-field ability.
+	 */
+	private function remove_table_row_field(): Ability {
+		return new Ability(
+			'affibloom/remove-table-row-field',
+			__( 'Remove a field from a table row', 'affibloom' ),
+			__( 'Takes one field out of a row of a comparison table, for every product. The values the products have for it are kept, so adding the field back brings them back; the field itself and its values elsewhere are not changed. A row left empty by this goes too, except the first row. Send id, revision, row and field. A field the row does not hold is refused with 404 (code affibloom_table_field_missing), a row the table does not have with 404 (code affibloom_table_row_missing). Answers the new revision.', 'affibloom' ) . ' ' . self::builder_refusals(),
+			Category::Tables,
+			new Annotations( false, false, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'       => self::id(),
+					'revision' => TableRevision::input(),
+					'row'      => self::row( __( "The row's id, from get-table.", 'affibloom' ) ),
+					'field'    => self::field_id(),
+				),
+				'required'             => array( 'id', 'revision', 'row', 'field' ),
+			),
+			self::revision_only(),
+			Permissions::products(),
+			function ( array $input ): array {
+				$service = ( $this->tables )();
+				$id      = (int) ( $input['id'] ?? 0 );
+				$row     = (string) ( $input['row'] ?? '' );
+				$table   = self::row_write( $service, $id, array( $row ), static fn(): ?Table => $service->remove_field( $id, (int) ( $input['revision'] ?? 0 ), $row, (int) ( $input['field'] ?? 0 ) ) );
+
+				return array( 'revision' => $table->revision );
+			},
+			array( 'rest:DELETE /tables/(?P<id>\d+)/groups/(?P<group>[A-Za-z0-9_-]+)/fields/(?P<field>\d+)' )
+		);
+	}
+
+	/**
+	 * The move-table-field ability.
+	 */
+	private function move_table_field(): Ability {
+		return new Ability(
+			'affibloom/move-table-field',
+			__( 'Move a field to another table row', 'affibloom' ),
+			__( 'Moves one field from a row of a comparison table to another row, for every product, with its values. position is its place in the new row from 0 (the default, first); a number past the end puts it last. A row left empty by this goes too, except the first row. Send id, revision, row (where the field is now), field, to_row and, if you like, position. A to_row that is the same as row is refused with 409 (code affibloom_table_field_exists), a field that row does not hold with 404 (code affibloom_table_field_missing) and a row the table does not have (row or to_row) with 404 (code affibloom_table_row_missing). To change a field\'s place inside its row use reorder-table with cell. Answers the new revision.', 'affibloom' ) . ' ' . self::builder_refusals(),
+			Category::Tables,
+			new Annotations( false, false, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'       => self::id(),
+					'revision' => TableRevision::input(),
+					'row'      => self::row( __( 'The id of the row the field is in now, from get-table.', 'affibloom' ) ),
+					'field'    => self::field_id(),
+					'to_row'   => self::row( __( 'The id of the row it goes to; not the row it is in.', 'affibloom' ) ),
+					'position' => array(
+						'type'        => 'integer',
+						'minimum'     => 0,
+						'description' => __( 'Its place in the new row, from 0; left out it is 0 (first). A number past the end puts it last.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'id', 'revision', 'row', 'field', 'to_row' ),
+			),
+			self::revision_only(),
+			Permissions::products(),
+			function ( array $input ): array {
+				$service = ( $this->tables )();
+				$id      = (int) ( $input['id'] ?? 0 );
+				$row     = (string) ( $input['row'] ?? '' );
+				$to      = (string) ( $input['to_row'] ?? '' );
+				try {
+					$table = self::row_write( $service, $id, array( $row, $to ), static fn(): ?Table => $service->move_field( $id, (int) ( $input['revision'] ?? 0 ), $row, (int) ( $input['field'] ?? 0 ), $to, (int) ( $input['position'] ?? 0 ) ) );
+				} catch ( TableRuleBroken $broken ) {
+					if ( 'field_exists' === $broken->rule ) {
+						throw new AbilityFailure( 'affibloom_table_field_exists', __( 'to_row is the row the field is in already. Send a different row, or use reorder-table with cell to change its place in the row.', 'affibloom' ), 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					}
+					throw $broken;
+				}
+
+				return array( 'revision' => $table->revision );
+			},
+			array( 'rest:POST /tables/(?P<id>\d+)/groups/(?P<group>[A-Za-z0-9_-]+)/fields/(?P<field>\d+)/move' )
+		);
+	}
+
+	/**
+	 * The reorder-table ability.
+	 */
+	private function reorder_table(): Ability {
+		return new Ability(
+			'affibloom/reorder-table',
+			__( 'Put a table\'s products, rows or a row\'s fields in a new order', 'affibloom' ),
+			__( 'Changes the order inside a comparison table: send exactly one of products (every product id the table has, in the new order), rows (every row id, in the new order; the first row always stays first, so it may be listed or left out) or cell ({row, fields}: every field id that row holds, in the new order, for every product). Each list must hold exactly what the table has now, each once, and no more. Two of the three, or none, is refused with 400 (code affibloom_invalid_input) and nothing is written; a list that is not the table\'s own with 409 (code affibloom_table_invalid_order), and a cell of a row the table does not have with 404 (code affibloom_table_row_missing). Send id and revision. Answers the new revision.', 'affibloom' ) . ' ' . self::builder_refusals(),
+			Category::Tables,
+			new Annotations( false, false, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'       => self::id(),
+					'revision' => TableRevision::input(),
+					'products' => array(
+						'type'        => 'array',
+						'items'       => array(
+							'type'    => 'integer',
+							'minimum' => 1,
+						),
+						'uniqueItems' => true,
+						'description' => __( 'Every product id the table has, in the new order. Send this, rows or cell, only one.', 'affibloom' ),
+					),
+					'rows'     => array(
+						'type'        => 'array',
+						'items'       => self::row( __( "A row's id.", 'affibloom' ) ),
+						'uniqueItems' => true,
+						'description' => __( 'Every row id the table has, in the new order; the first row stays first. Send this, products or cell, only one.', 'affibloom' ),
+					),
+					'cell'     => array(
+						'type'                 => 'object',
+						'additionalProperties' => false,
+						'properties'           => array(
+							'row'    => self::row( __( 'The row whose fields are put in a new order.', 'affibloom' ) ),
+							'fields' => array(
+								'type'        => 'array',
+								'items'       => array(
+									'type'    => 'integer',
+									'minimum' => 1,
+								),
+								'uniqueItems' => true,
+								'description' => __( 'Every field id that row holds, in the new order.', 'affibloom' ),
+							),
+						),
+						'required'             => array( 'row', 'fields' ),
+						'description'          => __( 'One row and its fields in a new order. Send this, products or rows, only one.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'id', 'revision' ),
+			),
+			self::revision_only(),
+			Permissions::products(),
+			function ( array $input ): array {
+				$ways = array_values( array_filter( array( 'products', 'rows', 'cell' ), static fn( string $way ): bool => isset( $input[ $way ] ) ) );
+				if ( 1 !== count( $ways ) ) {
+					throw Errors::invalid_input( __( 'Send exactly one of products, rows or cell, not two and not none.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$cell  = (array) ( $input['cell'] ?? array() );
+				$order = match ( $ways[0] ) {
+					'products' => array( 'products' => (array) $input['products'] ),
+					'rows'     => array( 'groups' => (array) $input['rows'] ),
+					default    => array(
+						'cell' => array(
+							'group'  => (string) ( $cell['row'] ?? '' ),
+							'fields' => (array) ( $cell['fields'] ?? array() ),
+						),
+					),
+				};
+				$service = ( $this->tables )();
+				$id      = (int) ( $input['id'] ?? 0 );
+				try {
+					$table = self::row_write( $service, $id, 'cell' === $ways[0] ? array( (string) ( $cell['row'] ?? '' ) ) : array(), static fn(): ?Table => $service->order( $id, (int) ( $input['revision'] ?? 0 ), $order ) );
+				} catch ( TableRuleBroken $broken ) {
+					if ( 'invalid_order' === $broken->rule ) {
+						throw new AbilityFailure( 'affibloom_table_invalid_order', __( 'The list is not what the table has now: it must hold every product, row or field of that row the table has, each once, and no other. Read the table again with get-table.', 'affibloom' ), 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					}
+					throw $broken;
+				}
+
+				return array( 'revision' => $table->revision );
+			},
+			array( 'rest:PUT /tables/(?P<id>\d+)/order' )
 		);
 	}
 }

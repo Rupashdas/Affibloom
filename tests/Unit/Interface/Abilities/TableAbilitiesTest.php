@@ -65,7 +65,7 @@ final class TableAbilitiesTest extends TestCase {
 	}
 
 	public function test_the_four_abilities_and_what_they_cover(): void {
-		$this->assertCount( 11, $this->abilities() );
+		$this->assertCount( 17, $this->abilities() );
 		// The four reads; the four writes of Task AG37 are in TableWriteAbilitiesTest, the three of Task AG38 in TableProductAbilitiesTest.
 		$reads = array( 'affibloom/list-tables', 'affibloom/get-table', 'affibloom/list-table-locations', 'affibloom/preview-table' );
 		foreach ( $this->abilities() as $ability ) {
@@ -270,7 +270,7 @@ final class TableAbilitiesTest extends TestCase {
 		};
 		$abilities = ( new TableAbilities( $fail, $fail, $fail ) )->abilities();
 
-		$this->assertCount( 11, $abilities );
+		$this->assertCount( 17, $abilities );
 		$this->assertSame( 0, $built );
 	}
 }
