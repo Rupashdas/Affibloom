@@ -1131,7 +1131,7 @@ final class Plugin {
 					amazon_status: fn(): AmazonStatus => $this->amazon_status(),
 					product_save: static fn(): ProductSave => new ProductSave( $products, $groups, static fn( string $slug ): ?array => ( new WpSlugConflicts() )->used_by( $slug ) ),
 					amazon_quota: fn(): GuardedCatalog => $this->catalog(),
-					product_add: static fn(): ProductAdd => new ProductAdd( $products, $search ),
+					product_add: fn(): ProductAdd => new ProductAdd( $products, $search, $this->file_log() ),
 					product_service: static fn(): ProductService => $products,
 					product_restore: static fn(): ProductRestore => new ProductRestore( new PostTypeProductRepository() ),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',

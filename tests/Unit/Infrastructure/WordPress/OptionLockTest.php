@@ -57,4 +57,23 @@ final class OptionLockTest extends TestCase {
 		self::assertTrue( ( new OptionLock( 'affibloom_upgrade_lock', 300 ) )->acquire() );
 		self::assertGreaterThan( time(), $this->options['affibloom_upgrade_lock'] );
 	}
+
+	public function test_a_missing_lock_is_not_held(): void {
+		self::assertFalse( ( new OptionLock( 'affibloom_upgrade_lock', 300 ) )->is_held() );
+	}
+
+	public function test_a_lock_in_force_is_held_and_reading_changes_nothing(): void {
+		$this->options['affibloom_upgrade_lock'] = time() + 120;
+		$lock                                    = new OptionLock( 'affibloom_upgrade_lock', 300 );
+
+		self::assertTrue( $lock->is_held() );
+		self::assertArrayHasKey( 'affibloom_upgrade_lock', $this->options );
+	}
+
+	public function test_an_expired_lock_is_not_held(): void {
+		$this->options['affibloom_upgrade_lock'] = time() - 1;
+
+		self::assertFalse( ( new OptionLock( 'affibloom_upgrade_lock', 300 ) )->is_held() );
+		self::assertArrayHasKey( 'affibloom_upgrade_lock', $this->options, 'is_held only reads.' );
+	}
 }

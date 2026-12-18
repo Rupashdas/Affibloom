@@ -11,7 +11,9 @@ namespace Affibloom\Application\Products;
 
 use Affibloom\Application\Amazon\AmazonSearchService;
 use Affibloom\Application\Amazon\SearchRefused;
+use Affibloom\Application\Logs\Logger;
 use Affibloom\Domain\InvalidField;
+use Affibloom\Domain\Logs\LogType;
 use RuntimeException;
 
 /**
@@ -26,8 +28,9 @@ final class ProductAdd {
 	 *
 	 * @param ProductService      $products What adds one link.
 	 * @param AmazonSearchService $search   The person's last search results.
+	 * @param Logger|null         $log      Where the message of a product that cannot be stored is kept (the SQL Errors log); null keeps none.
 	 */
-	public function __construct( private ProductService $products, private AmazonSearchService $search ) {}
+	public function __construct( private ProductService $products, private AmazonSearchService $search, private ?Logger $log = null ) {}
 
 	/**
 	 * Adds one link or bare ASIN.
@@ -87,6 +90,8 @@ final class ProductAdd {
 				if ( $stop_at_first_failure ) {
 					throw $unstored;
 				}
+				// The answer carries only the reason code; the message stays where an admin can read it.
+				$this->log?->write( LogType::SqlErrors, sprintf( 'Adding %s from the selected search results failed: %s', $asin, $unstored->getMessage() ), true );
 				$failed[] = array(
 					'asin'   => $asin,
 					'reason' => 'not_stored',

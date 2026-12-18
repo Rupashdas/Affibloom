@@ -693,7 +693,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/create-products',
 			__( 'Add products', 'affibloom' ),
-			__( 'Adds products as Add A New Link does, with the same rules. Send exactly one of url (a link, or a bare Amazon ASIN, which becomes the product link in the Default Tracking ID\'s store) or search_selections (1 to 10 ASINs from your last search-amazon; one that is not a result you were shown is a 400 and nothing is added). Neither or both is a 400. A new Amazon link may ask Amazon for the item, which spends the day\'s request quota (quota_left_today says what is left). A link the site already has makes no new product: duplicate is true and ids holds the existing product, which is saved again so it becomes the most recently changed one (as the screen does; its name changes only when Amazon\'s error-page title was stored as the name, such as "Sorry!"). Several search_selections are added one by one: failed lists each ASIN that was refused with the reason, ids lists the products added or found, and what was added before a refusal stays added (the adds are not atomic). A link that is not a link is a 422 on url. Answers ids, duplicate (url only; always false for search_selections), failed and quota_left_today. Use update-product to change a product afterwards.', 'affibloom' ),
+			__( 'Adds products as Add A New Link does, with the same rules. Send exactly one of url (a link, or a bare Amazon ASIN, which becomes the product link in the Default Tracking ID\'s store) or search_selections (1 to 10 ASINs from this user\'s last Amazon search, made on the Products screen or with search-amazon where that ability is available; one that is not a result you were shown is a 400 and nothing is added). Neither or both is a 400. A new Amazon link may ask Amazon for the item, which spends the day\'s request quota (quota_left_today says what is left). A link the site already has makes no new product: duplicate is true and ids holds the existing product, which is saved again so it becomes the most recently changed one (as the screen does; its name changes only when Amazon\'s error-page title was stored as the name, such as "Sorry!"). Several search_selections are added one by one: failed lists each ASIN that was refused with the reason, ids lists the products added or found, and what was added before a refusal stays added (the adds are not atomic). A link that is not a link is a 422 on url. Answers ids, duplicate (url only; always false for search_selections), failed and quota_left_today. Use update-product to change a product afterwards.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, false, false, true ),
 			array(
@@ -716,7 +716,7 @@ final class ProductAbilities implements AbilityDefinitions {
 						'minItems'    => 1,
 						'maxItems'    => 10,
 						'uniqueItems' => true,
-						'description' => __( 'ASINs of results from your last search-amazon. Leave it out when you send url.', 'affibloom' ),
+						'description' => __( 'ASINs of results from this user\'s last Amazon search (made on the Products screen, or with search-amazon where available). Leave it out when you send url.', 'affibloom' ),
 					),
 				),
 			),
@@ -803,7 +803,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/start-bulk-add',
 			__( 'Start a bulk add', 'affibloom' ),
-			__( 'Starts a background run that adds up to 10 links, one by one, as the Dashboard\'s Bulk Add does, and answers at once with total (how many links the run has) while the links are added afterwards. Send urls: 1 to 10 links or bare Amazon ASINs, one per item; blank items are ignored, and more than 10 links is refused with a 422 and nothing is started (the screen would silently drop the rest). A line that is not a link counts in the total and is skipped later; a link the site already has makes no new product. Amazon links may ask Amazon for the item, which spends the day\'s request quota; as background work it is refused with a 429 when the day\'s quota is down to the reserve kept for people (quota_left_today says what is left; create-products still works for single links) or when other background jobs fill both of Affibloom\'s slots. Only one run goes at a time: while one is going this is a 409. Follow the run with get-bulk-add-status. With dry_run: true nothing is started or asked of Amazon: it answers total and amazon_links, how many of the links are Amazon links that may spend quota (an upper bound: links the site already has cost none).', 'affibloom' ),
+			__( 'Starts a background run that adds up to 10 links, one by one, as the Dashboard\'s Bulk Add does, and answers at once with total (how many links the run has) while the links are added afterwards. Send urls: 1 to 10 links or bare Amazon ASINs, one per item; blank items are ignored, and more than 10 links is refused with a 422 and nothing is started (the screen would silently drop the rest); over 50 items the input schema refuses it with a 400 first, and at the quota reserve the answer is the 429 below before anything else. A line that is not a link counts in the total and is skipped later; a link the site already has makes no new product. Amazon links may ask Amazon for the item, which spends the day\'s request quota; as background work it is refused with a 429 when the day\'s quota is down to the reserve kept for people (quota_left_today says what is left; create-products still works for single links) or when other background jobs fill both of Affibloom\'s slots. Only one run goes at a time: while one is going this is a 409. Follow the run with get-bulk-add-status. With dry_run: true nothing is started or asked of Amazon: it answers total and amazon_links, the number of links that may spend quota: Amazon links, bare ASINs and geni.us links (when Keep geni.us formatting is off); other short links that redirect to Amazon are not counted, and a link the site already has costs none.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, false, false, true ),
 			array(
@@ -837,7 +837,7 @@ final class ProductAbilities implements AbilityDefinitions {
 					'quota_left_today' => $int,
 					'amazon_links'     => array(
 						'type'        => 'integer',
-						'description' => __( 'A dry run only: how many of the links are Amazon links that may spend request quota.', 'affibloom' ),
+						'description' => __( 'A dry run only: how many of the links are Amazon links, bare ASINs or geni.us links that may spend request quota.', 'affibloom' ),
 					),
 				),
 				'required'   => array( 'dry_run', 'total', 'quota_left_today' ),

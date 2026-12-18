@@ -11,7 +11,9 @@ use Affibloom\Application\Products\ProductInput;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Domain\Amazon\CatalogItem;
 use Affibloom\Domain\Amazon\Credentials;
+use Affibloom\Application\Logs\Logger;
 use Affibloom\Domain\InvalidField;
+use Affibloom\Domain\Logs\LogType;
 use Affibloom\Tests\Unit\Domain\Amazon\CatalogItemTest;
 use Affibloom\Tests\Unit\Fakes\FakeAmazonCatalog;
 use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
@@ -41,7 +43,7 @@ final class ProductAddTest extends TestCase {
 		Functions\when( 'sanitize_title' )->alias( static fn( string $title ): string => strtolower( trim( preg_replace( '/[^A-Za-z0-9_-]+/', '-', $title ), '-' ) ) );
 	}
 
-	private function add(): ProductAdd {
+	private function add( ?Logger $log = null ): ProductAdd {
 		$settings = new InMemorySettingsRepository( array( 'default_country' => 'us' ) );
 		$resolver = new LinkResolver( new FakePageFetcher() );
 		$links    = new LinkNormaliser( $resolver, $settings );
@@ -49,7 +51,7 @@ final class ProductAddTest extends TestCase {
 		$data     = new AmazonDataService( new InMemoryCredentials( new Credentials( 'id', 'secret', 'tag-20', '3.1' ) ), $amazon, new InMemoryAmazonProducts(), $this->products );
 		$service  = new ProductService( $this->products, $resolver, $settings, new ProductInput( $links ), $links, $data );
 
-		return new ProductAdd( $service, new AmazonSearchService( $data, $amazon, $settings, $this->results ) );
+		return new ProductAdd( $service, new AmazonSearchService( $data, $amazon, $settings, $this->results ), $log );
 	}
 
 	private function shown( string ...$asins ): void {
@@ -151,6 +153,28 @@ final class ProductAddTest extends TestCase {
 			),
 			$added['failed']
 		);
+	}
+
+	public function test_the_message_of_a_product_that_cannot_be_stored_is_logged(): void {
+		$this->shown( 'B0SELECT01', 'B0SELECT02' );
+		$this->products->failure = new RuntimeException( 'db gone' );
+		$this->products->fail_at = 1;
+		$lines                   = array();
+		$log                     = new class( $lines ) implements Logger {
+			/** @param list<array{0: string, 1: string, 2: bool}> $lines */
+			public function __construct( private array &$lines ) {}
+			public function write( LogType $type, string $message, bool $force = false ): void {
+				$this->lines[] = array( $type->value, $message, $force );
+			}
+		};
+
+		$this->add( $log )->from_selections( 7, array( 'B0SELECT01', 'B0SELECT02' ) );
+
+		$this->assertCount( 1, $lines );
+		$this->assertSame( 'sql_errors', $lines[0][0] );
+		$this->assertStringContainsString( 'B0SELECT01', $lines[0][1] );
+		$this->assertStringContainsString( 'db gone', $lines[0][1] );
+		$this->assertTrue( $lines[0][2], 'A storage failure is written even with logging off.' );
 	}
 
 	public function test_stopping_at_the_first_failure_adds_no_more(): void {

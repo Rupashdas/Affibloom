@@ -127,19 +127,22 @@ final class ProductService {
 	}
 
 	/**
-	 * Whether adding this input as a link would be an Amazon link (a bare ASIN counts), which may ask Amazon for the item.
-	 * Only reads: nothing is requested or stored. A line that is not a link is not one.
+	 * Whether adding this input may ask Amazon for an item and so spend request quota, judged from the text alone (no request is
+	 * made): an Amazon link or a bare ASIN, and a link the add flow follows to where it leads (a geni.us link while "Keep geni.us
+	 * formatting" is off, or an Amazon short link), as create_from_url would. Another short link that redirects to Amazon is not seen.
 	 *
-	 * @param string $input What was typed or pasted.
+	 * @param string $input A link or bare ASIN as typed.
 	 */
-	public function is_amazon_link( string $input ): bool {
+	public function may_spend_quota( string $input ): bool {
 		try {
-			return $this->rules->typed( $input )->is_amazon();
+			$typed = $this->rules->typed( $input );
 		} catch ( InvalidField $refused ) {
 			unset( $refused );
 
 			return false;
 		}
+
+		return $typed->is_amazon() || $this->rules->follows( $typed, $this->settings->get() );
 	}
 
 	/**

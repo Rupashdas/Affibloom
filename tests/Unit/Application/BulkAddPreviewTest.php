@@ -22,15 +22,18 @@ final class BulkAddPreviewTest extends TestCase {
 
 	private InMemoryProductRepository $products;
 
+	private FakePageFetcher $fetcher;
+
 	/** @var list<string> What the stores were asked to do. */
 	private array $writes = array();
 
 	protected function setUp(): void {
 		parent::setUp();
 		$this->products = new InMemoryProductRepository();
+		$this->fetcher  = new FakePageFetcher();
 	}
 
-	private function service(): BulkAddService {
+	private function service( array $settings_values = array() ): BulkAddService {
 		$test     = $this;
 		$runs     = new class( $test ) implements BulkRunRepository {
 			public function __construct( private BulkAddPreviewTest $test ) {}
@@ -47,8 +50,8 @@ final class BulkAddPreviewTest extends TestCase {
 				$this->test->wrote( 'dispatch' );
 			}
 		};
-		$settings = new InMemorySettingsRepository( array( 'default_country' => 'us' ) );
-		$resolver = new LinkResolver( new FakePageFetcher() );
+		$settings = new InMemorySettingsRepository( array_merge( array( 'default_country' => 'us' ), $settings_values ) );
+		$resolver = new LinkResolver( $this->fetcher );
 		$links    = new LinkNormaliser( $resolver, $settings );
 		$service  = new ProductService( $this->products, $resolver, $settings, new ProductInput( $links ), $links, InMemoryAmazonProducts::without_amazon() );
 
@@ -101,5 +104,19 @@ final class BulkAddPreviewTest extends TestCase {
 
 		$this->assertSame( array(), $this->writes );
 		$this->assertSame( array(), $this->products->saved );
+	}
+
+	public function test_a_geni_us_link_counts_when_geni_us_formatting_is_not_kept(): void {
+		$preview = $this->service( array( 'keep_genius_formatting' => false ) )->preview( array( 'https://geni.us/abc', 'https://example.com/boots' ) );
+
+		$this->assertSame( 1, $preview['amazon_links'] );
+		$this->assertSame( array(), $this->fetcher->asked, 'A dry run makes no request.' );
+	}
+
+	public function test_a_geni_us_link_does_not_count_when_geni_us_formatting_is_kept(): void {
+		$preview = $this->service( array( 'keep_genius_formatting' => true ) )->preview( array( 'https://geni.us/abc' ) );
+
+		$this->assertSame( 0, $preview['amazon_links'] );
+		$this->assertSame( array(), $this->fetcher->asked );
 	}
 }

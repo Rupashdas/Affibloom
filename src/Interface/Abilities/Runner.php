@@ -24,7 +24,7 @@ final class Runner {
 	 * Builds the runner.
 	 *
 	 * @param AgentLog                    $log        Where each outcome is recorded.
-	 * @param (Closure(): RateGuard)|null $rate_guard Builds the quota and job-slot guard when a quota-spending ability runs (so listing builds nothing); null applies none.
+	 * @param (Closure(): RateGuard)|null $rate_guard Builds the quota and job-slot guard when a quota-spending ability runs (so listing builds nothing); null refuses every quota-spending ability (503).
 	 */
 	public function __construct( private AgentLog $log, private ?Closure $rate_guard = null ) {}
 
@@ -77,6 +77,10 @@ final class Runner {
 				$refusal = $this->unconfirmed( $ability, $input );
 				if ( null !== $refusal ) {
 					return $this->refuse( $ability, $refusal );
+				}
+				if ( $ability->spends_quota && null === $this->rate_guard ) {
+					// Fail closed: a spender with nothing to meter it must not run (a wiring mistake, not the agent's).
+					return $this->refuse( $ability, Errors::no_rate_guard() );
 				}
 				$limit = $this->limit( $ability );
 				if ( null !== $limit ) {
@@ -145,7 +149,7 @@ final class Runner {
 	}
 
 	/**
-	 * What the quota and job slots say to this call, or null when it may run. Only an ability that spends quota is asked.
+	 * What the quota and job slots say to this call, or null when it may run. Only an ability that spends quota is asked (and `execute` refuses one that has no guard before it gets here).
 	 *
 	 * @param Ability $ability The ability.
 	 */

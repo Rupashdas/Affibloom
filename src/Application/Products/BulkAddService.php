@@ -76,8 +76,10 @@ final class BulkAddService {
 
 	/**
 	 * What starting a run with these lines would do, read only: nothing is stored, started or asked of Amazon. A line that
-	 * is not a link still counts in the total (the run skips it later, as Lasso does), and an Amazon link counts as one that
-	 * may spend a request; one the site already has, or whose data is stored, would not, so the figure is an upper bound.
+	 * is not a link still counts in the total (the run skips it later, as Lasso does). An Amazon link, a bare ASIN and a link the
+	 * add flow follows (a geni.us link while "Keep geni.us formatting" is off, an Amazon short link) count as ones that may
+	 * spend a request, though one the site already has would not. Another short link that redirects to Amazon is not seen
+	 * without a request, so it is not counted.
 	 *
 	 * @param list<string> $lines One link per line.
 	 * @return array{total: int, amazon_links: int}
@@ -86,7 +88,7 @@ final class BulkAddService {
 		$run    = BulkRun::start( $lines, (int) ( $this->clock )() );
 		$amazon = 0;
 		foreach ( $run->pending as $link ) {
-			if ( $this->products->is_amazon_link( $link ) ) {
+			if ( $this->products->may_spend_quota( $link ) ) {
 				++$amazon;
 			}
 		}

@@ -5,7 +5,9 @@ use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Groups\GroupService;
+use Affibloom\Application\Jobs\JobSlots;
 use Affibloom\Application\Locations\LocationService;
+use Affibloom\Application\Upgrade\UpgradeLock;
 use Affibloom\Application\Products\BackgroundJob;
 use Affibloom\Application\Products\BulkAddService;
 use Affibloom\Application\Products\LinkNormaliser;
@@ -15,6 +17,7 @@ use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductSave;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Domain\Amazon\AmazonProduct;
+use Affibloom\Domain\Amazon\RequestLog;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\BulkRun;
 use Affibloom\Domain\Product\BulkRunRepository;
@@ -25,6 +28,7 @@ use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\HiddenHosts;
+use Affibloom\Interface\Abilities\RateGuard;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\HostAccess;
 use Affibloom\Tests\Unit\Fakes\DashboardKit;
@@ -109,7 +113,22 @@ final class ProductWriteAbilitiesTest extends TestCase {
 	}
 
 	private function call( array $input ): mixed {
-		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability() )( $input );
+		// update-product spends quota, so it needs a guard; this one has the whole day's quota and free slots.
+		$free  = new class() implements UpgradeLock {
+			public function acquire(): bool {
+				return true;
+			}
+			public function release(): void {}
+			public function is_held(): bool {
+				return false;
+			}
+		};
+		$guard = new RateGuard(
+			new GuardedCatalog( new FakeAmazonCatalog(), new InMemoryRequestLedger( new RequestLog( gmdate( 'Y-m-d', 1797588000 ), 0, 0.0, 0 ) ), static fn(): float => 1797588000.0 ),
+			new JobSlots( array( $free, $free ), new InMemorySettingsRepository( array( 'process_limit' => true ) ) )
+		);
+
+		return ( new Runner( AgentLogTest::silent(), static fn(): RateGuard => $guard ) )->execute( $this->ability() )( $input );
 	}
 
 	private function product( string $name = 'Boots', string $url = 'https://www.example.com/boots', array $changes = array() ): Product {

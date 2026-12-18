@@ -59,6 +59,13 @@ final class Errors {
 	}
 
 	/**
+	 * A quota-spending ability was run with no rate guard to meter it, so nothing was done (the Runner fails closed).
+	 */
+	public static function no_rate_guard(): WP_Error {
+		return new WP_Error( 'affibloom_failed', __( 'Affibloom could not check the request quota, so nothing was done.', 'affibloom' ), array( 'status' => 503 ) );
+	}
+
+	/**
 	 * The ability failed; the reason is in the agent log, not in the answer.
 	 */
 	public static function failed(): WP_Error {

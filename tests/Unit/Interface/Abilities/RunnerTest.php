@@ -713,4 +713,15 @@ final class RunnerTest extends TestCase {
 
 		$this->assertSame( 0, $built );
 	}
+
+	public function test_a_spender_without_a_guard_is_refused_and_execute_is_not_called(): void {
+		$writes = 0;
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( self::spender( false, $writes ) )( array() );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_failed', $result->get_error_code() );
+		$this->assertSame( array( 'status' => 503 ), $result->get_error_data() );
+		$this->assertSame( 0, $writes );
+	}
 }
