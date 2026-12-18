@@ -773,6 +773,25 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 # Part 3 (design §0 and Phases 2–3b–3h): cleanup and the 67 write abilities
 
+## Progress (part 3)
+
+**Abilities: 39 of 106 built (39 reads, 0 of 67 writes). Next: C.2, AG30.**
+
+Each task's commit updates this table and ticks its own "Done" box below.
+
+| Batch | Status | Tasks done | Abilities built | Commits | Tests (`composer test:unit`) |
+|---|---|---|---|---|---|
+| C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 pass, 60 skipped; lint and analyse clean |
+| C.2 Products | Not started | 0 of 4 | 0 of 10 | — | — |
+| C.3 Groups, fields, views | Not started | 0 of 3 | 0 of 12 | — | — |
+| C.4 Tables | Not started | 0 of 4 | 0 of 14 | — | — |
+| C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
+| C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
+| C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
+| C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
+| C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
+| C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
+
 > **How to run this part:** the Manager–Worker system, batch by batch, as part 2 ran. Each task: `implementer`, then `test-engineer`, then `code-reviewer` and `wp-security-auditor` in parallel, then at most two fix rounds. The Manager re-runs the key command, and the task commit follows. Nothing is pushed. Commits carry Rupash's name only, with no trailer.
 
 **Approved** by Rupash on 2026-12-18, together with the design revision, the three test users and the database export and restore on plugin-dev.
@@ -936,6 +955,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 
 ## Task AG28: Cleanup — no servers, no toolsets, no switch, resources become tools
 
+- [x] Done
+
 **Removes:**
 - `src/Interface/Abilities/Toolset.php`, the `toolset` argument of `Ability` and its 39 uses in `Definitions/*`, and the Toolset rules in `tests/Unit/Interface/Abilities/CatalogRules.php` (per-server counts, name length per server). Names stay ≤ 64 characters as `mcp-adapter-execute-ability`/`wp_ability_<name>`: a rule checks `strlen('wp_ability_' . name) <= 64`.
 - `src/Application/Agents/AgentSwitch.php`, `src/Infrastructure/WordPress/OptionAgentSwitch.php` (+ test), the `Runner`'s switch check (`Runner.php:57-61`) and constructor argument, `Errors::agents_off`, the wiring at `Plugin.php:1107-1108`, the `affibloom_agent_access` row in `DataInventory.php:49` and `docs/developer.md:379`. Never released, so no upgrade step.
@@ -952,6 +973,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 **Commit:** "Make the abilities connector-neutral: no toolsets, no agent switch"
 
 ## Task AG29: Write groundwork — one error map, admin permission, write conventions
+
+- [x] Done
 
 **Files:** `src/Interface/Abilities/{Errors,Permissions,Schemas}.php`, `tests/Unit/Interface/Abilities/CatalogRules.php`; move the catalog list out of `Plugin.php:1106` into new `src/Interface/Abilities/AbilityCatalogFactory.php` (part 2 note: `Plugin.php` would pass 1,800 lines with 67 more closures); tests `ErrorsTest`, `CatalogRulesTest`, `AbilityCatalogFactoryTest`.
 
@@ -991,6 +1014,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 
 ## Task AG30: `update-product` (`ProductSave`)
 
+- [ ] Done
+
 **Files:** new `src/Application/Products/ProductSave.php`; `src/Interface/Rest/ProductsController.php` (`update` delegates, lines 243-304); no change to `src/Extension/ProductAccess.php`: `update_product` already calls `ProductService::update`, and delegating to `ProductSave` would change its exception from `InvalidArgumentException` to `DuplicateLink`, which the Migrator does not catch; `Definitions/ProductAbilities.php`; `AbilityCatalogFactory`; tests `ProductsControllerUpdateTest` (new), `ProductSaveTest`, `ProductWriteAbilitiesTest`.
 
 **Interfaces:** `ProductSave::save( int $id, array $fields, ?array $groups, bool $dry_run ): array{product: array, warnings: list<string>}`:
@@ -1012,6 +1037,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 **Commit:** "Let AI agents edit a product with the screen's rules"
 
 ## Task AG31: `create-products` and `start-bulk-add` (`ProductAdd`, `RateGuard`)
+
+- [ ] Done
 
 **Files:** new `src/Application/Products/ProductAdd.php`, new `src/Interface/Abilities/RateGuard.php`; `ProductsController::create/create_selected` (462-522) delegate; `BulkAddController::start`; `Runner.php` (calls `RateGuard` for `spends_quota` abilities before the service); tests `ProductsControllerCreateTest` (new), `ProductAddTest`, `RateGuardTest`, `ProductWriteAbilitiesTest`.
 
@@ -1038,6 +1065,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 **Commit:** "Let AI agents add products, one by one or in bulk, within the Amazon quota"
 
 ## Task AG32: `trash-products`, `restore-products`, `delete-product`, `repoint-product` (`ProductRestore`)
+
+- [ ] Done
 
 **Files:** new `src/Application/Products/ProductRestore.php`; `ProductService` (`trash`, `delete`, `repoint` unchanged); `PostTypeProductRepository` (an `untrash( int $id )` that publishes and re-indexes through the existing `untrashed_post` hook); `ProductAccess::trash` refuses an ID that is not an Affibloom product through a new `ProductRepository::is_product( int $id ): bool` (post type `affibloom_product`, any status but `auto-draft`), with today's message "Could not trash product N."; `list-products` gains `status` (`published` default, `trash`, `retired`; P); tests `ProductRestoreTest`, `ProductAccessTest::test_trash_refuses_a_post_that_is_not_a_product`, `ProductWriteAbilitiesTest`, `ListProductsStatusTest`.
 
@@ -1071,6 +1100,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 **Commit:** "Let AI agents trash, restore, delete and repoint products"
 
 ## Task AG33: `set-product-variants`, `set-product-fields`, `dismiss-product-alert`
+
+- [ ] Done
 
 **Files:** new `src/Application/Variants/VariantInput.php`, `src/Application/Products/ProductFieldRowsInput.php`, `src/Application/LinkHealth/AlertDismissal.php`. `VariantsController` and `VariantAccess::set` both use `VariantInput` (today VariantAccess duplicates the cleaning). `ProductFieldsController::update/attach/detach` use `ProductFieldRowsInput`. `FieldAccess::set_rows` is unchanged: it keeps `FieldValue::clean` only, because the WordPress sanitisers would change migrated values (they strip tags and collapse whitespace). `ProductAlertsController::dismiss` and `IssueAccess::dismiss` use `AlertDismissal`. `IssueAccess` keeps its own `bar()` name check and passes `until` on. Tests: three characterization files, three service tests, `ProductWriteAbilitiesTest`.
 
@@ -1106,6 +1137,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 
 ## Task AG34: Group writes (7)
 
+- [ ] Done
+
 **Files:** `src/Application/Groups/GroupService.php` (new `change( int $id, array $partial )` and `set_members( int $id, list<int> $products )`, moved from `GroupAccess::set_members`, which now delegates); `GroupsController`; new `Definitions/GroupAbilities.php` writes; tests `GroupsControllerWriteTest`, `GroupServiceTest`, `GroupWriteAbilitiesTest`.
 
 **Interfaces:**
@@ -1130,6 +1163,8 @@ All are P.
 
 ## Task AG35: Field writes (3)
 
+- [ ] Done
+
 **Files:** `FieldsService` (new `change( int $id, array $partial )`); `FieldsController`; `FieldAccess::rename` uses `change`; `Definitions/FieldAbilities.php`; tests.
 
 **Abilities** (all P):
@@ -1141,6 +1176,8 @@ All are P.
 
 ## Task AG36: `save-view`, `delete-view`
 
+- [ ] Done
+
 **Files:** new `src/Application/Dashboard/SavedViewInput.php` (from `DashboardController::save_view` 315-345: filter choice with group existence check). `DashboardController` uses it. `ViewAccess::save` is unchanged: the Migrator saves views through it, and a group check there would refuse or alter views whose group has gone. Tests.
 
 **Abilities** (both P):
@@ -1151,6 +1188,8 @@ All are P.
 **Commit:** "Let AI agents save and delete Dashboard views"
 
 ## Task AG37: Table lifecycle — `create-table`, `update-table`, `clone-table`, `delete-table`
+
+- [ ] Done
 
 **Files:** `TablesController` (create, update, clone, delete keep their code; the `write()` map moves to `Errors::from`); `Definitions/TableAbilities.php`; tests `TablesControllerWriteTest` (characterization), `TableWriteAbilitiesTest`.
 
@@ -1166,6 +1205,8 @@ All are P.
 
 ## Task AG38: Table products — `add-table-products`, `remove-table-product`, `set-table-product-badge` (`TableCellInput`)
 
+- [ ] Done
+
 **Files:** new `src/Application/Tables/TableCellInput.php`. It takes `TableCellValue::clean` (`Interface/Rest/TableCellValue.php:30-41`), the button JSON parse (`TablesController.php:503-521`) and the badge cleaning (`ProductInput::icon_markup`). `TablesController` and the abilities both use it; `TableCellValue` is removed once unused. Tests.
 
 **Abilities** (all P):
@@ -1176,6 +1217,8 @@ All are P.
 **Commit:** "Let AI agents put products in tables and badge them"
 
 ## Task AG39: Table rows — `add-table-row`, `remove-table-row`, `add-table-row-field`, `remove-table-row-field`, `move-table-field`, `reorder-table`
+
+- [ ] Done
 
 **Files:** `Definitions/TableAbilities.php`; tests. The service methods exist: `add_line`, `remove_group`, `add_field`, `remove_field`, `move_field`, `order`.
 
@@ -1193,11 +1236,15 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG40: `set-table-cell`
 
+- [ ] Done
+
 **Abilities:** `set-table-cell`: W I; P. Input: `id`, `revision`, `product`, `field`, and `value` (string) or `button` (`{text, url}`) for button fields. Output: `revision`, `value`. Refusals: 422 for an empty button text or a missing Secondary URL; 404 `affibloom_table_cell_missing`.
 
 **Commit:** "Let AI agents fill table cells"
 
 ## Task AG41: Opportunities — `set-opportunity-dismissed`, `assign-opportunity-product`, `create-products-from-detected-links`
+
+- [ ] Done
 
 **Files:**
 - `OpportunityService`: new `row_for( int $post, string $url ): ?int`. `OpportunityAccess::tie/untie/dismiss` are unchanged. They are the migration operations: a link tied by post and URL across every row it has, without the screen's published-product and in-content rules. The Migrator's link conversion and its revert call them. The abilities use the screen's rules through `OpportunityService`.
@@ -1215,6 +1262,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
   - **Annotations:** W I.
   - **Permission:** P and `edit_post` on the host post.
   - **Input:** `row`, or `post` + `url`; `product` (0 = undo).
+- **Permission with `row` (both abilities):** `Permissions::products_and_edit_post()` reads only the post key, so a call that sends only `row` would always be refused. The permission check must find the host post from the row (`OpportunityService`/the link locations store) and check `edit_post` on that post; a row that does not exist is refused. Tests: `ContentWriteAbilitiesTest::test_a_row_only_call_checks_edit_post_on_the_rows_host_post` and `::test_a_row_that_does_not_exist_is_refused`.
   - **Refusals:** 404 `gone`, 409 `in_content`, 422 `no_product`. Post content is never edited.
 - `create-products-from-detected-links`:
   - **Annotations:** W O Q, background; P.
@@ -1223,6 +1271,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 **Commit:** "Let AI agents act on link opportunities"
 
 ## Task AG42: `check-product-link`, `run-due-jobs`
+
+- [ ] Done
 
 **Files:** `LinkCheckService::check` (exists); the CLI's result wording stays in `CheckLinksCommand`. New `src/Application/Jobs/DueJobsRun.php`: the controller's `{status, message, ran}` logic, which `JobsController` now calls. Tests.
 
@@ -1241,6 +1291,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 **Commit:** "Let AI agents check a link now and run stuck jobs"
 
 ## Task AG43: `search-amazon`, `lookup-amazon-item` (`AmazonResults`, `AmazonLookup`)
+
+- [ ] Done
 
 **Files:**
 - New `src/Application/Amazon/AmazonResults.php`: `search_item` shaping, `AmazonController.php:209-219`.
@@ -1263,6 +1315,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG44: `refresh-product-amazon`, `start-amazon-bulk-sync`
 
+- [ ] Done
+
 **Files:** `AmazonResults` gains the refresh shaping and the error map (`AmazonController.php:295-326`); `AmazonController` delegates; tests.
 
 **Abilities** (both P):
@@ -1282,6 +1336,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG45: `validate-amazon-credentials`, `set-default-tracking-id`
 
+- [ ] Done
+
 **Abilities:**
 - `validate-amazon-credentials`:
   - **Annotations:** W O; S.
@@ -1299,6 +1355,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 **Commit:** "Let AI agents connect Amazon and set the tracking ID"
 
 ## Task AG46: `update-settings`, `update-display-settings` (`SettingsSave`)
+
+- [ ] Done
 
 **Files:** new `src/Application/Settings/SettingsSave.php`, from `SettingsRestController::save_tab` (165-209) and `save_display` (219-238). `SettingsRestController` uses it in **off** mode (unchanged) and the abilities in **keep** mode. `SettingsAccess::save` (Extension) keeps calling `SettingsService::import` and is unchanged: the Migrator saves `permission` through it from WP-CLI. Tests: `SettingsRestControllerSaveTest` (characterization), `SettingsSaveTest`, `SettingsWriteAbilitiesTest`.
 
@@ -1330,6 +1388,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG47: `reset-display-settings`, `apply-link-default-to-all`
 
+- [ ] Done
+
 **Files:** `LinkDefaultsService` gains `count_affected( string $key, bool $on ): int` for `dry_run` (a count query on `ProductRepository`). `SettingsRestController::reset_display` loses nothing; its reload URL stays REST's. Tests.
 
 **Abilities** (both S):
@@ -1347,6 +1407,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG48: `add-icon`, `remove-icon` (`IconUpload`)
 
+- [ ] Done
+
 **Files:** new `src/Application/Icons/IconUpload.php` (the attachment checks from `IconsController.php:99-103`: `read_post`, image, SVG/PNG/WebP); `IconsController` delegates; tests.
 
 **Abilities** (both S):
@@ -1356,6 +1418,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 **Commit:** "Let AI agents add and remove button icons"
 
 ## Task AG49: `rebuild-link-index`
+
+- [ ] Done
 
 **Files:** `src/Application/LinkIndex/LinkIndexer.php`, `src/Application/LinkIndex/LinkIndexRebuild.php`, `Definitions/`; tests `LinkIndexerTest`, `LinkIndexRebuildTest`, `SettingsWriteAbilitiesTest`.
 
@@ -1376,6 +1440,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 **Commit:** "Let AI agents rebuild the link index"
 
 ## Task AG50: `run-background-task`, `run-cleanup-task` (`RunNow`, `BackgroundTaskStatus`)
+
+- [ ] Done
 
 **Files:**
 - New `src/Application/Jobs/RunNow.php`: one bounded pass per task, under the same lock, `JobSlots` and `CpuGuard` as its cron handler.
@@ -1407,6 +1473,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG51: `repair-database`, `run-upgrade`
 
+- [ ] Done
+
 **Files:** new `src/Application/Shell/TableSetup.php` behind a port (`Domain/Schema/Tables`, implemented by `Infrastructure/Schema/AffibloomTables`): `repair(): list<array{table:string, result:string}>`, the loop in `DbStatusScreen.php:37-60`, which now calls it. `UpgradeCommand` keeps its printing; `Upgrader::run` exists. Tests.
 
 **Abilities:**
@@ -1418,6 +1486,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 **Commit:** "Let AI agents repair Affibloom's tables and run a pending upgrade"
 
 ## Task AG52: `dismiss-notice`
+
+- [ ] Done
 
 **Files:** `SiteStripeNotice::dismiss` and its state move to `src/Application/Shell/SiteStripeNotice.php` (the Admin class delegates). Tests.
 
@@ -1437,6 +1507,8 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
 **Commit:** "Let AI agents dismiss Affibloom's notices"
 
 ## Task AG53: `import-product`, `migrate-product-meta`
+
+- [ ] Done
 
 **Common to AG53–AG55:**
 - **Permission:** `Permissions::admin()` (`manage_options`).
@@ -1469,6 +1541,8 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
 
 ## Task AG54: `import-amazon-data`, `import-link-issue`, `import-clicks`, `set-original-link`
 
+- [ ] Done
+
 **Abilities** (M, D, `confirm`):
 - `import-amazon-data`:
   - **Input:** `asin`, `country`, the stored fields.
@@ -1489,6 +1563,8 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
 
 ## Task AG55: `manage-ai-text`, `put-table`
 
+- [ ] Done
+
 **Files:** `AiTextService::all(): list<array{key:string, text:string}>` (new); tests.
 
 **Abilities** (M, D, `confirm`):
@@ -1505,6 +1581,8 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
 **Commit:** "Let administrators' AI agents manage stored AI texts and replace whole tables"
 
 ## Task AG56: The whole catalog — permission matrix, guide, inventory
+
+- [ ] Done
 
 **Files:** `tests/Unit/Interface/Abilities/PermissionMatrixTest.php` grows to all 106 abilities × 4 users:
 - an administrator;
@@ -1612,7 +1690,7 @@ Every other method it calls is outside part 3's changes.
 
 **Files:** `tests/Unit/Extension/ExtensionContractTest.php` (new; the name avoids "Lasso", which `NoLassoInCoreTest` keeps out of `src/` only); `tools/extension-contract.php` (new live harness, outside `src/`).
 
-- [ ] **Step 1 (batch C.1, before AG28): contract test.**
+- [x] **Step 1 (batch C.1, before AG28): contract test.**
   - **What it pins:** for each of the 58 methods, its answer and its exception type and message, with no signed-in user (`get_current_user_id()` 0, `current_user_can()` false), twice: `wp_doing_cron()` false (WP-CLI) and true (cron).
   - **Cases it includes:**
     - `save_settings( 'general', ['permission' => 'editor'] )` returns no refusal;
@@ -1623,7 +1701,7 @@ Every other method it calls is outside part 3's changes.
     - `tie_link` ties a link to a draft product.
   - **Expected:** PASS on today's code.
   - **Afterwards:** each later task that touches an Extension adapter may change only its row in the table above, each with a test named for the change (e.g. `::test_trash_product_refuses_a_page`).
-- [ ] **Step 2 (batch C.1, before AG28): live baseline on plugin-dev.**
+- [x] **Step 2 (batch C.1, before AG28): live baseline on plugin-dev.**
   - **Loading:** `tools/extension-contract.php` loads the Migrator's classes from the zip, extracted to a scratch folder outside the site. The Migrator is not installed or activated.
   - **Calls:** it drives the Migrator's own 19 `Infrastructure/Affibloom/Api*` adapters with Affibloom's real `Api`, so every call goes through the Migrator's real code.
   - **Runs:** through `wp eval-file`, without `--user`, once plain and once with `DOING_CRON` defined.
