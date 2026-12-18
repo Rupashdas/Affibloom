@@ -12,6 +12,9 @@ use Affibloom\Application\Products\BackgroundJob;
 use Affibloom\Application\Products\BulkAddService;
 use Affibloom\Application\Products\LinkNormaliser;
 use Affibloom\Application\Products\LinkResolver;
+use Affibloom\Application\Products\OfflinePages;
+use Affibloom\Application\Products\PageFetcher;
+use Affibloom\Application\Products\FetchedPage;
 use Affibloom\Application\Products\ProductInput;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductSave;
@@ -21,6 +24,7 @@ use Affibloom\Application\LinkHealth\AlertDismissal;
 use Affibloom\Application\LinkHealth\AlertDismissals;
 use Affibloom\Application\Variants\VariantService;
 use Affibloom\Domain\Amazon\AmazonProduct;
+use Affibloom\Domain\Amazon\Credentials;
 use Affibloom\Domain\Amazon\RequestLog;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\BulkRun;
@@ -78,6 +82,7 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		Functions\when( 'sanitize_text_field' )->returnArg();
 		Functions\when( '__' )->returnArg();
 		Functions\when( 'wp_kses' )->returnArg();
+		Functions\when( 'esc_url_raw' )->returnArg();
 		Functions\when( 'home_url' )->justReturn( 'https://site.test' );
 		Functions\when( 'admin_url' )->alias( static fn( string $path ): string => 'https://site.test/wp-admin/' . $path );
 		Functions\when( 'add_query_arg' )->alias( static fn( array $args, string $url ): string => $url . '?' . urldecode( http_build_query( $args ) ) );
@@ -98,12 +103,21 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		Functions\when( 'current_user_can' )->alias( fn( string $cap ): bool => in_array( $cap, $this->caps, true ) );
 	}
 
-	private function service(): ProductService {
-		$settings = new InMemorySettingsRepository();
-		$resolver = new LinkResolver( new FakePageFetcher() );
+	/** @var PageFetcher|null What the real service fetches pages with; null is a fake that finds nothing. */
+	private ?PageFetcher $fetcher = null;
+
+	/** @var array<string, mixed> Settings to change from the defaults. */
+	private array $settings = array();
+
+	/** @var Credentials|null The Amazon API credentials; null is none, so Amazon is not configured. */
+	private ?Credentials $credentials = null;
+
+	private function service( ?PageFetcher $pages = null ): ProductService {
+		$settings = new InMemorySettingsRepository( $this->settings );
+		$resolver = new LinkResolver( $pages ?? $this->fetcher ?? new FakePageFetcher() );
 		$links    = new LinkNormaliser( $resolver, $settings );
 
-		return new ProductService( $this->kit->products, $resolver, $settings, new ProductInput( $links ), $links, new AmazonDataService( new InMemoryCredentials(), new FakeAmazonCatalog(), $this->kit->amazon_rows, $this->kit->products ) );
+		return new ProductService( $this->kit->products, $resolver, $settings, new ProductInput( $links ), $links, new AmazonDataService( new InMemoryCredentials( $this->credentials ?? new Credentials() ), new FakeAmazonCatalog(), $this->kit->amazon_rows, $this->kit->products ) );
 	}
 
 	/** @return list<Ability> */
@@ -113,7 +127,7 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		$save     = new ProductSave( $service, new GroupService( $this->kit->groups, $this->kit->products ), fn( string $slug ): ?array => null === $this->posts ? null : array(
 			'type' => 'Page',
 			'edit' => 'https://site.test/wp-admin/post.php?post=9&action=edit',
-		) );
+		), $this->service( new OfflinePages() ) );
 		$quota    = new GuardedCatalog( new FakeAmazonCatalog(), new InMemoryRequestLedger(), static fn(): float => (float) self::NOW );
 		$view     = $this->kit->view();
 		$never    = static function (): never {
@@ -1213,5 +1227,67 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		$answer = $this->call( array( 'id' => $id, 'url' => 'https://www.amazon.com/dp/B0AAAAAAA1' ), GuardedCatalog::RESERVE + 1 );
 
 		$this->assertIsArray( $answer );
+	}
+
+	public function test_an_edit_to_an_amazon_product_is_refused_at_the_reserve_and_saves_nothing(): void {
+		$this->credentials = new Credentials( 'id', 'secret', 'tag-20', '3.1' );
+		$id                = $this->amazon_product();
+
+		$answer = $this->call( array( 'id' => $id, 'name' => 'Renamed' ), GuardedCatalog::RESERVE );
+
+		$this->assertInstanceOf( WP_Error::class, $answer );
+		$this->assertSame( 'affibloom_quota_low', $answer->get_error_code() );
+		$this->assertSame( 'Boots', $this->kit->products->get( $id )->name );
+		$this->assertIsArray( $this->call( array( 'id' => $id, 'name' => 'Renamed' ), GuardedCatalog::RESERVE + 1 ), 'above the reserve it runs' );
+	}
+
+	public function test_an_edit_to_a_product_that_is_not_amazon_runs_at_the_reserve(): void {
+		$this->credentials = new Credentials( 'id', 'secret', 'tag-20', '3.1' );
+		$id                = (int) $this->product()->id;
+
+		$this->assertIsArray( $this->call( array( 'id' => $id, 'name' => 'Renamed' ), GuardedCatalog::RESERVE ) );
+	}
+
+	public function test_an_edit_to_an_amazon_product_runs_at_the_reserve_when_the_api_is_not_configured(): void {
+		$id = $this->amazon_product();
+
+		$this->assertIsArray( $this->call( array( 'id' => $id, 'name' => 'Renamed' ), GuardedCatalog::RESERVE ) );
+	}
+
+	public function test_spending_is_judged_without_renaming_or_saving(): void {
+		$this->credentials = new Credentials( 'id', 'secret', 'tag-20', '3.1' );
+		$id                = $this->amazon_product();
+		$before            = $this->kit->products->saved;
+		$when              = $this->ability()->spends_quota_when;
+
+		$this->assertTrue( $when( array( 'id' => $id, 'name' => 'x' ) ) );
+		$this->assertFalse( $when( array( 'id' => 99999, 'name' => 'x' ) ), 'an unknown product spends nothing (the call answers 404)' );
+		$this->assertSame( $before, $this->kit->products->saved );
+	}
+
+	public function test_a_dry_run_fetches_no_page_for_geni_us_buttons(): void {
+		$this->fetcher = new class() implements PageFetcher {
+			public function fetch( string $url ): ?FetchedPage {
+				throw new LogicException( 'A dry run must not fetch ' . $url );
+			}
+		};
+		$this->settings = array( 'keep_genius_formatting' => false );
+		$id             = (int) $this->product()->id;
+
+		$answer = $this->call( array( 'id' => $id, 'buttons' => array( array( 'url' => 'https://geni.us/abc', 'text' => 'Buy' ) ), 'dry_run' => true ) );
+
+		$this->assertIsArray( $answer );
+		$this->assertTrue( $answer['valid'] );
+	}
+
+	public function test_more_than_ten_buttons_are_refused_by_the_schema(): void {
+		$button = array( 'url' => 'https://example.com', 'text' => 'Buy' );
+
+		$this->assertTrue( $this->accepts( array( 'id' => 5, 'buttons' => array_fill( 0, 10, $button ) ) ) );
+		$this->assertFalse( $this->accepts( array( 'id' => 5, 'buttons' => array_fill( 0, 11, $button ) ) ) );
+	}
+
+	private function amazon_product(): int {
+		return (int) $this->product( 'Boots', 'https://www.amazon.com/dp/B0AAAAAAA1', array( 'type' => ProductType::Amazon, 'asin' => 'B0AAAAAAA1', 'amazon_country' => 'us' ) )->id;
 	}
 }

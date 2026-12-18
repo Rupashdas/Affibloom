@@ -78,7 +78,7 @@ final class Runner {
 				if ( null !== $refusal ) {
 					return $this->refuse( $ability, $refusal );
 				}
-				if ( $ability->annotations->open_world && null === $this->rate_guard ) {
+				if ( self::metered( $ability ) && null === $this->rate_guard ) {
 					// Fail closed: an ability that reaches outside the site, with nothing to meter it, must not run (a wiring mistake, not the agent's).
 					return $this->refuse( $ability, Errors::no_rate_guard() );
 				}
@@ -149,18 +149,27 @@ final class Runner {
 	}
 
 	/**
-	 * What the rate limit, quota and job slots say to this call, or null when it may run. Only an `open_world` ability is asked (and `execute` refuses one that has no guard before it gets here).
+	 * What the rate limit, quota and job slots say to this call, or null when it may run. Only an `open_world` ability, or one that spends quota (whatever it is marked), is asked (and `execute` refuses one that has no guard before it gets here).
 	 *
 	 * @param Ability              $ability The ability.
 	 * @param array<string, mixed> $input   Its input.
 	 */
 	private function limit( Ability $ability, array $input ): ?AbilityFailure {
-		if ( ! $ability->annotations->open_world || null === $this->rate_guard ) {
+		if ( ! self::metered( $ability ) || null === $this->rate_guard ) {
 			return null;
 		}
 		$spends = $ability->spends_quota && ( null === $ability->spends_quota_when || ( $ability->spends_quota_when )( $input ) );
 
 		return ( $this->rate_guard )()->check( $spends, $ability->background );
+	}
+
+	/**
+	 * Whether the ability meets the guard: it reaches outside the site, or it may spend quota (so a spender wrongly marked closed-world is still metered).
+	 *
+	 * @param Ability $ability The ability.
+	 */
+	private static function metered( Ability $ability ): bool {
+		return $ability->annotations->open_world || $ability->spends_quota;
 	}
 
 	/**

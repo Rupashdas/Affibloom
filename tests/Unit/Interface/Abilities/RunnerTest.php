@@ -576,14 +576,15 @@ final class RunnerTest extends TestCase {
 	 * @param Closure|null $when       Its `spends_quota_when`.
 	 * @param Confirm      $confirm    When the call needs confirm.
 	 * @param bool         $quota      Whether it spends quota (false: it only fetches a page).
+	 * @param bool         $open_world Whether it is marked open-world.
 	 */
-	private static function spender( bool $background, int &$writes, ?Closure $when = null, Confirm $confirm = Confirm::Never, bool $quota = true ): Ability {
+	private static function spender( bool $background, int &$writes, ?Closure $when = null, Confirm $confirm = Confirm::Never, bool $quota = true, bool $open_world = true ): Ability {
 		return new Ability(
 			'affibloom/spend-things',
 			'Spend things',
 			'Spends quota.',
 			Category::System,
-			new Annotations( false, false, false, true ),
+			new Annotations( false, false, false, $open_world ),
 			array(),
 			array(),
 			static fn(): bool => true,
@@ -767,6 +768,26 @@ final class RunnerTest extends TestCase {
 
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'affibloom_failed', $result->get_error_code() );
+		$this->assertSame( array( 'status' => 503 ), $result->get_error_data() );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_a_spender_not_marked_open_world_is_still_refused_at_the_reserve(): void {
+		$writes = 0;
+
+		$result = self::guarded( GuardedCatalog::RESERVE )->execute( self::spender( false, $writes, null, Confirm::Never, true, false ) )( array() );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_quota_low', $result->get_error_code() );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_a_spender_not_marked_open_world_without_a_guard_is_refused(): void {
+		$writes = 0;
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( self::spender( false, $writes, null, Confirm::Never, true, false ) )( array() );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( array( 'status' => 503 ), $result->get_error_data() );
 		$this->assertSame( 0, $writes );
 	}

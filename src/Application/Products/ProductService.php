@@ -146,6 +146,20 @@ final class ProductService {
 	}
 
 	/**
+	 * Whether saving this product may make the link check ask Amazon about it: it is an Amazon product with an ASIN and the
+	 * product API can be asked (the cases `LinkCheckService::check` sends to Amazon). The save schedules that check, which
+	 * runs a few seconds later and spends a call, so a caller that keeps the quota reserve asks first. Unlike get(), it
+	 * renames nothing and stores nothing.
+	 *
+	 * @param int $id Post ID.
+	 */
+	public function may_check_amazon( int $id ): bool {
+		$product = $id > 0 ? $this->products->get( $id ) : null;
+
+		return null !== $product && ProductType::Amazon === $product->type && '' !== $product->asin && $this->amazon->can_ask_amazon();
+	}
+
+	/**
 	 * Whether a published product has this ID. Unlike get(), it renames nothing and stores nothing, so a dry run may ask it.
 	 *
 	 * @param int $id Post ID.

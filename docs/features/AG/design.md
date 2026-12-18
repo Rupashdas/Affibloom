@@ -147,7 +147,7 @@ Section 6 maps every audited entry point to one of them. The coverage test (`Cov
    - `IconService::all` imports CSS icons on first use.
 
    Read-only marks must be honest about these.
-6. **Amazon quota is shared and limited:** 8,640 Creators API calls a day and at least 1 second between calls, all through `GuardedCatalog`. Its 864-call `RESERVE` is kept **for people's own adds and refreshes on the screens**: today only the hourly price refresh stops short of it (`PriceRefreshService.php:105`); the abilities will too (see 4.1 `RateGuard`).
+6. **Amazon quota is shared and limited:** 8,640 Creators API calls a day and at least 1 second between calls, all through `GuardedCatalog`. Its 864-call `RESERVE` is kept **for people's own adds and refreshes on the screens**: today only the hourly price refresh stops short of it (`PriceRefreshService.php:105`); the abilities do too (see 4.1 `RateGuard`).
    - Seven operations spend it: search, refresh, create from URL, update when the ASIN changes, bulk add, bulk sync, and running due jobs.
    - Abilities must say so (`open_world`), go through the same guard, and report the quota left.
 7. **Long jobs** run as WP-Cron chains with locks, `JobSlots` and `CpuGuard`: bulk add, bulk sync, link-index rebuild, link-check pass, price refresh, Amazon import, geni.us clean-up. Abilities must start them and report status. They must never run a whole job inside one request.
@@ -268,9 +268,9 @@ Affibloom  src/Interface/Rest/        (EXISTING, slimmed to call the same use ca
   - So the existing Logs screen shows agent activity and the existing 14-day prune applies.
   - It writes whenever agent access is on, **whether or not** general logging (`enable_logs`) is on, so every agent action is recorded. Nothing leaves the site.
 - `RateGuard.php` runs inside the `Runner` (see the plan's "Quota and jobs"). Ability calls never use the Amazon reserve; the screens and REST keep using it:
-  - **Interactive** quota spenders (`create-products`, `search-amazon`, `lookup-amazon-item`, `refresh-product-amazon`, `check-product-link`, `update-product`) are refused with 429 `affibloom_quota_low` once `left_today()` is at or below `RESERVE`. `update-product` is refused only when the call may spend quota (`Ability::$spends_quota_when`, from `ProductService::may_spend_quota()`), so a description edit still works.
+  - **Interactive** quota spenders (`create-products`, `search-amazon`, `lookup-amazon-item`, `refresh-product-amazon`, `check-product-link`, `update-product`) are refused with 429 `affibloom_quota_low` once `left_today()` is at or below `RESERVE`. `update-product` is refused only when the call may spend quota (`Ability::$spends_quota_when`): its `url` may ask Amazon (`ProductService::may_spend_quota()`), or the stored product is an Amazon product with an ASIN while the Amazon API is set up (`ProductService::may_check_amazon()`; the save schedules a link check that asks Amazon). Any other edit still works.
   - **Background and bulk** spenders (`start-bulk-add`, `start-amazon-bulk-sync`, `run-due-jobs`, `run-background-task` with `price_refresh` or `amazon_import`) are refused with 429 `affibloom_quota_low` at the same line, the one the hourly refresh keeps, and with 429 `affibloom_busy` when the job slots are full.
-  - **Per-user rate limit:** every `open_world` ability (spenders and page fetches) allows 30 calls a minute per user, then answers 429 `affibloom_rate_limited` with `retry_after`. A dry run and an unconfirmed call never count. The count is the transient `affibloom_ability_rate_<user ID>`.
+  - **Per-user rate limit:** every `open_world` ability (spenders and page fetches) allows 30 calls a minute per user, then answers 429 `affibloom_rate_limited` with `retry_after`. A dry run and an unconfirmed call never count. The count is the transient `affibloom_ability_rate_<user ID>`; it is approximate under parallel calls (a read then a write), so a burst can pass a few over 30. `Runner` meters an ability that is `open_world` or spends quota.
 
 ### 4.2 New Application services (extracted from REST controllers)
 

@@ -875,10 +875,10 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 - **No HTML in write output:** `redirect_to`, `html` and admin URLs are REST concerns. Abilities answer data (IDs, the saved object, counts, `revision`).
 - **Quota and jobs** go through `RateGuard` (AG31; changed 2026-12-19 by Rupash's ruling):
   - **Ability calls never use the Amazon reserve.** The screens and REST keep using it as today (`GuardedCatalog` and REST are unchanged).
-  - The interactive spenders are refused with 429 `affibloom_quota_low` at or below `GuardedCatalog::RESERVE`: `create-products`, `update-product`, `search-amazon`, `lookup-amazon-item`, `refresh-product-amazon`, `check-product-link`. `update-product` is refused only when the call may spend quota (a new Amazon link, a bare ASIN, or a link `LinkNormaliser::follows()` follows; `Ability::$spends_quota_when`, which `update-product` sets from `ProductService::may_spend_quota()`), so a description edit still works at the end of the day. The person can still work on the screens.
+  - The interactive spenders are refused with 429 `affibloom_quota_low` at or below `GuardedCatalog::RESERVE`: `create-products`, `update-product`, `search-amazon`, `lookup-amazon-item`, `refresh-product-amazon`, `check-product-link`. `update-product` is refused only when the call may spend quota (`Ability::$spends_quota_when`): either its `url` may ask Amazon (a new Amazon link, a bare ASIN, or a link `LinkNormaliser::follows()` follows; `ProductService::may_spend_quota()`), or the stored product is an Amazon product with an ASIN while the Amazon API is set up (`ProductService::may_check_amazon()`), because saving it schedules a link check that asks Amazon a few seconds later. So an edit to a product that is not an Amazon product, or any edit while the Amazon API is not set up, still works at the end of the day. The person can still work on the screens.
   - Background ones are refused with 429 `affibloom_quota_low` at or below `GuardedCatalog::RESERVE`, as before: `start-bulk-add`, `start-amazon-bulk-sync`, `run-due-jobs`, `create-products-from-detected-links`, and `run-background-task` with `amazon_import` or `price_refresh`.
   - A full `JobSlots` answers 429 `affibloom_busy` (background spenders only).
-  - **Per-user rate limit:** every ability whose annotations have `open_world: true` (this includes every spender) may be called 30 times a minute per user. More answers 429 `affibloom_rate_limited`, with the seconds to wait in the message and `retry_after` (integer) in the error data. The count is a fixed 60-second window from the user's first call, kept in the transient `affibloom_ability_rate_<user ID>`. A dry run never counts, and neither does a call refused for a missing `confirm`.
+  - **Per-user rate limit:** every ability whose annotations have `open_world: true` (this includes every spender) may be called 30 times a minute per user. More answers 429 `affibloom_rate_limited`, with the seconds to wait in the message and `retry_after` (integer) in the error data. The count is a fixed 60-second window from the user's first call, kept in the transient `affibloom_ability_rate_<user ID>`. It is approximate under parallel calls (a read, then a write of a transient), so a burst of parallel calls can pass a few over 30. `Runner` asks the guard of an ability that is `open_world` or spends quota, so a spender wrongly marked closed-world is still metered. A dry run never counts, and neither does a call refused for a missing `confirm`.
   - **Order inside the guard:** the rate limit first (it counts the call it lets through), then the quota reserve, then the job slots. An `open_world` ability with no guard wired is refused with 503, as a spender was before.
   - Every spender answers `quota_left_today`.
 - **Secrets:** the Amazon secret and credential ID are write-only input. They are never in output, and never in the agent log, which logs no input.
@@ -1736,6 +1736,13 @@ Every other method it calls is outside part 3's changes.
 - [ ] **Step 5:** `composer lint && composer analyse && composer test:unit`.
 - [ ] **Step 6: Commit** "Pin the Extension API the Lasso Migrator relies on" (steps 1–2 commit with batch C.1 as "Pin the Extension API's behaviour before part 3").
 
+## Exit check for part 3
+
+- `CoverageManifestTest`: the ledger's `pending` list is empty, and 106 abilities are registered.
+- AG58: `ExtensionContractTest` passes, and the live diff shows only the listed changes.
+- A fresh whole-part review on the most capable model over the part's range, plus a `wp-security-auditor` pass over every ability's permission, schema and annotations.
+- Rupash signs off. Release notes and the version bump are a separate step, only when he asks.
+
 ## Pre-release fix after part 3: variant keys that clash with WordPress addresses
 
 - [ ] Done
@@ -1748,13 +1755,6 @@ Suggested approach:
 - Refuse WordPress's reserved words, as `wp_unique_post_slug` does.
 - Check posts of any status and every public post type in `WpSlugTaken`, not only published posts and pages.
 - Refuse a key whose path WordPress already resolves.
-
-## Exit check for part 3
-
-- `CoverageManifestTest`: the ledger's `pending` list is empty, and 106 abilities are registered.
-- AG58: `ExtensionContractTest` passes, and the live diff shows only the listed changes.
-- A fresh whole-part review on the most capable model over the part's range, plus a `wp-security-auditor` pass over every ability's permission, schema and annotations.
-- Rupash signs off. Release notes and the version bump are a separate step, only when he asks.
 
 ## Cross-check: every write in the design and the audit, and where it lands
 

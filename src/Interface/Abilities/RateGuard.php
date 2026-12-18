@@ -64,7 +64,7 @@ final class RateGuard {
 		}
 		if ( $spends_quota && $this->catalog->left_today() <= GuardedCatalog::RESERVE ) {
 			if ( $background ) {
-				return self::refusal( new WP_Error( 'affibloom_quota_low', __( 'Amazon\'s request quota for today is nearly used up, and what is left is kept for people adding and refreshing products. Try again tomorrow (UTC), or add the products one by one.', 'affibloom' ), array( 'status' => 429 ) ) );
+				return self::refusal( new WP_Error( 'affibloom_quota_low', __( 'Amazon\'s request quota for today is nearly used up, and what is left is kept for people adding and refreshing products. Try again tomorrow (UTC), or use the Affibloom screens.', 'affibloom' ), array( 'status' => 429 ) ) );
 			}
 
 			return self::refusal( new WP_Error( 'affibloom_quota_low', __( 'Amazon\'s request quota for today is nearly used up, and what is left is kept for people working on the Affibloom screens. Try again tomorrow (UTC), or use the screens.', 'affibloom' ), array( 'status' => 429 ) ) );

@@ -1130,7 +1130,7 @@ final class Plugin {
 					link_index_status: fn(): LinkIndexStatus => $this->link_index_status(),
 					log_reader: fn(): LogReader => new LogReader( $this->file_log() ),
 					amazon_status: fn(): AmazonStatus => $this->amazon_status(),
-					product_save: static fn(): ProductSave => new ProductSave( $products, $groups, static fn( string $slug ): ?array => ( new WpSlugConflicts() )->used_by( $slug ) ),
+					product_save: fn(): ProductSave => new ProductSave( $products, $groups, static fn( string $slug ): ?array => ( new WpSlugConflicts() )->used_by( $slug ), $this->offline_product_service() ),
 					amazon_quota: fn(): GuardedCatalog => $this->catalog(),
 					product_add: fn(): ProductAdd => new ProductAdd( $products, $search, $this->file_log() ),
 					product_service: static fn(): ProductService => $products,

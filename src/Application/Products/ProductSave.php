@@ -30,8 +30,9 @@ final class ProductSave {
 	 * @param ProductService                                             $products  Saves the fields and checks them.
 	 * @param GroupService                                               $groups    The product's groups.
 	 * @param (Closure(string): ?array{type: string, edit: string})|null $conflicts The post that uses a slug, as its type's name and edit address; null knows none.
+	 * @param ProductService|null                                        $offline  The service `check` reads with, built so that it fetches no page (a dry run asks nothing of the web); null uses $products.
 	 */
-	public function __construct( private ProductService $products, private GroupService $groups, private ?Closure $conflicts = null ) {}
+	public function __construct( private ProductService $products, private GroupService $groups, private ?Closure $conflicts = null, private ?ProductService $offline = null ) {}
 
 	/**
 	 * Stores the fields sent and the groups, when given.
@@ -84,7 +85,7 @@ final class ProductSave {
 
 	/**
 	 * What a save would refuse in these fields: field => reason code, empty when every field is accepted. It reads only:
-	 * no update, no group change, no hook, and a product named "Amazon" is not renamed.
+	 * no page is fetched, no update, no group change, no hook, and a product named "Amazon" is not renamed.
 	 *
 	 * @param int                  $id     Product ID.
 	 * @param array<string, mixed> $fields Field => value, as a save takes them.
@@ -97,6 +98,6 @@ final class ProductSave {
 			throw $failure;
 		}
 
-		return $this->products->check( $fields );
+		return ( $this->offline ?? $this->products )->check( $fields );
 	}
 }
