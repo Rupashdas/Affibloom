@@ -164,9 +164,12 @@ final class TableCellAbilitiesTest extends TestCase {
 			'Secondary', 'Primary', 'affibloom_invalid_field', '422',
 			'affibloom_table_cell_missing', '404', 'affibloom_table_changed', 'data.revision', 'affibloom_table_not_found',
 			'10,000', 'ability_invalid_input',
+			'the address the cell keeps', "product's current link",
+			'checked before the table is looked up', 'rather than 404 (code affibloom_table_not_found) or 409',
 		) as $needle ) {
 			$this->assertStringContainsString( $needle, $description, $needle );
 		}
+		$this->assertStringContainsString( "product's current link", $this->ability()->input_schema['properties']['button']['properties']['url']['description'] );
 	}
 
 	public function test_the_schema_accepts_a_value_or_a_button(): void {
@@ -254,6 +257,7 @@ final class TableCellAbilitiesTest extends TestCase {
 			'number loses tags and extra spaces'       => array( array( 'field' => self::NUMBER, 'value' => ' <b>12</b>  apples ' ), '12 apples' ),
 			'image is an address'                      => array( array( 'field' => self::IMAGE, 'value' => ' https://site.test/a.png ' ), 'https://site.test/a.png' ),
 			'price keeps only price tags, rgb to hex'  => array( array( 'field' => self::PRICE, 'value' => '<script>bad()</script><p style="color: rgb(255, 0, 0)">$5 <a href="x">now</a></p><style>p{}</style>' ), '<p style="color: #ff0000">$5 now</p>' ),
+			// In these two the stand-in wp_kses_post (strip_tags with <span><b>) removes <i>; the real one keeps it, so in production <i> stays.
 			'short text keeps what a post may hold'    => array( array( 'field' => self::TEXT, 'value' => ' <span>Top</span> <b>pick</b><i>!</i> ' ), '<span>Top</span> <b>pick</b>!' ),
 			'product name keeps what a post may hold'  => array( array( 'field' => self::NAME, 'value' => ' <i>x</i><b>Boots</b> ' ), 'x<b>Boots</b>' ),
 			'long text loses its empty lines'          => array( array( 'field' => self::PROS, 'value' => "a\r\n\r\n b \n  \nc\n" ), "a\nb\nc" ),
@@ -320,7 +324,8 @@ final class TableCellAbilitiesTest extends TestCase {
 		$before           = $this->kit->tables->stored;
 
 		$blank = $this->assertRefused( $this->call( 'set-table-cell', $this->cell( $id, $product, self::SECONDARY, array( 'button' => array( 'text' => '  ', 'url' => 'https://other.test/' ) ) ) ), 'affibloom_invalid_field', 422 );
-		$tags  = $this->assertRefused( $this->call( 'set-table-cell', $this->cell( $id, $product, self::PRIMARY, array( 'button' => array( 'text' => '<i></i>' ) ) ) ), 'affibloom_invalid_field', 422 );
+		// Not '<i></i>': the real wp_kses_post keeps <i>, so in production that text is accepted, as on the screen; the stand-in here removes it.
+		$tags  = $this->assertRefused( $this->call( 'set-table-cell', $this->cell( $id, $product, self::PRIMARY, array( 'button' => array( 'text' => '<script></script>' ) ) ) ), 'affibloom_invalid_field', 422 );
 		$none  = $this->assertRefused( $this->call( 'set-table-cell', $this->cell( $id, $product, self::SECONDARY, array( 'button' => array( 'text' => 'Buy' ) ) ) ), 'affibloom_invalid_field', 422 );
 		$empty = $this->assertRefused( $this->call( 'set-table-cell', $this->cell( $id, $product, self::SECONDARY, array( 'button' => array( 'text' => 'Buy', 'url' => '' ) ) ) ), 'affibloom_invalid_field', 422 );
 

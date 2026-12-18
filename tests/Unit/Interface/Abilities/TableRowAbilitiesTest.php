@@ -1,7 +1,16 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
+use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Tables\TableData;
+use Affibloom\Application\Tables\TableService;
+use Affibloom\Application\Tables\TableValues;
+use Affibloom\Domain\Fields\FieldLibrary;
+use Affibloom\Domain\Product\Product;
+use Affibloom\Domain\Product\SearchTerm;
+use Affibloom\Domain\Table\Table;
+use Affibloom\Domain\Table\TablePage;
+use Affibloom\Domain\Table\TableRepository;
 use Affibloom\Domain\Table\TableStyle;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Confirm;
@@ -11,6 +20,7 @@ use Affibloom\Tests\Unit\Fakes\TableKit;
 use Affibloom\Tests\Unit\Fakes\TablePreviewKit;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
+use Closure;
 use LogicException;
 use WP_Error;
 
@@ -143,16 +153,23 @@ final class TableRowAbilitiesTest extends TestCase {
 		}
 	}
 
-	public function test_a_row_id_is_what_the_screens_routes_take_so_every_stored_id_fits(): void {
+	public function test_a_row_id_is_any_text_without_control_characters_so_every_stored_id_fits(): void {
 		$pattern = $this->ability( 'remove-table-row' )->input_schema['properties']['row']['pattern'];
-		foreach ( array( 'g_0123456789ab', 'rating', 'pros', 'A-b_9', 'x', str_repeat( 'a', 100 ) ) as $stored ) {
-			$this->assertSame( 1, preg_match( '/' . $pattern . '/', $stored ), $stored );
-			$this->assertTrue( self::accepts( $this->ability( 'remove-table-row' ), array( 'id' => 1, 'revision' => 1, 'row' => $stored, 'confirm' => true ) ), $stored );
+		// A table moved in from Lasso, or put by the Extension, may hold ids such as uniqid( '', true ) makes, or ones with a space.
+		foreach ( array( 'g_0123456789ab', 'rating', 'A-b_9', 'x', '65f1c2a3b4d5e6.12345678', 'my row', 'a/b', "\u{e9}", str_repeat( 'a', 100 ) ) as $stored ) {
+			// Core checks a pattern as '#' . pattern . '#u' (rest_validate_json_schema_pattern); the guard's helper uses '/'.
+			$this->assertSame( 1, preg_match( '#' . str_replace( '#', '\\#', $pattern ) . '#u', $stored ), $stored );
+			foreach ( array( 'remove-table-row', 'reorder-table' ) as $name ) {
+				$input = 'remove-table-row' === $name ? array( 'row' => $stored, 'confirm' => true ) : array( 'rows' => array( $stored ) );
+				$this->assertTrue( self::accepts( $this->ability( $name ), array( 'id' => 1, 'revision' => 1 ) + $input ), "$name: $stored" );
+			}
+			$this->assertTrue( self::accepts( $this->ability( 'move-table-field' ), array( 'id' => 1, 'revision' => 1, 'row' => $stored, 'field' => 2, 'to_row' => $stored ) ), $stored );
+			$this->assertTrue( self::accepts( $this->ability( 'reorder-table' ), array( 'id' => 1, 'revision' => 1, 'cell' => array( 'row' => $stored, 'fields' => array( 1 ) ) ) ), $stored );
 		}
-		foreach ( array( '', 'a b', 'a/b', '../x', 'a.b', 'é' ) as $bad ) {
-			$this->assertSame( 0, preg_match( '/' . $pattern . '/', $bad ), $bad );
+		foreach ( array( '', "a\tb", "a\nb", "\x00", "a\x7f" ) as $bad ) {
+			$this->assertSame( 0, preg_match( '#' . $pattern . '#u', $bad ), json_encode( $bad ) );
+			$this->assertFalse( self::accepts( $this->ability( 'remove-table-row' ), array( 'id' => 1, 'revision' => 1, 'row' => $bad, 'confirm' => true ) ), json_encode( $bad ) );
 		}
-		$this->assertFalse( self::accepts( $this->ability( 'remove-table-row' ), array( 'id' => 1, 'revision' => 1, 'row' => '', 'confirm' => true ) ) );
 		$this->assertFalse( self::accepts( $this->ability( 'remove-table-row' ), array( 'id' => 1, 'revision' => 1, 'row' => str_repeat( 'a', 201 ), 'confirm' => true ) ) );
 	}
 
@@ -183,7 +200,7 @@ final class TableRowAbilitiesTest extends TestCase {
 			'add-row: confirm'            => array( 'add-table-row', $base + array( 'confirm' => true ) ),
 			'remove-row: no row'          => array( 'remove-table-row', $base + array( 'confirm' => true ) ),
 			'remove-row: empty row'       => array( 'remove-table-row', $base + array( 'row' => '', 'confirm' => true ) ),
-			'remove-row: a bad id'        => array( 'remove-table-row', $base + array( 'row' => 'a b', 'confirm' => true ) ),
+			'remove-row: a bad id'        => array( 'remove-table-row', $base + array( 'row' => "a\nb", 'confirm' => true ) ),
 			'remove-row: a number'        => array( 'remove-table-row', $base + array( 'row' => 5, 'confirm' => true ) ),
 			'remove-row: confirm string'  => array( 'remove-table-row', $base + array( 'row' => 'a', 'confirm' => 'yes' ) ),
 			'remove-row: dry_run'         => array( 'remove-table-row', $base + array( 'row' => 'a', 'dry_run' => true ) ),
@@ -196,11 +213,11 @@ final class TableRowAbilitiesTest extends TestCase {
 			'move: no to_row'             => array( 'move-table-field', $base + array( 'row' => 'a', 'field' => 2 ) ),
 			'move: no field'              => array( 'move-table-field', $base + array( 'row' => 'a', 'to_row' => 'b' ) ),
 			'move: negative position'     => array( 'move-table-field', $base + array( 'row' => 'a', 'field' => 2, 'to_row' => 'b', 'position' => -1 ) ),
-			'move: bad to_row'            => array( 'move-table-field', $base + array( 'row' => 'a', 'field' => 2, 'to_row' => 'b/c' ) ),
+			'move: bad to_row'            => array( 'move-table-field', $base + array( 'row' => 'a', 'field' => 2, 'to_row' => "b\x00c" ) ),
 			'reorder: products zero'      => array( 'reorder-table', $base + array( 'products' => array( 0 ) ) ),
 			'reorder: product duplicates' => array( 'reorder-table', $base + array( 'products' => array( 1, 1 ) ) ),
 			'reorder: a string product'   => array( 'reorder-table', $base + array( 'products' => array( '1' ) ) ),
-			'reorder: bad row id'         => array( 'reorder-table', $base + array( 'rows' => array( 'a b' ) ) ),
+			'reorder: bad row id'         => array( 'reorder-table', $base + array( 'rows' => array( "a\tb" ) ) ),
 			'reorder: row duplicates'     => array( 'reorder-table', $base + array( 'rows' => array( 'a', 'a' ) ) ),
 			'reorder: cell no fields'     => array( 'reorder-table', $base + array( 'cell' => array( 'row' => 'a' ) ) ),
 			'reorder: cell no row'        => array( 'reorder-table', $base + array( 'cell' => array( 'fields' => array( 1 ) ) ) ),
@@ -382,6 +399,104 @@ final class TableRowAbilitiesTest extends TestCase {
 		$this->assertEquals( $before, $this->kit->tables->stored );
 	}
 
+	/**
+	 * Calls an ability on a store that changes under the call: the second read of the table (the one that tells a missing row
+	 * from a missing field after a refusal) finds `$race` done first, as when another window saves in between.
+	 *
+	 * @param Closure $race Runs when the table is read the second time.
+	 */
+	private function call_while_racing( string $name, array $input, Closure $race ): mixed {
+		$inner   = $this->kit->tables;
+		$tables  = new class( $inner, $race ) implements TableRepository {
+			private int $reads = 0;
+
+			public function __construct( private TableRepository $inner, private Closure $race ) {}
+
+			public function page( SearchTerm $term, int $page, int $per_page, bool $newest = false ): TablePage {
+				return $this->inner->page( $term, $page, $per_page, $newest );
+			}
+
+			public function count(): int {
+				return $this->inner->count();
+			}
+
+			public function get( int $id ): ?Table {
+				if ( 2 === ++$this->reads ) {
+					( $this->race )();
+				}
+
+				return $this->inner->get( $id );
+			}
+
+			public function save( Table $table ): Table {
+				return $this->inner->save( $table );
+			}
+
+			public function name_taken( string $name ): bool {
+				return $this->inner->name_taken( $name );
+			}
+
+			public function delete( int $id ): void {
+				$this->inner->delete( $id );
+			}
+
+			public function product_ids(): array {
+				return $this->inner->product_ids();
+			}
+
+			public function containing( int $product ): array {
+				return $this->inner->containing( $product );
+			}
+		};
+		$service = new TableService(
+			$tables,
+			$this->kit->locations,
+			$this->kit->products,
+			new TableValues( static fn( Product $product ): string => 'https://site.test/go/' . $product->id . '/' ),
+			static fn(): FieldLibrary => FieldLibrary::from_array( array() ),
+			new GroupService( $this->kit->groups, $this->kit->products )
+		);
+		$data    = new TableData( $service );
+		foreach ( ( new TableAbilities( static fn() => $data, static fn() => null, static fn() => $service ) )->abilities() as $ability ) {
+			if ( 'affibloom/' . $name === $ability->name ) {
+				return ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( $input );
+			}
+		}
+		throw new LogicException( "$name is not defined" );
+	}
+
+	public function test_a_missing_row_is_only_told_from_the_table_that_was_refused_so_a_table_that_moved_on_answers_409(): void {
+		[ $id ] = $this->with_a_product();
+		$stored = $this->kit->tables;
+
+		$error = $this->assertRefused(
+			$this->call_while_racing( 'remove-table-row', array( 'id' => $id, 'revision' => 2, 'row' => 'nope', 'confirm' => true ), static fn() => $stored->save( $stored->stored[ $id ]->with( array( 'revision' => 3 ) ) ) ),
+			'affibloom_table_changed',
+			409
+		);
+
+		$this->assertSame( 3, $error->get_error_data()['revision'] );
+	}
+
+	public function test_a_missing_row_on_a_table_deleted_meanwhile_answers_404_table_not_found(): void {
+		[ $id ] = $this->with_a_product();
+		$stored = $this->kit->tables;
+
+		$error = $this->assertRefused(
+			$this->call_while_racing( 'add-table-row-field', array( 'id' => $id, 'revision' => 2, 'row' => 'nope', 'field' => 3 ), static fn() => $stored->delete( $id ) ),
+			'affibloom_table_not_found',
+			404
+		);
+
+		$this->assertSame( 'That table does not exist.', $error->get_error_message() );
+	}
+
+	public function test_a_missing_row_on_a_table_that_did_not_move_is_still_404_row_missing(): void {
+		[ $id ] = $this->with_a_product();
+
+		$this->assertRefused( $this->call_while_racing( 'remove-table-row-field', array( 'id' => $id, 'revision' => 2, 'row' => 'nope', 'field' => 1 ), static fn() => null ), 'affibloom_table_row_missing', 404 );
+	}
+
 	public function test_add_field_puts_the_field_in_the_row_for_every_product(): void {
 		[ $id, $product, $rows ] = $this->with_a_product();
 		$other                   = $this->kit->product( 'Two' );
@@ -471,7 +586,8 @@ final class TableRowAbilitiesTest extends TestCase {
 		$from    = $this->assertRefused( $this->call( 'move-table-field', $base + array( 'row' => 'here', 'field' => 1, 'to_row' => $rows[2] ) ), 'affibloom_table_row_missing', 404 );
 		$field   = $this->assertRefused( $this->call( 'move-table-field', $base + array( 'row' => $rows[1], 'field' => 99992, 'to_row' => $rows[2] ) ), 'affibloom_table_field_missing', 404 );
 
-		$this->assertStringContainsString( 'to_row', $same->get_error_message() );
+		// The table checks the rows only after this rule, so the message must not claim the field is in that row.
+		$this->assertSame( 'to_row is the same as row: send a different row, or use reorder-table with cell to change a field\'s place in its row.', $same->get_error_message() );
 		$this->assertStringContainsString( '"there"', $to->get_error_message() );
 		$this->assertStringContainsString( '"here"', $from->get_error_message() );
 		$this->assertSame( self::MISSING_FIELD, $field->get_error_message() );

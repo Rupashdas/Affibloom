@@ -107,6 +107,9 @@ final class TableWriteAbilitiesTest extends TestCase {
 		$create = $this->ability( 'create-table' )->description;
 		$this->assertStringContainsString( '422', $create );
 		$this->assertStringContainsString( 'affibloom_invalid_field', $create );
+		// A percent sign before a hyphen reads as a printf spec to the string extractor, which then wants a translators comment.
+		$this->assertStringContainsString( 'percent codes', $create );
+		$this->assertStringNotContainsString( '%', $create );
 	}
 
 	public function test_the_schemas_accept_valid_input(): void {
@@ -322,7 +325,7 @@ final class TableWriteAbilitiesTest extends TestCase {
 
 	public function test_the_descriptions_name_the_title_cleaning_and_the_code_of_the_no_setting_refusal(): void {
 		$create = $this->ability( 'create-table' )->description;
-		foreach ( array( 'tags, line breaks and %-codes removed', 'spaces collapsed' ) as $words ) {
+		foreach ( array( 'tags, line breaks and percent codes removed', 'spaces collapsed' ) as $words ) {
 			$this->assertStringContainsString( $words, $create, $words );
 		}
 		$this->assertStringNotContainsString( 'spaces trimmed', $create );

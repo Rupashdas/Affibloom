@@ -15,6 +15,7 @@ use Affibloom\Application\Tables\TableService;
 use Affibloom\Domain\Fields\FieldType;
 use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Domain\Table\Table;
+use Affibloom\Domain\Table\TableChanged;
 use Affibloom\Domain\Table\TablePage;
 use Affibloom\Domain\Table\TableRuleBroken;
 use Affibloom\Domain\Table\TableStyle;
@@ -56,11 +57,12 @@ final class TableAbilities implements AbilityDefinitions {
 	private const TITLE_MAX = 10000;
 
 	/**
-	 * What a row's id may be: the letters, digits, underscores and hyphens the REST routes take (`[A-Za-z0-9_-]+`), so every id
-	 * a table can hold is reachable. Ids this plugin makes are "g_" and twelve hex digits; a table moved in from elsewhere may
-	 * hold others of the same kind.
+	 * What a row's id may be: any text without control characters. Ids are only looked up by exact match, never made from input,
+	 * and printed escaped, so nothing narrower is needed; and a table moved in from Lasso (which copies its own ids) or put by
+	 * the Extension (which does not check them) may hold ids with a dot or a space, which the agent must still be able to name.
+	 * Ids this plugin makes are "g_" and twelve hex digits. The pattern has no "/" or "#", so core's delimiters need no escaping.
 	 */
-	private const ROW_PATTERN = '^[A-Za-z0-9_-]+$';
+	private const ROW_PATTERN = '^[^\x00-\x1f\x7f]+$';
 
 	/** The most characters a row's id may have in a call: the ability's own limit, far above any id seen. */
 	private const ROW_MAX = 200;
@@ -348,7 +350,7 @@ final class TableAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/create-table',
 			__( 'Create a comparison table', 'affibloom' ),
-			__( 'Makes a new, empty comparison table, as the Tables screen\'s Create Table does. Send title (required) and, if you like, style: column (the default) or row. The title is cleaned as the screen cleans it (tags, line breaks and %-codes removed, spaces collapsed and trimmed); a title that is blank once cleaned is refused with 422 (code affibloom_invalid_field, the message under title) and nothing is made. A title may be at most 10,000 characters, and a longer one is refused with 400 (code ability_invalid_input). Answers the new table\'s id and its revision. Add products with add-table-products.', 'affibloom' ), // phpcs:ignore WordPress.WP.I18n.MissingTranslatorsComment -- "%-codes" is text for the agent, not a placeholder.
+			__( 'Makes a new, empty comparison table, as the Tables screen\'s Create Table does. Send title (required) and, if you like, style: column (the default) or row. The title is cleaned as the screen cleans it (tags, line breaks and percent codes removed, spaces collapsed and trimmed); a title that is blank once cleaned is refused with 422 (code affibloom_invalid_field, the message under title) and nothing is made. A title may be at most 10,000 characters, and a longer one is refused with 400 (code ability_invalid_input). Answers the new table\'s id and its revision. Add products with add-table-products.', 'affibloom' ),
 			Category::Tables,
 			new Annotations( false, false, false, false ),
 			array(
@@ -819,28 +821,51 @@ final class TableAbilities implements AbilityDefinitions {
 	/**
 	 * One builder write on rows, with a missing row answered 404 `affibloom_table_row_missing`. The table's rule says
 	 * `group_missing` or, for a field, `field_missing`, and REST answers `affibloom_table_field_missing` for both; a field
-	 * that is not in an existing row keeps that code.
+	 * that is not in an existing row keeps that code. The table is read again to tell which, so it counts only if it is still
+	 * the table the write was refused on: one that moved on answers 409 and one that is gone answers 404, as every write does.
 	 *
-	 * @param TableService $service The service.
-	 * @param int          $id      The table.
-	 * @param list<string> $rows    The rows the write names, to tell a missing row from a missing field.
-	 * @param Closure      $write   The write: `fn(): ?Table`.
-	 * @throws AbilityFailure 404 `affibloom_table_row_missing` for a row the table does not have, or for the first row when it is to be removed.
+	 * @param TableService $service  The service.
+	 * @param int          $id       The table.
+	 * @param int          $revision The revision the call sent.
+	 * @param list<string> $rows     The rows the write names, to tell a missing row from a missing field.
+	 * @param Closure      $write    The write: `fn(): ?Table`.
+	 * @throws AbilityFailure 404 `affibloom_table_row_missing` for a row the table does not have, or for the first row when it is to be removed; 404 `affibloom_table_not_found` or 409 `affibloom_table_changed` (with `data.revision`) when the table is gone or has moved on by the second read.
 	 * @throws TableRuleBroken The write's other refusals, for `Errors::from`.
 	 */
-	private static function row_write( TableService $service, int $id, array $rows, Closure $write ): Table {
+	private static function row_write( TableService $service, int $id, int $revision, array $rows, Closure $write ): Table {
 		try {
 			return TableRevision::write( $service, $id, $write );
 		} catch ( TableRuleBroken $broken ) {
-			$table = in_array( $broken->rule, array( 'group_missing', 'field_missing' ), true ) ? $service->get( $id ) : null;
-			$gone  = null === $table ? array() : array_values( array_diff( $rows, array_column( $table->groups, 'id' ) ) );
-			$held  = null !== $table && array() === $gone && 'group_missing' === $broken->rule && array() !== $rows;
-			if ( array() === $gone && ! $held ) {
-				throw $broken;
-			}
-
-			throw self::row_missing( $gone[0] ?? $rows[0], $held ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			throw self::row_refusal( $service, $id, $revision, $rows, $broken ) ?? $broken; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 		}
+	}
+
+	/**
+	 * What a refused row write is answered with, or null to answer the table's own refusal.
+	 *
+	 * @param TableService    $service  The service.
+	 * @param int             $id       The table.
+	 * @param int             $revision The revision the call sent.
+	 * @param list<string>    $rows     The rows the write names.
+	 * @param TableRuleBroken $broken What the table refused with.
+	 */
+	private static function row_refusal( TableService $service, int $id, int $revision, array $rows, TableRuleBroken $broken ): ?AbilityFailure {
+		if ( ! in_array( $broken->rule, array( 'group_missing', 'field_missing' ), true ) ) {
+			return null;
+		}
+		$table = $service->get( $id );
+		if ( null === $table ) {
+			return TableRevision::gone();
+		}
+		if ( $table->revision !== $revision ) {
+			$failure = Errors::from( new TableChanged( 'This table was changed in another window.' ) );
+
+			return null === $failure ? null : new AbilityFailure( $failure->error_code, $failure->getMessage(), $failure->status, $failure->data + array( 'revision' => $table->revision ) );
+		}
+		$gone = array_values( array_diff( $rows, array_column( $table->groups, 'id' ) ) );
+		$held = array() === $gone && 'group_missing' === $broken->rule && array() !== $rows;
+
+		return array() === $gone && ! $held ? null : self::row_missing( $gone[0] ?? $rows[0], $held );
 	}
 
 	/**
@@ -918,7 +943,7 @@ final class TableAbilities implements AbilityDefinitions {
 				$service = ( $this->tables )();
 				$id      = (int) ( $input['id'] ?? 0 );
 				$row     = (string) ( $input['row'] ?? '' );
-				$table   = self::row_write( $service, $id, array( $row ), static fn(): ?Table => $service->remove_group( $id, (int) ( $input['revision'] ?? 0 ), $row ) );
+				$table   = self::row_write( $service, $id, (int) ( $input['revision'] ?? 0 ), array( $row ), static fn(): ?Table => $service->remove_group( $id, (int) ( $input['revision'] ?? 0 ), $row ) );
 
 				return array( 'revision' => $table->revision );
 			},
@@ -956,7 +981,7 @@ final class TableAbilities implements AbilityDefinitions {
 				$service = ( $this->tables )();
 				$id      = (int) ( $input['id'] ?? 0 );
 				$row     = (string) ( $input['row'] ?? '' );
-				$table   = self::row_write( $service, $id, array( $row ), static fn(): ?Table => $service->add_field( $id, (int) ( $input['revision'] ?? 0 ), $row, (int) ( $input['field'] ?? 0 ) ) );
+				$table   = self::row_write( $service, $id, (int) ( $input['revision'] ?? 0 ), array( $row ), static fn(): ?Table => $service->add_field( $id, (int) ( $input['revision'] ?? 0 ), $row, (int) ( $input['field'] ?? 0 ) ) );
 
 				return array( 'revision' => $table->revision );
 			},
@@ -992,7 +1017,7 @@ final class TableAbilities implements AbilityDefinitions {
 				$service = ( $this->tables )();
 				$id      = (int) ( $input['id'] ?? 0 );
 				$row     = (string) ( $input['row'] ?? '' );
-				$table   = self::row_write( $service, $id, array( $row ), static fn(): ?Table => $service->remove_field( $id, (int) ( $input['revision'] ?? 0 ), $row, (int) ( $input['field'] ?? 0 ) ) );
+				$table   = self::row_write( $service, $id, (int) ( $input['revision'] ?? 0 ), array( $row ), static fn(): ?Table => $service->remove_field( $id, (int) ( $input['revision'] ?? 0 ), $row, (int) ( $input['field'] ?? 0 ) ) );
 
 				return array( 'revision' => $table->revision );
 			},
@@ -1036,10 +1061,10 @@ final class TableAbilities implements AbilityDefinitions {
 				$row     = (string) ( $input['row'] ?? '' );
 				$to      = (string) ( $input['to_row'] ?? '' );
 				try {
-					$table = self::row_write( $service, $id, array( $row, $to ), static fn(): ?Table => $service->move_field( $id, (int) ( $input['revision'] ?? 0 ), $row, (int) ( $input['field'] ?? 0 ), $to, (int) ( $input['position'] ?? 0 ) ) );
+					$table = self::row_write( $service, $id, (int) ( $input['revision'] ?? 0 ), array( $row, $to ), static fn(): ?Table => $service->move_field( $id, (int) ( $input['revision'] ?? 0 ), $row, (int) ( $input['field'] ?? 0 ), $to, (int) ( $input['position'] ?? 0 ) ) );
 				} catch ( TableRuleBroken $broken ) {
 					if ( 'field_exists' === $broken->rule ) {
-						throw new AbilityFailure( 'affibloom_table_field_exists', __( 'to_row is the row the field is in already. Send a different row, or use reorder-table with cell to change its place in the row.', 'affibloom' ), 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						throw new AbilityFailure( 'affibloom_table_field_exists', __( 'to_row is the same as row: send a different row, or use reorder-table with cell to change a field\'s place in its row.', 'affibloom' ), 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 					}
 					throw $broken;
 				}
@@ -1124,7 +1149,7 @@ final class TableAbilities implements AbilityDefinitions {
 				$service = ( $this->tables )();
 				$id      = (int) ( $input['id'] ?? 0 );
 				try {
-					$table = self::row_write( $service, $id, 'cell' === $ways[0] ? array( (string) ( $cell['row'] ?? '' ) ) : array(), static fn(): ?Table => $service->order( $id, (int) ( $input['revision'] ?? 0 ), $order ) );
+					$table = self::row_write( $service, $id, (int) ( $input['revision'] ?? 0 ), 'cell' === $ways[0] ? array( (string) ( $cell['row'] ?? '' ) ) : array(), static fn(): ?Table => $service->order( $id, (int) ( $input['revision'] ?? 0 ), $order ) );
 				} catch ( TableRuleBroken $broken ) {
 					if ( 'invalid_order' === $broken->rule ) {
 						throw new AbilityFailure( 'affibloom_table_invalid_order', __( 'The list is not what the table has now: it must hold every product, row or field of that row the table has, each once, and no other. Read the table again with get-table.', 'affibloom' ), 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
@@ -1152,7 +1177,7 @@ final class TableAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/set-table-cell',
 			__( 'Set a cell of a table', 'affibloom' ),
-			__( 'Sets one cell of a comparison table: what one product shows for one field. Send id, revision (from get-table), product (one in the table), field (one that is in a row of the table) and exactly one of value or button. Both or neither is refused with 400 (code affibloom_invalid_input), and so is value for a button field (a Primary Button or Secondary Button; get-table gives their kind as button) or button for any other kind; nothing is written. value is cleaned as the builder cleans it, by the field\'s kind, and trimmed: a rating becomes a number from 1 to 5 with one decimal (what is not a number becomes empty); a Number loses its tags and extra spaces; an image becomes an address; a Price keeps only the price tags (b, strong, i, em, u, s, strike, p, br and span, with style and class) with <script> and <style> blocks removed and rgb colours turned to hex; long text and lists lose their empty lines; any other kind keeps the HTML a post may hold. An empty value clears the cell. A value may be at most 10,000 characters, a limit of this ability, and a longer one is refused with 400 (code ability_invalid_input). button is {text, url}: text is required and keeps the HTML a post may hold; url is an address, required for a Secondary Button, while a Primary Button always goes to the product\'s own link and its url is ignored. A button with no text, or a Secondary Button with no address, is refused with 422 (code affibloom_invalid_field, the message under button_text or button_url), as the builder refuses it. A cell the table does not have (the product is not in the table, or the field is in no row or does not exist) is refused with 404 (code affibloom_table_cell_missing). Only this cell changes. A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. An unknown table is refused with 404 (code affibloom_table_not_found), and a wrong type or a number below its minimum with 400 (code ability_invalid_input). Answers the new revision and the value as stored; for a button, value is its text and url its address.', 'affibloom' ),
+			__( 'Sets one cell of a comparison table: what one product shows for one field. Send id, revision (from get-table), product (one in the table), field (one that is in a row of the table) and exactly one of value or button. Both or neither is refused with 400 (code affibloom_invalid_input), and so is value for a button field (a Primary Button or Secondary Button; get-table gives their kind as button) or button for any other kind; nothing is written. value is cleaned as the builder cleans it, by the field\'s kind, and trimmed: a rating becomes a number from 1 to 5 with one decimal (what is not a number becomes empty); a Number loses its tags and extra spaces; an image becomes an address; a Price keeps only the price tags (b, strong, i, em, u, s, strike, p, br and span, with style and class) with <script> and <style> blocks removed and rgb colours turned to hex; long text and lists lose their empty lines; any other kind keeps the HTML a post may hold. An empty value clears the cell. A value may be at most 10,000 characters, a limit of this ability, and a longer one is refused with 400 (code ability_invalid_input). button is {text, url}: text is required and keeps the HTML a post may hold; url is an address, required for a Secondary Button, for a Primary Button url is the address the cell keeps, and readers always go to the product\'s current link. A button with no text, or a Secondary Button with no address, is refused with 422 (code affibloom_invalid_field, the message under button_text or button_url), as the builder refuses it. The field, the shape of value or button, and a button\'s text and address are checked before the table is looked up: with an unknown table, or a table that has changed, a call whose field or shape is wrong is refused with that 400 or 422 rather than 404 (code affibloom_table_not_found) or 409. A cell the table does not have (the product is not in the table, or the field is in no row or does not exist) is refused with 404 (code affibloom_table_cell_missing). Only this cell changes. A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. An unknown table is refused with 404 (code affibloom_table_not_found), and a wrong type or a number below its minimum with 400 (code ability_invalid_input). Answers the new revision and the value as stored; for a button, value is its text and url its address.', 'affibloom' ),
 			Category::Tables,
 			new Annotations( false, false, true, false ),
 			array(
@@ -1181,7 +1206,7 @@ final class TableAbilities implements AbilityDefinitions {
 							'url'  => array(
 								'type'        => 'string',
 								'maxLength'   => TableCellInput::BUTTON_URL_MAX,
-								'description' => __( 'The address of a Secondary Button (required for it); a Primary Button keeps the product\'s own link and ignores this.', 'affibloom' ),
+								'description' => __( 'The address of a Secondary Button (required for it). For a Primary Button it is the address the cell keeps; readers always go to the product\'s current link.', 'affibloom' ),
 							),
 						),
 						'required'             => array( 'text' ),
