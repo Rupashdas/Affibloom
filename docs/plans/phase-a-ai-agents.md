@@ -788,7 +788,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
 | C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), `ffcaa29` (AG49), `3b37e73` (AG49 review fixes) | 3,613 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.8 System | Done | 3 of 3 | 5 of 5 | `c39cc18` (AG50), `3d8a737` (AG50 review fixes), `496968a` (AG51), `eb22cbe` (AG51 review fixes), AG52 (hash in the next commit) | 3,811 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.8 System | Done | 3 of 3 | 5 of 5 | `c39cc18` (AG50), `3d8a737` (AG50 review fixes), `496968a` (AG51), `eb22cbe` (AG51 review fixes), `5cc70e9` (AG52), AG52 review fixes (hash in the next commit) | 3,811 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
 

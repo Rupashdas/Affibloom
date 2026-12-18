@@ -286,7 +286,7 @@ final class NoticeAbilitiesTest extends TestCase {
 		)[ $notice ];
 		$this->assertSame( array( $service ), $this->built );
 		if ( str_starts_with( $notice, 'intro_' ) ) {
-			$this->assertCount( 1, $this->settings->get()->list( 'education_hidden' ) );
+			$this->assertSame( array( substr( $notice, 6 ) ), $this->settings->get()->list( 'education_hidden' ), 'each intro notice hides its own box' );
 		} else {
 			$this->assertCount( 1, $this->writes, 'one write' );
 		}
