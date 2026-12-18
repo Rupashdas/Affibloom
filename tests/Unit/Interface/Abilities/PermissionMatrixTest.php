@@ -124,6 +124,9 @@ final class PermissionMatrixTest extends TestCase {
 		'affibloom/set-table-cell'             => 'P',
 		'affibloom/list-opportunities'         => 'P',
 		'affibloom/list-posts-using-affibloom' => 'P',
+		'affibloom/set-opportunity-dismissed'  => 'P',
+		'affibloom/assign-opportunity-product' => 'P',
+		'affibloom/create-products-from-detected-links' => 'P',
 		'affibloom/resolve-cloaked-link'       => 'P',
 		'affibloom/detect-affiliate-network'   => 'P',
 		'affibloom/inspect-post-links'         => 'P',
@@ -154,10 +157,20 @@ final class PermissionMatrixTest extends TestCase {
 
 	/**
 	 * The input an ability's permission callback needs to answer at all: dismiss-product-alert also asks for the right to
-	 * edit the product, so it names a post every person in the matrix may edit (the Author's own).
+	 * edit the product, and the two opportunity writes for the right to edit the post the link is in (named here by post and
+	 * url; the row form needs the link index and is tested in ContentWriteAbilitiesTest), so each names a post every person in
+	 * the matrix may edit (the Author's own).
 	 */
 	private const INPUT = array(
-		'affibloom/dismiss-product-alert' => array( 'id' => self::AUTHORS_POST ),
+		'affibloom/dismiss-product-alert'      => array( 'id' => self::AUTHORS_POST ),
+		'affibloom/set-opportunity-dismissed'  => array(
+			'post' => self::AUTHORS_POST,
+			'url'  => 'https://shop.example/boots',
+		),
+		'affibloom/assign-opportunity-product' => array(
+			'post' => self::AUTHORS_POST,
+			'url'  => 'https://shop.example/boots',
+		),
 	);
 
 	/** @var array<string, bool> What the acting user holds. */
@@ -236,7 +249,7 @@ final class PermissionMatrixTest extends TestCase {
 
 		$this->assertSame( array(), array_values( array_diff( $names, array_keys( self::MATRIX ) ) ), 'An ability with no row in the permission matrix' );
 		$this->assertSame( array(), array_values( array_diff( array_keys( self::MATRIX ), $names ) ), 'A row for an ability that is not registered' );
-		$this->assertCount( 75, $names );
+		$this->assertCount( 78, $names );
 		foreach ( self::MATRIX as $name => $level ) {
 			$this->assertArrayHasKey( $level, self::LEVELS, $name );
 		}
@@ -253,7 +266,7 @@ final class PermissionMatrixTest extends TestCase {
 				++$checked;
 			}
 		}
-		$this->assertSame( 75 * 3, $checked );
+		$this->assertSame( 78 * 3, $checked );
 	}
 
 	public function test_a_person_with_no_right_at_all_is_refused_everything(): void {
@@ -332,6 +345,29 @@ final class PermissionMatrixTest extends TestCase {
 		$this->assertFalse( ( $ability->permission )( array() ) );
 		$this->act_as( self::ADMIN );
 		$this->assertTrue( ( $ability->permission )( array( 'id' => self::OTHERS_POST ) ) );
+	}
+
+	/**
+	 * The two opportunity writes also ask for the right to edit the post the link is in: an Author who holds P (Permission =
+	 * Author) may not dismiss or tie a link in someone else's post.
+	 * (With a row instead of a post the check finds the post through the link index: ContentWriteAbilitiesTest.)
+	 */
+	public function test_the_opportunity_writes_also_ask_for_the_right_to_edit_the_post_the_link_is_in(): void {
+		foreach ( array( 'affibloom/set-opportunity-dismissed', 'affibloom/assign-opportunity-product' ) as $name ) {
+			$ability = self::registered()[ $name ];
+			$link    = static fn( int $post ): array => array(
+				'post' => $post,
+				'url'  => 'https://shop.example/boots',
+			);
+
+			$this->act_as( self::AUTHOR, 'author' );
+			$this->assertTrue( ( $ability->permission )( $link( self::AUTHORS_POST ) ), $name );
+			$this->assertFalse( ( $ability->permission )( $link( self::OTHERS_POST ) ), $name );
+			$this->act_as( self::EDITOR, 'editor' );
+			$this->assertTrue( ( $ability->permission )( $link( self::OTHERS_POST ) ), $name );
+			$this->act_as( self::EDITOR );
+			$this->assertFalse( ( $ability->permission )( $link( self::OTHERS_POST ) ), $name . ' for an Editor while Permission is Administrator' );
+		}
 	}
 
 	/**

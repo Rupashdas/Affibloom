@@ -306,6 +306,22 @@ final class ErrorsTest extends TestCase {
 		$this->assertSame( array( 'affibloom_amazon_unavailable', 503, Messages::for_reason( 'amazon_unavailable' ) ), array( $unavailable->error_code, $unavailable->status, $unavailable->getMessage() ) );
 	}
 
+	public function test_the_opportunity_refusals_are_what_the_opportunities_controller_answers(): void {
+		$gone = Errors::location_gone();
+		$this->assertSame( array( 'affibloom_location_gone', 'This link is no longer on the page.', 404, array() ), array( $gone->error_code, $gone->getMessage(), $gone->status, $gone->data ) );
+		$tied = Errors::tied_in_content();
+		$this->assertSame( array( 'affibloom_tied_in_content', "This link is in the post's content; edit the post to change it.", 409, array() ), array( $tied->error_code, $tied->getMessage(), $tied->status, $tied->data ) );
+		$product = Errors::invalid_product();
+		$this->assertSame( array( 'affibloom_invalid_product', 'Choose a published product.', 422, array() ), array( $product->error_code, $product->getMessage(), $product->status, $product->data ) );
+	}
+
+	public function test_the_two_detection_refusals_are_409s_with_their_own_codes(): void {
+		$off = Errors::auto_detect_off();
+		$this->assertSame( array( 'affibloom_auto_detect_off', 409 ), array( $off->error_code, $off->status ) );
+		$busy = Errors::detection_running();
+		$this->assertSame( array( 'affibloom_busy', 409 ), array( $busy->error_code, $busy->status ), 'RateGuard answers the same code with a 429 for full job slots' );
+		$this->assertNotSame( $off->getMessage(), $busy->getMessage() );
+	}
 	public function test_a_plain_invalid_argument_is_not_in_the_map(): void {
 		$this->assertNull( Errors::from( new InvalidArgumentException( 'name: required' ) ) );
 	}

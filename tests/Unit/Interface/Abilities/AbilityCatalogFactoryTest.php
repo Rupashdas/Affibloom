@@ -76,6 +76,9 @@ final class AbilityCatalogFactoryTest extends TestCase {
 		'affibloom/preview-location',
 		'affibloom/list-opportunities',
 		'affibloom/list-posts-using-affibloom',
+		'affibloom/set-opportunity-dismissed',
+		'affibloom/assign-opportunity-product',
+		'affibloom/create-products-from-detected-links',
 		'affibloom/detect-affiliate-network',
 		'affibloom/resolve-cloaked-link',
 		'affibloom/inspect-post-links',
@@ -111,10 +114,10 @@ final class AbilityCatalogFactoryTest extends TestCase {
 		return new AbilityCatalogFactory( ...$arguments );
 	}
 
-	public function test_the_catalog_lists_the_75_abilities_in_order(): void {
+	public function test_the_catalog_lists_the_78_abilities_in_order(): void {
 		$names = array_map( static fn( Ability $ability ): string => $ability->name, self::factory()->create()->all() );
 
-		$this->assertCount( 75, $names );
+		$this->assertCount( 78, $names );
 		$this->assertSame( self::NAMES, $names );
 	}
 

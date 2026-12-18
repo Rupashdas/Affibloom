@@ -9,8 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Cron;
 
-use Affibloom\Application\Monetize\AffiliateDetector;
-use Affibloom\Application\Upgrade\UpgradeLock;
+use Affibloom\Application\Monetize\AutoDetectRun;
 use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Interface\Hooks\AutoDetectHooks;
 use Affibloom\Module;
@@ -24,7 +23,7 @@ use Affibloom\Module;
 final class AutoDetectCron implements Module {
 
 	/** Links a run takes (Lasso's batch). */
-	public const BATCH = 100;
+	public const BATCH = AutoDetectRun::BATCH;
 
 	/**
 	 * Every hook this module schedules, for the CronRegistry deactivation clears.
@@ -36,11 +35,10 @@ final class AutoDetectCron implements Module {
 	/**
 	 * Builds the module.
 	 *
-	 * @param AffiliateDetector  $detector The detector, which makes the products.
-	 * @param UpgradeLock        $lock     One run at a time.
-	 * @param SettingsRepository $settings The site's settings.
+	 * @param AutoDetectRun      $run      One run: the setting check, the lock and the batch (shared with the ability that starts a run).
+	 * @param SettingsRepository $settings The site's settings, for the daily event.
 	 */
-	public function __construct( private AffiliateDetector $detector, private UpgradeLock $lock, private SettingsRepository $settings ) {}
+	public function __construct( private AutoDetectRun $run, private SettingsRepository $settings ) {}
 
 	/**
 	 * Hooks into WordPress.
@@ -55,14 +53,7 @@ final class AutoDetectCron implements Module {
 	 * Makes the products, one run at a time.
 	 */
 	public function run(): void {
-		if ( ! $this->on() || ! $this->lock->acquire() ) {
-			return;
-		}
-		try {
-			$this->detector->create_products( self::BATCH, fn(): bool => $this->on() );
-		} finally {
-			$this->lock->release();
-		}
+		$this->run->run();
 	}
 
 	/**

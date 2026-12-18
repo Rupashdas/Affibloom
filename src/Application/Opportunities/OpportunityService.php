@@ -11,6 +11,7 @@ namespace Affibloom\Application\Opportunities;
 
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Domain\LinkIndex\LinkLocationRepository;
+use Affibloom\Domain\LinkIndex\LocationKey;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Domain\Opportunity\ContentFilter;
 use Affibloom\Domain\Opportunity\OpportunityPage;
@@ -92,6 +93,27 @@ final class OpportunityService {
 	 */
 	public function host_of( int $row ): int {
 		return $this->locations->find( $row )->host_id ?? 0;
+	}
+
+	/**
+	 * The row of a post's link, for an agent that names it by post and address (Task AG41): the first place the post holds
+	 * the link (the lowest row ID), found as the Extension API finds a post's link (the address without its trailing
+	 * slashes). Another place of the same link is named by its own row ID.
+	 *
+	 * @param int    $post The host post.
+	 * @param string $url  The link as the list shows it.
+	 * @return int|null The row's ID; null when the index has no such link in that post.
+	 */
+	public function row_for( int $post, string $url ): ?int {
+		$md5  = LocationKey::md5( $url );
+		$rows = array();
+		foreach ( $this->locations->host_links( $post ) as $key => $link ) {
+			if ( str_contains( (string) $key, $md5 ) ) {
+				$rows[] = $link['id'];
+			}
+		}
+
+		return array() === $rows ? null : min( $rows );
 	}
 
 	/**

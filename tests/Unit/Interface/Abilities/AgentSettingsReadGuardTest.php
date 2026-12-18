@@ -547,6 +547,8 @@ final class AgentSettingsReadGuardTest extends TestCase {
 		$this->assertContains( 'affibloom/get-schema-preview', $extra );
 		$this->assertContains( 'affibloom/inspect-post-links', $extra );
 		$this->assertContains( 'affibloom/dismiss-product-alert', $extra );
+		$this->assertContains( 'affibloom/set-opportunity-dismissed', $extra );
+		$this->assertContains( 'affibloom/assign-opportunity-product', $extra );
 		foreach ( array(
 			'affibloom/render-display'     => array( 'post_id' => 5 ),
 			'affibloom/get-schema-preview' => array(
@@ -579,12 +581,19 @@ final class AgentSettingsReadGuardTest extends TestCase {
 	}
 
 	/**
-	 * What to call an ability's permission callback with: dismiss-product-alert answers only for a product it is given.
+	 * What to call an ability's permission callback with: dismiss-product-alert answers only for a product it is given, and the opportunity writes only for a post and url.
 	 *
 	 * @param string $name The ability.
 	 * @return array<string, mixed>
 	 */
 	private static function input( string $name ): array {
+		if ( in_array( $name, array( 'affibloom/set-opportunity-dismissed', 'affibloom/assign-opportunity-product' ), true ) ) {
+			return array(
+				'post' => 5,
+				'url'  => 'https://shop.example/boots',
+			);
+		}
+
 		return self::needs_a_post( $name ) ? array( 'id' => 5 ) : array();
 	}
 
@@ -594,7 +603,7 @@ final class AgentSettingsReadGuardTest extends TestCase {
 	 * @param string $name The ability.
 	 */
 	private static function needs_a_post( string $name ): bool {
-		return 'affibloom/dismiss-product-alert' === $name;
+		return in_array( $name, array( 'affibloom/dismiss-product-alert', 'affibloom/set-opportunity-dismissed', 'affibloom/assign-opportunity-product' ), true );
 	}
 
 	/**

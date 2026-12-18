@@ -17,6 +17,7 @@ use Affibloom\Application\Monetize\AffiliateDetector;
 use Affibloom\Application\Monetize\AmazonImport;
 use Affibloom\Application\Monetize\AmazonImportStatusService;
 use Affibloom\Application\Monetize\AmazonShortLinks;
+use Affibloom\Application\Monetize\AutoDetectRun;
 use Affibloom\Application\Monetize\NetworkDetection;
 use Affibloom\Application\Exports\CsvBuilder;
 use Affibloom\Application\Opportunities\ContentExport;
@@ -1138,6 +1139,8 @@ final class Plugin {
 					product_restore: static fn(): ProductRestore => new ProductRestore( new PostTypeProductRepository() ),
 					variant_service: static fn(): VariantService => $variants,
 					alert_dismissal: fn(): AlertDismissal => $this->alert_dismissal(),
+					opportunity_service: fn(): OpportunityService => $this->opportunity_service(),
+					auto_detect_run: fn(): AutoDetectRun => $this->auto_detect_run( $products ),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(
@@ -1175,7 +1178,7 @@ final class Plugin {
 			// F35 R27, D16 (Task AM6): partner tags found in posts join the whitelist.
 			new TrackingIdHooks( new TrackingIdLearning( $this->settings_repository() ) ),
 			// F35 R13, D5 (Task C2C): products for detected links, in the background.
-			new AutoDetectCron( $this->affiliate_detector( $products ), new OptionLock( 'affibloom_auto_detect_lock', 5 * 60 ), $this->settings_repository() ),
+			new AutoDetectCron( $this->auto_detect_run( $products ), $this->settings_repository() ),
 			// F35 R24, R25, D11 (Task AM1): products for the Amazon links in posts, every five minutes while on.
 			new AmazonImportCron( new AmazonImport( new TableLinkLocationRepository(), $products, new PostTypeProductRepository(), new AmazonShortLinks( new TableAmazonShortLinkRepository(), new LinkResolver( new WpPageFetcher() ) ), new TrackingIdLearning( $this->settings_repository() ) ), new AmazonImportSchedule(), new OptionLock( 'affibloom_amazon_import_lock', 5 * 60 ), $this->settings_repository() ),
 			new ElementorWidget( plugin_dir_path( $this->file ), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $editor_assets, $box_assets ),
@@ -1359,6 +1362,15 @@ final class Plugin {
 	 */
 	private function affiliate_detector( ProductService $products ): AffiliateDetector {
 		return new AffiliateDetector( $this->networks(), new TableDetectedLinkRepository(), $products );
+	}
+
+	/**
+	 * One run of Auto-Detect (Task AG41): the cron's and the ability's, behind the same five-minute lock option.
+	 *
+	 * @param ProductService $products The add path.
+	 */
+	private function auto_detect_run( ProductService $products ): AutoDetectRun {
+		return new AutoDetectRun( $this->affiliate_detector( $products ), new OptionLock( 'affibloom_auto_detect_lock', 5 * 60 ), $this->settings_repository() );
 	}
 
 	/**

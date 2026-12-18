@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 75 of 106 built (39 reads, 36 of 67 writes). Next: C.5, AG41.**
+**Abilities: 78 of 106 built (39 reads, 39 of 67 writes). Next: C.5, AG42.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -784,8 +784,8 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.2 Products | Done, approved 2026-12-19 | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.3 Groups, fields, views | Done, approved 2026-12-19 | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), `28945e2` (AG36 fixes), `4567378` (`delete-field` table check, after approval) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.4 Tables | Built; review fixes may follow | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), AG40 (hash in the next commit) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
+| C.4 Tables | Done, waiting for approval | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), `ae99ca4` (AG40), `341a4a3` (table review fixes) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.5 Content and link health | In progress | 1 of 2 (AG41) | 3 of 5 | AG41 (hash in the next commit) | 3,209 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
 | C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
 | C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
@@ -1273,7 +1273,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG41: Opportunities — `set-opportunity-dismissed`, `assign-opportunity-product`, `create-products-from-detected-links`
 
-- [ ] Done
+- [x] Done
 
 **Files:**
 - `OpportunityService`: new `row_for( int $post, string $url ): ?int`. `OpportunityAccess::tie/untie/dismiss` are unchanged. They are the migration operations: a link tied by post and URL across every row it has, without the screen's published-product and in-content rules. The Migrator's link conversion and its revert call them. The abilities use the screen's rules through `OpportunityService`.
@@ -1296,6 +1296,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 - `create-products-from-detected-links`:
   - **Annotations:** W O Q, background; P.
   - **Output:** `created`, `quota_left_today`. 409 `affibloom_busy` when locked; 409 `affibloom_auto_detect_off` when the setting is off.
+
+**As built (differences from the text above):** the three abilities are in a new `Definitions/ContentWriteAbilities.php`, registered after `ContentAbilities`. The row permission is a closure there (`Permissions.php` is unchanged): the products right first, then with `row` the host post through `OpportunityService::host_of( row )` and `edit_post` on it; a row that does not exist is refused by the permission check (403), where REST answers 404. With `post` + `url` it is `Permissions::products_and_edit_post( 'post' )`, and `OpportunityService::row_for( post, url )` (the lowest row of that link in the post; to act on another place of the same link, send its `row`) runs in execute: no matching row is 404 `affibloom_location_gone`. A call naming its place wrongly (both, neither, or `post` without `url`) passes permission and is 400 `affibloom_invalid_input` before anything is read. `assign-opportunity-product` with `product` 0 undoes, as REST's DELETE does. Refusals use REST's codes and messages through new `Errors` factories (404 `affibloom_location_gone`, 409 `affibloom_tied_in_content`, 422 `affibloom_invalid_product`). `create-products-from-detected-links` shares `AutoDetectRun` with the cron (setting, 5-minute `OptionLock`, batch of 100); it answers 409 `affibloom_auto_detect_off` or 409 `affibloom_busy` (another detection run holds the lock), after `RateGuard`'s 429 `affibloom_quota_low`, 429 `affibloom_busy` (job slots full) or 429 `affibloom_rate_limited`; the description tells the two `affibloom_busy` apart. Like the cron, it takes no job slot while running. REST controllers and `OpportunityAccess` are unchanged and pinned by `OpportunitiesControllerWriteTest` and `OpportunityAccessTest`; `AutoDetectCron` is pinned by `AutoDetectCronTest`. The same commit corrects the guide's table wording from the AG39 review (the first row cannot be removed; two or more of `reorder-table`'s keys is a 400).
 
 **Commit:** "Let AI agents act on link opportunities"
 

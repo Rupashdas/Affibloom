@@ -11,6 +11,7 @@ namespace Affibloom\Interface\Abilities;
 
 use Affibloom\Interface\Abilities\Definitions\AmazonAbilities;
 use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
+use Affibloom\Interface\Abilities\Definitions\ContentWriteAbilities;
 use Affibloom\Interface\Abilities\Definitions\DisplayAbilities;
 use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
@@ -80,6 +81,8 @@ final class AbilityCatalogFactory {
 	 * @param Closure $product_restore    Closure(): ProductRestore.
 	 * @param Closure $variant_service    Closure(): VariantService.
 	 * @param Closure $alert_dismissal    Closure(): AlertDismissal.
+	 * @param Closure $opportunity_service Closure(): OpportunityService.
+	 * @param Closure $auto_detect_run    Closure(): AutoDetectRun.
 	 * @param Closure $guide_path         Closure(): string, the path of the guide file.
 	 */
 	public function __construct(
@@ -126,6 +129,8 @@ final class AbilityCatalogFactory {
 		private readonly Closure $product_restore,
 		private readonly Closure $variant_service,
 		private readonly Closure $alert_dismissal,
+		private readonly Closure $opportunity_service,
+		private readonly Closure $auto_detect_run,
 		private readonly Closure $guide_path,
 	) {}
 
@@ -146,6 +151,7 @@ final class AbilityCatalogFactory {
 				new ReportAbilities( $this->dashboard, $now, $this->click_report, $this->imported_clicks, $this->saved_views, $this->job_board, $this->issue_links_export, $this->content_export, $this->csv_builder, $this->hidden_hosts ),
 				new TableAbilities( $this->table_data, $this->table_preview, $this->table_service ),
 				new ContentAbilities( $this->location_preview, $this->opportunities, $now, $this->posts_using, $this->hidden_hosts ),
+				new ContentWriteAbilities( $this->opportunity_service, $this->auto_detect_run, $this->amazon_quota ),
 				new LinkAbilities( $this->network_detection, $this->cloak_preview, $this->post_link_inspector ),
 				new DisplayAbilities( $this->shortcode_codec, $this->display_renderer, $this->editor_schema, $clock ),
 				new SettingsAbilities( $this->settings, $this->display, $this->display_preview, $this->icons, $this->link_index_status, $this->log_reader, $now ),

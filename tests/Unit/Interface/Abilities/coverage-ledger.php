@@ -31,12 +31,6 @@ return array(
 		'rest:POST /settings/display'                     => 'affibloom/update-display-settings',
 		'rest:POST /settings/display/reset'               => 'affibloom/reset-display-settings',
 		'rest:POST /settings/tracking-id'                 => 'affibloom/set-default-tracking-id',
-		'rest:POST /opportunities/locations/(?P<row>\d+)/dismiss' => 'affibloom/set-opportunity-dismissed',
-		'rest:DELETE /opportunities/locations/(?P<row>\d+)/dismiss' => 'affibloom/set-opportunity-dismissed',
-		'rest:POST /opportunities/locations/(?P<row>\d+)/assignment' => 'affibloom/assign-opportunity-product',
-		'rest:PUT /opportunities/locations/(?P<row>\d+)/assignment' => 'affibloom/assign-opportunity-product',
-		'rest:PATCH /opportunities/locations/(?P<row>\d+)/assignment' => 'affibloom/assign-opportunity-product',
-		'rest:DELETE /opportunities/locations/(?P<row>\d+)/assignment' => 'affibloom/assign-opportunity-product',
 		'rest:POST /opportunities/intros/(?P<box>[a-z]+)' => 'affibloom/dismiss-notice',
 		'rest:POST /amazon-import/dismiss'                => 'affibloom/dismiss-notice',
 		'rest:POST /setup/done'                           => 'affibloom/dismiss-notice',
@@ -67,8 +61,6 @@ return array(
 		'cron:affibloom_link_index_start'                 => 'affibloom/rebuild-link-index',
 		'cron:affibloom_link_index_batch'                 => 'affibloom/rebuild-link-index',
 		'cron:affibloom_link_index_daily'                 => 'affibloom/run-background-task',
-		'cron:affibloom_auto_detect'                      => 'affibloom/create-products-from-detected-links',
-		'cron:affibloom_auto_detect_daily'                => 'affibloom/create-products-from-detected-links',
 
 		// Design 6.5: Extension API.
 		'ext:Api::save_settings'                          => 'affibloom/update-settings',
@@ -88,11 +80,8 @@ return array(
 		'ext:Api::import_clicks'                          => 'affibloom/import-clicks',
 		'ext:Api::import_link_issue'                      => 'affibloom/import-link-issue',
 		'ext:Api::put_table'                              => 'affibloom/put-table',
-		'ext:Api::dismiss_opportunity'                    => 'affibloom/set-opportunity-dismissed',
 		'ext:Api::ai_text'                                => 'affibloom/manage-ai-text',
 		'ext:Api::store_ai_text'                          => 'affibloom/manage-ai-text',
 		'ext:Api::set_original_link'                      => 'affibloom/set-original-link',
-		'ext:Api::tie_link'                               => 'affibloom/assign-opportunity-product',
-		'ext:Api::untie_link'                             => 'affibloom/assign-opportunity-product',
 	),
 );

@@ -118,4 +118,19 @@ final class OpportunityServiceTest extends TestCase {
 		self::assertSame( 'in_content', $service->unassign( 3 ) );
 		self::assertSame( 'gone', $service->unassign( 9 ) );
 	}
+
+	/** The row an agent names by post and address (Task AG41): the first place the post holds the link. */
+	public function test_row_for_finds_the_first_place_a_post_holds_a_link(): void {
+		$url = 'https://shop.example/a';
+		$this->locations->rows[42] = array(
+			new LinkLocation( 42, 'https://site.example/post/', 'post_content', 1, 0, 'link', '', 'https://shop.example/other', md5( 'https://shop.example/other' ) ),
+			new LinkLocation( 42, 'https://site.example/post/', 'post_content', 1, 0, 'link', '', $url, \Affibloom\Domain\LinkIndex\LocationKey::md5( $url ) ),
+			new LinkLocation( 42, 'https://site.example/post/', 'post_content', 2, 0, 'link', '', $url, \Affibloom\Domain\LinkIndex\LocationKey::md5( $url ) ),
+		);
+
+		self::assertSame( 2, $this->service->row_for( 42, $url ) );
+		self::assertSame( 2, $this->service->row_for( 42, $url . '/' ), 'A trailing slash is the same link' );
+		self::assertNull( $this->service->row_for( 42, 'https://shop.example/missing' ) );
+		self::assertNull( $this->service->row_for( 43, $url ), 'Another post' );
+	}
 }

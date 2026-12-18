@@ -136,6 +136,41 @@ final class Errors {
 	}
 
 	/**
+	 * The link's place is not in the index, as OpportunitiesController::dismiss(), ::assign() and ::unassign() answer it: 404 `affibloom_location_gone`.
+	 */
+	public static function location_gone(): AbilityFailure {
+		return self::answer( new WP_Error( 'affibloom_location_gone', __( 'This link is no longer on the page.', 'affibloom' ), array( 'status' => 404 ) ) );
+	}
+
+	/**
+	 * The link is tied by its own address in the post's content, as OpportunitiesController::assign() and ::unassign() answer it: 409 `affibloom_tied_in_content`.
+	 */
+	public static function tied_in_content(): AbilityFailure {
+		return self::answer( new WP_Error( 'affibloom_tied_in_content', __( "This link is in the post's content; edit the post to change it.", 'affibloom' ), array( 'status' => 409 ) ) );
+	}
+
+	/**
+	 * The product to tie a link to is not published, as OpportunitiesController::assign() answers it: 422 `affibloom_invalid_product`.
+	 */
+	public static function invalid_product(): AbilityFailure {
+		return self::answer( new WP_Error( 'affibloom_invalid_product', __( 'Choose a published product.', 'affibloom' ), array( 'status' => 422 ) ) );
+	}
+
+	/**
+	 * Auto-Detect Affiliate Links is off (only the abilities say so; the cron just returns): 409 `affibloom_auto_detect_off`.
+	 */
+	public static function auto_detect_off(): AbilityFailure {
+		return self::answer( new WP_Error( 'affibloom_auto_detect_off', __( 'Auto-Detect Affiliate Links is off, so no products are made from detected links. Switch it on in Settings, General first.', 'affibloom' ), array( 'status' => 409 ) ) );
+	}
+
+	/**
+	 * Another detection run holds the lock (only the abilities say so; the cron just returns): 409 `affibloom_busy`. The job slots being full is the other `affibloom_busy`, a 429 from RateGuard.
+	 */
+	public static function detection_running(): AbilityFailure {
+		return self::answer( new WP_Error( 'affibloom_busy', __( 'Another detection run is going now (the schedule\'s or an earlier call). Wait a few minutes and try again.', 'affibloom' ), array( 'status' => 409 ) ) );
+	}
+
+	/**
 	 * The storage refused to delete a product, as ProductsController::delete() answers it: 500 `affibloom_not_deleted`.
 	 */
 	public static function not_deleted(): AbilityFailure {
