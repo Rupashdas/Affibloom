@@ -9,7 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Hooks;
 
-use Affibloom\Application\Logs\LogFiles;
+use Affibloom\Application\Jobs\RunNow;
 use Affibloom\Application\Logs\Logger;
 use Affibloom\Domain\Logs\LogType;
 use Affibloom\Interface\Cron\LinkCheckCron;
@@ -26,10 +26,10 @@ final class LogHooks implements Module {
 	/**
 	 * Builds the hooks.
 	 *
-	 * @param Logger   $log   Where the lines go.
-	 * @param LogFiles $files The stored logs, to prune.
+	 * @param Logger $log Where the lines go.
+	 * @param RunNow $now The clean-up that prunes the stored logs (shared with the ability that runs it now).
 	 */
-	public function __construct( private Logger $log, private LogFiles $files ) {}
+	public function __construct( private Logger $log, private RunNow $now ) {}
 
 	/**
 	 * Hooks into WordPress.
@@ -77,6 +77,6 @@ final class LogHooks implements Module {
 	 * Deletes the logs older than 14 days.
 	 */
 	public function prune(): void {
-		$this->files->prune( time() );
+		$this->now->cleanup( 'log_prune' );
 	}
 }

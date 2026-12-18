@@ -72,4 +72,13 @@ final class FileLogTest extends TestCase {
 		self::assertFileDoesNotExist( $this->dir . '/2026_11_01_amazon.log.php' );
 		self::assertFileExists( $this->dir . '/2026_11_09_amazon.log.php' );
 	}
+
+	public function test_expired_lists_the_logs_older_than_14_days_and_removes_nothing(): void {
+		$this->log( true, gmmktime( 0, 0, 0, 11, 1, 2026 ) )->write( LogType::Amazon, 'old' );
+		$this->log( true, gmmktime( 0, 0, 0, 11, 9, 2026 ) )->write( LogType::Amazon, 'recent' );
+
+		self::assertSame( array( '2026_11_01_amazon.log.php' ), $this->log( true, 0 )->expired( gmmktime( 12, 0, 0, 11, 22, 2026 ) ) );
+		self::assertFileExists( $this->dir . '/2026_11_01_amazon.log.php', 'Listing a log does not remove it' );
+		self::assertSame( array(), $this->log( true, 0 )->expired( gmmktime( 12, 0, 0, 11, 10, 2026 ) ) );
+	}
 }

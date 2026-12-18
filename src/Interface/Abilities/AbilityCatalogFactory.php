@@ -26,6 +26,7 @@ use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
 use Affibloom\Interface\Abilities\Definitions\SettingsAbilities;
 use Affibloom\Interface\Abilities\Definitions\SettingsWriteAbilities;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
+use Affibloom\Interface\Abilities\Definitions\SystemWriteAbilities;
 use Affibloom\Interface\Abilities\Definitions\TableAbilities;
 use Closure;
 use DateTimeImmutable;
@@ -98,6 +99,7 @@ final class AbilityCatalogFactory {
 	 * @param Closure $link_defaults      Closure(): LinkDefaultsService.
 	 * @param Closure $link_index_rebuild Closure(): LinkIndexRebuild.
 	 * @param Closure $icon_service      Closure(): IconService.
+	 * @param Closure $run_now           Closure(): RunNow.
 	 * @param Closure $guide_path        Closure(): string, the path of the guide file.
 	 */
 	public function __construct(
@@ -157,6 +159,7 @@ final class AbilityCatalogFactory {
 		private readonly Closure $link_defaults,
 		private readonly Closure $link_index_rebuild,
 		private readonly Closure $icon_service,
+		private readonly Closure $run_now,
 		private readonly Closure $guide_path,
 	) {}
 
@@ -186,6 +189,7 @@ final class AbilityCatalogFactory {
 				new AmazonWriteAbilities( $this->amazon_search, $this->amazon_lookup, $this->amazon_quota, $this->amazon_data, $this->bulk_sync, $this->product_service, $this->amazon_credentials, $this->settings ),
 				new SettingsWriteAbilities( $this->settings_save, $this->settings, $this->link_defaults, $this->link_index_rebuild ),
 				new IconAbilities( $this->icon_service ),
+				new SystemWriteAbilities( $this->run_now, $this->amazon_quota, $this->link_checks ),
 				new GuideAbilities( $this->guide_path ),
 			)
 		);

@@ -1,6 +1,8 @@
 <?php
 namespace Affibloom\Tests\Unit\Application\Shell;
 
+use Affibloom\Application\Jobs\BackgroundTaskStatus;
+use Affibloom\Application\Jobs\QueuedEvents;
 use Affibloom\Application\Schema\Schema;
 use Affibloom\Application\Shell\SetupFlag;
 use Affibloom\Application\Shell\SetupState;
@@ -8,6 +10,7 @@ use Affibloom\Application\Shell\SystemStatus;
 use Affibloom\Application\Shell\TourState;
 use Affibloom\Application\Shell\UpdateSource;
 use Affibloom\Application\Upgrade\Migrations;
+use Affibloom\Tests\Unit\Fakes\RecordingLock;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -69,7 +72,28 @@ final class SystemStatusTest extends TestCase {
 			$updates,
 			new SetupState( $flag ),
 			$tour,
-			static fn(): bool => false
+			static fn(): bool => false,
+			new BackgroundTaskStatus(
+				new class() implements QueuedEvents {
+					public function queued( string $hook ): array {
+						return 'affibloom_genius_cleanup' === $hook ? array( array( 30 ) ) : array();
+					}
+				},
+				'affibloom_genius_cleanup',
+				'affibloom_auto_detect',
+				new RecordingLock(),
+				array(
+					'link_index' => static fn(): array => array(
+						'running' => true,
+						'pending' => 40,
+					),
+				)
+			),
+			static fn(): int => 7000,
+			static fn(): array => array(
+				'dismissed' => false,
+				'showing'   => true,
+			)
 		);
 	}
 
@@ -99,6 +123,37 @@ final class SystemStatusTest extends TestCase {
 		$this->assertSame( '', $read['setup'] );
 		$this->assertTrue( $read['tour_done'] );
 		$this->assertArrayNotHasKey( 'mcp_adapter_active', $read );
+	}
+
+	public function test_read_reports_the_queues_the_quota_and_the_sitestripe_notice(): void {
+		$read = self::status( '8.3.1' )->read();
+
+		$this->assertSame(
+			array(
+				array(
+					'name'    => 'link_index',
+					'state'   => 'running',
+					'pending' => 40,
+				),
+				array(
+					'name'  => 'geni_us_cleanup',
+					'state' => 'waiting',
+				),
+				array(
+					'name'  => 'auto_detect',
+					'state' => 'idle',
+				),
+			),
+			$read['queues']
+		);
+		$this->assertSame( 7000, $read['quota_left_today'] );
+		$this->assertSame(
+			array(
+				'dismissed' => false,
+				'showing'   => true,
+			),
+			$read['sitestripe_notice']
+		);
 	}
 
 	public function test_old_php_fails_the_requirements(): void {

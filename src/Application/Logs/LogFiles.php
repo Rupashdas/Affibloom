@@ -35,6 +35,14 @@ interface LogFiles {
 	public function newest_file( LogType $type ): string;
 
 	/**
+	 * The names of the log files older than KEEP_DAYS: the ones prune() deletes. Only reads; nothing is removed.
+	 *
+	 * @param int $now The time, as a Unix timestamp.
+	 * @return list<string> File names only, never a path.
+	 */
+	public function expired( int $now ): array;
+
+	/**
 	 * Deletes the logs older than KEEP_DAYS.
 	 *
 	 * @param int $now The time, as a Unix timestamp.

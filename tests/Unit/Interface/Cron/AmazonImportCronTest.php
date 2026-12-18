@@ -1,19 +1,8 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Cron;
 
-use Affibloom\Application\Monetize\AmazonImport;
-use Affibloom\Application\Products\LinkNormaliser;
-use Affibloom\Application\Products\LinkResolver;
-use Affibloom\Application\Products\ProductInput;
-use Affibloom\Application\Products\ProductService;
-use Affibloom\Application\Upgrade\UpgradeLock;
-use Affibloom\Infrastructure\WordPress\AmazonImportSchedule;
 use Affibloom\Interface\Cron\AmazonImportCron;
-use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
-use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
-use Affibloom\Tests\Unit\Fakes\InMemoryLinkLocations;
-use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
-use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
+use Affibloom\Tests\Unit\Fakes\CronKit;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 
@@ -24,13 +13,7 @@ use Brain\Monkey\Functions;
 final class AmazonImportCronTest extends TestCase {
 
 	private function cron(): AmazonImportCron {
-		$products = new InMemoryProductRepository();
-		$resolver = new LinkResolver( new FakePageFetcher() );
-		$settings = new InMemorySettingsRepository();
-		$links    = new LinkNormaliser( $resolver, $settings );
-		$service  = new ProductService( $products, $resolver, $settings, new ProductInput( $links ), $links, InMemoryAmazonProducts::without_amazon() );
-
-		return new AmazonImportCron( new AmazonImport( new InMemoryLinkLocations(), $service, $products ), new AmazonImportSchedule(), $this->createStub( UpgradeLock::class ), $settings );
+		return ( new CronKit() )->amazon_import_cron();
 	}
 
 	public function test_switched_on_starts_the_import_now(): void {

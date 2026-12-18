@@ -28,11 +28,21 @@ final class ClickRetention {
 	public function __construct( private ClickStore $clicks ) {}
 
 	/**
+	 * The first day kept: rows of earlier days are removed.
+	 *
+	 * @param int $now Now, as a Unix time.
+	 * @return string The UTC day, "Y-m-d".
+	 */
+	public static function cutoff( int $now ): string {
+		return gmdate( 'Y-m-d', $now - self::DAYS * 86400 );
+	}
+
+	/**
 	 * Removes the rows of days older than 400 days.
 	 *
 	 * @param int $now Now, as a Unix time.
 	 */
 	public function run( int $now ): void {
-		$this->clicks->delete_before( gmdate( 'Y-m-d', $now - self::DAYS * 86400 ) );
+		$this->clicks->delete_before( self::cutoff( $now ) );
 	}
 }

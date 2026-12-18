@@ -202,6 +202,9 @@ final class SettingsAbilitiesTest extends TestCase {
 			public function newest_file( LogType $type ): string {
 				return $this->file;
 			}
+			public function expired( int $now ): array {
+				return array();
+			}
 			public function prune( int $now ): int {
 				return 0;
 			}

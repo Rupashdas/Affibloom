@@ -11,11 +11,10 @@ namespace Affibloom\Interface\Cron;
 
 use Affibloom\Application\LinkIndex\LinkIndexRebuild;
 use Affibloom\Application\Products\BackgroundJob;
-use Affibloom\Application\Upgrade\UpgradeLock;
 use Affibloom\Domain\LinkIndex\RebuildStateRepository;
 use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Application\Jobs\CpuGuard;
-use Affibloom\Application\Jobs\JobSlots;
+use Affibloom\Application\Jobs\RunNow;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Module;
 
@@ -43,20 +42,16 @@ final class LinkIndexCron implements Module {
 	 *
 	 * @param LinkIndexRebuild       $rebuild  The rebuild.
 	 * @param RebuildStateRepository $state    Where it stands.
-	 * @param UpgradeLock            $lock     One batch at a time.
 	 * @param BackgroundJob          $job      Schedules a batch.
-	 * @param CpuGuard               $cpu      Whether the server is too busy (Task 32C).
 	 * @param SettingsRepository     $settings The catch-up limit.
-	 * @param JobSlots               $slots    Processes Execute Limit (Task 32C).
+	 * @param RunNow                 $now      A batch behind the lock, the CPU guard and a job slot, and the daily pass (shared with the ability that runs one now).
 	 */
 	public function __construct(
 		private LinkIndexRebuild $rebuild,
 		private RebuildStateRepository $state,
-		private UpgradeLock $lock,
 		private BackgroundJob $job,
-		private CpuGuard $cpu,
 		private SettingsRepository $settings,
-		private JobSlots $slots,
+		private RunNow $now,
 	) {}
 
 	/**
@@ -83,16 +78,8 @@ final class LinkIndexCron implements Module {
 	 * due batch while another page still ran one; 35F).
 	 */
 	public function batch(): void {
-		if ( ! $this->lock->acquire() ) {
+		if ( RunNow::RAN !== $this->now->link_index_batch() ) {
 			$this->job->dispatch( CpuGuard::BUSY_WAIT );
-			return;
-		}
-		try {
-			if ( $this->cpu->busy() || ! $this->slots->run( array( $this->rebuild, 'next_batch' ) ) ) {
-				$this->job->dispatch( CpuGuard::BUSY_WAIT );
-			}
-		} finally {
-			$this->lock->release();
 		}
 	}
 
@@ -100,10 +87,7 @@ final class LinkIndexCron implements Module {
 	 * The daily pass; a running rebuild with no batch waiting (its chain broke) gets one.
 	 */
 	public function daily(): void {
-		$this->rebuild->daily();
-		if ( $this->state->get()->running() && false === wp_next_scheduled( self::BATCH ) ) {
-			$this->job->dispatch();
-		}
+		$this->now->link_index_daily();
 	}
 
 	/**

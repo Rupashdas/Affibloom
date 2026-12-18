@@ -9,7 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Cron;
 
-use Affibloom\Application\Clicks\ClickRetention;
+use Affibloom\Application\Jobs\RunNow;
 use Affibloom\Module;
 
 /**
@@ -21,9 +21,9 @@ final class ClickRetentionCron implements Module {
 	/**
 	 * Builds the hook.
 	 *
-	 * @param ClickRetention $retention The retention.
+	 * @param RunNow $now The clean-up (shared with the ability that runs it now).
 	 */
-	public function __construct( private ClickRetention $retention ) {}
+	public function __construct( private RunNow $now ) {}
 
 	/**
 	 * Hooks into WordPress.
@@ -36,6 +36,6 @@ final class ClickRetentionCron implements Module {
 	 * Removes the old rows.
 	 */
 	public function run(): void {
-		$this->retention->run( time() );
+		$this->now->cleanup( 'click_retention' );
 	}
 }

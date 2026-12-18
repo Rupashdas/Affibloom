@@ -104,26 +104,51 @@ final class FileLog implements Logger, LogFiles {
 	}
 
 	/**
+	 * The names of the log files of days older than KEEP_DAYS. Only reads.
+	 *
+	 * @param int $now The time, as a Unix timestamp.
+	 * @return list<string>
+	 */
+	public function expired( int $now ): array {
+		return array_map( 'basename', $this->expired_paths( $now ) );
+	}
+
+	/**
 	 * Deletes the logs of days older than KEEP_DAYS.
 	 *
 	 * @param int $now The time, as a Unix timestamp.
 	 * @return int How many files were deleted.
 	 */
 	public function prune( int $now ): int {
-		$files = glob( $this->folder() . '/*' . self::SUFFIX );
-		$limit = gmdate( 'Y_m_d', $now - self::KEEP_DAYS * 86400 );
-		$gone  = 0;
-		foreach ( false === $files ? array() : $files as $file ) {
-			if ( 1 === preg_match( '/\/(\d{4}_\d{2}_\d{2})_[a-z_]+\.log\.php$/', $file, $day ) && $day[1] < $limit ) {
-				wp_delete_file( $file );
-				clearstatcache( true, $file );
-				if ( ! file_exists( $file ) ) {
-					++$gone;
-				}
+		$gone = 0;
+		foreach ( $this->expired_paths( $now ) as $file ) {
+			wp_delete_file( $file );
+			clearstatcache( true, $file );
+			if ( ! file_exists( $file ) ) {
+				++$gone;
 			}
 		}
 
 		return $gone;
+	}
+
+	/**
+	 * The paths of the log files of days older than KEEP_DAYS.
+	 *
+	 * @param int $now The time, as a Unix timestamp.
+	 * @return list<string>
+	 */
+	private function expired_paths( int $now ): array {
+		$files = glob( $this->folder() . '/*' . self::SUFFIX );
+		$limit = gmdate( 'Y_m_d', $now - self::KEEP_DAYS * 86400 );
+		$old   = array();
+		foreach ( false === $files ? array() : $files as $file ) {
+			if ( 1 === preg_match( '/\/(\d{4}_\d{2}_\d{2})_[a-z_]+\.log\.php$/', $file, $day ) && $day[1] < $limit ) {
+				$old[] = $file;
+			}
+		}
+
+		return $old;
 	}
 
 	/**

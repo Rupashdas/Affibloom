@@ -28,26 +28,19 @@ return array(
 		'rest:POST /tour/done'                            => 'affibloom/dismiss-notice',
 
 		// Design 6.3: WP-CLI. A command with subcommands is one key; the others cover the rest of it.
-		// `check-links` is one key, covered by check-product-link (AG42); its `--all` is run-background-task's link_check_pass (AG50).
+		// `check-links` is one key, covered by check-product-link (AG42, `--product`) and run-background-task (AG50, `--all` is its link_check_pass).
 		// `links` is one key, covered by rebuild-link-index (AG49); `links status` → get-link-index-status; `links detect` → detect-affiliate-network.
 		'cli:wp affibloom upgrade'                        => 'affibloom/run-upgrade',
 
-		// Design 6.4: cron.
-		// Daily: the link check pass (run-background-task) and the click-retention and log cleanups (run-cleanup-task).
-		'cron:affibloom_daily'                            => 'affibloom/run-background-task',
-		'cron:affibloom_link_check_batch'                 => 'affibloom/run-background-task',
-		'cron:affibloom_amazon_refresh'                   => 'affibloom/run-background-task',
-		'cron:affibloom_amazon_refresh_pass'              => 'affibloom/run-background-task',
-		'cron:affibloom_amazon_import'                    => 'affibloom/run-background-task',
-		'cron:affibloom_genius_cleanup'                   => 'affibloom/run-background-task',
-		'cron:affibloom_link_index_daily'                 => 'affibloom/run-background-task',
+		// Design 6.4: cron. All covered (AG50): run-background-task covers the seven hooks it runs a pass of, and `affibloom_daily` also
+		// carries the click_retention and log_prune clean-ups (run-cleanup-task covers it too; a covers key must be a key of the
+		// inventory, so the plan's `cron:affibloom_daily#click_retention` and `#log_prune` notes are this comment).
 
 		// Design 6.5: Extension API.
 		'ext:Api::import_amazon_product'                  => 'affibloom/import-amazon-data',
 		'ext:Api::finish_tour'                            => 'affibloom/dismiss-notice',
 		'ext:Api::dismiss_bulk_sync'                      => 'affibloom/dismiss-notice',
-		// Phase 3g adds the SiteStripe notice state to get-system-status: this key then moves into its covers, not dismiss-notice's.
-		'ext:Api::sitestripe_notice_dismissed'            => 'affibloom/dismiss-notice',
+		// `sitestripe_notice_dismissed` (the state) is get-system-status's since AG50; dismiss_sitestripe_notice is dismiss-notice's.
 		'ext:Api::dismiss_sitestripe_notice'              => 'affibloom/dismiss-notice',
 		'ext:Api::import_product'                         => 'affibloom/import-product',
 		'ext:Api::set_product_domain'                     => 'affibloom/migrate-product-meta',

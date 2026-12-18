@@ -9,7 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Cron;
 
-use Affibloom\Application\Products\GeniusCleanupService;
+use Affibloom\Application\Jobs\RunNow;
 use Affibloom\Module;
 
 /**
@@ -30,9 +30,9 @@ final class GeniusCleanupCron implements Module {
 	/**
 	 * Builds the module.
 	 *
-	 * @param GeniusCleanupService $cleanup The job.
+	 * @param RunNow $now The job's run (shared with the ability that runs one now).
 	 */
-	public function __construct( private GeniusCleanupService $cleanup ) {}
+	public function __construct( private RunNow $now ) {}
 
 	/**
 	 * Hooks into WordPress.
@@ -47,6 +47,6 @@ final class GeniusCleanupCron implements Module {
 	 * @param mixed $before The event's argument: the product ID to go on below; 0 for the newest.
 	 */
 	public function run( mixed $before = 0 ): void {
-		$this->cleanup->run( is_numeric( $before ) ? max( 0, (int) $before ) : 0 );
+		$this->now->genius_cleanup( is_numeric( $before ) ? max( 0, (int) $before ) : 0 );
 	}
 }

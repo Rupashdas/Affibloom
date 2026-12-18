@@ -61,8 +61,9 @@ final class GeniusCleanupService {
 	 * One run: the next ten geni.us products below $before are saved again; ten of them queue the next run.
 	 *
 	 * @param int $before Go on below this product ID; 0 starts from the newest.
+	 * @return int How many products the run went through.
 	 */
-	public function run( int $before ): void {
+	public function run( int $before ): int {
 		$ids = $this->products->genius_ids( $before, self::PER_RUN );
 		foreach ( $ids as $id ) {
 			$this->resave( $id );
@@ -70,6 +71,8 @@ final class GeniusCleanupService {
 		if ( self::PER_RUN === count( $ids ) ) {
 			$this->schedule->next( min( $ids ) );
 		}
+
+		return count( $ids );
 	}
 
 	/**

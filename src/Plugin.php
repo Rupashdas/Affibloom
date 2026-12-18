@@ -184,7 +184,11 @@ use Affibloom\Application\Jobs\DueJobs;
 use Affibloom\Application\Jobs\DueJobsRun;
 use Affibloom\Infrastructure\WordPress\WpScheduledEvents;
 use Affibloom\Infrastructure\WordPress\WpCronHealth;
+use Affibloom\Application\Jobs\BackgroundTaskStatus;
 use Affibloom\Application\Jobs\JobSlots;
+use Affibloom\Application\Jobs\RunNow;
+use Affibloom\Infrastructure\WordPress\OptionAmazonImportState;
+use Affibloom\Infrastructure\WordPress\WpQueuedEvents;
 use Affibloom\Interface\Admin\BrokenLinksNotice;
 use Affibloom\Interface\Cron\AutoDetectCron;
 use Affibloom\Interface\Front\ClickScript;
@@ -383,6 +387,14 @@ final class Plugin {
 	 * @var PriceRefreshService|null
 	 */
 	private ?PriceRefreshService $price_refresh = null;
+
+	/**
+	 * The guarded bodies of the background jobs and the clean-ups, shared by their cron handlers and the abilities that run
+	 * one now (Phase A, Task AG50); built on first use.
+	 *
+	 * @var RunNow|null
+	 */
+	private ?RunNow $run_now = null;
 
 	/**
 	 * The Amazon status reader (Task AG25); built on first use.
@@ -665,7 +677,80 @@ final class Plugin {
 			new PluginUpdates( plugin_basename( $this->file ) ),
 			new SetupState( new OptionSetupFlag() ),
 			new OptionTourState(),
-			( new WpCronHealth() )->works( ... )
+			( new WpCronHealth() )->works( ... ),
+			$this->background_task_status(),
+			fn(): int => $this->catalog()->left_today(),
+			function (): array {
+				$dismissed = SiteStripeNotice::dismissed();
+
+				return array(
+					'dismissed' => $dismissed,
+					'showing'   => ! $dismissed && ! $this->settings_repository()->get()->bool( 'auto_monetize_amazon' ),
+				);
+			}
+		);
+	}
+
+	/**
+	 * Where every background queue stands, for get-system-status (Phase A, Task AG50): each read only (nothing is woken).
+	 */
+	private function background_task_status(): BackgroundTaskStatus {
+		return new BackgroundTaskStatus(
+			new WpQueuedEvents(),
+			GeniusCleanupCron::HOOK,
+			AutoDetectHooks::EVENT,
+			new OptionLock( 'affibloom_auto_detect_lock', 5 * 60 ),
+			array(
+				'amazon_import'    => static function (): array {
+					$state   = (array) get_option( AmazonImportCron::STATE, array() );
+					$running = ! empty( $state['running'] );
+
+					return $running ? array(
+						'running' => true,
+						'pending' => max( 0, (int) ( $state['total'] ?? 0 ) - (int) ( $state['completed'] ?? 0 ) ),
+					) : array( 'running' => false );
+				},
+				'price_refresh'    => function (): array {
+					$status = $this->price_refresh()->status();
+
+					return array(
+						'running' => $status['running'],
+						'pending' => $status['remaining'],
+					);
+				},
+				'link_check'       => static function (): array {
+					$left = count( ( new OptionCheckPass() )->get()->queue );
+
+					return array(
+						'running' => $left > 0,
+						'pending' => $left,
+					);
+				},
+				'link_index'       => static function (): array {
+					$state = ( new OptionLinkIndexState() )->get();
+
+					return array(
+						'running' => $state->running(),
+						'pending' => $state->running() ? max( 0, $state->total - $state->done ) : 0,
+					);
+				},
+				'bulk_add'         => function (): array {
+					$status = ( new BulkAddService( $this->product_service(), new OptionBulkRunRepository(), new WpCronBackgroundJob( BulkAddCron::HOOK ) ) )->status();
+
+					return array(
+						'running' => $status['running'],
+						'pending' => $status['running'] ? max( 0, $status['total'] - $status['done'] ) : 0,
+					);
+				},
+				'amazon_bulk_sync' => function (): array {
+					$status = $this->bulk_sync()->peek();
+
+					return array(
+						'running' => $status['running'],
+						'pending' => $status['pending'],
+					);
+				},
+			)
 		);
 	}
 
@@ -1056,7 +1141,7 @@ final class Plugin {
 			new ProductPreviewController( $product_preview ),
 			$click_js,
 			new GaTag( $this->settings_repository() ),
-			new ClickRetentionCron( new ClickRetention( new TableClickStore() ) ),
+			new ClickRetentionCron( $this->run_now() ),
 			new ClicksController( new ClickTracker( new PostTypeProductRepository(), new WpPostDirectory(), new TableClickStore(), new TransientRepeatGuard(), $this->settings_repository() ) ),
 			new LocationPreviewController( $location_preview ),
 			new DisplayPreviewController( $display_preview ),
@@ -1157,6 +1242,7 @@ final class Plugin {
 					link_defaults: static fn(): LinkDefaultsService => new LinkDefaultsService( new PostTypeProductRepository() ),
 					link_index_rebuild: fn(): LinkIndexRebuild => $this->link_index_rebuild(),
 					icon_service: static fn(): IconService => $icons,
+					run_now: fn(): RunNow => $this->run_now(),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(
@@ -1181,7 +1267,7 @@ final class Plugin {
 			// F37 R5, R12 (Task TL4): SQL errors on Affibloom's tables logged, and the tables repaired when one is out of date.
 			new SqlErrorWatch( new TableRepair( new AffibloomTables(), new OptionRepairState(), $this->file_log(), static fn(): int => time() ) ),
 			// F37 R3-R6 (Task TL3): the events of the index, the link check and the product save written to the logs.
-			new LogHooks( $this->file_log(), $this->file_log() ),
+			new LogHooks( $this->file_log(), $this->run_now() ),
 			new AdminAssets( plugin_dir_url( $this->file ), AFFIBLOOM_VERSION ),
 			// F38 R65-R72 (Task ON9): Ctrl+Shift+L opens "Search links" on Affibloom's screens and the posts' editors.
 			new CommandPalette( $this->template(), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION ),
@@ -1196,7 +1282,7 @@ final class Plugin {
 			// F35 R13, D5 (Task C2C): products for detected links, in the background.
 			new AutoDetectCron( $this->auto_detect_run( $products ), $this->settings_repository() ),
 			// F35 R24, R25, D11 (Task AM1): products for the Amazon links in posts, every five minutes while on.
-			new AmazonImportCron( new AmazonImport( new TableLinkLocationRepository(), $products, new PostTypeProductRepository(), new AmazonShortLinks( new TableAmazonShortLinkRepository(), new LinkResolver( new WpPageFetcher() ) ), new TrackingIdLearning( $this->settings_repository() ) ), new AmazonImportSchedule(), new OptionLock( 'affibloom_amazon_import_lock', 5 * 60 ), $this->settings_repository() ),
+			new AmazonImportCron( new AmazonImportSchedule(), $this->run_now(), $this->settings_repository() ),
 			new ElementorWidget( plugin_dir_path( $this->file ), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $editor_assets, $box_assets ),
 			new EditorController( new PostTypeProductRepository(), new TableAmazonProductRepository(), $fields, $groups, $this->shortcode_codec(), $editor_schema ),
 			new AmazonController( $amazon, $data, $this->bulk_sync(), $search ),
@@ -1221,7 +1307,7 @@ final class Plugin {
 			new DashboardExportController( $this->issue_links_export(), $this->link_issue_query(), $groups ),
 			new BulkAddCron( $bulk ),
 			new AmazonBulkSyncCron( $this->bulk_sync() ),
-			new GeniusCleanupCron( $genius ),
+			new GeniusCleanupCron( $this->run_now() ),
 			new AmazonRefreshCron( $this->price_refresh() ),
 			new IconsController( $icons, $choices, $this->template(), new IconUpload() ),
 			new FieldsController( $fields, $this->template() ),
@@ -1239,8 +1325,8 @@ final class Plugin {
 			new AmazonCommand( $lookup ),
 			new LinksCommand( $this->link_index_rebuild(), new TableLinkLocationRepository(), new OptionLinkIndexState(), $this->networks() ),
 			new LinkIndexHooks( $this->link_indexer(), new TableLinkLocationRepository(), $this->host_query() ),
-			new LinkIndexCron( $this->link_index_rebuild(), new OptionLinkIndexState(), new OptionLock( 'affibloom_link_index_lock', 60 ), new WpCronBackgroundJob( LinkIndexCron::BATCH ), $this->cpu_guard(), $this->settings_repository(), $this->job_slots() ),
-			new LinkCheckCron( $this->link_checks(), new OptionLock( 'affibloom_link_check_lock', 60 ), $this->cpu_guard(), $this->job_slots(), new WpCronBackgroundJob( LinkCheckCron::BATCH ) ),
+			new LinkIndexCron( $this->link_index_rebuild(), new OptionLinkIndexState(), new WpCronBackgroundJob( LinkIndexCron::BATCH ), $this->settings_repository(), $this->run_now() ),
+			new LinkCheckCron( $this->link_checks(), new WpCronBackgroundJob( LinkCheckCron::BATCH ), $this->run_now() ),
 			new CheckLinksCommand( $this->link_checks(), new PostTypeProductRepository() ),
 			$this->broken_links_notice(),
 			new ProductAlertsController( $this->alert_dismissal(), new PostTypeProductRepository() ),
@@ -1255,6 +1341,42 @@ final class Plugin {
 		$this->broken_links_notice ??= new BrokenLinksNotice( $this->link_issue_query() );
 
 		return $this->broken_links_notice;
+	}
+
+	/**
+	 * The guarded bodies of the background jobs (the Amazon import, the link check and link index batches, the link index's
+	 * daily pass, the geni.us clean-up) and the two clean-ups: one instance, for the cron handlers and the abilities that run
+	 * one now (Phase A, Task AG50). Its locks are the handlers' own options, so a pass by hand and a cron run exclude each other.
+	 */
+	private function run_now(): RunNow {
+		$this->run_now ??= new RunNow(
+			$this->settings_repository(),
+			$this->cpu_guard(),
+			$this->job_slots(),
+			new WpQueuedEvents(),
+			new AmazonImport( new TableLinkLocationRepository(), $this->product_service(), new PostTypeProductRepository(), new AmazonShortLinks( new TableAmazonShortLinkRepository(), new LinkResolver( new WpPageFetcher() ) ), new TrackingIdLearning( $this->settings_repository() ) ),
+			new OptionLock( 'affibloom_amazon_import_lock', 5 * 60 ),
+			new OptionAmazonImportState( AmazonImportCron::STATE ),
+			$this->price_refresh(),
+			$this->link_checks(),
+			new OptionLock( 'affibloom_link_check_lock', 60 ),
+			new OptionCheckPass(),
+			$this->link_index_rebuild(),
+			new OptionLinkIndexState(),
+			new OptionLock( 'affibloom_link_index_lock', 60 ),
+			new WpCronBackgroundJob( LinkIndexCron::BATCH ),
+			new GeniusCleanupService( new PostTypeProductRepository(), $this->product_service(), new WpCronGeniusCleanupSchedule( GeniusCleanupCron::HOOK ) ),
+			new WpCronGeniusCleanupSchedule( GeniusCleanupCron::HOOK ),
+			new ClickRetention( new TableClickStore() ),
+			new TableClickStore(),
+			$this->file_log(),
+			LinkIndexCron::BATCH,
+			GeniusCleanupCron::HOOK,
+			static fn(): string => (string) wp_date( 'Y-m-d' ),
+			static fn(): int => time()
+		);
+
+		return $this->run_now;
 	}
 
 	/**

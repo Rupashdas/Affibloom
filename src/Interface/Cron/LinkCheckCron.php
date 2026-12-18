@@ -10,10 +10,9 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Cron;
 
 use Affibloom\Application\Jobs\CpuGuard;
-use Affibloom\Application\Jobs\JobSlots;
+use Affibloom\Application\Jobs\RunNow;
 use Affibloom\Application\LinkHealth\LinkCheckService;
 use Affibloom\Application\Products\BackgroundJob;
-use Affibloom\Application\Upgrade\UpgradeLock;
 use Affibloom\Domain\LinkHealth\LinkHealthPolicy;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Module;
@@ -44,12 +43,10 @@ final class LinkCheckCron implements Module {
 	 * Builds the module.
 	 *
 	 * @param LinkCheckService $checks The check.
-	 * @param UpgradeLock      $lock   One batch at a time.
-	 * @param CpuGuard         $cpu    Whether the server is too busy.
-	 * @param JobSlots         $slots  Processes Execute Limit.
 	 * @param BackgroundJob    $job    Schedules the batch again.
+	 * @param RunNow           $now    A batch behind the lock, the CPU guard and a job slot (shared with the ability that runs one now).
 	 */
-	public function __construct( private LinkCheckService $checks, private UpgradeLock $lock, private CpuGuard $cpu, private JobSlots $slots, private BackgroundJob $job ) {}
+	public function __construct( private LinkCheckService $checks, private BackgroundJob $job, private RunNow $now ) {}
 
 	/**
 	 * Hooks into WordPress.
@@ -88,15 +85,10 @@ final class LinkCheckCron implements Module {
 	 * Runs one batch, unless another is running.
 	 */
 	public function batch(): void {
-		if ( ! $this->lock->acquire() ) {
-			return;
-		}
-		try {
-			if ( $this->cpu->busy() || ! $this->slots->run( array( $this->checks, 'run_batch' ) ) ) {
-				$this->job->dispatch( CpuGuard::BUSY_WAIT );
-			}
-		} finally {
-			$this->lock->release();
+		// A held lock waits for the next event; a busy server or two taken slots put the batch back a minute on.
+		$ran = $this->now->link_check_batch();
+		if ( RunNow::BUSY === $ran || RunNow::SLOTS_FULL === $ran ) {
+			$this->job->dispatch( CpuGuard::BUSY_WAIT );
 		}
 	}
 

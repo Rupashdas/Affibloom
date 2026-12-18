@@ -30,7 +30,24 @@ final class SystemAbilitiesTest extends TestCase {
 		$this->assertSame( array(), $ability->input_schema['default'] );
 		$this->assertArrayNotHasKey( 'properties', $ability->input_schema );
 		$this->assertSame( Category::System, $ability->category );
-		$this->assertSame( array( 'ext:Api::version', 'ext:Api::tour_done' ), $ability->covers );
+		$this->assertSame( array( 'ext:Api::version', 'ext:Api::tour_done', 'ext:Api::sitestripe_notice_dismissed' ), $ability->covers );
+	}
+
+	public function test_the_description_and_schema_say_what_the_status_now_holds(): void {
+		$ability = self::status();
+
+		foreach ( array( 'queues', 'idle', 'waiting', 'running', 'pending', 'quota_left_today', 'sitestripe_notice', 'dismissed', 'showing', 'Read-only', 'geni.us', 'Auto-Detect', 'run-background-task' ) as $words ) {
+			$this->assertStringContainsString( $words, $ability->description, $words );
+		}
+		$properties = $ability->output_schema['properties'];
+		$this->assertSame( 'array', $properties['queues']['type'] );
+		$this->assertSame( array( 'name', 'state' ), $properties['queues']['items']['required'] );
+		$this->assertSame( array( 'idle', 'waiting', 'running' ), $properties['queues']['items']['properties']['state']['enum'] );
+		$this->assertSame( 'integer', $properties['quota_left_today']['type'] );
+		$this->assertSame( array( 'dismissed', 'showing' ), $properties['sitestripe_notice']['required'] );
+		$this->assertContains( 'queues', $ability->output_schema['required'] );
+		$this->assertContains( 'quota_left_today', $ability->output_schema['required'] );
+		$this->assertContains( 'sitestripe_notice', $ability->output_schema['required'] );
 	}
 
 	public function test_permission_follows_the_settings_capability(): void {

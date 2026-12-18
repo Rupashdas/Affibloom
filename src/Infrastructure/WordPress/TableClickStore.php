@@ -11,6 +11,7 @@ namespace Affibloom\Infrastructure\WordPress;
 
 use Affibloom\Domain\Clicks\Button;
 use Affibloom\Domain\Clicks\ImportedClicks;
+use Affibloom\Domain\Clicks\ClickCount;
 use Affibloom\Domain\Clicks\ClickStore;
 
 /**
@@ -18,7 +19,7 @@ use Affibloom\Domain\Clicks\ClickStore;
  * location and button, holding that day's total. A click is one atomic upsert, so two readers clicking in the same
  * second are both counted (edge case 3). Rows older than 400 days go with the daily job (Task 33C).
  */
-final class TableClickStore implements ClickStore, ImportedClicks {
+final class TableClickStore implements ClickStore, ClickCount, ImportedClicks {
 
 	/** The table's name without the site's prefix. */
 	public const TABLE = 'affibloom_clicks';
@@ -171,5 +172,17 @@ KEY location_day (location_id,day)';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, once a day.
 		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE day < %s', $wpdb->prefix . self::TABLE, $day ) );
+	}
+
+	/**
+	 * How many rows are of days before this one: what delete_before() would remove. Only reads.
+	 *
+	 * @param string $day The first UTC day kept, "Y-m-d".
+	 */
+	public function count_before( string $day ): int {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, on request.
+		return (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i WHERE day < %s', $wpdb->prefix . self::TABLE, $day ) );
 	}
 }

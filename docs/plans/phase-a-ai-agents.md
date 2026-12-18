@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 93 of 106 built (39 reads, 54 of 67 writes). Next: C.8, AG50.**
+**Abilities: 95 of 106 built (39 reads, 56 of 67 writes). Next: C.8, AG51.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -787,8 +787,8 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.4 Tables | Done, waiting for approval | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), `ae99ca4` (AG40), `341a4a3` (table review fixes) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
-| C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), AG49 (hash in the next commit) | 3,612 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
+| C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), `ffcaa29` (AG49), `3b37e73` (AG49 review fixes) | 3,613 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.8 System | In progress | 1 of 3 (AG50) | 2 of 5 | AG50 (hash in the next commit) | 3,688 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
 
@@ -1501,7 +1501,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG50: `run-background-task`, `run-cleanup-task` (`RunNow`, `BackgroundTaskStatus`)
 
-- [ ] Done
+- [x] Done
 
 **Files:**
 - New `src/Application/Jobs/RunNow.php`: one bounded pass per task, under the same lock, `JobSlots` and `CpuGuard` as its cron handler.
@@ -1528,6 +1528,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
     - `::test_cleanup_without_confirm_lists_the_count`
 
 **Ledger:** the 7 cron keys mapped to `run-background-task`; `cli:wp affibloom check-links` (its `--all`, which `check-product-link` does not do) also goes into its `covers`, because AG42 left that key `pending`; adds `cron:affibloom_daily#click_retention` and `#log_prune` notes to `run-cleanup-task`'s `covers`.
+
+**As built (differences from the text above):** both abilities are in `Definitions/SystemWriteAbilities.php` (catalog 95), both S. Every cron class was characterized first (lock, `JobSlots`, `CpuGuard`, effect, what it schedules next; `AmazonImportCronRunTest`, `AmazonRefreshCronTest`, `LinkCheckCronBatchTest`, `LinkIndexCronBatchTest`, `GeniusCleanupCronTest`, `ClickRetentionCronTest`, `LogHooksPruneTest`), and those tests pass unedited after the bodies moved into `Application/Jobs/RunNow`. The guards stayed as each cron had them, not "the same three" for every task: the link check and link index batches hold a 60-second lock, the CPU guard and a slot; the Amazon import holds its lock; the price refresh, the link index daily pass, the geni.us clean-up and both clean-ups have none (so a manual `price_refresh` or `link_index_daily` pass can overlap its cron event; the price refresh keeps its own reserve and once-an-hour rules). One wiring change: `LinkCheckCron` and `LinkIndexCron` now release the lock before queuing their busy retry (60 s later) instead of just after. `RunNow::pass` answers `ran: false` with `reason` `off`, `locked`, `busy` or `slots_full` (not only `locked`) instead of an error; `genius_cleanup` takes over a queued run so its chain is not doubled. `run-background-task` is W O Q and background; the rate limit counts every call, and the reserve meets `amazon_import` and `price_refresh` always and `link_check_pass` while the Amazon API is set up (added to the text above, by the owner rule that agents never use the reserve); full slots refuse every task with `affibloom_busy`. `run-cleanup-task` is destructive, idempotent, `Confirm::Always`; its preview `cleanup_count` is one `COUNT(*)` for clicks and a file list (names only) for logs; `deleted` for clicks is the count read just before the delete. `BackgroundTaskStatus` reads the geni.us and Auto-Detect queues from WP-Cron; `get-system-status` gained `queues` (eight queues with `state` and `pending`), `quota_left_today` and `sitestripe_notice` (`dismissed`, `showing`), and covers `ext:Api::sitestripe_notice_dismissed`. Ledger: the seven cron keys and `cli:wp affibloom check-links` went into `run-background-task`'s `covers`; a `covers` key must be an inventory key, so `run-cleanup-task` covers `cron:affibloom_daily`, with the `#click_retention` and `#log_prune` notes as a ledger comment. Live on plugin-dev (restored; the made-up log files removed): with two click rows from 2020 and one from today, and a log file from 2020 next to today's, the dry runs answered `would_delete: 2` and `would_delete: 1` with that file's name, and nothing changed; without `confirm` refused; with it 2 rows and the one old file were deleted and today's row and the real log files stayed; `link_index_daily` and `price_refresh` ran, `genius_cleanup` and `amazon_import` answered `ran: false, reason: off`; an editor was refused; `get-system-status` showed the queues, the quota and the SiteStripe notice.
 
 **Commit:** "Let AI agents run one pass of a background job or a clean-up now"
 
