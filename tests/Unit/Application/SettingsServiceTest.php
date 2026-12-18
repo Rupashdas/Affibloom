@@ -447,4 +447,75 @@ final class SettingsServiceTest extends TestCase {
 		self::assertSame( 'shop-now', $repo->get()->string( 'link_prefix' ) );
 		self::assertSame( array( '', 'go' ), $repo->get()->list( 'cloak_prefix_history' ) );
 	}
+
+	/**
+	 * The fields each tab owns and their types, as the save reads them (pinned before `fields()` exposes them, Task AG22).
+	 */
+	public function test_the_fields_per_tab(): void {
+		$fields = ( new \ReflectionClassConstant( SettingsService::class, 'FIELDS' ) )->getValue();
+
+		self::assertSame( array( 'general', 'display', 'amazon', 'logs', 'setup_display', 'setup_amazon', 'import', 'setup_analytics' ), array_keys( $fields ) );
+		self::assertSame( array( 'general', 'display', 'amazon' ), ( new SettingsService( $this->repository() ) )->tabs() );
+		self::assertSame(
+			array( 'disclosure_text', 'show_price', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'link_from_display_title', 'keep_site_stripe_ui', 'custom_css' ),
+			array_keys( $fields['display'] )
+		);
+		self::assertSame( 'permission', $fields['general']['permission'] );
+		self::assertSame( 'country', $fields['amazon']['default_country'] );
+		self::assertSame( 'bool', $fields['logs']['enable_logs'] );
+		self::assertCount( 26, $fields['general'] );
+		self::assertCount( 14, $fields['amazon'] );
+		foreach ( $fields as $tab => $keys ) {
+			foreach ( array_keys( $keys ) as $key ) {
+				self::assertArrayHasKey( $key, Settings::DEFAULTS, "$tab.$key has a default" );
+			}
+		}
+	}
+
+	/**
+	 * `fields()` is the screens' own list, so an ability answers what the save accepts (Task AG22).
+	 */
+	public function test_fields_answers_every_tab_and_its_types(): void {
+		$fields = ( new SettingsService( $this->repository() ) )->fields();
+		$const  = ( new \ReflectionClassConstant( SettingsService::class, 'FIELDS' ) )->getValue();
+
+		self::assertSame( $const, $fields );
+		self::assertSame( 'bool', $fields['general']['new_tab'] );
+		self::assertSame( 'text', $fields['display']['disclosure_text'] );
+	}
+
+	/**
+	 * The choices Custom Link Detection offers, from the site; none without a source (Task AG22).
+	 */
+	public function test_choices_come_from_the_detection_choices(): void {
+		$none = ( new SettingsService( $this->repository() ) )->choices();
+		self::assertSame(
+			array(
+				'post_types'    => array(),
+				'custom_fields' => array(),
+				'has_acf'       => false,
+			),
+			$none
+		);
+
+		$source = new class() implements \Affibloom\Application\Settings\DetectionChoices {
+			public function post_types(): array {
+				return array( 'review' => 'Reviews' );
+			}
+			public function custom_fields(): array {
+				return array( 'asin' => 'ASIN' );
+			}
+			public function has_acf(): bool {
+				return true;
+			}
+		};
+		self::assertSame(
+			array(
+				'post_types'    => array( 'review' => 'Reviews' ),
+				'custom_fields' => array( 'asin' => 'ASIN' ),
+				'has_acf'       => true,
+			),
+			( new SettingsService( $this->repository(), $source ) )->choices()
+		);
+	}
 }

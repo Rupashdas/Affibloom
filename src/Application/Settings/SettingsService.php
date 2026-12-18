@@ -163,6 +163,38 @@ final class SettingsService {
 	}
 
 	/**
+	 * Every tab's fields and the type that decides how each is cleaned (Task AG22): the hidden pages' tabs too. Nothing
+	 * outside this list is a field of a screen, so a reader of settings answers these keys and no others.
+	 *
+	 * @return array<string, array<string, string>> Tab => field => type.
+	 */
+	public function fields(): array {
+		return self::FIELDS;
+	}
+
+	/**
+	 * What Custom Link Detection can scan on this site (Task AG22): empty without a source of choices. Reads the site's
+	 * registered post types and, with ACF active, its field names; it writes nothing.
+	 *
+	 * @return array{post_types: array<string, string>, custom_fields: array<string, string>, has_acf: bool}
+	 */
+	public function choices(): array {
+		if ( null === $this->choices ) {
+			return array(
+				'post_types'    => array(),
+				'custom_fields' => array(),
+				'has_acf'       => false,
+			);
+		}
+
+		return array(
+			'post_types'    => $this->choices->post_types(),
+			'custom_fields' => $this->choices->custom_fields(),
+			'has_acf'       => $this->choices->has_acf(),
+		);
+	}
+
+	/**
 	 * Whether the settings REST route saves this tab: the shown tabs and the hidden pages' (Logs, Task TL3).
 	 *
 	 * @param string $tab Tab key.

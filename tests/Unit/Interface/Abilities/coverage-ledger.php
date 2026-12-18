@@ -127,9 +127,7 @@ return array(
 		// Design 6.5: Extension API.
 		'ext:Api::check_product'                          => 'affibloom/update-product',
 		'ext:Api::update_product'                         => 'affibloom/update-product',
-		'ext:Api::settings'                               => 'affibloom/get-settings',
 		'ext:Api::save_settings'                          => 'affibloom/update-settings',
-		'ext:Api::display_settings'                       => 'affibloom/get-display-settings',
 		'ext:Api::save_display'                           => 'affibloom/update-display-settings',
 		'ext:Api::create_field'                           => 'affibloom/create-field',
 		'ext:Api::rename_field'                           => 'affibloom/update-field',

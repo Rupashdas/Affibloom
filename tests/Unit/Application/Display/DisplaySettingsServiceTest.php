@@ -328,4 +328,21 @@ final class DisplaySettingsServiceTest extends TestCase {
 		self::assertFalse( $preview->config( DisplayType::grid() )->elements()->visible( 'price' ) ); // follows Show Price
 		self::assertSame( DisplaySettings::defaults()->to_array(), $repo->stored->to_array() );
 	}
+
+	/**
+	 * What `get-display-settings` reads: every type's elements, Price following Show Price (Task AG22).
+	 */
+	public function test_the_price_follows_show_price(): void {
+		$repo = $this->repository();
+
+		foreach ( array( true, false ) as $show ) {
+			$service = $this->service( $repo, $show );
+			$answer  = $service->current()->to_array();
+			self::assertArrayHasKey( 'columns', $answer );
+			foreach ( array( 'single', 'grid', 'list' ) as $type ) {
+				self::assertSame( $show, $service->config( DisplayType::from( $type ) )->elements()->visible( 'price' ), "$type with Show Price " . var_export( $show, true ) );
+				self::assertArrayHasKey( 'elements', $answer[ $type ] );
+			}
+		}
+	}
 }

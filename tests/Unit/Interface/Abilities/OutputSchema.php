@@ -32,7 +32,15 @@ final class OutputSchema {
 			if ( null === $value && in_array( 'null', $type, true ) ) {
 				return array();
 			}
-			$type = current( array_diff( $type, array( 'null' ) ) );
+			// A value of one of several types (a setting's value): the first type it matches.
+			$options = array_values( array_diff( $type, array( 'null' ) ) );
+			$type    = $options[0];
+			foreach ( $options as $option ) {
+				if ( $types[ $option ]( $value ) ) {
+					$type = $option;
+					break;
+				}
+			}
 		}
 		if ( ! $types[ $type ]( $value ) ) {
 			return array( "{$path}: expected {$type}, got " . get_debug_type( $value ) );
