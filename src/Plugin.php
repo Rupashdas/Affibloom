@@ -1148,6 +1148,8 @@ final class Plugin {
 					due_jobs_run: fn(): DueJobsRun => $this->due_jobs_run(),
 					amazon_search: static fn(): AmazonSearchService => $search,
 					amazon_lookup: static fn(): AmazonLookup => $lookup,
+					amazon_data: static fn(): AmazonDataService => $data,
+					bulk_sync: fn(): BulkSyncService => $this->bulk_sync(),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(

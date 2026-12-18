@@ -4,20 +4,34 @@ namespace Affibloom\Tests\Unit\Interface\Abilities;
 use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Application\Amazon\AmazonLookup;
 use Affibloom\Application\Amazon\AmazonSearchService;
+use Affibloom\Application\Amazon\BannerDismissals;
+use Affibloom\Application\Amazon\BulkSyncService;
 use Affibloom\Application\Amazon\CredentialsService;
 use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Amazon\SearchRefused;
 use Affibloom\Application\Amazon\SearchResults;
 use Affibloom\Application\Jobs\JobSlots;
+use Affibloom\Application\Products\BackgroundJob;
+use Affibloom\Application\Products\LinkNormaliser;
+use Affibloom\Application\Products\LinkResolver;
+use Affibloom\Application\Products\ProductInput;
+use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Upgrade\UpgradeLock;
 use Affibloom\Domain\Amazon\AmazonProduct;
 use Affibloom\Domain\Amazon\Availability;
+use Affibloom\Domain\Amazon\BulkSyncRun;
+use Affibloom\Domain\Amazon\BulkSyncRunRepository;
 use Affibloom\Domain\Amazon\CatalogItem;
 use Affibloom\Domain\Amazon\Credentials;
 use Affibloom\Domain\Amazon\Marketplace;
+use Affibloom\Domain\Amazon\PendingAmazonSync;
 use Affibloom\Domain\Amazon\Refusal;
 use Affibloom\Domain\Amazon\RequestLog;
 use Affibloom\Domain\Amazon\SearchPage;
+use Affibloom\Domain\Product\AffiliateUrl;
+use Affibloom\Domain\Product\Product;
+use Affibloom\Domain\Product\ProductType;
+use Affibloom\Domain\Settings\Settings;
 use Affibloom\Extension\AmazonAccess;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Confirm;
@@ -25,6 +39,7 @@ use Affibloom\Interface\Abilities\Definitions\AmazonWriteAbilities;
 use Affibloom\Interface\Abilities\RateGuard;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Tests\Unit\Fakes\FakeAmazonCatalog;
+use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
 use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
 use Affibloom\Tests\Unit\Fakes\InMemoryCredentials;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
@@ -36,8 +51,8 @@ use LogicException;
 use WP_Error;
 
 /**
- * Phase A, Task AG43: search-amazon and lookup-amazon-item, over the real search, lookup and quota guard with Amazon
- * itself mocked (FakeAmazonCatalog). The credentials are made-up values; no test asks the real Amazon.
+ * Phase A, Tasks AG43 and AG44: search-amazon, lookup-amazon-item, refresh-product-amazon and start-amazon-bulk-sync, over
+ * the real search, lookup, refresh, bulk sync and quota guard with Amazon itself mocked (FakeAmazonCatalog). The credentials are made-up values; no test asks the real Amazon.
  */
 final class AmazonWriteAbilitiesTest extends TestCase {
 
@@ -69,6 +84,23 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 	/** @var list<string> The services the definitions were asked to build. */
 	private array $built = array();
 
+	private InMemoryProductRepository $library;
+
+	/** @var list<int> The products bulk sync would offer. */
+	public array $pending = array();
+
+	/** The bulk sync run the site holds. */
+	public ?BulkSyncRun $run = null;
+
+	/** How many times a run was saved. */
+	public int $run_saves = 0;
+
+	/** How many times the background job was woken. */
+	public int $woken = 0;
+
+	/** Whether both background slots are taken. */
+	private bool $slots_full = false;
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->catalog     = new FakeAmazonCatalog();
@@ -78,6 +110,12 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->transients  = array();
 		$this->shown       = array();
 		$this->built       = array();
+		$this->library     = new InMemoryProductRepository();
+		$this->pending     = array();
+		$this->run         = null;
+		$this->run_saves   = 0;
+		$this->woken       = 0;
+		$this->slots_full  = false;
 		Functions\when( '__' )->returnArg();
 		Functions\when( '_n' )->alias( static fn( string $one, string $many, int $count ): string => 1 === $count ? $one : $many );
 		Functions\when( 'get_current_user_id' )->justReturn( 7 );
@@ -104,7 +142,53 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 	}
 
 	private function data(): AmazonDataService {
-		return new AmazonDataService( $this->credentials, $this->catalog, $this->products, new InMemoryProductRepository() );
+		return new AmazonDataService( $this->credentials, $this->catalog, $this->products, $this->library );
+	}
+
+	private function sync_service(): BulkSyncService {
+		$test     = $this;
+		$pending  = new class( $test ) implements PendingAmazonSync {
+			public function __construct( private AmazonWriteAbilitiesTest $test ) {}
+
+			public function ids( int $limit = 0 ): array {
+				return $limit > 0 ? array_slice( $this->test->pending, 0, $limit ) : $this->test->pending;
+			}
+		};
+		$runs     = new class( $test ) implements BulkSyncRunRepository {
+			public function __construct( private AmazonWriteAbilitiesTest $test ) {}
+
+			public function get(): ?BulkSyncRun {
+				return $this->test->run;
+			}
+
+			public function save( BulkSyncRun $run ): void {
+				++$this->test->run_saves;
+				$this->test->run = $run;
+			}
+		};
+		$none     = new class() implements BannerDismissals {
+			public function get( int $user ): string {
+				return '';
+			}
+
+			public function set( int $user, string $fingerprint ): void {}
+		};
+		$job      = new class( $test ) implements BackgroundJob {
+			public function __construct( private AmazonWriteAbilitiesTest $test ) {}
+
+			public function dispatch( int $delay = 0 ): void {
+				++$this->test->woken;
+			}
+		};
+
+		return new BulkSyncService( $pending, $runs, $none, $job, $this->data(), $this->library, new LinkNormaliser( new LinkResolver( new FakePageFetcher( array() ) ), $this->settings ), $this->settings, static fn(): float => (float) self::NOW, static function ( int $seconds ): void {} );
+	}
+
+	private function product_service(): ProductService {
+		$resolver = new LinkResolver( new FakePageFetcher( array() ) );
+		$links    = new LinkNormaliser( $resolver, $this->settings );
+
+		return new ProductService( $this->library, $resolver, $this->settings, new ProductInput( $links ), $links, $this->data() );
 	}
 
 	private function search_service(): AmazonSearchService {
@@ -149,6 +233,21 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 				$this->built[] = 'quota';
 
 				return $this->quota();
+			},
+			function (): AmazonDataService {
+				$this->built[] = 'refresh';
+
+				return $this->data();
+			},
+			function (): BulkSyncService {
+				$this->built[] = 'sync';
+
+				return $this->sync_service();
+			},
+			function (): ProductService {
+				$this->built[] = 'products';
+
+				return $this->product_service();
 			}
 		) )->abilities();
 	}
@@ -163,13 +262,14 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 	}
 
 	private function runner(): Runner {
-		$slot  = new class() implements UpgradeLock {
+		$slot  = new class( $this->slots_full ) implements UpgradeLock {
+			public function __construct( private bool $held ) {}
 			public function acquire(): bool {
-				return true;
+				return ! $this->held;
 			}
 			public function release(): void {}
 			public function is_held(): bool {
-				return false;
+				return $this->held;
 			}
 		};
 		$guard = new RateGuard( $this->quota(), new JobSlots( array( $slot, $slot ), new InMemorySettingsRepository( array( 'process_limit' => true ) ) ), static fn(): int => self::NOW );
@@ -649,6 +749,361 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->assertSame( array(), $this->products->rows );
 	}
 
+	// refresh-product-amazon and start-amazon-bulk-sync (Task AG44).
+
+	/** A published Amazon product with an ASIN, in the library. */
+	private function amazon_product( string $name = 'My own words', string $asin = 'B0LIVE0001' ): int {
+		$draft = Product::draft( $name, AffiliateUrl::from_string( "https://www.amazon.com/dp/$asin" ), Settings::from_array( array() ) )->with(
+			array(
+				'type'           => ProductType::Amazon,
+				'asin'           => $asin,
+				'amazon_country' => 'us',
+				'image_url'      => 'https://example.com/old.jpg',
+			)
+		);
+
+		return (int) $this->library->save( $draft )->id;
+	}
+
+	private function other_product(): int {
+		return (int) $this->library->save( Product::draft( 'Shop', AffiliateUrl::from_string( 'https://shop.example/x' ), Settings::from_array( array() ) ) )->id;
+	}
+
+	/** @return array<string, mixed> */
+	private function output( string $name ): array {
+		return $this->ability( $name )->output_schema;
+	}
+
+	public function test_the_two_new_abilities_follow_the_catalog_rules_and_cover_their_entry_points(): void {
+		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
+
+		$refresh = $this->ability( 'refresh-product-amazon' );
+		$sync    = $this->ability( 'start-amazon-bulk-sync' );
+
+		$this->assertSame( array( 'rest:POST /products/(?P<id>\d+)/amazon/refresh' ), $refresh->covers );
+		$this->assertSame( array( 'rest:POST /amazon/bulk-sync', 'cron:affibloom_amazon_bulk_sync' ), $sync->covers );
+		foreach ( array( $refresh, $sync ) as $ability ) {
+			$this->assertFalse( $ability->annotations->readonly, $ability->name );
+			$this->assertFalse( $ability->annotations->destructive, $ability->name );
+			$this->assertTrue( $ability->annotations->open_world, $ability->name );
+			$this->assertTrue( $ability->spends_quota, $ability->name );
+			$this->assertSame( Confirm::Never, $ability->confirm, $ability->name );
+		}
+		$this->assertFalse( $refresh->background );
+		$this->assertNotNull( $refresh->spends_quota_when );
+		$this->assertNull( $refresh->preview );
+		$this->assertTrue( $sync->background );
+		$this->assertNull( $sync->spends_quota_when, 'A run always may spend quota' );
+		$this->assertNotNull( $sync->preview );
+		$this->assertSame( array( 'name', 'renamed', 'image_url', 'features', 'price', 'out_of_stock', 'last_updated', 'quota_left_today' ), $refresh->output_schema['required'] );
+		$this->assertSame( array( 'dry_run', 'pending', 'quota_left_today' ), $sync->output_schema['required'] );
+	}
+
+	public function test_the_new_descriptions_say_what_is_true_by_code_and_status(): void {
+		$refresh = $this->ability( 'refresh-product-amazon' )->description;
+		foreach ( array( 'affibloom_not_found', '404', 'affibloom_not_amazon', '422', 'affibloom_amazon_not_configured', '409', 'affibloom_amazon_failed', '502', 'affibloom_amazon_no_image', 'https', 'affibloom_quota_low', '429', 'reserve', 'affibloom_rate_limited', 'retry_after', 'ability_invalid_input', 'quota_left_today', 'renamed', 'Features' ) as $words ) {
+			$this->assertStringContainsString( $words, $refresh, $words );
+		}
+		$sync = $this->ability( 'start-amazon-bulk-sync' )->description;
+		foreach ( array( 'dry_run', 'would_sync', 'quota_needed', 'affibloom_bulk_sync_running', 'affibloom_bulk_sync_not_configured', 'affibloom_bulk_sync_nothing', '409', '400', '500', 'affibloom_quota_low', 'affibloom_busy', '429', 'affibloom_rate_limited', 'retry_after', 'ability_invalid_input', 'quota_left_today', 'get-amazon-status' ) as $words ) {
+			$this->assertStringContainsString( $words, $sync, $words );
+		}
+	}
+
+	public function test_the_new_input_schemas_take_what_the_abilities_say(): void {
+		$refresh = $this->ability( 'refresh-product-amazon' );
+		$sync    = $this->ability( 'start-amazon-bulk-sync' );
+
+		$this->assertTrue( self::accepts( $refresh, array( 'id' => 5 ) ) );
+		$this->assertFalse( self::accepts( $refresh, array() ), 'id is required' );
+		$this->assertFalse( self::accepts( $refresh, array( 'id' => '5' ) ) );
+		$this->assertFalse( self::accepts( $refresh, array( 'id' => 5, 'dry_run' => true ) ), 'a refresh has no dry run' );
+		$this->assertFalse( self::accepts( $refresh, array( 'id' => 5, 'secret' => 'x' ) ), 'no credential is ever input' );
+		$this->assertSame( 1, $refresh->input_schema['properties']['id']['minimum'] );
+
+		$this->assertTrue( self::accepts( $sync, array() ) );
+		$this->assertTrue( self::accepts( $sync, array( 'dry_run' => true ) ) );
+		$this->assertFalse( self::accepts( $sync, array( 'dry_run' => 'yes' ) ) );
+		$this->assertFalse( self::accepts( $sync, array( 'confirm' => true ) ), 'it needs no confirm' );
+		$this->assertFalse( self::accepts( $sync, array( 'limit' => 5 ) ) );
+	}
+
+	public function test_without_the_products_right_the_new_abilities_build_nothing(): void {
+		$this->caps = array( 'edit_posts' );
+
+		$this->assertFalse( $this->permitted( 'refresh-product-amazon', array( 'id' => 5 ) ) );
+		$this->assertFalse( $this->permitted( 'start-amazon-bulk-sync', array() ) );
+		$this->assertFalse( $this->permitted( 'start-amazon-bulk-sync', array( 'dry_run' => true ) ) );
+		$this->assertSame( array(), $this->built );
+		$this->caps = array( 'affibloom_settings' );
+		$this->assertFalse( $this->permitted( 'refresh-product-amazon', array( 'id' => 5 ) ), 'The settings right alone is not the products right' );
+		$this->caps = array( 'affibloom_products' );
+		$this->assertTrue( $this->permitted( 'refresh-product-amazon', array( 'id' => 5 ) ) );
+		$this->assertTrue( $this->permitted( 'start-amazon-bulk-sync', array() ) );
+		$this->assertSame( array(), $this->built );
+	}
+
+	// refresh-product-amazon.
+
+	public function test_a_refresh_answers_what_the_rest_route_answers_and_the_quota(): void {
+		$this->known( 'B0LIVE0001' );
+		$id = $this->amazon_product( 'Amazon' );
+
+		$answer = $this->call( 'refresh-product-amazon', array( 'id' => $id ) );
+
+		$this->assertSame( array( 'name', 'renamed', 'image_url', 'features', 'price', 'out_of_stock', 'last_updated', 'quota_left_today' ), array_keys( $answer ) );
+		$this->assertSame( 'A kettle', $answer['name'] );
+		$this->assertTrue( $answer['renamed'] );
+		$this->assertSame( 'https://m.media-amazon.com/images/I/1.jpg', $answer['image_url'] );
+		$this->assertSame( array( 'Fast', 'Quiet' ), $answer['features'] );
+		$this->assertSame( '$9.99', $answer['price'] );
+		$this->assertFalse( $answer['out_of_stock'] );
+		$this->assertMatchesRegularExpression( '/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/', $answer['last_updated'] );
+		$this->assertSame( GuardedCatalog::DAILY_LIMIT, $answer['quota_left_today'] );
+		$this->assertSame( 'https://m.media-amazon.com/images/I/1.jpg', $this->library->get( $id )?->image_url );
+		$this->assertNotNull( $this->products->find( 'B0LIVE0001', 'us' ) );
+		$this->assertSame( array(), OutputSchema::violations( $this->output( 'refresh-product-amazon' ), $answer ) );
+	}
+
+	public function test_a_refresh_keeps_an_editors_name_and_always_asks_amazon(): void {
+		$this->known( 'B0LIVE0001' );
+		$this->products->save( self::stored( 'B0LIVE0001' ) );
+		$id = $this->amazon_product( 'My own words' );
+
+		$answer = $this->call( 'refresh-product-amazon', array( 'id' => $id ) );
+
+		$this->assertSame( 'My own words', $answer['name'] );
+		$this->assertFalse( $answer['renamed'] );
+		$this->assertSame( 1, $this->catalog->asked, 'It asks Amazon even with stored data' );
+	}
+
+	public function test_a_refresh_refuses_as_rest_does(): void {
+		$this->known( 'B0LIVE0001' );
+
+		$answer = $this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => 999 ) ), 'affibloom_not_found', 404 );
+		$this->assertSame( 'This product no longer exists.', $answer->get_error_message() );
+
+		$answer = $this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $this->other_product() ) ), 'affibloom_not_amazon', 422 );
+		$this->assertSame( 'Refresh is for Amazon products with an ASIN.', $answer->get_error_message() );
+		$no_asin = (int) $this->library->save( Product::draft( 'Search', AffiliateUrl::from_string( 'https://www.amazon.com/s?k=kettle' ), Settings::from_array( array() ) )->with( array( 'type' => ProductType::Amazon ) ) )->id;
+		$this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $no_asin ) ), 'affibloom_not_amazon', 422 );
+
+		$id                        = $this->amazon_product();
+		$this->credentials->stored = new Credentials();
+		$answer                    = $this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ), 'affibloom_amazon_not_configured', 409 );
+		$this->assertSame( 'Needs the Amazon API', $answer->get_error_message() );
+		$this->credentials->stored  = new Credentials( self::CREDENTIAL_ID, self::SECRET, 'tag-20', '3.1' );
+		$this->credentials->refusal = new Refusal( 'HTTP 401, invalid_client', '2026-12-19 10:00:00' );
+		$this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ), 'affibloom_amazon_not_configured', 409 );
+		$this->assertSame( 0, $this->catalog->asked );
+	}
+
+	public function test_an_amazon_error_is_502_with_its_kind_and_changes_nothing(): void {
+		$id = $this->amazon_product();
+
+		$answer = $this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ), 'affibloom_amazon_failed', 502 );
+		$this->assertSame( 'Amazon fetch failed (NotFound).', $answer->get_error_message() );
+
+		$this->catalog->throttled = 30;
+		$answer                   = $this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ), 'affibloom_amazon_failed', 502 );
+		$this->assertSame( 'Amazon fetch failed (Throttled).', $answer->get_error_message() );
+		$this->assertSame( 'https://example.com/old.jpg', $this->library->get( $id )?->image_url );
+		$this->assertSame( array(), $this->products->rows );
+	}
+
+	public function test_an_item_with_no_https_image_is_502_no_image_and_the_product_is_left_as_it_was(): void {
+		$id = $this->amazon_product( 'Amazon' );
+
+		// No image at all: the item is not complete, so no row is stored.
+		$this->catalog->items['B0LIVE0001'] = new CatalogItem( 'B0LIVE0001', 'A kettle', '', '$9.99', 'USD', '', 0, '', Availability::none(), array( 'Fast' ), '' );
+		$answer                             = $this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ), 'affibloom_amazon_no_image', 502 );
+		$this->assertSame( 'Could not fetch Amazon product image.', $answer->get_error_message() );
+		$this->assertSame( array(), $this->products->rows );
+
+		// An http image: the complete row is stored, but the product is not touched.
+		$this->catalog->items['B0LIVE0001'] = new CatalogItem( 'B0LIVE0001', 'A kettle', 'http://insecure.example/1.jpg', '$9.99', 'USD', '', 0, '', Availability::none(), array( 'Fast' ), '' );
+		$this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ), 'affibloom_amazon_no_image', 502 );
+		$this->assertSame( 'A kettle', $this->products->find( 'B0LIVE0001', 'us' )?->name );
+		$product = $this->library->get( $id );
+		$this->assertSame( 'https://example.com/old.jpg', $product?->image_url );
+		$this->assertSame( 'Amazon', $product?->name );
+		$this->assertSame( array(), $product?->features );
+	}
+
+	public function test_a_refresh_at_the_reserve_is_refused_only_when_it_would_ask_amazon(): void {
+		$this->known( 'B0LIVE0001' );
+		$amazon = $this->amazon_product();
+		$other  = $this->other_product();
+		$this->left = GuardedCatalog::RESERVE;
+
+		$this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $amazon ) ), 'affibloom_quota_low', 429 );
+		$this->assertSame( 0, $this->catalog->asked, 'Refused before Amazon was asked' );
+		$this->assertSame( 'https://example.com/old.jpg', $this->library->get( $amazon )?->image_url );
+		// What cannot spend quota is answered as it is without the reserve.
+		$this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $other ) ), 'affibloom_not_amazon', 422 );
+		$this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => 999 ) ), 'affibloom_not_found', 404 );
+		$this->credentials->stored = new Credentials();
+		$this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $amazon ) ), 'affibloom_amazon_not_configured', 409 );
+
+		$this->credentials->stored = new Credentials( self::CREDENTIAL_ID, self::SECRET, 'tag-20', '3.1' );
+		$this->left                = GuardedCatalog::RESERVE + 1;
+		$this->assertIsArray( $this->call( 'refresh-product-amazon', array( 'id' => $amazon ) ) );
+		$this->assertSame( 1, $this->catalog->asked );
+	}
+
+	public function test_the_rate_limit_stops_a_refresh_before_anything_is_asked(): void {
+		$this->known( 'B0LIVE0001' );
+		$id                                           = $this->amazon_product();
+		$this->transients['affibloom_ability_rate_7'] = array(
+			'start' => self::NOW - 20,
+			'count' => 30,
+		);
+
+		$answer = $this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ), 'affibloom_rate_limited', 429 );
+
+		$this->assertSame( 40, $answer->get_error_data()['retry_after'] );
+		$this->assertSame( 0, $this->catalog->asked );
+		$this->assertSame( 'https://example.com/old.jpg', $this->library->get( $id )?->image_url );
+	}
+
+	// start-amazon-bulk-sync.
+
+	public function test_a_start_begins_the_run_and_answers_the_banners_status(): void {
+		$this->pending = array( 4, 9 );
+
+		$answer = $this->call( 'start-amazon-bulk-sync', array() );
+
+		$this->assertSame( array( 'running', 'percent', 'total', 'counts', 'failures', 'completed', 'pending', 'dry_run', 'quota_left_today' ), array_keys( $answer ) );
+		$this->assertTrue( $answer['running'] );
+		$this->assertSame( 2, $answer['total'] );
+		$this->assertSame( 2, $answer['pending'] );
+		$this->assertFalse( $answer['dry_run'] );
+		$this->assertSame( GuardedCatalog::DAILY_LIMIT, $answer['quota_left_today'] );
+		$this->assertSame( array( 4, 9 ), $this->run?->pending );
+		$this->assertGreaterThan( 0, $this->woken, 'The background job was woken' );
+		$this->assertSame( 0, $this->catalog->asked, 'The run asks Amazon later, in the background' );
+		$this->assertSame( array(), OutputSchema::violations( $this->output( 'start-amazon-bulk-sync' ), $answer ) );
+	}
+
+	public function test_a_run_is_at_most_500_products(): void {
+		$this->pending = range( 1, 520 );
+
+		$answer = $this->call( 'start-amazon-bulk-sync', array() );
+
+		$this->assertSame( 500, $answer['total'] );
+		$this->assertSame( 520, $answer['pending'] );
+	}
+
+	public function test_a_start_refuses_as_rest_does(): void {
+		$this->pending = array( 4 );
+		$this->run     = BulkSyncRun::start( array( 4 ), self::NOW - 60 );
+		$answer        = $this->assertRefused( $this->call( 'start-amazon-bulk-sync', array() ), 'affibloom_bulk_sync_running', 409 );
+		$this->assertSame( 'Bulk Amazon sync is already running.', $answer->get_error_message() );
+
+		$this->run                 = null;
+		$this->credentials->stored = new Credentials();
+		$answer                    = $this->assertRefused( $this->call( 'start-amazon-bulk-sync', array() ), 'affibloom_bulk_sync_not_configured', 409 );
+		$this->assertSame( 'Needs the Amazon API', $answer->get_error_message() );
+
+		$this->credentials->stored = new Credentials( self::CREDENTIAL_ID, self::SECRET, 'tag-20', '3.1' );
+		$this->pending             = array();
+		$answer                    = $this->assertRefused( $this->call( 'start-amazon-bulk-sync', array() ), 'affibloom_bulk_sync_nothing', 400 );
+		$this->assertSame( 'No Amazon links need syncing.', $answer->get_error_message() );
+		$this->assertNull( $this->run );
+		$this->assertSame( 0, $this->run_saves );
+		$this->assertSame( 0, $this->woken );
+	}
+
+	public function test_a_start_at_the_reserve_is_refused_before_anything_starts(): void {
+		$this->pending = array( 4 );
+		$this->left    = GuardedCatalog::RESERVE;
+
+		$this->assertRefused( $this->call( 'start-amazon-bulk-sync', array() ), 'affibloom_quota_low', 429 );
+
+		$this->assertNull( $this->run );
+		$this->assertSame( 0, $this->run_saves );
+		$this->assertSame( 0, $this->woken );
+		$this->left = GuardedCatalog::RESERVE + 1;
+		$this->assertIsArray( $this->call( 'start-amazon-bulk-sync', array() ) );
+	}
+
+	public function test_a_start_with_both_slots_taken_is_refused_before_anything_starts(): void {
+		$this->pending    = array( 4 );
+		$this->slots_full = true;
+
+		$answer = $this->assertRefused( $this->call( 'start-amazon-bulk-sync', array() ), 'affibloom_busy', 429 );
+
+		$this->assertNotSame( '', $answer->get_error_message() );
+		$this->assertNull( $this->run );
+		$this->assertSame( 0, $this->run_saves );
+		$this->assertSame( 0, $this->woken );
+	}
+
+	public function test_the_rate_limit_stops_a_start_before_anything_starts(): void {
+		$this->pending                                = array( 4 );
+		$this->transients['affibloom_ability_rate_7'] = array(
+			'start' => self::NOW - 20,
+			'count' => 30,
+		);
+
+		$answer = $this->assertRefused( $this->call( 'start-amazon-bulk-sync', array() ), 'affibloom_rate_limited', 429 );
+
+		$this->assertSame( 40, $answer->get_error_data()['retry_after'] );
+		$this->assertNull( $this->run );
+		$this->assertSame( 0, $this->woken );
+	}
+
+	public function test_a_dry_run_answers_the_figures_and_changes_nothing(): void {
+		$this->pending = array( 4, 9, 12 );
+		$this->left    = GuardedCatalog::RESERVE; // The reserve and the slots never meet a dry run.
+		$this->slots_full = true;
+		$before        = $this->transients;
+
+		$answer = $this->call( 'start-amazon-bulk-sync', array( 'dry_run' => true ) );
+
+		$this->assertSame(
+			array(
+				'pending'          => 3,
+				'would_sync'       => 3,
+				'quota_needed'     => 3,
+				'running'          => false,
+				'configured'       => true,
+				'quota_left_today' => GuardedCatalog::RESERVE,
+				'dry_run'          => true,
+			),
+			$answer
+		);
+		$this->assertNull( $this->run );
+		$this->assertSame( 0, $this->run_saves, 'No run was saved' );
+		$this->assertSame( 0, $this->woken, 'The job was not woken' );
+		$this->assertSame( 0, $this->catalog->asked );
+		$this->assertSame( array(), $this->catalog->batches );
+		$this->assertSame( $before, $this->transients, 'A dry run is not counted by the rate limit' );
+		$this->assertSame( array(), OutputSchema::violations( $this->output( 'start-amazon-bulk-sync' ), $answer ) );
+	}
+
+	public function test_a_dry_run_says_what_a_start_would_meet_instead_of_refusing(): void {
+		$this->pending = range( 1, 520 );
+		$answer        = $this->call( 'start-amazon-bulk-sync', array( 'dry_run' => true, 'confirm' => true ) );
+		$this->assertSame( 520, $answer['pending'] );
+		$this->assertSame( 500, $answer['would_sync'] );
+		$this->assertSame( 500, $answer['quota_needed'] );
+
+		$this->run = BulkSyncRun::start( array( 4 ), self::NOW - 60 );
+		$this->assertTrue( $this->call( 'start-amazon-bulk-sync', array( 'dry_run' => true ) )['running'] );
+
+		$this->run                 = null;
+		$this->credentials->stored = new Credentials();
+		$this->assertFalse( $this->call( 'start-amazon-bulk-sync', array( 'dry_run' => true ) )['configured'] );
+
+		$this->credentials->stored = new Credentials( self::CREDENTIAL_ID, self::SECRET, 'tag-20', '3.1' );
+		$this->pending             = array();
+		$answer                    = $this->call( 'start-amazon-bulk-sync', array( 'dry_run' => true ) );
+		$this->assertSame( array( 0, 0, 0 ), array( $answer['pending'], $answer['would_sync'], $answer['quota_needed'] ), 'Nothing pending is a figure, not a 400' );
+		$this->assertSame( 0, $this->run_saves );
+		$this->assertSame( 0, $this->woken );
+	}
+
 	// The secret.
 
 	public function test_no_answer_description_or_refusal_holds_the_credential_id_or_the_secret(): void {
@@ -678,6 +1133,27 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$seen[]                     = json_encode( $this->call( 'lookup-amazon-item', array( 'asin' => 'B0LIVE0001' ) ) );
 		$this->credentials->stored  = new Credentials();
 		$seen[]                     = json_encode( $this->call( 'lookup-amazon-item', array( 'asin' => 'B0LIVE0001' ) ) );
+
+		// refresh-product-amazon and start-amazon-bulk-sync: answers and every refusal.
+		$this->credentials->stored  = new Credentials( self::CREDENTIAL_ID, self::SECRET, 'tag-20', '3.1' );
+		$this->credentials->refusal = null;
+		$this->catalog->item_error  = '';
+		$id                         = $this->amazon_product( 'Amazon' );
+		$this->pending              = array( $id );
+		$seen[]                     = json_encode( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ) );
+		$seen[]                     = json_encode( $this->call( 'refresh-product-amazon', array( 'id' => 999 ) ) );
+		$seen[]                     = json_encode( $this->call( 'refresh-product-amazon', array( 'id' => $this->other_product() ) ) );
+		$this->catalog->throttled   = 5;
+		$seen[]                     = json_encode( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ) );
+		$this->catalog->throttled   = 0;
+		$seen[]                     = json_encode( $this->call( 'start-amazon-bulk-sync', array( 'dry_run' => true ) ) );
+		$seen[]                     = json_encode( $this->call( 'start-amazon-bulk-sync', array() ) );
+		$seen[]                     = json_encode( $this->call( 'start-amazon-bulk-sync', array() ) );
+		$this->run                  = null;
+		$this->credentials->stored  = new Credentials();
+		$seen[]                     = json_encode( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ) );
+		$seen[]                     = json_encode( $this->call( 'start-amazon-bulk-sync', array() ) );
+		$seen[]                     = json_encode( $this->call( 'start-amazon-bulk-sync', array( 'dry_run' => true ) ) );
 
 		foreach ( $seen as $text ) {
 			$this->assertIsString( $text );

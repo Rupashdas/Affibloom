@@ -1,6 +1,6 @@
 <?php
 /**
- * The abilities that ask Amazon: a product search and a lookup of one item.
+ * The abilities that ask Amazon: a product search, a lookup of one item, a refresh of one product and a bulk sync.
  *
  * @package Affibloom
  */
@@ -9,12 +9,16 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Application\Amazon\AmazonLookup;
 use Affibloom\Application\Amazon\AmazonResults;
 use Affibloom\Application\Amazon\AmazonSearchService;
+use Affibloom\Application\Amazon\AmazonStatus;
+use Affibloom\Application\Amazon\BulkSyncService;
 use Affibloom\Application\Amazon\CatalogError;
 use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Amazon\LookupRefused;
+use Affibloom\Application\Products\ProductService;
 use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Domain\Amazon\SearchPage;
 use Affibloom\Interface\Abilities\Ability;
@@ -25,6 +29,7 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Admin\Capabilities;
 use Closure;
 
@@ -33,6 +38,10 @@ use Closure;
  * `lookup-amazon-item` is `wp affibloom amazon get` (and, with `cached_only`, the Extension API's `amazon_product`).
  * Both go through the services the screens, REST and the command use, so the Amazon rate guard, the quota ledger and the
  * one-hour results the add reads stay one set. Neither answers the Credential ID or the Secret.
+ *
+ * Task AG44 adds `refresh-product-amazon` (the product page's Refresh, `POST /products/{id}/amazon/refresh`) and
+ * `start-amazon-bulk-sync` (the bulk sync banner's Start, `POST /amazon/bulk-sync`, whose run the cron processes). Both
+ * answer with the words of their REST routes (`AmazonResults`).
  */
 final class AmazonWriteAbilities implements AbilityDefinitions {
 
@@ -42,8 +51,11 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 	 * @param Closure(): AmazonSearchService $search Builds the search when an ability runs.
 	 * @param Closure(): AmazonLookup        $lookup Builds the lookup when an ability runs.
 	 * @param Closure(): GuardedCatalog      $quota  Builds the Amazon quota guard when an ability runs.
+	 * @param Closure(): AmazonDataService   $data     Builds Amazon's data on products (Refresh) when an ability runs.
+	 * @param Closure(): BulkSyncService     $sync     Builds the bulk Amazon sync when an ability runs.
+	 * @param Closure(): ProductService      $products Builds the product service (to tell whether a refresh may ask Amazon) when an ability runs.
 	 */
-	public function __construct( private Closure $search, private Closure $lookup, private Closure $quota ) {}
+	public function __construct( private Closure $search, private Closure $lookup, private Closure $quota, private Closure $data, private Closure $sync, private Closure $products ) {}
 
 	/**
 	 * The abilities.
@@ -51,7 +63,7 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->search_amazon(), $this->lookup_amazon_item() );
+		return array( $this->search_amazon(), $this->lookup_amazon_item(), $this->refresh_product_amazon(), $this->start_amazon_bulk_sync() );
 	}
 
 	/**
@@ -257,6 +269,182 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 			false,
 			// A `cached_only` call asks Amazon nothing, so the reserve does not stop it.
 			static fn( array $input ): bool => true !== ( $input['cached_only'] ?? false )
+		);
+	}
+
+	/**
+	 * The refresh-product-amazon ability.
+	 */
+	private function refresh_product_amazon(): Ability {
+		$text = array( 'type' => 'string' );
+
+		return new Ability(
+			'affibloom/refresh-product-amazon',
+			__( 'Refresh an Amazon product from Amazon', 'affibloom' ),
+			__( 'Refreshes one Amazon product from Amazon now, as the Refresh button on the product page does. Send the product id. It always asks Amazon for the item, even when the site already stores data for it, and stores Amazon\'s answer; it then sets the product\'s image link, replaces its Features with Amazon\'s bullet points when Amazon gives some (the description is not touched) and, only when its name is a placeholder such as "Amazon", takes Amazon\'s title as its name (renamed says so; a name someone wrote is kept). It answers name, renamed, image_url, features, price, out_of_stock, last_updated (UTC; when the stored Amazon data was fetched) and quota_left_today. Amazon\'s answer is also filed with link health for every published product with that ASIN in that store, as the link check files it: an item Amazon gives clears an open issue (an out-of-stock one files out of stock) and one it does not know files a broken link. The stored Amazon data (price, stock, name, image) is kept only when Amazon\'s item is complete, that is has a title and an image link. When Amazon gives no https image link the answer is a 502 affibloom_amazon_no_image ("Could not fetch Amazon product image."): with no image link at all nothing is stored, and with an http or data: image link the Amazon data is stored but the product\'s image, features and name are left as they were. Other refusals, with REST\'s words: an id that is not a published product is a 404 affibloom_not_found; a product that is not an Amazon product with an ASIN is a 422 affibloom_not_amazon; credentials that are not set up, or that Amazon has refused, are a 409 affibloom_amazon_not_configured; an error from Amazon is a 502 affibloom_amazon_failed whose message names the error\'s kind, such as "Amazon fetch failed (Throttled).". It asks Amazon, so every call counts towards the 30 outside calls a minute a user may make (more is refused with 429 affibloom_rate_limited and retry_after, in seconds). It spends one of the day\'s requests only when it asks Amazon, that is for an Amazon product with an ASIN while the Amazon API is set up: that call is refused with 429 affibloom_quota_low once the day\'s quota is down to the reserve kept for people on the screens (quota_left_today says what is left). A call that cannot ask Amazon (an unknown product, one that is not an Amazon product, or the API not set up) spends nothing, so it is answered by its own refusal above even at the reserve. A missing id, an unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the products right.', 'affibloom' ),
+			Category::Amazon,
+			new Annotations( false, false, false, true ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id' => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'The id of a published Amazon product that has an ASIN.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'id' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'name'             => array(
+						'type'        => 'string',
+						'description' => __( 'The product\'s name after the refresh.', 'affibloom' ),
+					),
+					'renamed'          => array(
+						'type'        => 'boolean',
+						'description' => __( 'Whether Amazon\'s title replaced a placeholder name.', 'affibloom' ),
+					),
+					'image_url'        => array(
+						'type'        => 'string',
+						'description' => __( 'The product\'s image link, now Amazon\'s.', 'affibloom' ),
+					),
+					'features'         => array(
+						'type'        => 'array',
+						'items'       => $text,
+						'description' => __( 'The product\'s Features after the refresh.', 'affibloom' ),
+					),
+					'price'            => array(
+						'type'        => 'string',
+						'description' => __( 'The stored price as Amazon shows it, or empty.', 'affibloom' ),
+					),
+					'out_of_stock'     => array( 'type' => 'boolean' ),
+					'last_updated'     => array(
+						'type'        => 'string',
+						'description' => __( 'When the stored Amazon data was fetched (UTC, Y-m-d H:i:s).', 'affibloom' ),
+					),
+					'quota_left_today' => array( 'type' => 'integer' ),
+				),
+				'required'   => array( 'name', 'renamed', 'image_url', 'features', 'price', 'out_of_stock', 'last_updated', 'quota_left_today' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$data = ( $this->data )();
+				// A RefreshFailed is mapped by the Runner as the REST route answers it.
+				[ 'product' => $product, 'data' => $stored, 'renamed' => $renamed ] = $data->refresh( (int) ( $input['id'] ?? 0 ) );
+
+				return array_merge( AmazonResults::refresh( $product, $stored, $renamed ), array( 'quota_left_today' => ( $this->quota )()->left_today() ) );
+			},
+			array( 'rest:POST /products/(?P<id>\d+)/amazon/refresh' ),
+			array(),
+			Confirm::Never,
+			null,
+			'would_remove',
+			null,
+			true,
+			false,
+			// Only an Amazon product with an ASIN, while the Amazon API is set up, asks Amazon (the refusals before that ask nothing), as check-product-link.
+			fn( array $input ): bool => ( $this->products )()->may_check_amazon( (int) ( $input['id'] ?? 0 ) )
+		);
+	}
+
+	/**
+	 * The start-amazon-bulk-sync ability.
+	 */
+	private function start_amazon_bulk_sync(): Ability {
+		$int = array( 'type' => 'integer' );
+
+		return new Ability(
+			'affibloom/start-amazon-bulk-sync',
+			__( 'Start a bulk Amazon sync', 'affibloom' ),
+			__( 'Starts the background sync of Amazon data for the Amazon products that have none, as the Start button of the bulk Amazon sync banner does, and answers at once with the new run\'s status while the products are synced afterwards, one a second, by WP-Cron. A run takes the products that still need syncing, lowest id first, at most 500 (the rest wait for the next run); an Amazon link with no ASIN is followed first. It answers running, percent, total (the run\'s size), counts (succeeded, skipped, failed), failures (id and message), completed, pending (how many products still need syncing), dry_run false and quota_left_today; follow the run with get-amazon-status. Send dry_run: true, or nothing. With dry_run: true nothing is started, saved or asked of Amazon, and it is not counted towards the rate limit, nor refused at the quota reserve or for full job slots; it answers pending (the products that need syncing), would_sync (the run\'s size, at most 500), quota_needed (the most Amazon requests the run can spend, one for each product; it asks up to ten products in one request where it can, so usually far fewer), running (whether a run is going: a start would be a 409), configured (whether the Amazon API is set up: without it a start would be a 409) and quota_left_today. Nothing pending is a pending of 0, not an error. Refusals when starting, each before anything starts: 429 affibloom_rate_limited with retry_after (seconds) past 30 outside calls a minute; 429 affibloom_quota_low once the day\'s quota is down to the reserve kept for people on the screens (quota_left_today says what is left); 429 affibloom_busy when both of Affibloom\'s background slots are taken by other jobs; 409 affibloom_bulk_sync_running while a run is going; 409 affibloom_bulk_sync_not_configured when the Amazon API is not set up or Amazon has refused the credentials; 400 affibloom_bulk_sync_nothing when no product needs syncing. An unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the products right.', 'affibloom' ),
+			Category::Amazon,
+			new Annotations( false, false, false, true ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'dry_run' => Schemas::dry_run(),
+				),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'dry_run'          => array( 'type' => 'boolean' ),
+					'running'          => array(
+						'type'        => 'boolean',
+						'description' => __( 'Whether a run is going (after a start, the run just begun).', 'affibloom' ),
+					),
+					'percent'          => $int,
+					'total'            => array(
+						'type'        => 'integer',
+						'description' => __( 'How many products the run has.', 'affibloom' ),
+					),
+					'counts'           => array(
+						'type'       => 'object',
+						'properties' => array(
+							'succeeded' => $int,
+							'skipped'   => $int,
+							'failed'    => $int,
+						),
+					),
+					'failures'         => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'id'      => $int,
+								'message' => array( 'type' => 'string' ),
+							),
+						),
+					),
+					'completed'        => array( 'type' => 'boolean' ),
+					'pending'          => array(
+						'type'        => 'integer',
+						'description' => __( 'How many products still need syncing.', 'affibloom' ),
+					),
+					'would_sync'       => array(
+						'type'        => 'integer',
+						'description' => __( 'A dry run only: the size a run would have, at most 500.', 'affibloom' ),
+					),
+					'quota_needed'     => array(
+						'type'        => 'integer',
+						'description' => __( 'A dry run only: the most Amazon requests the run can spend, one for each product.', 'affibloom' ),
+					),
+					'configured'       => array(
+						'type'        => 'boolean',
+						'description' => __( 'A dry run only: whether the Amazon API is set up and not refused by Amazon.', 'affibloom' ),
+					),
+					'quota_left_today' => $int,
+				),
+				'required'   => array( 'dry_run', 'pending', 'quota_left_today' ),
+			),
+			Permissions::products(),
+			function (): array {
+				// A BulkSyncRefused is mapped by the Runner as the REST route answers it.
+				$status = ( $this->sync )()->start();
+
+				return array_merge(
+					AmazonStatus::sync_answer( $status ),
+					array(
+						'dry_run'          => false,
+						'quota_left_today' => ( $this->quota )()->left_today(),
+					)
+				);
+			},
+			array( 'rest:POST /amazon/bulk-sync', 'cron:affibloom_amazon_bulk_sync' ),
+			array(),
+			Confirm::Never,
+			null,
+			'would_remove',
+			// Only reads: the pending products, whether a run goes and whether Amazon may be asked.
+			fn(): array => array_merge( ( $this->sync )()->preview(), array( 'quota_left_today' => ( $this->quota )()->left_today() ) ),
+			true,
+			true
 		);
 	}
 

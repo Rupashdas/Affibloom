@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 82 of 106 built (39 reads, 43 of 67 writes). Next: C.6, AG44.**
+**Abilities: 84 of 106 built (39 reads, 45 of 67 writes). Next: C.6, AG45.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -786,7 +786,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.3 Groups, fields, views | Done, approved 2026-12-19 | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), `28945e2` (AG36 fixes), `4567378` (`delete-field` table check, after approval) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.4 Tables | Done, waiting for approval | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), `ae99ca4` (AG40), `341a4a3` (table review fixes) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.6 Amazon | In progress | 1 of 3 (AG43) | 2 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), AG43 (hash in the next commit) | 3,344 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.6 Amazon | In progress | 2 of 3 (AG43, AG44) | 4 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), AG44 (hash in the next commit) | 3,373 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
 | C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
@@ -1350,7 +1350,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG44: `refresh-product-amazon`, `start-amazon-bulk-sync`
 
-- [ ] Done
+- [x] Done
 
 **Files:** `AmazonResults` gains the refresh shaping and the error map (`AmazonController.php:295-326`); `AmazonController` delegates; tests.
 
@@ -1366,6 +1366,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
   - **Input:** `dry_run` (pending count, quota needed).
   - **Output:** `AmazonStatus::sync_answer` + `quota_left_today`.
   - **Refusals:** 409 running or not configured; 400 nothing pending.
+
+**As built (differences from the text above):** both abilities are in `Definitions/AmazonWriteAbilities.php` (catalog 84). `AmazonResults` holds the refresh shaping and the refusal maps of refresh and bulk-sync start; `AmazonController` and `Errors` both use them, so REST and the abilities answer the same codes and words (pinned by `AmazonControllerRefreshTest`). `refresh-product-amazon` answers 404 `affibloom_not_found`, 422 `affibloom_not_amazon`, 409 `affibloom_amazon_not_configured` (also for credentials Amazon refused), 502 `affibloom_amazon_failed` (with the kind) and 502 `affibloom_amazon_no_image`. The text above is not exact about `no_image`: the Amazon row is stored only when the item is complete (a title and an http, https or data: image link), so with no image link nothing is stored; with an http or data: image the row is stored, the product is left as it was, and the answer is still 502 `affibloom_amazon_no_image`. It spends quota only when `ProductService::may_check_amazon( id )` holds (as `check-product-link`), so at the reserve its own 404, 422 and 409 still answer and only a call that would ask Amazon gets 429 `affibloom_quota_low`. `start-amazon-bulk-sync` is a background spender answering `AmazonStatus::sync_answer`, `dry_run: false` and `quota_left_today`; refusals 409 `affibloom_bulk_sync_running`, 409 `affibloom_bulk_sync_not_configured`, 400 `affibloom_bulk_sync_nothing`, after the guard's 429s. Its `dry_run` comes from a new read-only `BulkSyncService::preview()`: `pending`, `would_sync` (at most 500), `quota_needed` (an upper bound, one request per product; the run asks for up to ten a request), `running` and `configured`; it never refuses and, like every preview, is answered before the guard. Ledger keys moved: `rest:POST /products/{id}/amazon/refresh`, `rest:POST /amazon/bulk-sync` and `cron:affibloom_amazon_bulk_sync`. Never run against the real Amazon API (plugin-dev has no Amazon credentials): the live checks covered not-Amazon 422, unknown 404, the `dry_run` preview, "Needs the Amazon API" on start, the schema 400 and the permission refusal.
 
 **Commit:** "Let AI agents refresh Amazon data and start a bulk sync"
 

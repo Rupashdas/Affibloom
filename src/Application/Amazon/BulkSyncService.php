@@ -139,6 +139,28 @@ final class BulkSyncService {
 	}
 
 	/**
+	 * What start() would do now, without doing it (Phase A: the start-amazon-bulk-sync ability's dry run): a read that
+	 * saves nothing, wakes no job and asks Amazon nothing. `would_sync` is the run's size (at most BulkSyncRun::LIMIT);
+	 * `quota_needed` is the most Amazon requests the run can spend, one for each product (the run asks for up to ten
+	 * products in one request where it can, so it is usually far fewer). Refusals are not thrown: `running` and
+	 * `configured` say whether start() would be refused, and `pending` of 0 that nothing would start.
+	 *
+	 * @return array{pending: int, would_sync: int, quota_needed: int, running: bool, configured: bool}
+	 */
+	public function preview(): array {
+		$pending = count( $this->pending->ids() );
+		$size    = min( $pending, BulkSyncRun::LIMIT );
+
+		return array(
+			'pending'      => $pending,
+			'would_sync'   => $size,
+			'quota_needed' => $size,
+			'running'      => $this->running(),
+			'configured'   => $this->data->can_ask_amazon(),
+		);
+	}
+
+	/**
 	 * How the last run stands, and how many products are pending now (Lasso's get_status_payload). While it is going,
 	 * the job is woken too, as bulk add's progress does: a pass WordPress's spawn lock delayed runs while the banner
 	 * watches.

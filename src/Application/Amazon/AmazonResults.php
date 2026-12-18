@@ -13,11 +13,13 @@ use Affibloom\Domain\Amazon\AmazonProduct;
 use Affibloom\Domain\Amazon\CatalogItem;
 use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Domain\Amazon\SearchPage;
+use Affibloom\Domain\Product\Product;
 
 /**
  * What an Amazon search or lookup answers (Phase A, Task AG43), in one place so the Amazon tab's REST route and the
  * abilities answer the same words: a search result as the tab draws it, a page of them, and one item as the lookup gives
- * it, from Amazon or from the stored copy.
+ * it, from Amazon or from the stored copy. Task AG44 adds what a Refresh answers and the words of its refusals and of a
+ * bulk sync's, which the product page's REST routes and the abilities share.
  */
 final class AmazonResults {
 
@@ -108,6 +110,73 @@ final class AmazonResults {
 			'url'             => $product->base_url,
 			'last_updated'    => $product->last_updated,
 			'stored_source'   => $product->source,
+		);
+	}
+
+	/**
+	 * What a Refresh answers: the product's name and image link as they now stand, its features, and the Amazon data stored
+	 * for it (price, stock, time of the fetch).
+	 *
+	 * @param Product       $product The product after the refresh.
+	 * @param AmazonProduct $data    Amazon's data stored for it.
+	 * @param bool          $renamed Whether Amazon's title replaced a placeholder name.
+	 * @return array{name: string, renamed: bool, image_url: string, features: list<string>, price: string, out_of_stock: bool, last_updated: string}
+	 */
+	public static function refresh( Product $product, AmazonProduct $data, bool $renamed ): array {
+		return array(
+			'name'         => $product->name,
+			'renamed'      => $renamed,
+			'image_url'    => $product->image_url,
+			'features'     => $product->features,
+			'price'        => $data->price,
+			'out_of_stock' => $data->out_of_stock,
+			'last_updated' => $data->last_updated,
+		);
+	}
+
+	/**
+	 * The error code, HTTP status and words for a refused Refresh, in Lasso's words where it has them (R35): 404 no such
+	 * product, 422 not an Amazon product with an ASIN, 409 no usable credentials, 502 Amazon failed (with the error's kind)
+	 * or gave no image.
+	 *
+	 * @param RefreshFailed $refused Why.
+	 * @return array{code: string, status: int, message: string}
+	 */
+	public static function refresh_refusal( RefreshFailed $refused ): array {
+		[ $status, $message ] = match ( $refused->reason ) {
+			RefreshFailed::NOT_FOUND      => array( 404, __( 'This product no longer exists.', 'affibloom' ) ),
+			RefreshFailed::NOT_AMAZON     => array( 422, __( 'Refresh is for Amazon products with an ASIN.', 'affibloom' ) ),
+			RefreshFailed::NOT_CONFIGURED => array( 409, __( 'Needs the Amazon API', 'affibloom' ) ),
+			/* translators: %s: Amazon's error code, such as NotFound. */
+			RefreshFailed::FAILED         => array( 502, sprintf( __( 'Amazon fetch failed (%s).', 'affibloom' ), $refused->kind ) ),
+			default                       => array( 502, __( 'Could not fetch Amazon product image.', 'affibloom' ) ),
+		};
+
+		return array(
+			'code'    => 'affibloom_' . $refused->reason,
+			'status'  => $status,
+			'message' => $message,
+		);
+	}
+
+	/**
+	 * The error code, HTTP status and words for a bulk sync that cannot start, in Lasso's words (R42): 409 while one runs or
+	 * without credentials, 400 when nothing is pending.
+	 *
+	 * @param BulkSyncRefused $refused Why.
+	 * @return array{code: string, status: int, message: string}
+	 */
+	public static function bulk_sync_refusal( BulkSyncRefused $refused ): array {
+		[ $status, $message ] = match ( $refused->reason ) {
+			BulkSyncRefused::RUNNING => array( 409, __( 'Bulk Amazon sync is already running.', 'affibloom' ) ),
+			BulkSyncRefused::NOTHING => array( 400, __( 'No Amazon links need syncing.', 'affibloom' ) ),
+			default                  => array( 409, __( 'Needs the Amazon API', 'affibloom' ) ),
+		};
+
+		return array(
+			'code'    => 'affibloom_bulk_sync_' . $refused->reason,
+			'status'  => $status,
+			'message' => $message,
 		);
 	}
 }

@@ -58,6 +58,8 @@ final class DataInventoryCoverageTest extends TestCase {
 		'affibloom_retired',
 		// The Settings page's notice argument, in an array of URL arguments (SettingsRestController).
 		'affibloom_notice',
+		// The start of the bulk sync's error codes, which AmazonResults completes with the reason (Task AG44).
+		'affibloom_bulk_sync_',
 	);
 
 	public function test_every_stored_name_in_src_is_in_the_inventory(): void {

@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities;
 
+use Affibloom\Application\Amazon\AmazonResults;
 use Affibloom\Application\Amazon\BulkSyncRefused;
 use Affibloom\Application\Amazon\CatalogError;
 use Affibloom\Application\Amazon\CredentialsNotValidated;
@@ -413,13 +414,9 @@ final class Errors {
 	 * @param BulkSyncRefused $e The refusal.
 	 */
 	private static function bulk_sync_refused( BulkSyncRefused $e ): AbilityFailure {
-		[ $status, $message ] = match ( $e->reason ) {
-			BulkSyncRefused::RUNNING => array( 409, __( 'Bulk Amazon sync is already running.', 'affibloom' ) ),
-			BulkSyncRefused::NOTHING => array( 400, __( 'No Amazon links need syncing.', 'affibloom' ) ),
-			default                  => array( 409, __( 'Needs the Amazon API', 'affibloom' ) ),
-		};
+		$refusal = AmazonResults::bulk_sync_refusal( $e );
 
-		return self::answer( new WP_Error( 'affibloom_bulk_sync_' . $e->reason, $message, array( 'status' => $status ) ) );
+		return self::answer( new WP_Error( $refusal['code'], $refusal['message'], array( 'status' => $refusal['status'] ) ) );
 	}
 
 	/**
@@ -428,16 +425,9 @@ final class Errors {
 	 * @param RefreshFailed $e The refusal.
 	 */
 	private static function refresh_failed( RefreshFailed $e ): AbilityFailure {
-		[ $status, $message ] = match ( $e->reason ) {
-			RefreshFailed::NOT_FOUND      => array( 404, __( 'This product no longer exists.', 'affibloom' ) ),
-			RefreshFailed::NOT_AMAZON     => array( 422, __( 'Refresh is for Amazon products with an ASIN.', 'affibloom' ) ),
-			RefreshFailed::NOT_CONFIGURED => array( 409, __( 'Needs the Amazon API', 'affibloom' ) ),
-			/* translators: %s: Amazon's error code, such as NotFound. */
-			RefreshFailed::FAILED         => array( 502, sprintf( __( 'Amazon fetch failed (%s).', 'affibloom' ), $e->kind ) ),
-			default                       => array( 502, __( 'Could not fetch Amazon product image.', 'affibloom' ) ),
-		};
+		$refusal = AmazonResults::refresh_refusal( $e );
 
-		return self::answer( new WP_Error( 'affibloom_' . $e->reason, $message, array( 'status' => $status ) ) );
+		return self::answer( new WP_Error( $refusal['code'], $refusal['message'], array( 'status' => $refusal['status'] ) ) );
 	}
 
 	/**

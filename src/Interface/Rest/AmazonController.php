@@ -204,12 +204,7 @@ final class AmazonController implements Module {
 		try {
 			$status = $this->sync->start();
 		} catch ( BulkSyncRefused $refused ) {
-			[ $code, $message ] = match ( $refused->reason ) {
-				BulkSyncRefused::RUNNING => array( 409, __( 'Bulk Amazon sync is already running.', 'affibloom' ) ),
-				BulkSyncRefused::NOTHING => array( 400, __( 'No Amazon links need syncing.', 'affibloom' ) ),
-				default                  => array( 409, __( 'Needs the Amazon API', 'affibloom' ) ),
-			};
-			return new WP_Error( 'affibloom_bulk_sync_' . $refused->reason, $message, array( 'status' => $code ) );
+			return self::refusal_error( AmazonResults::bulk_sync_refusal( $refused ) );
 		}
 
 		return new WP_REST_Response( array( 'data' => self::sync_status( $status ) ), 202 );
@@ -263,37 +258,25 @@ final class AmazonController implements Module {
 			return self::refresh_error( $refused );
 		}
 
-		return new WP_REST_Response(
-			array(
-				'data' => array(
-					'name'         => $product->name,
-					'renamed'      => $renamed,
-					'image_url'    => $product->image_url,
-					'features'     => $product->features,
-					'price'        => $data->price,
-					'out_of_stock' => $data->out_of_stock,
-					'last_updated' => $data->last_updated,
-				),
-			)
-		);
+		return new WP_REST_Response( array( 'data' => AmazonResults::refresh( $product, $data, $renamed ) ) );
 	}
 
 	/**
-	 * The error for a refused Refresh, in Lasso's words where it has them (R35).
+	 * The error for a refused Refresh, in Lasso's words where it has them (R35; AmazonResults keeps them).
 	 *
 	 * @param RefreshFailed $refused Why.
 	 */
 	private static function refresh_error( RefreshFailed $refused ): WP_Error {
-		[ $status, $message ] = match ( $refused->reason ) {
-			RefreshFailed::NOT_FOUND      => array( 404, __( 'This product no longer exists.', 'affibloom' ) ),
-			RefreshFailed::NOT_AMAZON     => array( 422, __( 'Refresh is for Amazon products with an ASIN.', 'affibloom' ) ),
-			RefreshFailed::NOT_CONFIGURED => array( 409, __( 'Needs the Amazon API', 'affibloom' ) ),
-			/* translators: %s: Amazon's error code, such as NotFound. */
-			RefreshFailed::FAILED         => array( 502, sprintf( __( 'Amazon fetch failed (%s).', 'affibloom' ), $refused->kind ) ),
-			default                       => array( 502, __( 'Could not fetch Amazon product image.', 'affibloom' ) ),
-		};
+		return self::refusal_error( AmazonResults::refresh_refusal( $refused ) );
+	}
 
-		return new WP_Error( 'affibloom_' . $refused->reason, $message, array( 'status' => $status ) );
+	/**
+	 * An error as AmazonResults words it.
+	 *
+	 * @param array{code: string, status: int, message: string} $refusal Its code, status and message.
+	 */
+	private static function refusal_error( array $refusal ): WP_Error {
+		return new WP_Error( $refusal['code'], $refusal['message'], array( 'status' => $refusal['status'] ) );
 	}
 
 	/**

@@ -21,8 +21,6 @@ return array(
 	'pending'  => array(
 		// Design 6.1: REST.
 		'rest:POST /amazon/validate'                      => 'affibloom/validate-amazon-credentials',
-		'rest:POST /products/(?P<id>\d+)/amazon/refresh'  => 'affibloom/refresh-product-amazon',
-		'rest:POST /amazon/bulk-sync'                     => 'affibloom/start-amazon-bulk-sync',
 		'rest:POST /notices/sitestripe/dismiss'           => 'affibloom/dismiss-notice',
 		'rest:POST /amazon/bulk-sync/dismiss'             => 'affibloom/dismiss-notice',
 		'rest:POST /settings/link-defaults/apply'         => 'affibloom/apply-link-default-to-all',
@@ -50,7 +48,6 @@ return array(
 		'cron:affibloom_link_check_batch'                 => 'affibloom/run-background-task',
 		'cron:affibloom_amazon_refresh'                   => 'affibloom/run-background-task',
 		'cron:affibloom_amazon_refresh_pass'              => 'affibloom/run-background-task',
-		'cron:affibloom_amazon_bulk_sync'                 => 'affibloom/start-amazon-bulk-sync',
 		'cron:affibloom_amazon_import'                    => 'affibloom/run-background-task',
 		'cron:affibloom_genius_cleanup'                   => 'affibloom/run-background-task',
 		'cron:affibloom_link_index_start'                 => 'affibloom/rebuild-link-index',
