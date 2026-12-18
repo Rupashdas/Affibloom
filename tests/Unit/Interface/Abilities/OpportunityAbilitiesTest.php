@@ -39,6 +39,12 @@ final class OpportunityAbilitiesTest extends TestCase {
 	/** @var list<int> The posts the acting user was asked about. */
 	private array $checked = array();
 
+	/** @var list<bool> Whether each candidate read was for the published hosts only. */
+	private array $asked_candidates = array();
+
+	/** @var list<bool> Whether each type read was for the published hosts only. */
+	private array $asked_types = array();
+
 	/** @var list<int> The non-public posts in the link index. */
 	private array $candidates = array( 7, 8 );
 
@@ -122,7 +128,18 @@ final class OpportunityAbilitiesTest extends TestCase {
 
 	private function ability(): Ability {
 		$builder = new OpportunityQueryBuilder( new OpportunityService( $this->repo(), new InMemoryLinkLocations() ) );
-		$hidden  = new HiddenHosts( fn( int $limit ): array => $this->candidates );
+		$hidden  = new HiddenHosts(
+			function ( int $limit, bool $published ): array {
+				$this->asked_candidates[] = $published;
+
+				return $this->candidates;
+			},
+			function ( bool $published ): array {
+				$this->asked_types[] = $published;
+
+				return array() === $this->candidates ? array() : array( 'post' => true );
+			}
+		);
 		$all     = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => $builder, static fn(): int => 1767225600, static fn() => throw new LogicException( 'not built' ), static fn() => $hidden ) )->abilities();
 
 		return $all[1];
@@ -361,14 +378,72 @@ final class OpportunityAbilitiesTest extends TestCase {
 		);
 
 		$this->assertIsArray( $answer );
-		$this->assertSame( array( 7 ), $this->checked );
+		$this->assertSame( array( 7 ), array_values( array_unique( $this->checked ) ) );
 		$this->assertSame( array(), $this->asked[0][1]->hidden );
 	}
 
-	public function test_each_candidate_post_is_asked_about_once(): void {
+	public function test_each_candidate_post_is_asked_about_once_then_the_rows_are_checked(): void {
 		$this->run_ability( array( 'kind' => 'links' ) );
 
-		$this->assertSame( array( 7, 8 ), $this->checked );
+		$this->assertSame( array( 7, 8, 7, 8 ), $this->checked );
+	}
+
+	public function test_a_published_post_that_fails_read_post_is_blanked_in_every_list(): void {
+		$this->hidden     = array( 7, 8 );
+		$this->candidates = array();
+
+		$cases = array(
+			'links'        => array( array(), 0, array( 'post_title', 'url', 'anchor' ), 'suggested_product' ),
+			'domain_links' => array( array( 'domain' => 'shop.test' ), 0, array( 'post_title', 'post_url', 'url', 'anchor' ), 'monetized_with' ),
+			'content'      => array( array(), 0, array( 'title', 'url', 'modified' ), '' ),
+		);
+		foreach ( $cases as $kind => list( $extra, $index, $blank, $named ) ) {
+			$answer = $this->run_ability( array( 'kind' => $kind ) + $extra );
+
+			$this->assertIsArray( $answer, $kind );
+			$row = $answer['items'][ $index ];
+			foreach ( $blank as $key ) {
+				$this->assertSame( '', $row[ $key ], $kind . ' ' . $key );
+			}
+			$this->assertGreaterThan( 0, $row['post_id'], $kind );
+		}
+		$links = $this->run_ability( array( 'kind' => 'links' ) );
+		$this->assertSame( array( 'id' => 5, 'name' => '' ), $links['items'][0]['suggested_product'] );
+		$domain = $this->run_ability( array( 'kind' => 'domain_links', 'domain' => 'shop.test' ) );
+		$this->assertSame( array( 'id' => 5, 'name' => '' ), $domain['items'][0]['monetized_with'] );
+	}
+
+	public function test_a_post_the_user_can_read_keeps_its_row_in_full(): void {
+		$this->hidden = array( 8 );
+
+		$answer = $this->run_ability( array( 'kind' => 'links' ) );
+
+		$this->assertSame( array( 'Public post', 'https://shop.test/a', 'the anchor' ), array( $answer['items'][0]['post_title'], $answer['items'][0]['url'], $answer['items'][0]['anchor'] ) );
+		$this->assertSame( array( '', '', '' ), array( $answer['items'][1]['post_title'], $answer['items'][1]['url'], $answer['items'][1]['anchor'] ) );
+	}
+
+	public function test_content_asks_only_for_the_published_candidates_and_a_post_list_for_none(): void {
+		$this->run_ability( array( 'kind' => 'content' ) );
+		$this->assertSame( array( true ), $this->asked_types );
+		$this->assertSame( array( true ), $this->asked_candidates );
+
+		$this->asked_types      = array();
+		$this->asked_candidates = array();
+		$this->run_ability( array( 'kind' => 'post_links', 'post' => 7 ) );
+		$this->assertSame( array(), $this->asked_types );
+		$this->assertSame( array(), $this->asked_candidates );
+
+		$this->run_ability( array( 'kind' => 'links' ) );
+		$this->assertSame( array( false ), $this->asked_types );
+	}
+
+	public function test_content_with_no_published_candidate_leaves_nothing_out(): void {
+		$this->candidates = array();
+
+		$this->run_ability( array( 'kind' => 'content' ) );
+
+		$this->assertSame( array(), $this->asked[0][1]->hidden );
+		$this->assertSame( array(), $this->asked_candidates );
 	}
 
 	public function test_the_builder_is_built_only_when_called(): void {

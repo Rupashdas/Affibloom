@@ -34,6 +34,9 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 	/** @var list<int> The posts the index was last told to leave out. */
 	private array $told_out = array();
 
+	/** @var list<int>|null The posts the index calls candidates; null: all it holds. */
+	private ?array $candidates = null;
+
 	/** @var list<int> What the index holds, newest first. */
 	private array $index = array( 30, 20, 10 );
 
@@ -90,7 +93,7 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 		$posts   = $this->posts();
 		$network = new NetworkDetection( NetworkRegistry::from_array( require dirname( __DIR__, 4 ) . '/resources/networks.php' ) );
 
-		$hidden  = new HiddenHosts( fn( int $limit ): array => $this->index );
+		$hidden  = new HiddenHosts( fn( int $limit ): array => $this->candidates ?? $this->index, static fn(): array => array( 'post' => true ) );
 
 		return array_merge(
 			( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn(): int => 0, static fn() => $posts, static fn() => $hidden ) )->abilities(),
@@ -203,6 +206,18 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 		$this->assertStringNotContainsString( 'p=20', (string) json_encode( $answer ) );
 		$this->assertStringNotContainsString( 'draft', (string) json_encode( $answer ), 'Not even its status.' );
 		$this->assertSame( 'Post 30', $answer['items'][0]['title'] );
+	}
+
+	public function test_a_published_post_the_index_did_not_flag_is_blanked_when_the_user_cannot_read_it(): void {
+		$this->candidates = array();
+		$this->unreadable = array( 20 );
+
+		$answer = $this->run_ability( 'list-posts-using-affibloom', null );
+
+		$this->assertSame( array( 30, 20, 10 ), array_column( $answer['items'], 'id' ), 'The ID stays, so the paging does.' );
+		$this->assertSame( array( '', '', '', '' ), array( $answer['items'][1]['title'], $answer['items'][1]['type'], $answer['items'][1]['status'], $answer['items'][1]['url'] ) );
+		$this->assertStringNotContainsString( 'Post 20', (string) json_encode( $answer ) );
+		$this->assertSame( array( 'Post 30', 'post', 'publish' ), array( $answer['items'][0]['title'], $answer['items'][0]['type'], $answer['items'][0]['status'] ) );
 	}
 
 	public function test_nothing_is_left_out_for_a_user_who_may_read_every_post(): void {

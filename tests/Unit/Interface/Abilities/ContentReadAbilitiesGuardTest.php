@@ -285,9 +285,9 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 		$inspect  = new PostLinkInspector( new LinkAttributesFilter( $rendered, $public ), new DisplayRenderFilter( $rendered, $settings ), new ClickScript( 'https://site.test/p/', '1', $settings ), new BoxDetector(), $public, $settings );
 
 		$abilities = array_merge(
-			( new ContentAbilities( $never, static fn() => $builder, static fn(): int => 1797588000, static fn() => $index, static fn() => new HiddenHosts( static fn( int $limit ): array => array( 6, 7, 8 ) ) ) )->abilities(),
+			( new ContentAbilities( $never, static fn() => $builder, static fn(): int => 1797588000, static fn() => $index, static fn() => new HiddenHosts( static fn( int $limit ): array => array( 6, 7, 8 ), static fn(): array => array( 'post' => true ) ) ) )->abilities(),
 			( new LinkAbilities( static fn() => $network, static fn() => $cloak, static fn() => $inspect ) )->abilities(),
-			( new ReportAbilities( fn() => $this->kit->query(), static fn(): int => 1797588000, $never, $never, $never, $never, static fn(): IssueLinksExport => $issues, static fn(): ContentExport => $content, static fn(): CsvBuilder => $csv ) )->abilities()
+			( new ReportAbilities( fn() => $this->kit->query(), static fn(): int => 1797588000, $never, $never, $never, $never, static fn(): IssueLinksExport => $issues, static fn(): ContentExport => $content, static fn(): CsvBuilder => $csv, static fn() => new HiddenHosts( static fn( int $limit ): array => array(), static fn(): array => array() ) ) )->abilities()
 		);
 		$named     = array();
 		foreach ( $abilities as $ability ) {

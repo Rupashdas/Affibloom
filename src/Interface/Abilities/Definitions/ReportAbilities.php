@@ -34,6 +34,7 @@ use Affibloom\Interface\Abilities\AbilityFailure;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
+use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Abilities\Toolset;
@@ -68,6 +69,7 @@ final class ReportAbilities implements AbilityDefinitions {
 	 * @param Closure(): IssueLinksExport $issues    The broken and out-of-stock lists as rows.
 	 * @param Closure(): ContentExport    $content   The Content Opportunities export.
 	 * @param Closure(): CsvBuilder       $csv       The products export.
+	 * @param Closure(): HiddenHosts      $hidden    Builds the set of posts the acting user may not read when an ability runs.
 	 */
 	public function __construct(
 		private Closure $dashboard,
@@ -79,6 +81,7 @@ final class ReportAbilities implements AbilityDefinitions {
 		private Closure $issues,
 		private Closure $content,
 		private Closure $csv,
+		private Closure $hidden,
 	) {}
 
 	/**
@@ -525,9 +528,10 @@ final class ReportAbilities implements AbilityDefinitions {
 				/* translators: %s: the columns this list sorts by. */
 				throw Errors::invalid_input( sprintf( __( 'This dataset cannot be sorted by that column. It sorts by: %s.', 'affibloom' ), implode( ', ', array_keys( $columns ) ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 			}
-			$order           = $text( 'order' );
-			$order           = '' !== $orderby && '' === $order ? $columns[ $orderby ] : $order;
-			$query           = OpportunityQueryBuilder::query( OpportunityQuery::CONTENT, sanitize_text_field( $text( 'search' ) ), $orderby, $order, 1, 0 );
+			$order = $text( 'order' );
+			$order = '' !== $orderby && '' === $order ? $columns[ $orderby ] : $order;
+			// A post the user may not read is left out of the query itself (as in list-opportunities), so the search and the total cannot probe it. The list is published posts only.
+			$query           = OpportunityQueryBuilder::query( OpportunityQuery::CONTENT, sanitize_text_field( $text( 'search' ) ), $orderby, $order, 1, 0, ( $this->hidden )()->ids( true ) );
 			$filter          = OpportunityQueryBuilder::filter( $text( 'show' ), $text( 'content_type' ), max( 0, (int) ( $input['category'] ?? 0 ) ), max( 0, (int) ( $input['min_clicks'] ?? 0 ) ) );
 			$answer          = ( $this->content )()->page( $query, $filter, ( $this->now )(), $page, $per_page );
 			$answer['items'] = self::unnamed( $answer['items'] );

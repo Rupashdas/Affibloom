@@ -108,6 +108,7 @@ final class DashboardReadAbilitiesGuardTest extends TestCase {
 				fn() => $this->kit->job_board(),
 				$never,
 				$never,
+				$never,
 				$never
 			) )->abilities()
 		);

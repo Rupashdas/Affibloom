@@ -571,8 +571,8 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		$unmonetized = ContentFilter::UNMONETIZED === $filter->show ? 1 : 0;
 		$counted     = $filter->min_clicks > 0 ? 1 : 0;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, counted once per export.
-		return (int) $wpdb->get_var(
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, counted once per export. The one dynamic piece is hidden_sql(): "%d" placeholders for the hidden hosts, bound with them.
+		$count = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM (
 					SELECT l.host_id, h.post_title, h.post_modified, MAX(l.host_url) AS host_url, COUNT(*) AS links,
@@ -583,7 +583,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 								WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) ) AS clicks
 					FROM %i AS l
 					JOIN %i AS h ON h.ID = l.host_id
-					WHERE h.post_status = 'publish'
+					WHERE h.post_status = 'publish'" . self::hidden_sql( $query ) . "
 						AND ( %s = '' OR h.post_type = %s )
 						AND ( %s = '' OR h.post_title LIKE %s )
 						AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i AS ctr
@@ -601,6 +601,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					$table,
 					$table,
 					$wpdb->posts,
+					...$query->hidden,
 					$filter->post_type,
 					$filter->post_type,
 					$like,
@@ -616,6 +617,9 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				)
 			)
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+
+		return $count;
 	}
 
 	/**
@@ -637,7 +641,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		$unmonetized = ContentFilter::UNMONETIZED === $filter->show ? 1 : 0;
 		$sort        = self::content_sort( $query );
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read once per export.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, read once per export. The one dynamic piece is hidden_sql(): "%d" placeholders for the hidden hosts, bound with them.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT hosts.host_id, hosts.post_title, hosts.host_url, h.post_type, hosts.post_modified, hosts.clicks, hosts.links - hosts.monetized AS unmonetized
@@ -650,7 +654,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 								WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) ) AS clicks
 					FROM %i AS l
 					JOIN %i AS h ON h.ID = l.host_id
-					WHERE h.post_status = 'publish'
+					WHERE h.post_status = 'publish'" . self::hidden_sql( $query ) . "
 						AND ( %s = '' OR h.post_type = %s )
 						AND ( %s = '' OR h.post_title LIKE %s )
 						AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i AS ctr
@@ -673,6 +677,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					$table,
 					$table,
 					$wpdb->posts,
+					...$query->hidden,
 					$filter->post_type,
 					$filter->post_type,
 					$like,
@@ -698,6 +703,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			),
 			ARRAY_A
 		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		return self::strings( $rows );
 	}

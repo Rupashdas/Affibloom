@@ -101,6 +101,7 @@ final class ReportAbilitiesTest extends TestCase {
 			fn() => $this->kit->job_board(),
 			static fn() => throw new LogicException( 'Not used by these abilities.' ),
 			static fn() => throw new LogicException( 'Not used by these abilities.' ),
+			static fn() => throw new LogicException( 'Not used by these abilities.' ),
 			static fn() => throw new LogicException( 'Not used by these abilities.' )
 		);
 	}
@@ -191,7 +192,7 @@ final class ReportAbilitiesTest extends TestCase {
 			throw new LogicException( 'built' );
 		};
 
-		$abilities = ( new ReportAbilities( $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail ) )->abilities();
+		$abilities = ( new ReportAbilities( $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail ) )->abilities();
 
 		$this->assertCount( 6, $abilities );
 		$this->assertSame( 0, $built );

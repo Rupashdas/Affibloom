@@ -165,6 +165,22 @@ if ( ! function_exists( 'wp_delete_file' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_cache_delete_multiple' ) ) {
+	/**
+	 * The unit suite has no object cache: nothing is held, so nothing is dropped. What was asked is kept in
+	 * $GLOBALS['affibloom_test_cache_dropped'], for the test that checks the memory is released.
+	 *
+	 * @param array<int, int|string> $keys  The keys.
+	 * @param string                 $group The group.
+	 * @return array<int|string, bool>
+	 */
+	function wp_cache_delete_multiple( array $keys, string $group = '' ): array {
+		$GLOBALS['affibloom_test_cache_dropped'][] = array( $keys, $group );
+
+		return array_fill_keys( $keys, true );
+	}
+}
+
 // The unit suite has no WordPress, so WP_Error (which Errors returns) is a stand-in when the real class is missing.
 if ( ! class_exists( 'WP_Error', false ) ) {
 	require __DIR__ . '/Stubs/WP_Error.php';

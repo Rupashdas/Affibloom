@@ -116,4 +116,33 @@ final class TableOpportunityRepositoryHiddenTest extends TestCase {
 			$this->assertStringNotContainsString( 'host_id NOT IN', $sql, $method );
 		}
 	}
+
+	/** @return array<string, array{string}> */
+	public static function exports(): array {
+		return array(
+			'the count' => array( 'export_count' ),
+			'the posts' => array( 'export_posts' ),
+		);
+	}
+
+	/**
+	 * @dataProvider exports
+	 */
+	public function test_the_export_leaves_hidden_hosts_out_too( string $method ): void {
+		$query = new OpportunityQuery( 'secret', '', '', 1, 0, OpportunityQuery::CONTENT, array( 8, 9 ) );
+		( new TableOpportunityRepository() )->$method( $query, new ContentFilter(), '2026-01-01' );
+
+		$this->assertCount( 1, $this->wpdb->ran );
+		$this->assertStringContainsString( "h.post_status = 'publish' AND l.host_id NOT IN (8,9)", $this->wpdb->ran[0] );
+	}
+
+	/**
+	 * @dataProvider exports
+	 */
+	public function test_the_admin_export_with_nothing_hidden_runs_the_query_it_always_ran( string $method ): void {
+		( new TableOpportunityRepository() )->$method( new OpportunityQuery( 'secret', '', '', 1, 0, OpportunityQuery::CONTENT ), new ContentFilter(), '2026-01-01' );
+
+		$this->assertStringNotContainsString( 'host_id NOT IN', $this->wpdb->ran[0] );
+		$this->assertStringContainsString( "WHERE h.post_status = 'publish'\n", $this->wpdb->ran[0] );
+	}
 }

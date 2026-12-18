@@ -13,38 +13,45 @@ use Affibloom\Interface\HostAccess;
 use Closure;
 
 /**
- * The hosts the acting user may not read (Phase A, fix round 1): of the index's non-public posts, those that fail
+ * The hosts the acting user may not read (Phase A, fix rounds 1 and 2): of the index's candidate hosts, those that fail
  * `read_post`. The agent lists take this set out of the query whole, so a draft's title cannot be probed through the
- * search, the sort, the counts or the paging. A published post is always readable, so only the non-public ones are asked
- * about. Both ends are bounded: more candidates than CANDIDATES to check, or more hidden than HIDDEN to put in a query,
- * and the list is refused (403) rather than answered unfiltered.
+ * search, the sort, the counts or the paging. The candidates are the non-public hosts and the published hosts of a post
+ * type that does not use plain `read` rules (see NonPublicHosts); a plugin that filters `map_meta_cap` for ordinary
+ * published posts is not seen here, and only the lists' per-row check (HostAccess) covers those rows. Both ends are
+ * bounded: more candidates than CANDIDATES to check, or more hidden than HIDDEN to put in a query, and the list is
+ * refused (403) rather than answered unfiltered, except to someone who can read every candidate anyway.
  */
 final class HiddenHosts {
 
-	/** The most non-public hosts examined. */
+	/** The most candidate hosts examined. */
 	public const CANDIDATES = 20000;
 
 	/** The most hosts left out of one query. */
 	public const HIDDEN = 2000;
 
-	/** Candidates examined at a time (their posts are read into the cache together). */
+	/** Candidates examined at a time (their posts are read into the cache together, then dropped). */
 	private const CHUNK = 500;
 
 	/**
 	 * Builds the set.
 	 *
-	 * @param Closure(int): list<int> $candidates The index's non-public hosts, up to the limit given.
+	 * @param Closure(int, bool): list<int>      $candidates The candidate hosts, up to the limit given (true: only the published ones).
+	 * @param Closure(bool): array<string, bool> $types      The post types of the candidates, each with whether it uses plain `read` rules (true: only the published ones').
 	 */
-	public function __construct( private Closure $candidates ) {}
+	public function __construct( private Closure $candidates, private Closure $types ) {}
 
 	/**
 	 * The host IDs the acting user may not read.
 	 *
+	 * @param bool $published Whether only published hosts can matter (the Content list shows nothing else).
 	 * @return list<int>
-	 * @throws AbilityFailure When there are too many non-public posts to check, or to leave out (403).
+	 * @throws AbilityFailure When there are too many candidates to check, or to leave out (403).
 	 */
-	public function ids(): array {
-		$found = ( $this->candidates )( self::CANDIDATES + 1 );
+	public function ids( bool $published = false ): array {
+		if ( $this->reads_all( ( $this->types )( $published ) ) ) {
+			return array();
+		}
+		$found = ( $this->candidates )( self::CANDIDATES + 1, $published );
 		if ( count( $found ) > self::CANDIDATES ) {
 			throw $this->too_many();
 		}
@@ -58,12 +65,37 @@ final class HiddenHosts {
 					$hidden[] = $id;
 				}
 			}
+			// Core's own cache entries, dropped without the hooks clean_post_cache() would fire, so the memory stays bounded.
+			wp_cache_delete_multiple( $chunk, 'posts' );
 			if ( count( $hidden ) > self::HIDDEN ) {
 				throw $this->too_many();
 			}
 		}
 
 		return $hidden;
+	}
+
+	/**
+	 * Whether the user can read every candidate without asking: nothing to check, or an editor-level user and only post
+	 * types on plain rules whose own edit-others and read-private capabilities they hold.
+	 *
+	 * @param array<string, bool> $types The candidates' post types, each with whether it is on plain rules.
+	 */
+	private function reads_all( array $types ): bool {
+		if ( array() === $types ) {
+			return true;
+		}
+		if ( ! current_user_can( 'edit_others_posts' ) || ! current_user_can( 'read_private_posts' ) ) {
+			return false;
+		}
+		foreach ( $types as $type => $plain ) {
+			$object = $plain ? get_post_type_object( (string) $type ) : null;
+			if ( ! is_object( $object ) || ! current_user_can( (string) $object->cap->edit_others_posts ) || ! current_user_can( (string) $object->cap->read_private_posts ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**

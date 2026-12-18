@@ -11,6 +11,7 @@ use Affibloom\Application\Opportunities\ContentExport;
 use Affibloom\Application\LinkIndex\ContentSource;
 use Affibloom\Domain\Clicks\ImportedClicks;
 use Affibloom\Domain\Opportunity\CsvRow;
+use Affibloom\Domain\Opportunity\OpportunityQuery;
 use Affibloom\Domain\Opportunity\OpportunityRepository;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\Product;
@@ -18,6 +19,7 @@ use Affibloom\Domain\Settings\Settings;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
+use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Rest\ProductResource;
@@ -38,6 +40,12 @@ final class ExportAbilitiesTest extends TestCase {
 	private DashboardKit $kit;
 
 	private OpportunityRepository $opportunities;
+
+	/** @var list<int> The index's candidate hosts. */
+	private array $candidates = array();
+
+	/** @var list<bool> Whether each candidate read was for the published hosts only. */
+	private array $published = array();
 
 	/** @var list<int> The posts the acting user may not read. */
 	private array $hidden = array();
@@ -80,7 +88,15 @@ final class ExportAbilitiesTest extends TestCase {
 			$never,
 			static fn(): IssueLinksExport => $issues,
 			static fn(): ContentExport => $content,
-			static fn(): CsvBuilder => $csv
+			static fn(): CsvBuilder => $csv,
+			fn(): HiddenHosts => new HiddenHosts(
+				function ( int $limit, bool $published ): array {
+					$this->published[] = $published;
+
+					return $this->candidates;
+				},
+				fn( bool $published ): array => array() === $this->candidates ? array() : array( 'post' => true )
+			)
 		);
 	}
 
@@ -183,7 +199,7 @@ final class ExportAbilitiesTest extends TestCase {
 			throw new LogicException( 'built' );
 		};
 
-		$this->assertCount( 6, ( new ReportAbilities( $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail ) )->abilities() );
+		$this->assertCount( 6, ( new ReportAbilities( $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail ) )->abilities() );
 		$this->assertSame( 0, $built );
 	}
 
@@ -397,6 +413,29 @@ final class ExportAbilitiesTest extends TestCase {
 		$this->assertStringNotContainsString( 'Hidden', (string) json_encode( $answer ) );
 		$this->assertStringNotContainsString( 'Secret', (string) json_encode( $answer ) );
 		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'export-data' )->output_schema, $answer ) );
+	}
+
+	public function test_the_hosts_the_user_cannot_read_are_left_out_of_the_content_export_query_itself(): void {
+		$this->two_posts();
+		$this->candidates = array( 6 );
+		$this->hidden     = array( 6 );
+		$seen             = array();
+		$this->opportunities->expects( $this->atLeastOnce() )->method( 'export_count' )->with( $this->callback( static function ( OpportunityQuery $query ) use ( &$seen ): bool {
+			$seen[] = $query->hidden;
+
+			return true;
+		} ), $this->anything(), $this->anything() );
+
+		$this->run_ability( 'export-data', array( 'dataset' => 'content-opportunities', 'search' => 'secret' ) );
+
+		$this->assertSame( array( array( 6 ) ), array_slice( $seen, 0, 1 ) );
+		$this->assertSame( array( true ), $this->published, 'The export lists published posts only.' );
+	}
+
+	public function test_the_other_datasets_never_ask_for_hosts(): void {
+		$this->run_ability( 'export-data', array( 'dataset' => 'products' ) );
+
+		$this->assertSame( array(), $this->published );
 	}
 
 	public function test_the_same_rule_holds_in_csv(): void {

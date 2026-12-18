@@ -296,6 +296,8 @@ final class ContentAbilities implements AbilityDefinitions {
 				'url'      => (string) get_permalink( $id ),
 			);
 		}
+		// The second layer: a post the user cannot read has nothing but its ID listed, whatever the query left in.
+		$items = self::unnamed( $items, array( 'title', 'type', 'status', 'url' ) );
 
 		return array(
 			'items'    => $items,
@@ -349,14 +351,37 @@ final class ContentAbilities implements AbilityDefinitions {
 
 		$builder = ( $this->opportunities )();
 		// A post the user may not read is left out of the query itself, so it cannot be found by search, sort or count.
-		$hidden = OpportunityQuery::POST_LINKS === $kind ? array() : ( $this->hidden )()->ids();
+		// The list of one post was checked up front. The Content list shows published posts only, so only those can matter there.
+		$hidden = OpportunityQuery::POST_LINKS === $kind ? array() : ( $this->hidden )()->ids( OpportunityQuery::CONTENT === $kind );
 		$query  = OpportunityQueryBuilder::query( $kind, sanitize_text_field( $text( 'search' ) ), $orderby, $order, max( 1, $whole( 'page' ) ), $whole( 'product' ), $hidden );
 		$filter = OpportunityQueryBuilder::filter( $text( 'show' ), $text( 'content_type' ), $whole( 'category' ), $whole( 'min_clicks' ) );
 		$page   = $builder->page( $query, $domain, $filter, $post, ( $this->now )() );
 
+		// The second layer: the query leaves out the posts it knows the user cannot read, and a row for any other post the
+		// user cannot read (a published post on unusual rules, or whatever a plugin's capability filter decides) is blanked.
+		$rows = self::unnamed(
+			$builder->rows( $page, $kind ),
+			match ( $kind ) {
+				OpportunityQuery::CONTENT                                    => array( 'title', 'url', 'modified' ),
+				OpportunityQuery::DOMAIN_LINKS, OpportunityQuery::POST_LINKS => array(
+					'post_title',
+					'post_url',
+					'url',
+					'anchor',
+					'monetized_with' => 'name',
+				),
+				default                                                      => array(
+					'post_title',
+					'url',
+					'anchor',
+					'suggested_product' => 'name',
+				),
+			}
+		);
+
 		return array(
 			'kind'     => $asked,
-			'items'    => $builder->rows( $page, $kind ),
+			'items'    => $rows,
 			'total'    => $page->total,
 			'page'     => $page->current(),
 			'per_page' => $page->per_page,
@@ -365,4 +390,34 @@ final class ContentAbilities implements AbilityDefinitions {
 	}
 
 	// phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
+
+	/**
+	 * Rows with what describes an unreadable post blanked: the row, its IDs and its counts stay, so the paging stays right.
+	 *
+	 * @param list<array<string, mixed>> $rows   The rows; those with a `post_id` are checked.
+	 * @param array<int|string, string>  $fields What to blank: a key blanks that field; a key => name blanks that name inside the field's array.
+	 * @return list<array<string, mixed>>
+	 */
+	private static function unnamed( array $rows, array $fields ): array {
+		$read = array();
+		foreach ( $rows as $i => $row ) {
+			$post = (int) ( $row['post_id'] ?? $row['id'] ?? 0 );
+			if ( $post < 1 ) {
+				continue;
+			}
+			$read[ $post ] ??= HostAccess::can_read( $post );
+			if ( $read[ $post ] ) {
+				continue;
+			}
+			foreach ( $fields as $key => $name ) {
+				if ( is_int( $key ) ) {
+					$rows[ $i ][ $name ] = '';
+				} elseif ( is_array( $row[ $key ] ?? null ) ) {
+					$rows[ $i ][ $key ][ $name ] = '';
+				}
+			}
+		}
+
+		return $rows;
+	}
 }
