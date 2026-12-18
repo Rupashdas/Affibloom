@@ -11,6 +11,7 @@ namespace Affibloom\Application\Tables;
 
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Domain\Fields\Field;
+use Affibloom\Domain\Fields\FieldLibrary;
 use Affibloom\Domain\InvalidField;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Domain\Product\SearchTerm;
@@ -69,24 +70,23 @@ final class TableService {
 
 	/**
 	 * The highest field ID any table holds: in its groups, or in its stored values, which keep a field's cells after the field is
-	 * taken out of the table. 0 when there is none. Read 50 tables at a time. FieldsService seeds its never-reused counter with it.
+	 * taken out of the table. The built-in fields' IDs (every table has them) and any above FieldLibrary::MAX_ID are left out. 0 when
+	 * there is none. The tables are loaded once. FieldsService seeds its never-reused counter with it.
 	 */
 	public function highest_field_id(): int {
 		$highest = 0;
-		$page    = 1;
-		do {
-			$found = $this->list( SearchTerm::from_input( '' ), $page, 50 );
-			foreach ( $found->items as $table ) {
-				$ids = $table->field_ids();
-				foreach ( $table->values as $cells ) {
-					$ids = array_merge( $ids, array_keys( (array) $cells ) );
-				}
-				foreach ( $ids as $id ) {
-					$highest = max( $highest, (int) $id );
+		foreach ( $this->list( SearchTerm::from_input( '' ), 1, PHP_INT_MAX )->items as $table ) {
+			$ids = $table->field_ids();
+			foreach ( $table->values as $cells ) {
+				$ids = array_merge( $ids, array_keys( (array) $cells ) );
+			}
+			foreach ( $ids as $id ) {
+				$id = (int) $id;
+				if ( $id <= FieldLibrary::MAX_ID && ! FieldLibrary::is_built_in( $id ) ) {
+					$highest = max( $highest, $id );
 				}
 			}
-			++$page;
-		} while ( $page <= $found->pages() );
+		}
 
 		return $highest;
 	}

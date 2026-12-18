@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Extension;
 
+use Affibloom\Domain\Fields\FieldLibrary;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Domain\Table\Table;
 use Affibloom\Domain\Table\TableProduct;
@@ -32,8 +33,9 @@ final class TableAccess {
 	 * @param TableRepository   $tables   The tables.
 	 * @param Closure           $field    Whether a field exists in the builder's library: fn( int $id ): bool.
 	 * @param ProductRepository $products The products.
+	 * @param Closure|null      $raise    Keeps the field counter above the IDs a table holds values for: fn( int $highest ): void. Null: not kept.
 	 */
-	public function __construct( private TableRepository $tables, private Closure $field, private ProductRepository $products ) {}
+	public function __construct( private TableRepository $tables, private Closure $field, private ProductRepository $products, private ?Closure $raise = null ) {}
 
 	/**
 	 * A table whole, or null when there is none.
@@ -108,7 +110,7 @@ final class TableAccess {
 			throw new InvalidArgumentException( esc_html( "No table $id." ) );
 		}
 
-		return (int) $this->tables->save(
+		$saved = $this->tables->save(
 			new Table(
 				0 === $id ? null : $id,
 				$name,
@@ -121,6 +123,21 @@ final class TableAccess {
 				(bool) ( $data['show_field_name'] ?? false ),
 				null === $before ? 0 : $before->revision + 1
 			)
-		)->id;
+		);
+
+		// A value for a field the library lacks (the Lasso Migrator's unmapped ones) must not reach the field that takes that ID
+		// later: the counter goes above it. The built-in fields and an ID past the ceiling are not counted. It runs after the save,
+		// which a site with no counter yet needs: its one-time scan then finds the value.
+		if ( null !== $this->raise ) {
+			$held = array_filter(
+				array_merge( array(), ...array_map( 'array_keys', $values ) ),
+				static fn( int $field ): bool => $field <= FieldLibrary::MAX_ID && ! FieldLibrary::is_built_in( $field )
+			);
+			if ( array() !== $held ) {
+				( $this->raise )( max( $held ) );
+			}
+		}
+
+		return (int) $saved->id;
 	}
 }

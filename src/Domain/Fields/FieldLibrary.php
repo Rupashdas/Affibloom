@@ -22,6 +22,9 @@ final class FieldLibrary {
 	/** The first ID of a field created here, clear of Lasso's built-in ones. */
 	private const FIRST_ID = 100;
 
+	/** The highest ID a field may take. A stored ID above it is not trusted, so a bad value cannot push the counter into a float. */
+	public const MAX_ID = 2147483647;
+
 	/**
 	 * Lasso's built-in fields (`models/class-fields.php` 16-24 and the rows `Fields::create_table` writes): ID, name, kind,
 	 * description, whether tables fill it. Field 1's name is this site's, "Primary Rating" (Lasso 369 says "Our Rating").
@@ -37,6 +40,21 @@ final class FieldLibrary {
 		array( 99993, 'Secondary Button', FieldType::Button, 'Button uses the Secondary URL.', true ),
 		array( 99994, 'Price', FieldType::Label, 'Prices automatically update every 24 hours with integrations like Amazon.', true ),
 	);
+
+	/**
+	 * Whether this is the ID of one of Lasso's nine built-in fields.
+	 *
+	 * @param int $id The ID.
+	 */
+	public static function is_built_in( int $id ): bool {
+		foreach ( self::BUILT_IN as [ $built_in ] ) {
+			if ( $built_in === $id ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
 
 	/**
 	 * The fields created here, in creation order.
@@ -119,7 +137,7 @@ final class FieldLibrary {
 			}
 		}
 
-		return new self( $created, $kept, is_int( $next ) && $next >= self::FIRST_ID ? $next : null );
+		return new self( $created, $kept, is_int( $next ) && $next >= self::FIRST_ID && $next <= self::MAX_ID ? $next : null );
 	}
 
 	/**
@@ -150,10 +168,12 @@ final class FieldLibrary {
 	 * A library whose counter is above this ID, and above every ID created here. The counter only goes up: a lower ID
 	 * changes nothing. Used to seed a site that has no counter, from the IDs found in its tables and products.
 	 *
-	 * @param int $highest The highest field ID found anywhere.
+	 * @param int $highest The highest field ID found anywhere; one above the ceiling is not an ID, and is ignored.
 	 */
 	public function with_floor( int $highest ): self {
-		return new self( $this->created, $this->names, max( $this->next ?? 0, $highest + 1, self::FIRST_ID, $this->after_created() ) );
+		$above = $highest > self::MAX_ID ? 0 : $highest + 1;
+
+		return new self( $this->created, $this->names, self::clear_of_built_in( max( $this->next ?? 0, $above, self::FIRST_ID, $this->after_created() ) ) );
 	}
 
 	/**
@@ -196,13 +216,29 @@ final class FieldLibrary {
 	 * @param FieldType $type        The kind of value.
 	 * @param string    $description Its description, at most 1,000 characters.
 	 * @return array{0: self, 1: Field}
-	 * @throws InvalidField When the name or the description breaks its rule.
+	 * @throws InvalidField When the name or the description breaks its rule, or no ID is left (`fields_exhausted`).
 	 */
 	public function create( string $name, FieldType $type, string $description ): array {
-		$id    = max( $this->next ?? 0, $this->after_created() );
+		$id = self::clear_of_built_in( max( $this->next ?? 0, $this->after_created() ) );
+		if ( $id > self::MAX_ID ) {
+			throw new InvalidField( 'field', 'fields_exhausted' );
+		}
 		$field = new Field( $id, trim( $name ), $type, trim( $description ) );
 
-		return array( new self( array_merge( $this->created, array( $field ) ), $this->names, $id + 1 ), $field );
+		return array( new self( array_merge( $this->created, array( $field ) ), $this->names, self::clear_of_built_in( $id + 1 ) ), $field );
+	}
+
+	/**
+	 * The first ID from this one up that is not a built-in field's, so the counter never lands on one.
+	 *
+	 * @param int $id The ID.
+	 */
+	private static function clear_of_built_in( int $id ): int {
+		while ( self::is_built_in( $id ) ) {
+			++$id;
+		}
+
+		return $id;
 	}
 
 	/**
@@ -266,7 +302,7 @@ final class FieldLibrary {
 	 */
 	public function delete( int $id ): self {
 		// A counter that is stored keeps the deleted field's ID behind it, so the ID is never given again.
-		return new self( array_values( array_filter( $this->created, static fn( Field $field ): bool => $field->id !== $id ) ), $this->names, null === $this->next ? null : max( $this->next, $this->after_created() ) );
+		return new self( array_values( array_filter( $this->created, static fn( Field $field ): bool => $field->id !== $id ) ), $this->names, null === $this->next ? null : self::clear_of_built_in( max( $this->next, $this->after_created() ) ) );
 	}
 
 	/**

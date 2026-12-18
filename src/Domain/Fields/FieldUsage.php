@@ -32,9 +32,12 @@ final class FieldUsage {
 	}
 
 	/**
-	 * The highest field ID any product has; 0 when none has one.
+	 * The highest field ID any product has that a new field could clash with; 0 when none has one. The built-in fields and an ID
+	 * above FieldLibrary::MAX_ID are left out.
 	 */
 	public function highest(): int {
-		return array() === $this->counts ? 0 : max( array_keys( $this->counts ) );
+		$ids = array_filter( array_keys( $this->counts ), static fn( int $id ): bool => $id <= FieldLibrary::MAX_ID && ! FieldLibrary::is_built_in( $id ) );
+
+		return array() === $ids ? 0 : max( $ids );
 	}
 }

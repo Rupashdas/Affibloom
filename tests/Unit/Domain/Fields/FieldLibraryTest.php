@@ -220,4 +220,52 @@ final class FieldLibraryTest extends TestCase {
 			self::assertNull( FieldLibrary::from_array( array(), array(), $stored )->next() );
 		}
 	}
+
+	public function test_a_built_in_id_is_known(): void {
+		foreach ( array( 1, 2, 3, 99989, 99990, 99991, 99992, 99993, 99994 ) as $id ) {
+			self::assertTrue( FieldLibrary::is_built_in( $id ), (string) $id );
+		}
+		foreach ( array( 0, 4, 100, 99988, 99995 ) as $id ) {
+			self::assertFalse( FieldLibrary::is_built_in( $id ), (string) $id );
+		}
+	}
+
+	public function test_the_counter_steps_past_the_built_in_ids(): void {
+		$library             = FieldLibrary::from_array( array(), array(), 99988 );
+		[ $library, $field ] = $library->create( 'A', FieldType::Text, '' );
+		self::assertSame( 99988, $field->id );
+		self::assertSame( 99995, $library->next() );
+		[ , $second ] = $library->create( 'B', FieldType::Text, '' );
+		self::assertSame( 99995, $second->id );
+
+		[ , $landed ] = FieldLibrary::from_array( array(), array(), 99991 )->create( 'C', FieldType::Text, '' );
+		self::assertSame( 99995, $landed->id );
+		self::assertSame( 99995, FieldLibrary::from_array( array() )->with_floor( 99988 )->next() );
+		self::assertSame( 99995, FieldLibrary::from_array( array() )->with_floor( 99994 )->next() );
+	}
+
+	public function test_a_floor_above_the_ceiling_is_ignored(): void {
+		self::assertSame( 100, FieldLibrary::from_array( array() )->with_floor( PHP_INT_MAX )->next() );
+		self::assertSame( 100, FieldLibrary::from_array( array() )->with_floor( FieldLibrary::MAX_ID + 1 )->next() );
+		self::assertSame( FieldLibrary::MAX_ID + 1, FieldLibrary::from_array( array() )->with_floor( FieldLibrary::MAX_ID )->next() );
+	}
+
+	public function test_a_stored_counter_above_the_ceiling_is_no_counter(): void {
+		self::assertNull( FieldLibrary::from_array( array(), array(), PHP_INT_MAX )->next() );
+		self::assertNull( FieldLibrary::from_array( array(), array(), FieldLibrary::MAX_ID + 1 )->next() );
+		self::assertSame( FieldLibrary::MAX_ID, FieldLibrary::from_array( array(), array(), FieldLibrary::MAX_ID )->next() );
+	}
+
+	public function test_the_last_id_is_given_and_then_no_more_fields_can_be_created(): void {
+		$library             = FieldLibrary::from_array( array(), array(), FieldLibrary::MAX_ID );
+		[ $library, $field ] = $library->create( 'Last', FieldType::Text, '' );
+		self::assertSame( FieldLibrary::MAX_ID, $field->id );
+
+		try {
+			$library->create( 'Too many', FieldType::Text, '' );
+			self::fail( 'No more fields can be created.' );
+		} catch ( InvalidField $e ) {
+			self::assertSame( 'fields_exhausted', $e->reason );
+		}
+	}
 }

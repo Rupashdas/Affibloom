@@ -172,7 +172,7 @@ final class FieldsService {
 	 * @param string $name        1-80 characters.
 	 * @param string $type        One of FieldType's values.
 	 * @param string $description Its description.
-	 * @throws InvalidField When the name or the type breaks its rule.
+	 * @throws InvalidField When the name or the type breaks its rule, or no ID is left (`fields_exhausted`).
 	 */
 	public function create( string $name, string $type, string $description ): Field {
 		$kind = FieldType::tryFrom( $type );
@@ -199,6 +199,24 @@ final class FieldsService {
 		$held = null === $this->held ? 0 : ( $this->held )();
 
 		return $library->with_floor( max( $held, $this->usage->usage()->highest() ) );
+	}
+
+	/**
+	 * Keeps the counter above an ID a table holds values for, such as one the Extension API stored for a field the library lacks,
+	 * so the field that takes that ID later does not inherit the values. A site with no counter stores nothing: its one-time scan
+	 * reads the tables, which hold the ID by then. An ID above FieldLibrary::MAX_ID, or a built-in one, changes nothing.
+	 *
+	 * @param int $highest The highest field ID the tables now hold values for.
+	 */
+	public function raise_floor( int $highest ): void {
+		$library = $this->library->load();
+		if ( null === $library->next() || FieldLibrary::is_built_in( $highest ) ) {
+			return;
+		}
+		$raised = $library->with_floor( $highest );
+		if ( $raised->next() !== $library->next() ) {
+			$this->library->save( $raised );
+		}
 	}
 
 	/**

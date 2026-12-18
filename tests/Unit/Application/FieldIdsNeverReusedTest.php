@@ -7,7 +7,9 @@ use Affibloom\Application\Tables\TableService;
 use Affibloom\Application\Tables\TableValues;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Domain\Fields\FieldLibrary;
+use Affibloom\Domain\Fields\FieldUsage;
 use Affibloom\Domain\Product\Product;
+use Affibloom\Domain\Table\StartingLayout;
 use Affibloom\Domain\Table\Table;
 use Affibloom\Domain\Table\TableProduct;
 use Affibloom\Interface\Abilities\Ability;
@@ -158,5 +160,45 @@ final class FieldIdsNeverReusedTest extends TestCase {
 
 		$this->assertSame( 102, $this->library->load()->next() );
 		$this->assertSame( 102, $this->fields()->create( 'C', 'text', '' )->id );
+	}
+
+	public function test_a_starting_layout_table_seeds_the_counter_at_100(): void {
+		$n      = 0;
+		$layout = StartingLayout::groups( function () use ( &$n ): string { return 'g' . ++$n; } );
+		$values = array();
+		foreach ( array( 99991, 99990, 1, 99994, 99992 ) as $built_in ) {
+			$values[ $this->product ][ $built_in ] = 'x';
+		}
+		$this->kit->tables->save( new Table( null, 'Layout', products: array( new TableProduct( $this->product, '' ) ), groups: $layout, values: $values, revision: 1 ) );
+
+		$this->assertSame( 100, $this->fields()->create( 'B', 'text', '' )->id );
+	}
+
+	public function test_a_table_holding_only_the_built_in_description_seeds_the_counter_at_100(): void {
+		$this->kit->tables->save( new Table( null, 'D', products: array( new TableProduct( $this->product, '' ) ), groups: array( array( 'id' => 'g1', 'fields' => array( 99989 ) ) ), values: array( $this->product => array( 99989 => 'x' ) ), revision: 1 ) );
+
+		$this->assertSame( 100, $this->fields()->create( 'B', 'text', '' )->id );
+	}
+
+	public function test_a_value_key_beyond_the_ceiling_does_not_break_creating_fields(): void {
+		$this->kit->tables->save( new Table( null, 'Big', products: array( new TableProduct( $this->product, '' ) ), groups: array( array( 'id' => 'g1', 'fields' => array() ) ), values: array( $this->product => array( PHP_INT_MAX => 'x', 150 => 'y' ) ), revision: 1 ) );
+
+		$this->assertSame( 151, $this->fields()->create( 'B', 'text', '' )->id );
+	}
+
+	public function test_a_product_field_beyond_the_ceiling_is_ignored(): void {
+		$this->assertSame( 0, ( new FieldUsage( array( PHP_INT_MAX => 1, 99990 => 1, 2 => 1 ) ) )->highest() );
+		$this->assertSame( 140, ( new FieldUsage( array( PHP_INT_MAX => 1, 140 => 1, 99990 => 1 ) ) )->highest() );
+	}
+
+	public function test_the_scan_loads_the_tables_once(): void {
+		for ( $i = 0; $i < 120; ++$i ) {
+			$this->kit->tables->save( new Table( null, 'T' . $i, revision: 1 ) );
+		}
+		$this->kit->tables->page_reads = 0;
+
+		$this->tables()->highest_field_id();
+
+		$this->assertSame( 1, $this->kit->tables->page_reads );
 	}
 }

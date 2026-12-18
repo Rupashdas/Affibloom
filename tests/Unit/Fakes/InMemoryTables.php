@@ -14,7 +14,11 @@ final class InMemoryTables implements TableRepository {
 	/** @var array<int, Table> */
 	public array $stored = array();
 
+	/** @var int How many times page() was called. */
+	public int $page_reads = 0;
+
 	public function page( SearchTerm $term, int $page, int $per_page, bool $newest = false ): TablePage {
+		++$this->page_reads;
 		$found = array_values(
 			array_filter(
 				$this->stored,
