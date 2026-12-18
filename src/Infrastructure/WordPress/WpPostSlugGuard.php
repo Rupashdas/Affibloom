@@ -9,11 +9,13 @@ declare( strict_types=1 );
 
 namespace Affibloom\Infrastructure\WordPress;
 
+use Affibloom\Application\Cloak\SlugGuard;
+
 /**
  * Lasso's guards before a cloaked redirect (F24 R16, R17): a post or page, published or draft, with the slug is shown
  * instead; with the prefix `tag` or `category`, an existing term's path is never a product.
  */
-final class WpPostSlugGuard {
+final class WpPostSlugGuard implements SlugGuard {
 
 	/**
 	 * Whether a post or page (published or draft) has this slug.

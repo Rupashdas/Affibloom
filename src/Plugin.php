@@ -97,6 +97,7 @@ use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Icons\IconService;
 use Affibloom\Application\Cloak\CloakResolver;
+use Affibloom\Application\Cloak\CloakTargetPreview;
 use Affibloom\Application\Lifecycle;
 use Affibloom\Application\LinkIndex\RenderedLinks;
 use Affibloom\Application\LinkIndex\DisplayResolver;
@@ -517,6 +518,13 @@ final class Plugin {
 	private ?CloakedLinkRedirect $cloaked_redirect = null;
 
 	/**
+	 * Where a cloaked address goes (Phase A, Task AG20): the redirect and the resolve-cloaked-link ability share one.
+	 *
+	 * @var CloakTargetPreview|null
+	 */
+	private ?CloakTargetPreview $cloak_target_preview = null;
+
+	/**
 	 * The logs (Task TL3), one for the request.
 	 *
 	 * @var FileLog|null
@@ -790,8 +798,16 @@ final class Plugin {
 	 * The redirect for cloaked links.
 	 */
 	private function cloaked_redirect(): CloakedLinkRedirect {
-		$this->cloaked_redirect ??= new CloakedLinkRedirect( new CloakResolver( new PostTypeProductRepository(), new TableVariantRepository() ), $this->settings_repository(), new WpPostSlugGuard(), new FileNetworkSubIds( plugin_dir_path( $this->file ) . 'data/network-subids.php' ) );
+		$this->cloaked_redirect ??= new CloakedLinkRedirect( new CloakResolver( new PostTypeProductRepository(), new TableVariantRepository() ), $this->settings_repository(), new WpPostSlugGuard(), new FileNetworkSubIds( plugin_dir_path( $this->file ) . 'data/network-subids.php' ), $this->cloak_target_preview() );
 		return $this->cloaked_redirect;
+	}
+
+	/**
+	 * Where a cloaked address goes, without sending anyone there.
+	 */
+	private function cloak_target_preview(): CloakTargetPreview {
+		$this->cloak_target_preview ??= new CloakTargetPreview( new CloakResolver( new PostTypeProductRepository(), new TableVariantRepository() ), $this->settings_repository(), new WpPostSlugGuard(), new FileNetworkSubIds( plugin_dir_path( $this->file ) . 'data/network-subids.php' ) );
+		return $this->cloak_target_preview;
 	}
 
 	/**
@@ -1028,7 +1044,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time(), static fn(): PostsUsingAffibloom => $posts_using, fn(): NetworkDetection => $this->network_detection() ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time(), static fn(): PostsUsingAffibloom => $posts_using, fn(): NetworkDetection => $this->network_detection(), fn(): CloakTargetPreview => $this->cloak_target_preview() ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(

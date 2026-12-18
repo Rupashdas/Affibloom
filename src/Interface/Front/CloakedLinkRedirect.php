@@ -10,14 +10,11 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Front;
 
 use Affibloom\Application\Cloak\CloakResolver;
-use Affibloom\Domain\Cloak\CloakPath;
-use Affibloom\Domain\Cloak\CloakPrefix;
+use Affibloom\Application\Cloak\CloakTargetPreview;
+use Affibloom\Application\Cloak\SlugGuard;
 use Affibloom\Domain\Cloak\NetworkSubIds;
-use Affibloom\Domain\Cloak\PublicLink;
-use Affibloom\Domain\Cloak\RedirectQuery;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Settings\SettingsRepository;
-use Affibloom\Infrastructure\WordPress\WpPostSlugGuard;
 use Affibloom\Module;
 
 /**
@@ -35,14 +32,24 @@ use Affibloom\Module;
 final class CloakedLinkRedirect implements Module {
 
 	/**
+	 * The answer, shared with the resolve-cloaked-link ability.
+	 *
+	 * @var CloakTargetPreview
+	 */
+	private CloakTargetPreview $preview;
+
+	/**
 	 * Builds the redirect.
 	 *
-	 * @param CloakResolver      $resolver Finds the product.
-	 * @param SettingsRepository $settings The Cloaked Link Prefix.
-	 * @param WpPostSlugGuard    $guard    The site's own posts and terms.
-	 * @param NetworkSubIds      $networks The networks whose links take a reader's `sid` (CL2).
+	 * @param CloakResolver           $resolver Finds the product.
+	 * @param SettingsRepository      $settings The Cloaked Link Prefix.
+	 * @param SlugGuard               $guard    The site's own posts and terms.
+	 * @param NetworkSubIds           $networks The networks whose links take a reader's `sid` (CL2).
+	 * @param CloakTargetPreview|null $preview  The answer to share; built from the four above when null.
 	 */
-	public function __construct( private CloakResolver $resolver, private SettingsRepository $settings, private WpPostSlugGuard $guard, private NetworkSubIds $networks ) {}
+	public function __construct( CloakResolver $resolver, SettingsRepository $settings, SlugGuard $guard, NetworkSubIds $networks, ?CloakTargetPreview $preview = null ) {
+		$this->preview = $preview ?? new CloakTargetPreview( $resolver, $settings, $guard, $networks );
+	}
 
 	/**
 	 * Hooks into WordPress.
@@ -60,7 +67,9 @@ final class CloakedLinkRedirect implements Module {
 		if ( is_admin() ) {
 			return;
 		}
-		$target = $this->target( isset( $_SERVER['REQUEST_URI'] ) ? sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' );
+		$uri     = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$referer = isset( $_SERVER['HTTP_REFERER'] ) ? sanitize_url( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '';
+		$target  = $this->preview->resolve( $uri, $referer );
 		if ( null === $target ) {
 			return;
 		}
@@ -68,14 +77,12 @@ final class CloakedLinkRedirect implements Module {
 		if ( $target['robots'] ) {
 			header( 'X-Robots-Tag: noindex, nofollow' );
 		}
-		$referer     = isset( $_SERVER['HTTP_REFERER'] ) ? sanitize_url( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '';
-		$destination = '' === $target['destination'] ? home_url( '/' ) : RedirectQuery::apply( $target['destination'], self::request(), $referer, site_url(), $this->networks );
 		do_action( 'affibloom_before_link_redirect', $target['product'], $referer );
 		// LiteSpeed Cache caches a 302 by its own header, not by Cache-Control below: its API keeps this one uncached, so a
 		// changed destination and the reader's query count at once (staging 2026-11-30: the second request was a hit).
 		do_action( 'litespeed_control_set_nocache', 'Affibloom cloaked link' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- LiteSpeed Cache's own API hook.
 		// phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- a product's destination is another site by design.
-		wp_redirect( $destination, 302, 'Affibloom' );
+		wp_redirect( $target['final_url'], 302, 'Affibloom' );
 		header( 'Cache-Control: private, no-store, no-cache, must-revalidate' );
 		exit;
 	}
@@ -104,61 +111,13 @@ final class CloakedLinkRedirect implements Module {
 	}
 
 	/**
-	 * The reader's query parameters, to pass on to the destination: the first value of each, as Lasso flattens them
-	 * (R22). They are read from the address the reader asked for, never acted on here, and each is validated: a name of
-	 * letters, digits, `_`, `-`, `.`, `[` and `]` only, a value of plain text, at most 50 of them.
-	 *
-	 * @return array<string, string>
-	 */
-	private static function request(): array {
-		$uri   = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
-		$query = (string) wp_parse_url( $uri, PHP_URL_QUERY );
-		if ( '' === $query ) {
-			return array();
-		}
-		$found = array();
-		wp_parse_str( $query, $found );
-
-		$params = array();
-		foreach ( $found as $key => $value ) {
-			$key = (string) $key;
-			if ( 1 !== preg_match( '/^[A-Za-z0-9_.\[\]-]{1,100}$/', $key ) ) {
-				continue;
-			}
-			while ( is_array( $value ) ) {
-				$value = reset( $value );
-			}
-			if ( ! is_scalar( $value ) ) {
-				continue;
-			}
-			$params[ $key ] = sanitize_text_field( (string) $value );
-			if ( count( $params ) >= 50 ) {
-				break;
-			}
-		}
-
-		return $params;
-	}
-
-	/**
 	 * The redirect a request URI asks for, or null when it is not a product's address.
 	 *
 	 * @param string $uri The request URI.
 	 * @return array{product: int, destination: string, robots: bool}|null
 	 */
 	public function target( string $uri ): ?array {
-		$product = $this->product_at_path( $uri );
-		if ( null === $product ) {
-			return null;
-		}
-		// A retired product repointed to a published one sends readers there (deviation 165).
-		$product = $this->resolver->sends_to( $product );
-
-		return array(
-			'product'     => (int) $product->id,
-			'destination' => PublicLink::destination( $product ),
-			'robots'      => $product->nofollow || $product->cloak,
-		);
+		return $this->preview->target( $uri );
 	}
 
 	/**
@@ -174,36 +133,6 @@ final class CloakedLinkRedirect implements Module {
 			return null;
 		}
 
-		return $this->product_at_path( (string) wp_parse_url( $url, PHP_URL_PATH ) );
-	}
-
-	/**
-	 * The product whose cloaked address a request path is, or null.
-	 *
-	 * @param string $uri The request URI or path.
-	 */
-	private function product_at_path( string $uri ): ?Product {
-		$settings = $this->settings->get();
-		$home     = (string) wp_parse_url( home_url(), PHP_URL_PATH );
-		// The current prefix first, then the old ones, '' for "no prefix" (F24 N2; Task CL5).
-		foreach ( CloakPrefix::all( $settings->string( 'link_prefix' ), $settings->list( 'cloak_prefix_history' ) ) as $prefix ) {
-			$slug = CloakPath::slug( $uri, $prefix, $home );
-			if ( null === $slug || ( '' === $prefix && $this->guard->post_has( $slug ) ) || $this->guard->term_path( $prefix, $slug ) ) {
-				continue;
-			}
-			$product = $this->resolver->product_for( $slug );
-			if ( null !== $product ) {
-				return $product;
-			}
-		}
-
-		// A URL variant answers at the root whatever the prefix (F27 D4, R18; Task V3), after every product's address and
-		// never over a post or a term's page.
-		$slug = CloakPath::slug( $uri, '', $home );
-		if ( null === $slug || $this->guard->post_has( $slug ) || $this->guard->term_path( '', $slug ) ) {
-			return null;
-		}
-
-		return $this->resolver->product_for_variant( $slug );
+		return $this->preview->product_at_path( (string) wp_parse_url( $url, PHP_URL_PATH ) );
 	}
 }

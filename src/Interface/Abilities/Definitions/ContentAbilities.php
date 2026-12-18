@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\Cloak\CloakTargetPreview;
 use Affibloom\Application\Monetize\NetworkDetection;
 use Affibloom\Application\Opportunities\OpportunityQueryBuilder;
 use Affibloom\Application\Uninstall\PostsUsingAffibloom;
@@ -28,8 +29,8 @@ use Affibloom\Interface\Preview\LocationPreviewBuilder;
 use Closure;
 
 /**
- * Reading Affibloom in the content (Phase A design 5.6; Tasks AG13, AG17, AG19): a link in its paragraph, or a display, as the
- * Locations tab previews it, the lists of the Opportunities screen, the posts that use Affibloom, and a link's network.
+ * Reading Affibloom in the content (Phase A design 5.6; Tasks AG13, AG17, AG19, AG20): a link in its paragraph, or a display, as the
+ * Locations tab previews it, the lists of the Opportunities screen, the posts that use Affibloom, a link's network, and where a cloaked link goes.
  */
 final class ContentAbilities implements AbilityDefinitions {
 
@@ -41,8 +42,9 @@ final class ContentAbilities implements AbilityDefinitions {
 	 * @param Closure(): int                     $now           Now, as a Unix time.
 	 * @param Closure(): PostsUsingAffibloom     $posts         Builds the list of posts that use Affibloom when an ability runs.
 	 * @param Closure(): NetworkDetection        $detection     Builds the network detection when an ability runs.
+	 * @param Closure(): CloakTargetPreview|null $cloak         Builds the cloaked-link answer when an ability runs.
 	 */
-	public function __construct( private Closure $preview, private Closure $opportunities, private Closure $now, private Closure $posts, private Closure $detection ) {}
+	public function __construct( private Closure $preview, private Closure $opportunities, private Closure $now, private Closure $posts, private Closure $detection, private ?Closure $cloak = null ) {}
 
 	/**
 	 * The abilities.
@@ -50,7 +52,7 @@ final class ContentAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->preview_location(), $this->list_opportunities(), $this->list_posts_using_affibloom(), $this->detect_affiliate_network() );
+		return array( $this->preview_location(), $this->list_opportunities(), $this->list_posts_using_affibloom(), $this->detect_affiliate_network(), $this->resolve_cloaked_link() );
 	}
 
 	/**
@@ -361,6 +363,115 @@ final class ContentAbilities implements AbilityDefinitions {
 			}
 		);
 	}
+
+	/**
+	 * The resolve-cloaked-link ability.
+	 */
+	private function resolve_cloaked_link(): Ability {
+		$text = array( 'type' => 'string' );
+
+		return new Ability(
+			'affibloom/resolve-cloaked-link',
+			__( 'See where a cloaked link goes', 'affibloom' ),
+			__( 'Says where a cloaked address on this site sends a reader, as the redirect does, without requesting it: the product, its destination, the final address with the reader\'s query applied, the status (302) and whether the redirect asks search engines not to follow it (robots). Give exactly one of url (a full address on this site, or a path; its own query is used) and slug (the product\'s slug, taken at its current cloaked address); neither or both is a 400, and so is an address on another site. query adds parameters as a reader\'s query would (at most 50 are kept; names of letters, digits and _ - . [ ] only) and referer is the page the reader came from. The answer is the one a reader gets today: only a published or retired product answers (a retired one answers where it points), and a post or page with the same slug wins, so a draft or trashed product, or an address that matches nothing, is a 404 with code affibloom_not_found. It follows nothing: a destination that is itself a short link (geni.us, amzn.to) is answered as stored. It logs no click and changes nothing. Read-only.', 'affibloom' ),
+			Category::Content,
+			Toolset::Main,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'url'     => array(
+						'type'        => 'string',
+						'maxLength'   => 2000,
+						'description' => __( 'The cloaked link: a full address on this site, or a path such as /go/shoe/. Give this or slug.', 'affibloom' ),
+					),
+					'slug'    => array(
+						'type'        => 'string',
+						'maxLength'   => 200,
+						'pattern'     => '^[^/?#]+$',
+						'description' => __( 'The product\'s slug. Give this or url.', 'affibloom' ),
+					),
+					'query'   => array(
+						'type'                 => 'object',
+						'maxProperties'        => 50,
+						'additionalProperties' => array(
+							'type'      => 'string',
+							'maxLength' => 2000,
+						),
+						'description'          => __( 'Query parameters a reader arrives with, as name: value.', 'affibloom' ),
+					),
+					'referer' => array(
+						'type'        => 'string',
+						'maxLength'   => 2000,
+						'description' => __( 'The page the reader came from.', 'affibloom' ),
+					),
+				),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'product'     => array( 'type' => 'integer' ),
+					'destination' => $text,
+					'final_url'   => $text,
+					'status'      => array( 'type' => 'integer' ),
+					'robots'      => array( 'type' => 'boolean' ),
+				),
+				'required'   => array( 'product', 'destination', 'final_url', 'status', 'robots' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				return $this->cloaked( $input );
+			}
+		);
+	}
+
+	// phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing -- the Errors factories build the AbilityFailure the tag names.
+	/**
+	 * What resolve-cloaked-link answers.
+	 *
+	 * @param array<string, mixed> $input The validated input.
+	 * @return array<string, mixed>
+	 * @throws AbilityFailure When url and slug are not given exactly once, or the url is not on this site (400), or nothing answers there (404).
+	 */
+	private function cloaked( array $input ): array {
+		$url   = is_string( $input['url'] ?? null ) ? trim( $input['url'] ) : '';
+		$slug  = is_string( $input['slug'] ?? null ) ? trim( $input['slug'] ) : '';
+		$given = is_array( $input['query'] ?? null ) ? $input['query'] : array();
+		if ( ( '' === $url ) === ( '' === $slug ) ) {
+			throw Errors::invalid_input( __( 'Give exactly one of url and slug.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		}
+		if ( null === $this->cloak ) {
+			throw Errors::invalid_input( __( 'Cloaked links are not available.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		}
+		$preview = ( $this->cloak )();
+		$own     = array();
+
+		if ( '' !== $url ) {
+			$parts  = wp_parse_url( $url );
+			$host   = is_array( $parts ) ? strtolower( (string) preg_replace( '/^www\./i', '', (string) ( $parts['host'] ?? '' ) ) ) : '';
+			$site   = strtolower( (string) preg_replace( '/^www\./i', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
+			$scheme = is_array( $parts ) ? strtolower( (string) ( $parts['scheme'] ?? '' ) ) : '';
+			if ( ! is_array( $parts ) || ( '' !== $host && $host !== $site ) || ( '' !== $scheme && ! in_array( $scheme, array( 'http', 'https' ), true ) ) || ( '' === $host && '' !== $scheme ) ) {
+				throw Errors::invalid_input( __( 'The url must be an address on this site, or a path on it.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			}
+			$path = (string) ( $parts['path'] ?? '' );
+			wp_parse_str( (string) ( $parts['query'] ?? '' ), $own );
+		} else {
+			$path = $preview->address( $slug );
+		}
+
+		$query = http_build_query( array_merge( $own, $given ) );
+		$found = $preview->resolve( $path . ( '' === $query ? '' : '?' . $query ), is_string( $input['referer'] ?? null ) ? $input['referer'] : '' );
+		if ( null === $found ) {
+			throw Errors::not_found( 'affibloom_not_found', __( 'No cloaked link answers at that address.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		}
+
+		return $found;
+	}
+
+	// phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
 
 	// phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing -- the Errors factory builds the AbilityFailure the tag names.
 	/**

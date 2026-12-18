@@ -77,6 +77,16 @@ if ( ! function_exists( 'wp_parse_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_parse_str' ) ) {
+	/**
+	 * @param string               $input_string The query string.
+	 * @param array<string, mixed> $result       Filled with the parameters.
+	 */
+	function wp_parse_str( string $input_string, &$result ): void {
+		parse_str( $input_string, $result );
+	}
+}
+
 if ( ! function_exists( 'wp_strip_all_tags' ) ) {
 	/**
 	 * @param string|null $text          The text to strip.
