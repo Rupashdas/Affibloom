@@ -3,12 +3,12 @@ namespace Affibloom\Tests\Unit\Interface\Abilities;
 
 use Affibloom\Domain\Lifecycle\DataInventory;
 use Affibloom\Extension\Api;
+use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Catalog;
 use Affibloom\Interface\Abilities\Category;
-use Affibloom\Interface\Abilities\Toolset;
 use Closure;
 use LogicException;
 use Affibloom\Tests\Unit\TestCase;
@@ -120,18 +120,11 @@ final class CoverageManifestTest extends TestCase {
 			'name not kebab-case'           => array( static fn(): array => array( self::ability( array( 'name' => 'affibloom/Get_Status' ) ) ), 'affibloom/Get_Status' ),
 			'name without the namespace'    => array( static fn(): array => array( self::ability( array( 'name' => 'get-status' ) ) ), 'get-status' ),
 			'duplicate name'                => array( static fn(): array => array( self::ability(), self::ability() ), 'more than once' ),
-			'admin tool name of 43'         => array(
-				static fn(): array => array(
-					self::ability(
-						array(
-							'name'    => 'affibloom/' . str_repeat( 'a', 33 ),
-							'toolset' => Toolset::Admin,
-						)
-					),
-				),
-				'43',
-			),
-			'main tool name of 49'          => array( static fn(): array => array( self::ability( array( 'name' => 'affibloom/' . str_repeat( 'a', 39 ) ) ) ), '49' ),
+			'tool name of 65'               => array( static fn(): array => array( self::ability( array( 'name' => 'affibloom/' . str_repeat( 'a', 44 ) ) ) ), '65 characters' ),
+			'not public'                    => array( static fn(): array => array( self::ability( array( 'meta' => array( 'public' => false ) ) ) ), 'meta.public' ),
+			'not shown in REST'             => array( static fn(): array => array( self::ability( array( 'meta' => array( 'show_in_rest' => false ) ) ) ), 'show_in_rest' ),
+			'not public to MCP'             => array( static fn(): array => array( self::ability( array( 'meta' => array( 'mcp' => array( 'public' => false ) ) ) ) ), 'mcp.public' ),
+			'an MCP resource'               => array( static fn(): array => array( self::ability( array( 'meta' => array( 'mcp' => array( 'type' => 'resource' ) ) ) ) ), 'mcp.type' ),
 			'root anyOf'                    => array( static fn(): array => array( self::ability( array( 'input_schema' => self::schema( array( 'anyOf' => array() ) ) ) ) ), 'anyOf' ),
 			'root oneOf'                    => array( static fn(): array => array( self::ability( array( 'input_schema' => self::schema( array( 'oneOf' => array() ) ) ) ) ), 'oneOf' ),
 			'root not an object'            => array( static fn(): array => array( self::ability( array( 'input_schema' => self::schema( array( 'type' => 'array' ) ) ) ) ), 'type' ),
@@ -231,8 +224,6 @@ final class CoverageManifestTest extends TestCase {
 				),
 				'confirm',
 			),
-			'101 tools on one server'       => array( static fn(): array => self::many( 101, Toolset::Main ), '101' ),
-			'101 tools on the admin server' => array( static fn(): array => array_merge( self::many( 60, Toolset::Admin ), self::many( 41, Toolset::Migration, 'm' ) ), '101' ),
 		);
 	}
 
@@ -288,10 +279,15 @@ final class CoverageManifestTest extends TestCase {
 		self::assertSame( array( Category::System ), $catalog->categories() );
 	}
 
-	public function test_the_migration_toolset_lives_on_the_admin_server(): void {
-		self::assertSame( 'affibloom', Toolset::Main->server() );
-		self::assertSame( 'affibloom-admin', Toolset::Admin->server() );
-		self::assertSame( 'affibloom-admin', Toolset::Migration->server() );
+	public function test_a_tool_name_of_exactly_64_characters_is_allowed(): void {
+		self::assertSame( array(), CatalogRules::problems( array( self::ability( array( 'name' => 'affibloom/' . str_repeat( 'a', 43 ) ) ) ) ) );
+	}
+
+	public function test_an_ability_s_own_meta_cannot_change_its_annotations(): void {
+		$ability = self::ability( array( 'meta' => array( 'annotations' => array( 'readonly' => false, 'destructive' => true ) ) ) );
+
+		self::assertSame( Annotations::read()->to_array(), AbilitiesModule::meta( $ability )['annotations'] );
+		self::assertSame( array(), CatalogRules::problems( array( $ability ) ) );
 	}
 
 	public function test_read_annotations(): void {
@@ -399,10 +395,10 @@ final class CoverageManifestTest extends TestCase {
 				'label'         => 'Get status',
 				'description'   => 'Reads the status.',
 				'category'      => Category::System,
-				'toolset'       => Toolset::Main,
 				'annotations'   => Annotations::read(),
 				'input_schema'  => self::schema(),
 				'output_schema' => array( 'type' => 'object' ),
+				'meta'          => array(),
 			),
 			$with
 		);
@@ -412,12 +408,13 @@ final class CoverageManifestTest extends TestCase {
 			$parts['label'],
 			$parts['description'],
 			$parts['category'],
-			$parts['toolset'],
 			$parts['annotations'],
 			$parts['input_schema'],
 			$parts['output_schema'],
 			static fn( array $input ): bool => true,
 			static fn( array $input ): array => array(),
+			array(),
+			$parts['meta'],
 		);
 	}
 
@@ -444,21 +441,6 @@ final class CoverageManifestTest extends TestCase {
 		unset( $schema[ $key ] );
 
 		return $schema;
-	}
-
-	/** @return list<Ability> */
-	private static function many( int $count, Toolset $toolset, string $prefix = 'n' ): array {
-		$abilities = array();
-		for ( $i = 1; $i <= $count; $i++ ) {
-			$abilities[] = self::ability(
-				array(
-					'name'    => "affibloom/$prefix$i",
-					'toolset' => $toolset,
-				)
-			);
-		}
-
-		return $abilities;
 	}
 
 	private static function definitions( Ability ...$abilities ): AbilityDefinitions {

@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Dashboard\SavedViewService;
 use Affibloom\Domain\Clicks\Button;
@@ -136,16 +135,8 @@ final class DashboardReadAbilitiesGuardTest extends TestCase {
 		return $this->all()[ $name ];
 	}
 
-	private function agents(): AgentSwitch {
-		return new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
-	}
-
 	private function run_ability( string $name, ?array $input = array() ): mixed {
-		return ( new Runner( $this->agents(), AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	/**
@@ -232,7 +223,7 @@ final class DashboardReadAbilitiesGuardTest extends TestCase {
 			}
 		);
 		foreach ( $this->all() as $name => $ability ) {
-			$permit = ( new Runner( $this->agents(), AgentLogTest::silent() ) )->permit( $ability );
+			$permit = ( new Runner( AgentLogTest::silent() ) )->permit( $ability );
 
 			$can = array( 'read', 'edit_posts', 'publish_posts', 'upload_files', 'edit_published_posts' );
 			$this->assertFalse( $permit( array() ), "$name: an Author." );
@@ -344,7 +335,7 @@ final class DashboardReadAbilitiesGuardTest extends TestCase {
 		$this->assertSame( array(), $this->asked );
 		$this->assertEquals( new \stdClass(), $answer['products'] );
 		$this->assertEquals( new \stdClass(), $answer['locations'] );
-		// The MCP Adapter answers json_decode( wp_json_encode( $answer ) ): an empty map must be {} for type: object.
+		// A connector answers json_decode( wp_json_encode( $answer ) ): an empty map must be {} for type: object.
 		$this->assertStringContainsString( '"products":{},"locations":{}', (string) json_encode( $answer ) );
 		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'affibloom/get-click-report' )->output_schema, $answer ) );
 		// The schema calls both an object. Core's rest_validate_value_from_schema() takes an empty PHP array as one

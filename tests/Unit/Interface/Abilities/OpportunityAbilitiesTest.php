@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Opportunities\OpportunityQueryBuilder;
 use Affibloom\Application\Opportunities\OpportunityService;
 use Affibloom\Domain\LinkIndex\DisplayType;
@@ -18,7 +17,6 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\Fakes\InMemoryLinkLocations;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
@@ -147,13 +145,8 @@ final class OpportunityAbilitiesTest extends TestCase {
 
 	/** @return mixed */
 	private function run_ability( ?array $input ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability() )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability() )( $input );
 	}
 
 	private function refused( mixed $result, string $code, int $status ): void {
@@ -167,7 +160,6 @@ final class OpportunityAbilitiesTest extends TestCase {
 
 		$this->assertSame( 'affibloom/list-opportunities', $ability->name );
 		$this->assertSame( Category::Content, $ability->category );
-		$this->assertSame( Toolset::Main, $ability->toolset );
 		$this->assertTrue( $ability->annotations->readonly );
 		$this->assertSame(
 			array(

@@ -15,7 +15,6 @@ use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Permissions;
-use Affibloom\Interface\Abilities\Toolset;
 use Closure;
 
 /**
@@ -45,7 +44,6 @@ final class SystemAbilities implements AbilityDefinitions {
 				__( 'Get system status', 'affibloom' ),
 				__( "Reports Affibloom's health on this site: plugin version, PHP and WordPress versions against the requirements, whether WP-Cron runs, whether a database upgrade is pending, whether an update is available, whether each Affibloom table exists, and setup and tour state. Read-only; use it first when something seems wrong.", 'affibloom' ),
 				Category::System,
-				Toolset::Admin,
 				Annotations::read(),
 				array(
 					'type'                 => 'object',
@@ -55,14 +53,14 @@ final class SystemAbilities implements AbilityDefinitions {
 				array(
 					'type'       => 'object',
 					'properties' => array(
-						'version'            => $text,
-						'php_version'        => $text,
-						'wp_version'         => $text,
-						'requirements_met'   => $bool,
-						'wp_cron_works'      => $bool,
-						'upgrade_pending'    => $bool,
-						'update_available'   => $bool,
-						'tables'             => array(
+						'version'          => $text,
+						'php_version'      => $text,
+						'wp_version'       => $text,
+						'requirements_met' => $bool,
+						'wp_cron_works'    => $bool,
+						'upgrade_pending'  => $bool,
+						'update_available' => $bool,
+						'tables'           => array(
 							'type'  => 'array',
 							'items' => array(
 								'type'       => 'object',
@@ -73,11 +71,10 @@ final class SystemAbilities implements AbilityDefinitions {
 								'required'   => array( 'name', 'exists' ),
 							),
 						),
-						'setup'              => $text,
-						'tour_done'          => $bool,
-						'mcp_adapter_active' => $bool,
+						'setup'            => $text,
+						'tour_done'        => $bool,
 					),
-					'required'   => array( 'version', 'php_version', 'wp_version', 'requirements_met', 'wp_cron_works', 'upgrade_pending', 'update_available', 'tables', 'setup', 'tour_done', 'mcp_adapter_active' ),
+					'required'   => array( 'version', 'php_version', 'wp_version', 'requirements_met', 'wp_cron_works', 'upgrade_pending', 'update_available', 'tables', 'setup', 'tour_done' ),
 				),
 				Permissions::settings(),
 				fn(): array => ( $this->status )()->read(),

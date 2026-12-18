@@ -20,7 +20,6 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Preview\DisplayRenderer;
 use Closure;
@@ -30,7 +29,7 @@ use InvalidArgumentException;
 /**
  * Reading and writing the `[affibloom]` shortcode (Phase A design 5.4; Task AG14): `parse-shortcode` turns text into what
  * it draws and how the block holds it, `build-shortcode` turns a kind, a target and attributes into the text and the block
- * markup, and `shortcode-reference` lists every attribute the shortcode reads, as an MCP resource. All three only compute:
+ * markup, and `shortcode-reference` lists every attribute the shortcode reads. All three only compute:
  * none reads a product or writes a post. `render-display` (Task AG15) draws any display as the page would, with what a frame
  * needs to show it; it writes nothing and never asks the network. `get-schema-preview` (Task AG16) answers what a display's
  * review schema says, as the editor's schema panel and the page's head read it.
@@ -80,7 +79,6 @@ final class DisplayAbilities implements AbilityDefinitions {
 			__( 'Read an Affibloom shortcode', 'affibloom' ),
 			__( 'Reads one [affibloom …] shortcode as typed text: the kind of display it draws, every attribute it carries (as typed), and, when the Product box block can hold it, the block\'s display: type, product, group and table ids (a group given by its slug is looked up), overrides, schema settings and the attribute names the block would lose. The block is null for a kind the block does not draw (link, field, ai-text) or a group that does not exist. Read-only: it draws nothing. Text that is not exactly one [affibloom …] shortcode is a 400.', 'affibloom' ),
 			Category::Displays,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -164,7 +162,6 @@ final class DisplayAbilities implements AbilityDefinitions {
 			__( 'Write an Affibloom shortcode', 'affibloom' ),
 			__( 'Writes the [affibloom …] shortcode for a display, and the block markup to put in a post. Give the kind (single, button, image, link, field, grid, list, gallery, table or ai-text), its target (product id for the product kinds, group slug for grid, list and gallery, table id for table; an ai-text display names its prompt as an attribute) and attributes by name (see shortcode-reference; the target names type, id, group, categories, category and table_id come from kind, product, group and table, never from attributes). Answers the shortcode text, block_markup, form ("block": the Product box block holds every attribute; "shortcode": a Shortcode block, because the block cannot draw this kind or would lose some attribute, with the reason) and dropped (names given that do not apply to this kind, left out). An unknown attribute name, a value outside what an attribute takes, or a value holding a double quote, a closing bracket or a backslash is a 400 naming it. Read-only: nothing is saved or inserted; put the markup in the post with WordPress\'s own tools.', 'affibloom' ),
 			Category::Displays,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -229,7 +226,7 @@ final class DisplayAbilities implements AbilityDefinitions {
 	}
 
 	/**
-	 * `shortcode-reference`, an MCP resource.
+	 * `shortcode-reference`.
 	 */
 	private function shortcode_reference(): Ability {
 		$text = array( 'type' => 'string' );
@@ -243,7 +240,6 @@ final class DisplayAbilities implements AbilityDefinitions {
 			__( 'Affibloom shortcode reference', 'affibloom' ),
 			__( 'Every attribute the [affibloom …] shortcode reads, and every kind of display. For each attribute: its name, the kinds it applies to, its type (string, integer, url, enum, or toggle), the values it takes (all of them for an enum; the one that switches a toggle), and whether the Product box block can keep it (block, and the kinds it keeps it for). Rows with target true (type, id, group, categories, category, table_id) name the target of the display and are read by parse-shortcode for older shortcode text; build-shortcode takes them from kind, product, group and table, never from attributes; alias_of names the target a row stands for (categories and category: group). For each kind: what names its target (product, group, table or prompt) and whether the block draws it. Read-only; it never changes with the site, only with the plugin.', 'affibloom' ),
 			Category::Displays,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -291,13 +287,6 @@ final class DisplayAbilities implements AbilityDefinitions {
 				'attributes' => ShortcodeSpec::attributes(),
 			),
 			array(),
-			array(
-				'mcp' => array(
-					'type'     => 'resource',
-					'uri'      => 'affibloom://reference/shortcode',
-					'mimeType' => 'application/json',
-				),
-			)
 		);
 	}
 
@@ -316,7 +305,6 @@ final class DisplayAbilities implements AbilityDefinitions {
 			__( 'Draw an Affibloom display', 'affibloom' ),
 			__( 'Draws any Affibloom display as the page would draw it, and answers its html with what a frame needs to show it apart from the page: styles (stylesheet addresses), script (the phone-layout script address) and root (the :root and icon CSS). Give exactly one of shortcode (the [affibloom …] text, any kind, including link, field and ai-text) or block (a Product box block\'s attributes: type, productId, groupId, tableId, overrides). Answers the display as shortcode text too, and edit_url, the page that edits its product or table (empty unless you manage products, and for displays that have none). post_id draws it as if inside that post (a button that links to the post itself is left out) and needs permission to edit that post. A display that draws nothing (a product that is gone) answers an empty html. Read-only: nothing is saved and no address is looked up; a geni.us button shows the address as stored. Neither, both, or a display that names nothing is a 400.', 'affibloom' ),
 			Category::Displays,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -425,7 +413,6 @@ final class DisplayAbilities implements AbilityDefinitions {
 			__( 'Preview a product\'s review schema', 'affibloom' ),
 			__( 'Shows what the review schema of a product\'s box says, as the editor\'s Schema panel and the page\'s head read it: author (the post\'s author; empty without post), price (two decimals; empty when the product shows none), currency (Amazon\'s for an Amazon product with stored data, else USD), rating, pros and cons, and json_ld, the exact structured data a box with Review and Pro/Con schema on prints in the head (null when the box would print nothing). The JSON-LD names the post\'s author, so post needs permission to edit that post. A product that is not published is a 404. Read-only: nothing is saved and no address is looked up.', 'affibloom' ),
 			Category::Displays,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',

@@ -1,14 +1,12 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Domain\LinkIndex\DisplayType;
 use Affibloom\Domain\LinkIndex\LinkLocation;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\Fakes\LocationPreviewKit;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
@@ -54,14 +52,9 @@ final class ContentAbilitiesTest extends TestCase {
 	}
 
 	private function run_ability( ?array $input, ?LinkLocation $row = null, array $sources = array() ): mixed {
-		$agents  = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 		$ability = $this->abilities( $row, $sources )[0];
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $ability )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( $input );
 	}
 
 	private static function link(): LinkLocation {
@@ -75,7 +68,6 @@ final class ContentAbilitiesTest extends TestCase {
 		$this->assertCount( 3, $abilities );
 		$this->assertSame( 'affibloom/preview-location', $ability->name );
 		$this->assertSame( Category::Content, $ability->category );
-		$this->assertSame( Toolset::Main, $ability->toolset );
 		$this->assertTrue( $ability->annotations->readonly );
 		$this->assertSame( array( 'rest:GET /locations/(?P<id>\d+)/preview' ), $ability->covers );
 		$this->assertSame( array(), CatalogRules::problems( $abilities ) );

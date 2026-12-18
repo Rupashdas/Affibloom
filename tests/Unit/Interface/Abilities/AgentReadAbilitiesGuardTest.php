@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Box\RepointResolver;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Schema\EditorSchema;
@@ -154,13 +153,8 @@ final class AgentReadAbilitiesGuardTest extends TestCase {
 	}
 
 	private function run_ability( string $name, ?array $input = array() ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	private function allowed( string $name, array $input ): bool {
@@ -597,11 +591,10 @@ final class AgentReadAbilitiesGuardTest extends TestCase {
 		$this->assertSame( 'Ann', $answer['author'] );
 	}
 
-	public function test_the_reference_is_a_resource_and_every_attribute_in_it_is_one_build_accepts(): void {
+	public function test_the_reference_is_a_plain_tool_and_every_attribute_in_it_is_one_build_accepts(): void {
 		$ability = $this->ability( 'affibloom/shortcode-reference' );
 
-		$this->assertSame( 'resource', $ability->meta['mcp']['type'] );
-		$this->assertSame( 'affibloom://reference/shortcode', $ability->meta['mcp']['uri'] );
+		$this->assertSame( array(), $ability->meta );
 
 		$reference = $this->run_ability( 'affibloom/shortcode-reference' );
 		$codec     = new ShortcodeCodec( $this->groups );

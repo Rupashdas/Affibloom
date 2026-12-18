@@ -1,6 +1,6 @@
 <?php
 /**
- * The guide resource.
+ * The guide ability.
  *
  * @package Affibloom
  */
@@ -14,12 +14,11 @@ use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Permissions;
-use Affibloom\Interface\Abilities\Toolset;
 use Closure;
 
 /**
  * A guide for AI agents (Phase A design 5.8; Task AG26): what Affibloom's things are and which ability answers which
- * request, as an MCP resource. The text is `guide.md` in the plugin's own folder, read once a request.
+ * request. The text is `guide.md` in the plugin's own folder, read once a request.
  */
 final class GuideAbilities implements AbilityDefinitions {
 
@@ -60,15 +59,14 @@ final class GuideAbilities implements AbilityDefinitions {
 	}
 
 	/**
-	 * `guide`, an MCP resource.
+	 * `guide`.
 	 */
 	private function guide(): Ability {
 		return new Ability(
 			'affibloom/guide',
 			__( 'Affibloom guide', 'affibloom' ),
-			__( 'A guide to Affibloom for AI agents, in Markdown: what products, groups, fields, tables, displays, cloaked links, opportunities, link health, the link index and Amazon are, which ability answers common requests and with which inputs, what agents cannot do yet, and the rules agents meet (the agent access switch, permissions, hidden posts, paging limits). Read it first. Read-only; it changes with the plugin, never with the site.', 'affibloom' ),
+			__( 'A guide to Affibloom for AI agents, in Markdown: what products, groups, fields, tables, displays, cloaked links, opportunities, link health, the link index and Amazon are, which ability answers common requests and with which inputs, what agents cannot do yet, and the rules agents meet (permissions, hidden posts, paging limits). Read it first. Read-only; it changes with the plugin, never with the site.', 'affibloom' ),
 			Category::System,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -85,13 +83,6 @@ final class GuideAbilities implements AbilityDefinitions {
 			Permissions::insert_boxes(),
 			fn(): array => array( 'text' => $this->text() ),
 			array(),
-			array(
-				'mcp' => array(
-					'type'     => 'resource',
-					'uri'      => 'affibloom://guide',
-					'mimeType' => 'text/markdown',
-				),
-			)
 		);
 	}
 }

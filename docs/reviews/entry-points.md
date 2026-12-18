@@ -182,53 +182,53 @@ Present on Local today (`wp cron event list`): `affibloom_daily`, `affibloom_ama
 
 Registered on `wp_abilities_api_init` by `Interface\Abilities\AbilitiesModule` from the catalog
 (`Interface\Abilities\Catalog`). WordPress serves each one under `/wp-json/wp-abilities/v1/abilities/<name>` (its
-schemas) and `…/<name>/run` (a readonly ability answers GET), through WP-CLI 3.0's `wp ability`, and through the MCP
-Adapter plugin's `mcp-adapter-discover-abilities` and `mcp-adapter-execute-ability` tools. Every call needs a signed-in
-user with the ability's capability (signed out: 401; without it: WordPress's permission error), and the "AI agents"
-switch (`affibloom_agent_access`) on (off: 403 `affibloom_agents_off`, naming the switch). Every call, refused or not, is a line in the AI Agents log. Checked on Local
-2026-12-18 through REST, WP-CLI 3.0.1 and MCP Adapter 0.7.4 (Phase A, Task AG4).
+schemas) and `…/<name>/run` (a readonly ability answers GET), and through WP-CLI 3.0's `wp ability`. Any MCP
+connector that supports the Abilities API lists every ability as a plain tool; Affibloom ships no MCP server and has no
+agent switch. Every call needs a signed-in user with the ability's capability (signed out: 401; without it: WordPress's
+permission error). Every call, refused or not, is a line in the AI Agents log. Checked on Local 2026-12-18 through REST
+and WP-CLI 3.0.1 (Phase A, Task AG4).
 
-| Ability | Who may call | Toolset | Annotations |
-|---|---|---|---|
-| `affibloom/get-system-status` | SETTINGS | admin (`affibloom-admin`) | readonly, idempotent |
-| `affibloom/get-amazon-status` | PRODUCTS | admin (`affibloom-admin`) | readonly, idempotent |
-| `affibloom/preview-location` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/list-opportunities` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/list-posts-using-affibloom` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/parse-shortcode` | INSERT_BOXES | main (`affibloom`) | readonly, idempotent |
-| `affibloom/build-shortcode` | INSERT_BOXES | main (`affibloom`) | readonly, idempotent |
-| `affibloom/shortcode-reference` | INSERT_BOXES | main (`affibloom`) | readonly, idempotent |
-| `affibloom/render-display` | INSERT_BOXES (and `edit_post` on `post_id`, when given) | main (`affibloom`) | readonly, idempotent |
-| `affibloom/get-schema-preview` | INSERT_BOXES (and `edit_post` on `post`, when given) | main (`affibloom`) | readonly, idempotent |
-| `affibloom/list-fields` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/get-field` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/list-groups` | INSERT_BOXES | main (`affibloom`) | readonly, idempotent |
-| `affibloom/get-group` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/guide` | INSERT_BOXES | main (`affibloom`) | readonly, idempotent |
-| `affibloom/detect-affiliate-network` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/resolve-cloaked-link` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/inspect-post-links` | PRODUCTS (and `edit_post` on `post`, else 403) | main (`affibloom`) | readonly, idempotent |
-| `affibloom/list-products` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/get-product` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/list-product-locations` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/get-bulk-add-status` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/preview-product` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/get-dashboard-summary` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/get-click-report` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/list-saved-views` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/list-jobs` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/list-link-issues` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/export-data` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/get-settings` | SETTINGS | admin (`affibloom-admin`) | readonly, idempotent |
-| `affibloom/get-display-settings` | SETTINGS | admin (`affibloom-admin`) | readonly, idempotent |
-| `affibloom/preview-display` | SETTINGS | admin (`affibloom-admin`) | readonly, idempotent |
-| `affibloom/list-icons` | SETTINGS | admin (`affibloom-admin`) | readonly, idempotent |
-| `affibloom/get-link-index-status` | SETTINGS | admin (`affibloom-admin`) | readonly, idempotent |
-| `affibloom/get-logs` | SETTINGS | admin (`affibloom-admin`) | readonly, idempotent |
-| `affibloom/list-tables` | PRODUCTS or INSERT_BOXES | main (`affibloom`) | readonly, idempotent |
-| `affibloom/get-table` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/list-table-locations` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
-| `affibloom/preview-table` | PRODUCTS | main (`affibloom`) | readonly, idempotent |
+| Ability | Who may call | Annotations |
+|---|---|---|
+| `affibloom/get-system-status` | SETTINGS | readonly, idempotent |
+| `affibloom/get-amazon-status` | PRODUCTS | readonly, idempotent |
+| `affibloom/preview-location` | PRODUCTS | readonly, idempotent |
+| `affibloom/list-opportunities` | PRODUCTS | readonly, idempotent |
+| `affibloom/list-posts-using-affibloom` | PRODUCTS | readonly, idempotent |
+| `affibloom/parse-shortcode` | INSERT_BOXES | readonly, idempotent |
+| `affibloom/build-shortcode` | INSERT_BOXES | readonly, idempotent |
+| `affibloom/shortcode-reference` | INSERT_BOXES | readonly, idempotent |
+| `affibloom/render-display` | INSERT_BOXES (and `edit_post` on `post_id`, when given) | readonly, idempotent |
+| `affibloom/get-schema-preview` | INSERT_BOXES (and `edit_post` on `post`, when given) | readonly, idempotent |
+| `affibloom/list-fields` | PRODUCTS | readonly, idempotent |
+| `affibloom/get-field` | PRODUCTS | readonly, idempotent |
+| `affibloom/list-groups` | INSERT_BOXES | readonly, idempotent |
+| `affibloom/get-group` | PRODUCTS | readonly, idempotent |
+| `affibloom/guide` | INSERT_BOXES | readonly, idempotent |
+| `affibloom/detect-affiliate-network` | PRODUCTS | readonly, idempotent |
+| `affibloom/resolve-cloaked-link` | PRODUCTS | readonly, idempotent |
+| `affibloom/inspect-post-links` | PRODUCTS (and `edit_post` on `post`, else 403) | readonly, idempotent |
+| `affibloom/list-products` | PRODUCTS | readonly, idempotent |
+| `affibloom/get-product` | PRODUCTS | readonly, idempotent |
+| `affibloom/list-product-locations` | PRODUCTS | readonly, idempotent |
+| `affibloom/get-bulk-add-status` | PRODUCTS | readonly, idempotent |
+| `affibloom/preview-product` | PRODUCTS | readonly, idempotent |
+| `affibloom/get-dashboard-summary` | PRODUCTS | readonly, idempotent |
+| `affibloom/get-click-report` | PRODUCTS | readonly, idempotent |
+| `affibloom/list-saved-views` | PRODUCTS | readonly, idempotent |
+| `affibloom/list-jobs` | PRODUCTS | readonly, idempotent |
+| `affibloom/list-link-issues` | PRODUCTS | readonly, idempotent |
+| `affibloom/export-data` | PRODUCTS | readonly, idempotent |
+| `affibloom/get-settings` | SETTINGS | readonly, idempotent |
+| `affibloom/get-display-settings` | SETTINGS | readonly, idempotent |
+| `affibloom/preview-display` | SETTINGS | readonly, idempotent |
+| `affibloom/list-icons` | SETTINGS | readonly, idempotent |
+| `affibloom/get-link-index-status` | SETTINGS | readonly, idempotent |
+| `affibloom/get-logs` | SETTINGS | readonly, idempotent |
+| `affibloom/list-tables` | PRODUCTS or INSERT_BOXES | readonly, idempotent |
+| `affibloom/get-table` | PRODUCTS | readonly, idempotent |
+| `affibloom/list-table-locations` | PRODUCTS | readonly, idempotent |
+| `affibloom/preview-table` | PRODUCTS | readonly, idempotent |
 
 ## Hooks on every request (`init`, `admin_init`)
 

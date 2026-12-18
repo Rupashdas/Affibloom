@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Cloak\CloakResolver;
 use Affibloom\Application\Cloak\CloakTargetPreview;
 use Affibloom\Domain\Cloak\NetworkSubIds;
@@ -13,7 +12,6 @@ use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
 use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryVariantRepository;
@@ -70,13 +68,8 @@ final class ResolveCloakedLinkAbilityTest extends TestCase {
 	}
 
 	private function run_ability( ?array $input ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability() )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability() )( $input );
 	}
 
 	private function assertError( mixed $result, string $code, int $status ): void {
@@ -89,7 +82,6 @@ final class ResolveCloakedLinkAbilityTest extends TestCase {
 		$ability = $this->ability();
 
 		$this->assertSame( Category::Content, $ability->category );
-		$this->assertSame( Toolset::Main, $ability->toolset );
 		$this->assertTrue( $ability->annotations->readonly );
 		$this->assertSame( array(), CatalogRules::problems( array( $ability ) ) );
 	}

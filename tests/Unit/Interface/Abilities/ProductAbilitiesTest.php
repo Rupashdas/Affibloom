@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Locations\LocationService;
 use Affibloom\Application\Products\BackgroundJob;
@@ -26,7 +25,6 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\HostAccess;
 use Affibloom\Interface\Rest\ProductsController;
 use Affibloom\Tests\Unit\Fakes\DashboardKit;
@@ -119,16 +117,8 @@ final class ProductAbilitiesTest extends TestCase {
 		throw new LogicException( $name );
 	}
 
-	private static function agents(): AgentSwitch {
-		return new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
-	}
-
 	private function run_ability( ?array $input, string $name = 'affibloom/get-product' ): mixed {
-		return ( new Runner( self::agents(), AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	private function product( array $changes = array() ): Product {
@@ -141,7 +131,6 @@ final class ProductAbilitiesTest extends TestCase {
 		$this->assertCount( 5, $this->abilities() );
 		$this->assertSame( 'affibloom/get-product', $ability->name );
 		$this->assertSame( Category::Products, $ability->category );
-		$this->assertSame( Toolset::Main, $ability->toolset );
 		$this->assertTrue( $ability->annotations->readonly );
 		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
 		$this->assertStringContainsString( 'Amazon', $ability->description );
@@ -297,7 +286,6 @@ final class ProductAbilitiesTest extends TestCase {
 
 		foreach ( array( $list, $status ) as $ability ) {
 			$this->assertSame( Category::Products, $ability->category );
-			$this->assertSame( Toolset::Main, $ability->toolset );
 			$this->assertTrue( $ability->annotations->readonly );
 		}
 		$this->assertSame( array( 'rest:GET /products/(?P<id>\d+)/locations' ), $list->covers );
@@ -467,7 +455,6 @@ final class ProductAbilitiesTest extends TestCase {
 		$ability = $this->ability( 'affibloom/preview-product' );
 
 		$this->assertSame( Category::Products, $ability->category );
-		$this->assertSame( Toolset::Main, $ability->toolset );
 		$this->assertTrue( $ability->annotations->readonly );
 		$this->assertSame( array( 'rest:POST /products/(?P<id>\d+)/preview' ), $ability->covers );
 		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
@@ -537,7 +524,6 @@ final class ProductAbilitiesTest extends TestCase {
 		$ability = $this->ability( 'affibloom/list-products' );
 
 		$this->assertSame( Category::Products, $ability->category );
-		$this->assertSame( Toolset::Main, $ability->toolset );
 		$this->assertTrue( $ability->annotations->readonly );
 		$this->assertSame( array( 'rest:GET /dashboard/products', 'rest:GET /products' ), $ability->covers );
 		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );

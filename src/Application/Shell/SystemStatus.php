@@ -15,7 +15,7 @@ use Closure;
 
 /**
  * Affibloom's health on this site (Phase A design 5.8; Task AG2): versions against the requirements, WP-Cron, a pending
- * upgrade or update, each table, setup and tour state, and whether the MCP Adapter is active. It changes no data;
+ * upgrade or update, each table, and setup and tour state. It changes no data;
  * the WP-Cron check may refresh its own cached answer (a transient).
  */
 final class SystemStatus {
@@ -36,7 +36,6 @@ final class SystemStatus {
 	 * @param SetupState                                      $setup          The setup wizard's state.
 	 * @param TourState                                       $tour           The Dashboard tour's state.
 	 * @param Closure(): bool                                 $cron_works     Whether WP-Cron runs.
-	 * @param Closure(): bool                                 $adapter_active Whether the MCP Adapter is active.
 	 */
 	public function __construct(
 		private array $environment,
@@ -45,14 +44,13 @@ final class SystemStatus {
 		private UpdateSource $updates,
 		private SetupState $setup,
 		private TourState $tour,
-		private Closure $cron_works,
-		private Closure $adapter_active
+		private Closure $cron_works
 	) {}
 
 	/**
 	 * The report.
 	 *
-	 * @return array{version: string, php_version: string, wp_version: string, requirements_met: bool, wp_cron_works: bool, upgrade_pending: bool, update_available: bool, tables: list<array{name: string, exists: bool}>, setup: string, tour_done: bool, mcp_adapter_active: bool}
+	 * @return array{version: string, php_version: string, wp_version: string, requirements_met: bool, wp_cron_works: bool, upgrade_pending: bool, update_available: bool, tables: list<array{name: string, exists: bool}>, setup: string, tour_done: bool}
 	 */
 	public function read(): array {
 		$tables = array();
@@ -64,17 +62,16 @@ final class SystemStatus {
 		}
 
 		return array(
-			'version'            => $this->environment['version'],
-			'php_version'        => $this->environment['php'],
-			'wp_version'         => $this->environment['wp'],
-			'requirements_met'   => version_compare( $this->environment['php'], self::MIN_PHP, '>=' ) && version_compare( $this->environment['wp'], self::MIN_WP, '>=' ),
-			'wp_cron_works'      => ( $this->cron_works )(),
-			'upgrade_pending'    => $this->migrations->pending(),
-			'update_available'   => $this->updates->available(),
-			'tables'             => $tables,
-			'setup'              => $this->setup->state(),
-			'tour_done'          => $this->tour->done(),
-			'mcp_adapter_active' => ( $this->adapter_active )(),
+			'version'          => $this->environment['version'],
+			'php_version'      => $this->environment['php'],
+			'wp_version'       => $this->environment['wp'],
+			'requirements_met' => version_compare( $this->environment['php'], self::MIN_PHP, '>=' ) && version_compare( $this->environment['wp'], self::MIN_WP, '>=' ),
+			'wp_cron_works'    => ( $this->cron_works )(),
+			'upgrade_pending'  => $this->migrations->pending(),
+			'update_available' => $this->updates->available(),
+			'tables'           => $tables,
+			'setup'            => $this->setup->state(),
+			'tour_done'        => $this->tour->done(),
 		);
 	}
 }

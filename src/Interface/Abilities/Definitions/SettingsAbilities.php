@@ -30,7 +30,6 @@ use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Admin\IconChoices;
 use Affibloom\Interface\Preview\DisplayPreviewBuilder;
 use Closure;
@@ -152,7 +151,6 @@ final class SettingsAbilities implements AbilityDefinitions {
 			__( 'Read the Affibloom settings', 'affibloom' ),
 			__( 'Reads the Settings screens: for each tab (general, display, amazon) every field with its value, its default, its type (boolean, integer, string or list), allowed (the values a choice field takes, else null) and range (min and max of a whole-number field, else null). Give tab for one tab; without it all three are answered. The general tab also answers choices: the post types and ACF fields Custom Link Detection can scan (name and label; at most 100 of each, truncated says when more exist) and whether ACF is active; choices is null for the other tabs. Only the screens\' own fields are answered. Credentials are never answered: Amazon\'s Creators API credentials are not part of these settings, and a field that holds one would answer only set (true or false). Read-only: nothing is saved and no address is looked up.', 'affibloom' ),
 			Category::Settings,
-			Toolset::Admin,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -310,7 +308,6 @@ final class SettingsAbilities implements AbilityDefinitions {
 			__( 'Read how Affibloom displays look', 'affibloom' ),
 			__( 'Reads Settings → Display: display, the grid\'s column count (columns, site-wide) and, for each display type (single, grid, list), its theme, palette (colours and button labels), elements (which parts show; price is left out until the type is saved with it, and then follows show_price below), density (preset and values), and layout (the desktop values as plain keys, and a mobile object of the phone overrides when set; preview-display takes this differently, as layout.desktop and layout.phone); and settings, the display tab\'s own fields as plain values (disclosure_text, show_price, show_disclosure, show_disclosure_grid, show_disclosure_table, link_from_display_title, keep_site_stripe_ui, custom_css). Read-only: nothing is saved.', 'affibloom' ),
 			Category::Settings,
-			Toolset::Admin,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -488,7 +485,6 @@ final class SettingsAbilities implements AbilityDefinitions {
 			__( 'Preview a display with unsaved values', 'affibloom' ),
 			__( 'Draws the sample box (single), grid or list of Settings → Display as readers would see it, with display and settings values that are not saved. type chooses what is drawn (default single). display holds the values to try for that type (theme, columns, palette, elements, density, layout); settings holds the grid\'s disclosure (disclosure_text, show_disclosure_grid). A value or switch left out stays as saved, so name only what you want to see changed. The samples are the plugin\'s own three books, so it works on a site with no products and asks no website. Answers html, the stylesheet addresses (styles), the phone script address (script) and the :root CSS (root) a page needs to show the html. Read-only: nothing is saved, and the site\'s settings are the same afterwards. Use get-display-settings for what is saved; note that its layout holds the desktop keys directly with phone overrides under mobile, while display.layout here takes desktop and phone objects.', 'affibloom' ),
 			Category::Settings,
-			Toolset::Admin,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -552,7 +548,6 @@ final class SettingsAbilities implements AbilityDefinitions {
 			__( 'List the button icons', 'affibloom' ),
 			__( 'Lists the button icons a display or table can use (Settings → Display, Button icons): class (what a button text names, in <span class="…"></span>), name, src (the picture\'s web address), imported (true when the site\'s own CSS draws it) and missing (true when the picture\'s file is not on the site). Read-only: on a site that has not stored its icon set yet (the Display tab stores it the first time it is opened) the icons found in the site\'s CSS are answered and nothing is stored.', 'affibloom' ),
 			Category::Settings,
-			Toolset::Admin,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -609,7 +604,6 @@ final class SettingsAbilities implements AbilityDefinitions {
 			__( 'Read the Link Index state', 'affibloom' ),
 			__( 'Reads the Link Index card of Settings → General: status (idle or running), done and total (posts of the rebuild), eta (seconds left, null before the first batch), last_updated (UTC time of the newest index row, empty when never indexed), links_indexed, tied (links tied to a product), hosts (posts holding links), products (distinct products tied) and by_type (links by type). Read-only: it never starts or schedules a rebuild (use rebuild-link-index for that).', 'affibloom' ),
 			Category::Settings,
-			Toolset::Admin,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -657,7 +651,6 @@ final class SettingsAbilities implements AbilityDefinitions {
 			__( 'Read the Affibloom logs', 'affibloom' ),
 			__( 'Reads the end of the newest log of one type (Settings → Logs), newest line first: lines, total (lines in the part of the file that is read: its last megabyte), has_more (more lines follow at offset + lines and that offset is one this ability takes: only the newest 1 MiB of the file and at most the newest 10,000 lines of it can be reached, so has_more is false at the end of that window) and logging_enabled (whether Enable Logs is on; the agent log is written either way). type is one of link_database, amazon, amazon_api_error, url_issue_check, duplicated_slug, sql_errors or agent. lines is 1 to 200 (default 50); offset skips the newest lines. Each line has whitespace collapsed, anything that looks like a secret replaced by [redacted] (the value after a name such as secret, token, key, password, pass, nonce, sid, session, sig, hash, code, otp or cookie, as name=value, name: value, JSON or a URL parameter, and X-Amz-* parameters; Authorization, Cookie and X-Api-Key headers; bearer tokens; password hashes; every quoted value in a sql_errors line; serialized secrets; access key ids; long keys and hashes; email addresses; IP addresses) and is cut at 2,000 characters. Only Affibloom\'s own log files are read. Read-only.', 'affibloom' ),
 			Category::Settings,
-			Toolset::Admin,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',

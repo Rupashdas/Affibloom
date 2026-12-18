@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Application\Groups\GroupService;
@@ -125,13 +124,8 @@ final class LibraryReadAbilitiesGuardTest extends TestCase {
 	}
 
 	private function run_ability( string $name, ?array $input = array() ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	/**
@@ -229,13 +223,7 @@ final class LibraryReadAbilitiesGuardTest extends TestCase {
 				return in_array( $cap, $can, true );
 			}
 		);
-		$permit = ( new Runner(
-			new class() implements AgentSwitch {
-				public function on(): bool {
-					return true;
-				}
-			},
-			AgentLogTest::silent()
+		$permit = ( new Runner( AgentLogTest::silent()
 		) )->permit( $this->ability( $name ) );
 
 		$this->assertSame( $author_may, $permit( array() ), 'An author with insert_boxes only.' );

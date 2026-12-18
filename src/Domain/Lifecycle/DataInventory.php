@@ -46,7 +46,6 @@ final class DataInventory {
 		'affibloom_repair',
 		'affibloom_setup',
 		'affibloom_tour_done',
-		'affibloom_agent_access',
 	);
 
 	/** Transients by full name (each also has its `_transient_timeout_` row). */

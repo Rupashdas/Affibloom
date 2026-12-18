@@ -23,7 +23,6 @@ use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Domain\LinkHealth\AlertListing;
 use Affibloom\Domain\LinkHealth\AlertState;
 use Affibloom\Domain\Product\LinkKind;
@@ -75,7 +74,6 @@ final class ProductAbilities implements AbilityDefinitions {
 			__( 'List products', 'affibloom' ),
 			__( 'Lists the products in the library as the Dashboard does, one page at a time, most recently changed first unless orderby says otherwise. Each row has the product\'s fields (id, name, url, type, asin, button, display and disclosure settings, slug, public_link, groups) plus alerts (kind: broken, out-of-stock, checked, pending or none; since; days), locations (how many places use it; 0 may only mean the link index has not finished yet, see locations_known), clicks_30d and opportunity_count (link opportunities; posts on the opportunities filter, rows elsewhere). Also answers total (products matching), library (all products), counts (products with broken links, out of stock and with opportunities among the matches) and the page, per_page and pages. Filters: search (name, link or button link; spaces match anything), link_type, group (0 all, -1 in no group, otherwise a group id; an unknown group means all), placements, comparison_table, post_id (one product), filter (the alert tab) and orderby with order (opportunity_count sorts the opportunities filter only; elsewhere the default order is kept). The answer says the sort and tab it used (orderby, order, filter) and sort_downgraded, true when the opportunities sort was asked outside its filter and the default order was used instead. Read-only: it never changes the page size the Dashboard remembers, and asks Amazon for nothing. Use get-product for one product in full.', 'affibloom' ),
 			Category::Products,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -260,7 +258,6 @@ final class ProductAbilities implements AbilityDefinitions {
 			__( 'Get a product', 'affibloom' ),
 			__( 'Reads one published product in full: its link, button, display and disclosure settings, public link, groups, custom-field rows, variants with their addresses, link-health state (broken or out of stock, and until when each bar is closed), stored Amazon data, clicks in the last 30 days, how many places use it, the tracking-ID offer and its shortcode. Name the product with exactly one of id, url (its link), slug (or an old slug) or asin (with an optional two-letter country, the site\'s default store otherwise). Read-only; it asks Amazon for nothing. Reading a product named "Amazon" renames it to the name stored from Amazon, as opening it in the admin does. An unknown or unpublished product is a 404.', 'affibloom' ),
 			Category::Products,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -335,7 +332,6 @@ final class ProductAbilities implements AbilityDefinitions {
 			__( 'List where a product is used', 'affibloom' ),
 			__( 'Lists the places on the site that use one product, ten posts a page, one row to a place: its id, the post it is in (post_id, title, address), how it appears (text, image, single, grid, list, gallery or table) and its clicks in the last 30 days. total and pages count posts, not places: items has one row for each place, so a post that uses the product twice has two rows. Sorted by post title, Z to A by default; order "asc" sorts A to Z. search matches post titles, link anchor text and link URLs. A post you may not read has an empty title and address. Reading a product named "Amazon" renames it to the name stored from Amazon, as opening it in the admin does. Read-only. An unknown product is a 404.', 'affibloom' ),
 			Category::Products,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -407,7 +403,6 @@ final class ProductAbilities implements AbilityDefinitions {
 			__( 'Get the bulk add status', 'affibloom' ),
 			__( 'Says how the latest bulk add of links is going: whether it is still running, the percent done, and how many of its links are done and in total. A run that has finished, or none, is not running at 100 percent. Read-only; unlike the Dashboard, asking never nudges the background job along.', 'affibloom' ),
 			Category::Products,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -448,7 +443,6 @@ final class ProductAbilities implements AbilityDefinitions {
 			__( 'Preview a product box', 'affibloom' ),
 			__( 'Draws a product\'s real box as the site shows it, with changes that are not saved: send the id and any of the fields the product page saves (name, button_text, price, description, features, buttons and so on; the link and groups are not drawn). Answers html (the box), styles (stylesheet addresses), script (the phone-layout script) and root (the CSS block the box needs). Nothing is saved, and an Amazon product is drawn with its stored Amazon data, nothing asked of Amazon. Changes that would not save (an empty name) draw the stored product. A link in buttons is kept as typed, never followed. Reading a product named "Amazon" renames it to the name stored from Amazon, as opening it in the admin does. Read-only. An unknown product is a 404.', 'affibloom' ),
 			Category::Products,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',

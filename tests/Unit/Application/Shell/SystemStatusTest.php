@@ -69,8 +69,7 @@ final class SystemStatusTest extends TestCase {
 			$updates,
 			new SetupState( $flag ),
 			$tour,
-			static fn(): bool => false,
-			static fn(): bool => true
+			static fn(): bool => false
 		);
 	}
 
@@ -99,7 +98,7 @@ final class SystemStatusTest extends TestCase {
 		);
 		$this->assertSame( '', $read['setup'] );
 		$this->assertTrue( $read['tour_done'] );
-		$this->assertTrue( $read['mcp_adapter_active'] );
+		$this->assertArrayNotHasKey( 'mcp_adapter_active', $read );
 	}
 
 	public function test_old_php_fails_the_requirements(): void {

@@ -122,10 +122,10 @@ final class PluginTest extends TestCase {
 		Plugin::boot( self::FILE );
 
 		self::assertNotNull( $execute );
-		$execute( array() ); // The agent switch is off, so the call is refused and logged.
+		$execute( array() ); // The call fails (WordPress is not loaded here), and the failure is logged with the user's name.
 		$files = (array) glob( $dir . '/affibloom-logs/*_agent.log.php' );
 		self::assertCount( 1, $files );
-		self::assertStringContainsString( '] ' . $expected . ' affibloom/get-system-status refused', (string) file_get_contents( (string) $files[0] ) );
+		self::assertStringContainsString( '] ' . $expected . ' affibloom/get-system-status error', (string) file_get_contents( (string) $files[0] ) );
 
 		foreach ( (array) glob( $dir . '/affibloom-logs/{,.}*', GLOB_BRACE ) as $file ) {
 			if ( is_file( (string) $file ) ) {

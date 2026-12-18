@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Monetize\NetworkDetection;
 use Affibloom\Application\Uninstall\PostsUsingAffibloom;
 use Affibloom\Domain\Monetize\NetworkRegistry;
@@ -11,7 +10,6 @@ use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
 use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 use LogicException;
@@ -111,13 +109,8 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 	}
 
 	private function run_ability( string $name, ?array $input ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	public function test_the_abilities_and_what_they_cover(): void {
@@ -125,7 +118,6 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 			$ability = $this->ability( $name );
 
 			$this->assertSame( Category::Content, $ability->category, $name );
-			$this->assertSame( Toolset::Main, $ability->toolset, $name );
 			$this->assertTrue( $ability->annotations->readonly, $name );
 			$this->assertSame( array(), CatalogRules::problems( array( $ability ) ), $name );
 		}

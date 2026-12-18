@@ -9,25 +9,23 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Closure;
 use Throwable;
 use WP_Error;
 
 /**
- * Wraps an ability's permission and execute closures for `wp_register_ability` (Phase A design 4.1, 4.3). The agent
- * switch is checked here, not in the permission callback: core replaces a permission callback's WP_Error with a generic
- * one, so the agent would never learn that the switch is off.
+ * Wraps an ability's permission and execute closures for `wp_register_ability` (Phase A design 4.1, 4.3). The
+ * confirmation is checked here, not in the permission callback: core replaces a permission callback's WP_Error with a
+ * generic one, so the agent would never learn what to do.
  */
 final class Runner {
 
 	/**
 	 * Builds the runner.
 	 *
-	 * @param AgentSwitch $agents Whether agents may use Affibloom.
-	 * @param AgentLog    $log    Where each outcome is recorded.
+	 * @param AgentLog $log Where each outcome is recorded.
 	 */
-	public function __construct( private AgentSwitch $agents, private AgentLog $log ) {}
+	public function __construct( private AgentLog $log ) {}
 
 	/**
 	 * The permission callback for an ability.
@@ -47,20 +45,13 @@ final class Runner {
 	}
 
 	/**
-	 * The execute callback for an ability: refused while agents are off or a destructive call is not confirmed, an error for anything it throws.
+	 * The execute callback for an ability: refused when a destructive call is not confirmed, an error for anything it throws.
 	 *
 	 * @param Ability $ability The ability.
 	 * @return Closure(mixed): (array<string, mixed>|WP_Error)
 	 */
 	public function execute( Ability $ability ): Closure {
 		return function ( $input = null ) use ( $ability ) {
-			if ( ! $this->agents->on() ) {
-				$refusal = Errors::agents_off();
-				$this->log->record( $ability->name, 'refused', $refusal->get_error_code() );
-
-				return $refusal;
-			}
-
 			if ( $ability->annotations->destructive && true !== ( is_array( $input ) ? ( $input['confirm'] ?? null ) : null ) ) {
 				$refusal = Errors::confirm_required();
 				$this->log->record( $ability->name, 'refused', $refusal->get_error_code() );

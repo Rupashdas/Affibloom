@@ -17,7 +17,6 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
-use Affibloom\Interface\Abilities\Toolset;
 use Closure;
 
 /**
@@ -61,7 +60,6 @@ final class FieldAbilities implements AbilityDefinitions {
 				__( 'List fields', 'affibloom' ),
 				__( 'Lists the custom fields a product can carry, one page at a time, optionally searched by name. Each has its id, name, type, whether it is one of the built-in fields, and how many products have it. By default it lists the fields a product can take; for "table" it lists every field, including the ones comparison tables fill, and omit leaves out the ids a table already holds. Read-only; use get-field for the products that have one field.', 'affibloom' ),
 				Category::Fields,
-				Toolset::Main,
 				Annotations::read(),
 				array(
 					'type'                 => 'object',
@@ -103,7 +101,6 @@ final class FieldAbilities implements AbilityDefinitions {
 				__( 'Get a field', 'affibloom' ),
 				__( 'Reads one field: its name, type, description, whether it is built in, and how many products have it, with the published products that have it, ten a page, each with its id, name and link. Read-only. An unknown id is a 404.', 'affibloom' ),
 				Category::Fields,
-				Toolset::Main,
 				Annotations::read(),
 				array(
 					'type'                 => 'object',

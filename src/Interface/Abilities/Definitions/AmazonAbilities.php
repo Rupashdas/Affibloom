@@ -15,7 +15,6 @@ use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Permissions;
-use Affibloom\Interface\Abilities\Toolset;
 use Closure;
 
 /**
@@ -60,7 +59,6 @@ final class AmazonAbilities implements AbilityDefinitions {
 			__( 'Read Amazon\'s connection, quota and sync state', 'affibloom' ),
 			__( 'Reads where Amazon stands: credentials (state: not-set-up, saved, validated or refused; refusal, Amazon\'s reason and time when it refused them, else null; partner_tag; version; has_credential_id and has_secret, whether those are set), countries (the stores, code and name) and default_country, quota_left_today (Creators API item calls left today, UTC; as stored) and quota_reserve (calls kept for people), bulk_sync (the banner\'s run: running, percent, total, counts, failures with their messages, completed; pending_count, pending_ids (the first 50), dismissed_by_me, whether the current user hid the banner for the pending set), import (the Amazon import: running, queue_count, dashboard_count, links_indexed, complete, batch_total, batch_completed, batch_percent) and price_refresh (the scheduled refresh: enabled, running, remaining, started_at). The Credential ID and the Secret are never answered. Read-only: it wakes no job, saves nothing and asks Amazon nothing, so every figure is what was stored and remembered.', 'affibloom' ),
 			Category::Amazon,
-			Toolset::Admin,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',

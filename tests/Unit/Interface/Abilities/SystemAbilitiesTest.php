@@ -3,7 +3,6 @@ namespace Affibloom\Tests\Unit\Interface\Abilities;
 
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 use LogicException;
@@ -31,7 +30,6 @@ final class SystemAbilitiesTest extends TestCase {
 		$this->assertSame( array(), $ability->input_schema['default'] );
 		$this->assertArrayNotHasKey( 'properties', $ability->input_schema );
 		$this->assertSame( Category::System, $ability->category );
-		$this->assertSame( Toolset::Admin, $ability->toolset );
 		$this->assertSame( array( 'ext:Api::version', 'ext:Api::tour_done' ), $ability->covers );
 	}
 

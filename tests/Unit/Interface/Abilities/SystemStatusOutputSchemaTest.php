@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Tests\Unit\Application\Shell\SystemStatusTest;
@@ -19,13 +18,8 @@ final class SystemStatusOutputSchemaTest extends TestCase {
 
 	public function test_the_answer_matches_the_output_schema(): void {
 		$ability = ( new SystemAbilities( static fn() => SystemStatusTest::status( '8.3.1', 'done' ) ) )->abilities()[0];
-		$agents  = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		$answer = ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $ability )( null );
+		$answer = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( null );
 
 		$this->assertIsArray( $answer );
 		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $answer, '$' ) );

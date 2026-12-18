@@ -14,7 +14,7 @@ use Closure;
 
 /**
  * Registers the catalog's categories and abilities with WordPress's Abilities API (Phase A design 4.1; Task AG2), which
- * REST, WP-CLI and the MCP Adapter then expose. WordPress before the API exists registers nothing.
+ * REST, WP-CLI and any MCP connector then expose. WordPress before the API exists registers nothing.
  */
 final class AbilitiesModule implements Module {
 
@@ -64,6 +64,29 @@ final class AbilitiesModule implements Module {
 	}
 
 	/**
+	 * The meta an ability is registered with: public (WordPress 7.2's high-level flag, which connectors such as the MCP
+	 * Adapter fall back to), shown in REST and public to every MCP connector, with its own `meta`
+	 * merged over those defaults. Its annotations always come from its `Annotations` object, whatever `meta` says, so
+	 * what a connector is told about an ability can never differ from what the Runner enforces.
+	 *
+	 * @param Ability $ability The ability.
+	 * @return array<string, mixed>
+	 */
+	public static function meta( Ability $ability ): array {
+		$meta                = array_replace_recursive(
+			array(
+				'public'       => true,
+				'show_in_rest' => true,
+				'mcp'          => array( 'public' => true ),
+			),
+			$ability->meta
+		);
+		$meta['annotations'] = $ability->annotations->to_array();
+
+		return $meta;
+	}
+
+	/**
 	 * Registers each ability.
 	 */
 	public function register_abilities(): void {
@@ -78,14 +101,7 @@ final class AbilitiesModule implements Module {
 					'output_schema'       => $ability->output_schema,
 					'execute_callback'    => $this->runner->execute( $ability ),
 					'permission_callback' => $this->runner->permit( $ability ),
-					'meta'                => array_replace_recursive(
-						array(
-							'annotations'  => $ability->annotations->to_array(),
-							'show_in_rest' => true,
-							'mcp'          => array( 'public' => Toolset::Migration !== $ability->toolset ),
-						),
-						$ability->meta
-					),
+					'meta'                => self::meta( $ability ),
 				)
 			);
 		}

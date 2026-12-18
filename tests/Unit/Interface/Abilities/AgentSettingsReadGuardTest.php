@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Icons\IconService;
 use Affibloom\Application\Icons\SiteIcons;
 use Affibloom\Application\LinkIndex\LinkIndexStatus;
@@ -167,25 +166,14 @@ final class AgentSettingsReadGuardTest extends TestCase {
 	}
 
 	private function run_ability( string $name, array $input = array() ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	/** @return list<string> The abilities a user holding these capabilities may run, among the eight. */
 	private function allowed_for( array $caps ): array {
 		$this->caps = $caps;
-		$runner     = new Runner(
-			new class() implements AgentSwitch {
-				public function on(): bool {
-					return true;
-				}
-			},
-			AgentLogTest::silent()
+		$runner     = new Runner( AgentLogTest::silent()
 		);
 		$allowed    = array();
 		foreach ( $this->abilities() as $ability ) {

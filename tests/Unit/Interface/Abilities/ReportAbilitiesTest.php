@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Dashboard\SavedViewService;
 use Affibloom\Application\Shell\JobStatus;
@@ -18,7 +17,6 @@ use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\Fakes\DashboardKit;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
 use Affibloom\Tests\Unit\TestCase;
@@ -136,13 +134,8 @@ final class ReportAbilitiesTest extends TestCase {
 	}
 
 	private function run_ability( ?array $input = array(), string $name = 'get-dashboard-summary' ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	private function running_job( string $name, int $done, int $total ): void {
@@ -163,7 +156,6 @@ final class ReportAbilitiesTest extends TestCase {
 		$ability = $this->ability();
 
 		$this->assertSame( Category::Reports, $ability->category );
-		$this->assertSame( Toolset::Main, $ability->toolset );
 		$this->assertTrue( $ability->annotations->readonly );
 		$this->assertSame( array(), $ability->covers );
 		$this->assertSame( array(), CatalogRules::problems( $this->definitions()->abilities() ) );
@@ -251,7 +243,6 @@ final class ReportAbilitiesTest extends TestCase {
 			$ability = $this->ability( $name );
 
 			$this->assertSame( Category::Reports, $ability->category, $name );
-			$this->assertSame( Toolset::Main, $ability->toolset, $name );
 			$this->assertTrue( $ability->annotations->readonly, $name );
 			$this->assertSame( $covers, $ability->covers, $name );
 			$this->assertFalse( $ability->input_schema['additionalProperties'], $name );

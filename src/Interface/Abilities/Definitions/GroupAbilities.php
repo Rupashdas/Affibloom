@@ -18,7 +18,6 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
-use Affibloom\Interface\Abilities\Toolset;
 use Closure;
 
 /**
@@ -64,7 +63,6 @@ final class GroupAbilities implements AbilityDefinitions {
 				__( 'List groups', 'affibloom' ),
 				__( 'Lists the groups of products, newest first, one page at a time, optionally searched by name. Each group has its id, name, slug, description and the number of published products in it. Read-only; use get-group for the products of one group.', 'affibloom' ),
 				Category::Groups,
-				Toolset::Main,
 				Annotations::read(),
 				array(
 					'type'                 => 'object',
@@ -92,7 +90,6 @@ final class GroupAbilities implements AbilityDefinitions {
 				__( 'Get a group', 'affibloom' ),
 				__( "Reads one group: its name, slug and description, and its published products in the group's display order, ten a page, each with its id, name, link, image and position. Read-only. An unknown id is a 404.", 'affibloom' ),
 				Category::Groups,
-				Toolset::Main,
 				Annotations::read(),
 				array(
 					'type'                 => 'object',

@@ -14,7 +14,7 @@ Affibloom is a WordPress plugin that manages affiliate links and draws them as b
 - **Link health**: Affibloom checks product links. A product is **broken** (the link fails) or **out of stock** (the store says so), or is fine, pending or checked.
 - **Link index**: the stored list of every link in every post, and which product each is tied to. Where-used answers read it; while it is still being built, counts can be too low.
 - **Amazon**: when credentials are saved and validated, Amazon products carry stored data (price, image, availability). There is a daily quota of Amazon calls, a **bulk sync** of stored data, and a **price refresh**. Reading never spends quota.
-- **AI Agents switch**: a setting (Settings, General, AI agents). While it is off, every ability refuses. Every call by an agent is written to the **agent log**.
+- **Agent log**: every call by an agent is written to it, refused or not.
 
 ## Which ability answers what
 
@@ -56,7 +56,6 @@ Rights: **P** is the right to manage products, **S** the right to manage setting
 
 ## Rules you will meet
 
-- **Agent access**: when the AI Agents switch is off, every ability is refused. Ask the person to turn it on rather than looking for another way in.
 - **Permissions**: each ability checks what the acting user may do; see the next section for which ability needs which right. A 403 is final for that user and that input: asking again, or by another ability, will not change it. Tell the person which right is missing; they can change it in Settings, Permissions, or run you as a user who holds it.
 - **Posts you cannot read are hidden**: drafts and private posts appear only if the acting user may read them. `list-product-locations`, `list-opportunities` and `list-posts-using-affibloom` leave such a post out altogether: it is not in their rows, counts, search or sort. `list-table-locations` keeps its row, counted, with no title or addresses, and so does `export-data` for the posts it names. `inspect-post-links` and `preview-location` refuse such a post with a 403.
 - **Paging**: lists take `page` from 1 and, where they allow it, `per_page` from 1 to 50 (never more than 50). Some lists have a fixed size and report it (10 for opportunities, product locations, group members and field products, 6 for table places). Ask for the next page rather than a larger one.

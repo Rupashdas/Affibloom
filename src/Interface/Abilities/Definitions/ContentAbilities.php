@@ -21,7 +21,6 @@ use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\HostAccess;
 use Affibloom\Interface\Preview\HostNotReadable;
 use Affibloom\Interface\Preview\LocationPreviewBuilder;
@@ -65,7 +64,6 @@ final class ContentAbilities implements AbilityDefinitions {
 			__( 'Preview a link or display in its post', 'affibloom' ),
 			__( 'Shows one place Affibloom is used, as the Locations tab previews it. A link answers the paragraph it is in (links and inline marks only, the link marked, every link opening in a new tab), kind "link". A display answers its drawn html with the styles, script and root a frame needs, kind "display". The title is the post it is in. The id is a location row from list-product-locations. A post you may not read is refused (403), as on the screen. Read-only. An unknown or rebuilt row is a 404.', 'affibloom' ),
 			Category::Content,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -140,7 +138,6 @@ final class ContentAbilities implements AbilityDefinitions {
 			__( 'List link and content opportunities', 'affibloom' ),
 			__( 'Lists what the Opportunities screen lists, 10 a page. kind "links" (the default): untied links to a domain a product covers, each with the post it is in, its address and anchor, and the product that could monetize it (dismissed ones are left out). "domains": linked domains with how many links each has and whether a product could monetize them. "domain_links": the links to one domain (domain is required). "content": posts with their link counts, filterable by show (all or unmonetized), content_type (post or page), category and min_clicks (clicks in the last 30 days). "post_links": one post\'s links (post is required). Inputs that belong to another kind are ignored; orderby must be one of the kind\'s own columns (links: url, post_title, suggestion; domains: domain, count; domain_links: url, post_title; content: post_modified, detection_title, detection_slug, count; post_links: none) and takes that column\'s usual direction when order is left out. A post you may not read is left out of every list (rows, total, search, sort and domain counts), and post_links for one is refused (403); if too many posts are unreadable to leave out, the list is refused (403). Read-only. Answers the page, total, per_page and pages.', 'affibloom' ),
 			Category::Content,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -244,7 +241,6 @@ final class ContentAbilities implements AbilityDefinitions {
 			__( 'List the posts that use Affibloom', 'affibloom' ),
 			__( 'Lists the posts, pages and other content whose Affibloom boxes, displays or product links would stop drawing if Affibloom\'s data were removed (the Uninstall card\'s list), newest first, per_page 1 to 50 (default 10). Each item answers its id, type, status, title, address and edit_url. Drafts and private posts are listed only if you may read them: a post you may not read is left out, with the counts and paging (if too many are unreadable to leave out, the list is refused with a 403). edit_url is blank unless you may edit it. Read-only. Answers the page, total, per_page and pages.', 'affibloom' ),
 			Category::Content,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',

@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Cloak\CloakResolver;
 use Affibloom\Application\Cloak\CloakTargetPreview;
 use Affibloom\Application\Exports\CsvBuilder;
@@ -314,13 +313,8 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 	}
 
 	private function run_ability( string $name, ?array $input = array() ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	/** The smallest input each ability accepts. */
@@ -451,13 +445,7 @@ final class ContentReadAbilitiesGuardTest extends TestCase {
 
 	public function test_an_author_is_refused_all_seven_and_whoever_manages_products_is_not(): void {
 		foreach ( $this->all() as $name => $ability ) {
-			$permit = ( new Runner(
-				new class() implements AgentSwitch {
-					public function on(): bool {
-						return true;
-					}
-				},
-				AgentLogTest::silent()
+			$permit = ( new Runner( AgentLogTest::silent()
 			) )->permit( $ability );
 
 			$this->caps = array( 'read', 'edit_posts', 'publish_posts', 'upload_files', 'edit_published_posts' );

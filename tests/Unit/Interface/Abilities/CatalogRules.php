@@ -1,8 +1,8 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
+use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\Ability;
-use Affibloom\Interface\Abilities\Toolset;
 
 /**
  * The rules every ability follows (Phase A plan, "Global constraints"), checked over the whole catalog. One message a
@@ -13,11 +13,8 @@ final class CatalogRules {
 	/** `affibloom/<verb>-<noun>`, lower-case words joined by single hyphens. */
 	public const NAME = '/^affibloom\/[a-z0-9]+(-[a-z0-9]+)*$/';
 
-	/** An MCP client's tool name is `mcp__<server>__<tool>`; Claude Code drops tools past 64 characters. */
+	/** A connector names a tool `wp_ability_<name with / and - as _>`; clients drop tool names past 64 characters. */
 	private const TOOL_NAME_LIMIT = 64;
-
-	/** The MCP spec's practical ceiling: clients list at most about 100 tools a server well. */
-	private const TOOLS_PER_SERVER = 100;
 
 	/** Outside core's JSON Schema subset, or dropped by MCP clients, anywhere in an input schema. */
 	private const FORBIDDEN_KEYWORDS = array( '$ref', 'allOf', 'not', 'const' );
@@ -34,7 +31,6 @@ final class CatalogRules {
 	public static function problems( array $abilities ): array {
 		$problems = array();
 		$seen     = array();
-		$servers  = array();
 		foreach ( $abilities as $ability ) {
 			$name = $ability->name;
 			if ( isset( $seen[ $name ] ) ) {
@@ -42,14 +38,7 @@ final class CatalogRules {
 			}
 			$seen[ $name ] = true;
 
-			$server             = $ability->toolset->server();
-			$servers[ $server ] = ( $servers[ $server ] ?? 0 ) + 1;
-			$problems           = array_merge( $problems, self::naming( $ability ), self::input_schema( $ability ), self::output_schema( $ability ) );
-		}
-		foreach ( $servers as $server => $count ) {
-			if ( $count > self::TOOLS_PER_SERVER ) {
-				$problems[] = "$server: $count tools, more than " . self::TOOLS_PER_SERVER;
-			}
+			$problems = array_merge( $problems, self::naming( $ability ), self::input_schema( $ability ), self::output_schema( $ability ), self::meta( $ability ) );
 		}
 
 		return $problems;
@@ -62,10 +51,9 @@ final class CatalogRules {
 		if ( 1 !== preg_match( self::NAME, $name ) ) {
 			$problems[] = "$name: the name must match affibloom/<verb>-<noun> in lower case";
 		}
-		$tool  = str_replace( '/', '-', $name );
-		$limit = self::TOOL_NAME_LIMIT - strlen( 'mcp__' . $ability->toolset->server() . '__' );
-		if ( strlen( $tool ) > $limit ) {
-			$problems[] = "$name: the tool name $tool is " . strlen( $tool ) . " characters, more than $limit on " . $ability->toolset->server();
+		$tool = 'wp_ability_' . str_replace( array( '/', '-' ), '_', $name );
+		if ( strlen( $tool ) > self::TOOL_NAME_LIMIT ) {
+			$problems[] = "$name: the tool name $tool is " . strlen( $tool ) . ' characters, more than ' . self::TOOL_NAME_LIMIT;
 		}
 		if ( '' === trim( $ability->label ) ) {
 			$problems[] = "$name: the label is empty";
@@ -104,6 +92,36 @@ final class CatalogRules {
 		}
 		if ( $ability->annotations->destructive && ! self::requires_confirm( $schema ) ) {
 			$problems[] = "$name: a destructive ability needs a required boolean confirm";
+		}
+
+		return $problems;
+	}
+
+	/**
+	 * What a connector sees: the ability shown in REST and public to MCP, a plain tool, with the annotations the
+	 * Annotations object says whatever its own meta holds.
+	 *
+	 * @return list<string>
+	 */
+	private static function meta( Ability $ability ): array {
+		$name     = $ability->name;
+		$meta     = AbilitiesModule::meta( $ability );
+		$problems = array();
+		if ( true !== ( $meta['public'] ?? null ) ) {
+			$problems[] = "$name: meta.public must be true";
+		}
+		if ( true !== ( $meta['show_in_rest'] ?? null ) ) {
+			$problems[] = "$name: meta.show_in_rest must be true";
+		}
+		$mcp = is_array( $meta['mcp'] ?? null ) ? $meta['mcp'] : array();
+		if ( true !== ( $mcp['public'] ?? null ) ) {
+			$problems[] = "$name: meta.mcp.public must be true";
+		}
+		if ( array_key_exists( 'type', $mcp ) && 'tool' !== $mcp['type'] ) {
+			$problems[] = "$name: meta.mcp.type must be tool or absent";
+		}
+		if ( $ability->annotations->to_array() !== ( $meta['annotations'] ?? null ) ) {
+			$problems[] = "$name: meta.annotations must be the Annotations object's";
 		}
 
 		return $problems;

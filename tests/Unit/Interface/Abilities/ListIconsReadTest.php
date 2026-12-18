@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Icons\IconService;
 use Affibloom\Application\Icons\SiteIcons;
 use Affibloom\Domain\Icons\Icon;
@@ -58,13 +57,8 @@ final class ListIconsReadTest extends TestCase {
 				$ability = $one;
 			}
 		}
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		$answer = ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $ability )( array() );
+		$answer = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() );
 
 		$this->assertSame( 'medal-icon', $answer['icons'][0]['class'] );
 		$this->assertSame( 'http://site.local/m.svg', $answer['icons'][0]['src'] );

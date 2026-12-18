@@ -258,7 +258,6 @@ use Affibloom\Interface\Rest\TourController;
 use Affibloom\Infrastructure\WordPress\OptionTourState;
 use Affibloom\Application\Shell\SetupState;
 use Affibloom\Application\Shell\SystemStatus;
-use Affibloom\Infrastructure\WordPress\OptionAgentSwitch;
 use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Catalog as AbilityCatalog;
@@ -668,8 +667,7 @@ final class Plugin {
 			new PluginUpdates( plugin_basename( $this->file ) ),
 			new SetupState( new OptionSetupFlag() ),
 			new OptionTourState(),
-			( new WpCronHealth() )->works( ... ),
-			static fn(): bool => class_exists( 'WP\MCP\Core\McpAdapter' )
+			( new WpCronHealth() )->works( ... )
 		);
 	}
 
@@ -1101,11 +1099,10 @@ final class Plugin {
 				new SetupScreen( $this->template(), $settings, $display, $choices, $amazon ),
 				$extensions
 			),
-			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
+			// Phase A (Task AG2): Affibloom's abilities for AI agents.
 			new AbilitiesModule(
 				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query(), static fn(): HiddenHosts => $hidden_hosts() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder(), static fn(): HiddenHosts => $hidden_hosts() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time(), static fn(): PostsUsingAffibloom => $posts_using, static fn(): HiddenHosts => $hidden_hosts() ), new LinkAbilities( fn(): NetworkDetection => $this->network_detection(), fn(): CloakTargetPreview => $this->cloak_target_preview(), fn(): PostLinkInspector => new PostLinkInspector( $link_filter, $sitestripe_fil, $click_js, new BoxDetector(), $public_links, $this->settings_repository() ) ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ), new SettingsAbilities( static fn(): SettingsService => $settings, static fn(): DisplaySettingsService => $display, static fn(): DisplayPreviewBuilder => $display_preview, static fn(): IconChoices => $choices, fn(): LinkIndexStatus => $this->link_index_status(), fn(): LogReader => new LogReader( $this->file_log() ), static fn(): int => time() ), new AmazonAbilities( fn(): AmazonStatus => $this->amazon_status() ), new GuideAbilities( fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md' ) ) ),
 				new AbilityRunner(
-					new OptionAgentSwitch(),
 					new AgentLog(
 						$this->file_log(),
 						static function (): string {

@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Box\RepointResolver;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Application\Schema\EditorSchema;
@@ -16,7 +15,6 @@ use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\DisplayAbilities;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Preview\DisplayRenderer;
 use Affibloom\Tests\Unit\Fakes\InMemoryAmazonProducts;
 use Affibloom\Tests\Unit\Fakes\InMemoryGroupRepository;
@@ -29,7 +27,7 @@ use LogicException;
 use WP_Error;
 
 /**
- * Phase A, Task AG14: parse-shortcode, build-shortcode and the shortcode-reference resource.
+ * Phase A, Task AG14: parse-shortcode, build-shortcode and the shortcode-reference tool.
  */
 final class DisplayAbilitiesTest extends TestCase {
 
@@ -90,13 +88,8 @@ final class DisplayAbilitiesTest extends TestCase {
 	}
 
 	private function run_ability( string $name, ?array $input = array() ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	/**
@@ -161,7 +154,6 @@ final class DisplayAbilitiesTest extends TestCase {
 		$this->assertSame( array( 'affibloom/parse-shortcode', 'affibloom/build-shortcode', 'affibloom/shortcode-reference', 'affibloom/render-display', 'affibloom/get-schema-preview' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
 		foreach ( $this->abilities() as $ability ) {
 			$this->assertSame( Category::Displays, $ability->category );
-			$this->assertSame( Toolset::Main, $ability->toolset );
 			$this->assertTrue( $ability->annotations->readonly );
 		}
 		$this->assertSame( array( 'rest:POST /editor/shortcode', 'ext:Api::block_for_shortcode' ), $this->ability( 'affibloom/parse-shortcode' )->covers );
@@ -172,17 +164,8 @@ final class DisplayAbilitiesTest extends TestCase {
 		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
 	}
 
-	public function test_the_reference_is_a_resource_with_its_uri_and_the_others_are_tools(): void {
-		$this->assertSame(
-			array(
-				'mcp' => array(
-					'type'     => 'resource',
-					'uri'      => 'affibloom://reference/shortcode',
-					'mimeType' => 'application/json',
-				),
-			),
-			$this->ability( 'affibloom/shortcode-reference' )->meta
-		);
+	public function test_no_ability_sets_an_mcp_type_other_than_tool(): void {
+		$this->assertSame( array(), $this->ability( 'affibloom/shortcode-reference' )->meta );
 		$this->assertSame( array(), $this->ability( 'affibloom/parse-shortcode' )->meta );
 		$this->assertSame( array(), $this->ability( 'affibloom/build-shortcode' )->meta );
 		$this->assertSame( array(), $this->ability( 'affibloom/render-display' )->meta );

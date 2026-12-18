@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Domain\Amazon\BulkSyncRun;
 use Affibloom\Domain\Amazon\Credentials;
 use Affibloom\Domain\Amazon\Refusal;
@@ -9,7 +8,6 @@ use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\AmazonAbilities;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Tests\Unit\Fakes\AmazonStatusKit;
 use Affibloom\Tests\Unit\TestCase;
@@ -41,13 +39,8 @@ final class AmazonAbilitiesTest extends TestCase {
 	}
 
 	private function run_ability(): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability() )( array() );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability() )( array() );
 	}
 
 	public function test_the_ability_and_what_it_covers(): void {
@@ -56,7 +49,6 @@ final class AmazonAbilitiesTest extends TestCase {
 		$this->assertSame( 'affibloom/get-amazon-status', $ability->name );
 		$this->assertSame( Category::Amazon, $ability->category );
 		$this->assertSame( 'affibloom-amazon', Category::Amazon->value );
-		$this->assertSame( Toolset::Admin, $ability->toolset );
 		$this->assertTrue( $ability->annotations->readonly );
 		$this->assertSame( array( 'rest:GET /amazon/bulk-sync', 'rest:GET /amazon-import', 'ext:Api::bulk_sync_pending', 'ext:Api::bulk_sync_dismissed' ), $ability->covers );
 		$this->assertSame( array(), CatalogRules::problems( array( $ability ) ) );

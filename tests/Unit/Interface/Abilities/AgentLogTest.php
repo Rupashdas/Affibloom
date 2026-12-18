@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Logs\Logger;
 use Affibloom\Domain\Logs\LogType;
 use Affibloom\Interface\Abilities\AgentLog;
@@ -9,7 +8,6 @@ use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\TestCase;
 use Closure;
 use RuntimeException;
@@ -52,21 +50,12 @@ final class AgentLogTest extends TestCase {
 		);
 	}
 
-	private static function agents( bool $on ): AgentSwitch {
-		return new class( $on ) implements AgentSwitch {
-			public function __construct( private bool $on ) {}
-			public function on(): bool {
-				return $this->on;
-			}
-		};
-	}
-
 	private static function ability( Closure $permission, Closure $execute ): Ability {
-		return new Ability( 'affibloom/get-system-status', 'Get system status', 'Gets it.', Category::System, Toolset::Admin, Annotations::read(), array(), array(), $permission, $execute );
+		return new Ability( 'affibloom/get-system-status', 'Get system status', 'Gets it.', Category::System, Annotations::read(), array(), array(), $permission, $execute );
 	}
 
 	public function test_a_success_is_logged(): void {
-		$runner  = new Runner( self::agents( true ), $this->log() );
+		$runner  = new Runner( $this->log() );
 		$ability = self::ability( static fn(): bool => true, static fn(): array => array() );
 
 		$runner->execute( $ability )( array( 'secret' => 'input' ) );
@@ -75,7 +64,7 @@ final class AgentLogTest extends TestCase {
 	}
 
 	public function test_a_refusal_is_logged(): void {
-		$runner  = new Runner( self::agents( true ), $this->log( 'editor' ) );
+		$runner  = new Runner( $this->log( 'editor' ) );
 		$ability = self::ability( static fn(): bool => false, static fn(): array => array() );
 
 		$this->assertFalse( $runner->permit( $ability )( null ) );
@@ -84,7 +73,7 @@ final class AgentLogTest extends TestCase {
 	}
 
 	public function test_a_granted_permission_is_not_logged(): void {
-		$runner  = new Runner( self::agents( true ), $this->log() );
+		$runner  = new Runner( $this->log() );
 		$ability = self::ability( static fn(): bool => true, static fn(): array => array() );
 
 		$this->assertTrue( $runner->permit( $ability )( null ) );
@@ -93,7 +82,7 @@ final class AgentLogTest extends TestCase {
 	}
 
 	public function test_a_signed_out_refusal_is_not_logged(): void {
-		$runner  = new Runner( self::agents( true ), $this->log( 'unknown', false ) );
+		$runner  = new Runner( $this->log( 'unknown', false ) );
 		$ability = self::ability( static fn(): bool => false, static fn(): array => array() );
 
 		$this->assertFalse( $runner->permit( $ability )( null ) );
@@ -102,7 +91,7 @@ final class AgentLogTest extends TestCase {
 	}
 
 	public function test_a_signed_out_granted_permission_is_not_logged(): void {
-		$runner  = new Runner( self::agents( true ), $this->log( 'unknown', false ) );
+		$runner  = new Runner( $this->log( 'unknown', false ) );
 		$ability = self::ability( static fn(): bool => true, static fn(): array => array() );
 
 		$this->assertTrue( $runner->permit( $ability )( null ) );
@@ -111,7 +100,7 @@ final class AgentLogTest extends TestCase {
 	}
 
 	public function test_a_failure_is_logged_with_its_reason(): void {
-		$runner  = new Runner( self::agents( true ), $this->log() );
+		$runner  = new Runner( $this->log() );
 		$ability = self::ability(
 			static fn(): bool => true,
 			static function (): array {
@@ -125,15 +114,6 @@ final class AgentLogTest extends TestCase {
 		$this->assertStringNotContainsString( 'db gone', $result->get_error_message() );
 	}
 
-	public function test_agents_off_is_logged(): void {
-		$runner  = new Runner( self::agents( false ), $this->log() );
-		$ability = self::ability( static fn(): bool => true, static fn(): array => array() );
-
-		$runner->execute( $ability )( array() );
-
-		$this->assertSame( array( array( LogType::Agent, 'admin affibloom/get-system-status refused affibloom_agents_off', true ) ), $this->lines );
-	}
-
 	private static function destructive( Closure $execute ): Ability {
 		$schema = array(
 			'type'                 => 'object',
@@ -142,7 +122,7 @@ final class AgentLogTest extends TestCase {
 			'properties'           => array( 'confirm' => array( 'type' => 'boolean' ) ),
 			'required'             => array( 'confirm' ),
 		);
-		return new Ability( 'affibloom/delete-thing', 'Delete thing', 'Deletes it.', Category::System, Toolset::Admin, new Annotations( false, true, false, false ), $schema, array(), static fn(): bool => true, $execute );
+		return new Ability( 'affibloom/delete-thing', 'Delete thing', 'Deletes it.', Category::System, new Annotations( false, true, false, false ), $schema, array(), static fn(): bool => true, $execute );
 	}
 
 	/** @return array<string, array{array<string, mixed>}> */
@@ -169,7 +149,7 @@ final class AgentLogTest extends TestCase {
 			}
 		);
 
-		$result = ( new Runner( self::agents( true ), $this->log() ) )->execute( $ability )( $input );
+		$result = ( new Runner( $this->log() ) )->execute( $ability )( $input );
 
 		$this->assertFalse( $ran );
 		$this->assertSame( 'affibloom_confirm_required', $result->get_error_code() );
@@ -181,20 +161,14 @@ final class AgentLogTest extends TestCase {
 	public function test_a_destructive_ability_with_confirm_true_runs(): void {
 		$ability = self::destructive( static fn(): array => array( 'deleted' => 1 ) );
 
-		$this->assertSame( array( 'deleted' => 1 ), ( new Runner( self::agents( true ), $this->log() ) )->execute( $ability )( array( 'confirm' => true ) ) );
+		$this->assertSame( array( 'deleted' => 1 ), ( new Runner( $this->log() ) )->execute( $ability )( array( 'confirm' => true ) ) );
 		$this->assertSame( array( array( LogType::Agent, 'admin affibloom/delete-thing ok', true ) ), $this->lines );
-	}
-
-	public function test_agents_off_is_checked_before_confirm(): void {
-		$result = ( new Runner( self::agents( false ), $this->log() ) )->execute( self::destructive( static fn(): array => array() ) )( array() );
-
-		$this->assertSame( 'affibloom_agents_off', $result->get_error_code() );
 	}
 
 	public function test_a_read_ability_needs_no_confirm(): void {
 		$ability = self::ability( static fn(): bool => true, static fn(): array => array( 'a' => 1 ) );
 
-		$this->assertSame( array( 'a' => 1 ), ( new Runner( self::agents( true ), $this->log() ) )->execute( $ability )( array() ) );
+		$this->assertSame( array( 'a' => 1 ), ( new Runner( $this->log() ) )->execute( $ability )( array() ) );
 	}
 
 	private function failing_log(): AgentLog {
@@ -210,7 +184,7 @@ final class AgentLogTest extends TestCase {
 	}
 
 	public function test_a_failing_log_write_does_not_change_the_result(): void {
-		$runner  = new Runner( self::agents( true ), $this->failing_log() );
+		$runner  = new Runner( $this->failing_log() );
 		$ability = self::ability( static fn(): bool => true, static fn(): array => array( 'a' => 1 ) );
 
 		$this->assertSame( array( 'a' => 1 ), $runner->execute( $ability )( array() ) );

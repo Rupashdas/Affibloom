@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Tables\TableData;
 use Affibloom\Domain\Table\StartingLayout;
 use Affibloom\Domain\Table\TableStyle;
@@ -9,7 +8,6 @@ use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\TableAbilities;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\Fakes\TableKit;
 use Affibloom\Tests\Unit\Fakes\TablePreviewKit;
 use Affibloom\Tests\Unit\TestCase;
@@ -58,13 +56,8 @@ final class TableAbilitiesTest extends TestCase {
 	}
 
 	private function run_ability( string $name, ?array $input ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	private function table( string $name ): int {
@@ -75,7 +68,6 @@ final class TableAbilitiesTest extends TestCase {
 		$this->assertCount( 4, $this->abilities() );
 		foreach ( $this->abilities() as $ability ) {
 			$this->assertSame( Category::Tables, $ability->category );
-			$this->assertSame( Toolset::Main, $ability->toolset );
 			$this->assertTrue( $ability->annotations->readonly );
 		}
 		$this->assertSame( array( 'rest:GET /tables' ), $this->ability( 'affibloom/list-tables' )->covers );

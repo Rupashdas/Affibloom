@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\Icons\IconService;
 use Affibloom\Application\Icons\SiteIcons;
@@ -29,7 +28,6 @@ use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\SettingsAbilities;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\IconChoices;
 use Affibloom\Tests\Unit\Fakes\DisplayPreviewKit;
@@ -222,13 +220,8 @@ final class SettingsAbilitiesTest extends TestCase {
 	}
 
 	private function run_ability( string $name, ?array $input = array() ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	/** @return list<string> What is wrong with a value against an input schema; empty when accepted. */
@@ -284,7 +277,6 @@ final class SettingsAbilitiesTest extends TestCase {
 		$this->assertSame( array( 'affibloom/get-settings', 'affibloom/get-display-settings', 'affibloom/preview-display', 'affibloom/list-icons', 'affibloom/get-link-index-status', 'affibloom/get-logs' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
 		foreach ( $this->abilities() as $ability ) {
 			$this->assertSame( Category::Settings, $ability->category );
-			$this->assertSame( Toolset::Admin, $ability->toolset );
 			$this->assertTrue( $ability->annotations->readonly );
 		}
 		$this->assertSame( 'affibloom-settings', Category::Settings->value );
@@ -582,7 +574,6 @@ final class SettingsAbilitiesTest extends TestCase {
 		$this->assertTrue( ( $ability->permission )( array() ) );
 		$can = array( 'edit_posts' );
 		$this->assertFalse( ( $ability->permission )( array() ) );
-		$this->assertSame( Toolset::Admin, $ability->toolset );
 		$this->assertSame( Category::Settings, $ability->category );
 	}
 
@@ -881,7 +872,6 @@ final class SettingsAbilitiesTest extends TestCase {
 			$this->assertTrue( ( $ability->permission )( array() ), $name );
 			$can = array( 'edit_posts' );
 			$this->assertFalse( ( $ability->permission )( array() ), $name );
-			$this->assertSame( Toolset::Admin, $ability->toolset, $name );
 			$this->assertTrue( $ability->annotations->readonly, $name );
 		}
 	}

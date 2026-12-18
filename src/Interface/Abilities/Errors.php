@@ -12,16 +12,9 @@ namespace Affibloom\Interface\Abilities;
 use WP_Error;
 
 /**
- * The errors an ability answers with (Phase A design 4.3), as WordPress's REST API and the MCP Adapter pass them on.
+ * The errors an ability answers with (Phase A design 4.3), as WordPress's REST API and MCP connectors pass them on.
  */
 final class Errors {
-
-	/**
-	 * Agent access is off.
-	 */
-	public static function agents_off(): WP_Error {
-		return new WP_Error( 'affibloom_agents_off', __( 'AI agents are switched off on this site. An administrator can switch them on in Affibloom → Settings → General → AI agents.', 'affibloom' ), array( 'status' => 403 ) );
-	}
 
 	/**
 	 * A destructive ability was called without `confirm: true`.

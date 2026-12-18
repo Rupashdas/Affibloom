@@ -76,7 +76,7 @@ final class Schemas {
 
 	/**
 	 * A map the output schema calls an object. An empty PHP array encodes as `[]`, which fails `type: object` in an SDK
-	 * client (the MCP Adapter hands `json_decode( wp_json_encode( $answer ) )` on as `structuredContent`), so an empty
+	 * client (an MCP connector hands `json_decode( wp_json_encode( $answer ) )` on as `structuredContent`), so an empty
 	 * map answers an empty object, which encodes as `{}`.
 	 *
 	 * @param array<array-key, mixed> $map The map, keyed by id or name.

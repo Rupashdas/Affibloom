@@ -1,14 +1,12 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\LinkIndex\RenderedLinks;
 use Affibloom\Infrastructure\WordPress\BoxDetector;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Front\ClickScript;
 use Affibloom\Interface\Front\DisplayRenderFilter;
 use Affibloom\Interface\Front\LinkAttributesFilter;
@@ -92,20 +90,14 @@ final class InspectPostLinksAbilityTest extends TestCase {
 	}
 
 	private function run_ability( ?array $input ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability() )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability() )( $input );
 	}
 
 	public function test_the_ability_and_what_it_is(): void {
 		$ability = $this->ability();
 
 		$this->assertSame( Category::Content, $ability->category );
-		$this->assertSame( Toolset::Main, $ability->toolset );
 		$this->assertTrue( $ability->annotations->readonly );
 		$this->assertSame( array(), CatalogRules::problems( array( $ability ) ) );
 		$this->assertSame( array( 'ext:Api::original_link', 'ext:Api::link_ties' ), $ability->covers );

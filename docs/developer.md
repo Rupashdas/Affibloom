@@ -84,7 +84,7 @@ WordPress's own `save_post_affibloom_product` and `wp_after_insert_post` fire fo
 ### Abilities for AI agents
 
 Affibloom's operations are WordPress abilities (the Abilities API), which AI agents reach through REST, WP-CLI's
-`wp ability` and the MCP Adapter plugin, behind the "AI agents" switch. The list, with who may call each, is in
+`wp ability` and any MCP connector that supports the Abilities API. The list, with who may call each, is in
 [`docs/reviews/entry-points.md`](reviews/entry-points.md) → "Abilities (WordPress Abilities API)"; the design is
 [`docs/features/AG/design.md`](features/AG/design.md).
 
@@ -376,7 +376,6 @@ when `src/` gains a stored name that is not in it. Uninstalling deletes nothing 
 | `affibloom_repair` | the table self-repair's state (DB Status) |
 | `affibloom_setup` | the setup wizard: `pending` or `done` |
 | `affibloom_tour_done` | `1` once someone ended the Dashboard tour |
-| `affibloom_agent_access` | `1` while Settings → General → AI agents is on; off when missing |
 
 ### Transients
 

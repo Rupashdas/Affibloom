@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Clicks\ClickReport;
 use Affibloom\Application\Dashboard\SavedViewService;
 use Affibloom\Application\Exports\CsvBuilder;
@@ -21,7 +20,6 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Rest\ProductResource;
 use Affibloom\Tests\Unit\Fakes\DashboardKit;
 use Affibloom\Tests\Unit\Fakes\InMemoryFieldRepository;
@@ -110,13 +108,8 @@ final class ExportAbilitiesTest extends TestCase {
 	}
 
 	private function run_ability( string $name, ?array $input = array() ): mixed {
-		$agents = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		return ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	private function add( string $name, string $url = '' ): Product {
@@ -148,7 +141,6 @@ final class ExportAbilitiesTest extends TestCase {
 
 		foreach ( array( $issues, $export ) as $ability ) {
 			$this->assertSame( Category::Reports, $ability->category, $ability->name );
-			$this->assertSame( Toolset::Main, $ability->toolset, $ability->name );
 			$this->assertTrue( $ability->annotations->readonly, $ability->name );
 			$this->assertFalse( $ability->input_schema['additionalProperties'], $ability->name );
 			$this->assertSame( array(), $ability->input_schema['default'], $ability->name );

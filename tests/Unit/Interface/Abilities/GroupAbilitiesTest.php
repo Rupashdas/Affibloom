@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Application\Groups\GroupService;
 use Affibloom\Domain\Product\AffiliateUrl;
 use Affibloom\Domain\Product\Product;
@@ -10,7 +9,6 @@ use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\Fakes\InMemoryGroupRepository;
 use Affibloom\Tests\Unit\Fakes\InMemoryProductRepository;
 use Affibloom\Tests\Unit\TestCase;
@@ -50,16 +48,8 @@ final class GroupAbilitiesTest extends TestCase {
 		$this->fail( "No ability $name" );
 	}
 
-	private static function agents(): AgentSwitch {
-		return new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
-	}
-
 	private function run_ability( string $name, ?array $input ): mixed {
-		return ( new Runner( self::agents(), AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->ability( $name ) )( $input );
 	}
 
 	private function product( string $name ): int {
@@ -73,7 +63,6 @@ final class GroupAbilitiesTest extends TestCase {
 		$this->assertCount( 2, $this->abilities() );
 		foreach ( array( $list, $get ) as $ability ) {
 			$this->assertSame( Category::Groups, $ability->category );
-			$this->assertSame( Toolset::Main, $ability->toolset );
 			$this->assertTrue( $ability->annotations->readonly );
 		}
 		$this->assertSame( array( 'rest:GET /groups', 'ext:Api::groups' ), $list->covers );

@@ -19,7 +19,6 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Preview\TablePreview;
 use Closure;
 
@@ -58,7 +57,6 @@ final class TableAbilities implements AbilityDefinitions {
 				__( 'List comparison tables', 'affibloom' ),
 				__( 'Lists the comparison tables, oldest first, one page at a time, optionally searched by name. Each has its id, title, layout (column or row), theme, how many products it holds, and in how many posts it is shown. Read-only; use get-table for one table in full.', 'affibloom' ),
 				Category::Tables,
-				Toolset::Main,
 				Annotations::read(),
 				array(
 					'type'                 => 'object',
@@ -99,7 +97,6 @@ final class TableAbilities implements AbilityDefinitions {
 				__( 'Get a comparison table', 'affibloom' ),
 				__( 'Reads one comparison table as the builder holds it: title, layout, theme, whether it shows headers and field names, its revision, its products (name, badge, and the live price of an Amazon product), its rows with the fields each shows (the first row is the product header), and every cell by product id then field id. A button cell answers its text in values and its text and address in buttons. Read-only. An unknown id is a 404.', 'affibloom' ),
 				Category::Tables,
-				Toolset::Main,
 				Annotations::read(),
 				array(
 					'type'                 => 'object',
@@ -199,7 +196,6 @@ final class TableAbilities implements AbilityDefinitions {
 				__( 'List where a table is shown', 'affibloom' ),
 				__( 'Lists the posts a comparison table is shown in, six a page, each with its post id, title, edit address and public address. A post you may not read keeps its row, with no title or addresses; the edit address is only given for a post you may edit. A page past the end answers the last page. Read-only. An unknown table id is a 404.', 'affibloom' ),
 				Category::Tables,
-				Toolset::Main,
 				Annotations::read(),
 				array(
 					'type'                 => 'object',
@@ -239,7 +235,6 @@ final class TableAbilities implements AbilityDefinitions {
 				__( 'Preview a comparison table', 'affibloom' ),
 				__( 'Draws a comparison table as readers see it, the same drawing the builder\'s Preview Table shows. Answers its html, the stylesheet addresses (styles), the :root and icon CSS (root) and the phone script address (script) a frame needs to show it. Read-only. An unknown id is a 404.', 'affibloom' ),
 				Category::Tables,
-				Toolset::Main,
 				Annotations::read(),
 				array(
 					'type'                 => 'object',

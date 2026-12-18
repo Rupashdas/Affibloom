@@ -1,7 +1,6 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
-use Affibloom\Application\Agents\AgentSwitch;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
@@ -9,7 +8,6 @@ use Affibloom\Interface\Abilities\Catalog;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Definitions\GuideAbilities;
 use Affibloom\Interface\Abilities\Runner;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 use Closure;
@@ -18,7 +16,7 @@ use ReflectionClass;
 use ReflectionNamedType;
 
 /**
- * Phase A, Task AG26: the guide resource, and a guard that the guide names only abilities that exist and misses none.
+ * Phase A, Task AG26: the guide, and a guard that the guide names only abilities that exist and misses none.
  */
 final class GuideAbilitiesTest extends TestCase {
 
@@ -82,35 +80,20 @@ final class GuideAbilitiesTest extends TestCase {
 		$this->assertSame( array(), $missing, 'The guide does not mention these abilities' );
 	}
 
-	public function test_the_guide_is_a_markdown_resource_for_those_who_insert_boxes(): void {
+	public function test_the_guide_is_a_plain_tool_for_those_who_insert_boxes(): void {
 		$ability = self::guide();
 
 		$this->assertSame( 'affibloom/guide', $ability->name );
-		$this->assertSame( Toolset::Main, $ability->toolset );
 		$this->assertTrue( $ability->annotations->readonly );
-		$this->assertSame(
-			array(
-				'mcp' => array(
-					'type'     => 'resource',
-					'uri'      => 'affibloom://guide',
-					'mimeType' => 'text/markdown',
-				),
-			),
-			$ability->meta
-		);
+		$this->assertSame( array(), $ability->meta, 'a plain tool: no mcp.type, uri or mimeType' );
 		$this->assertSame( array(), $ability->covers );
 		$this->assertSame( array(), CatalogRules::problems( array( $ability ) ) );
 	}
 
 	public function test_the_answer_is_the_file_and_matches_its_schema(): void {
 		$ability = self::guide();
-		$agents  = new class() implements AgentSwitch {
-			public function on(): bool {
-				return true;
-			}
-		};
 
-		$answer = ( new Runner( $agents, AgentLogTest::silent() ) )->execute( $ability )( array() );
+		$answer = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() );
 
 		$this->assertSame( array( 'text' => (string) file_get_contents( self::file() ) ), $answer );
 		$this->assertSame( array(), OutputSchema::violations( $ability->output_schema, $answer ) );

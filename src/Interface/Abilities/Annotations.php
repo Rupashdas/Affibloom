@@ -11,7 +11,7 @@ namespace Affibloom\Interface\Abilities;
 
 /**
  * What an ability does to the site, for the agent deciding whether to call it: core's `readonly`, `destructive` and
- * `idempotent`, and `open_world` (it reaches outside the site, such as Amazon), which the MCP Adapter passes on as
+ * `idempotent`, and `open_world` (it reaches outside the site, such as Amazon), which an MCP connector passes on as
  * MCP's `openWorldHint`.
  */
 final class Annotations {

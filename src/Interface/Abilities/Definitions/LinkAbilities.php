@@ -18,7 +18,6 @@ use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\Preview\PostLinkInspector;
 use Closure;
 
@@ -58,7 +57,6 @@ final class LinkAbilities implements AbilityDefinitions {
 			__( 'Identify the affiliate network of a link', 'affibloom' ),
 			__( 'Says which affiliate network a link belongs to, as "wp affibloom links detect" does, and what it carries: the affiliate and advertiser IDs, the deep link and its domain. It reads the text of the link only: it follows no redirect, resolves no short link, makes no request and saves nothing, so a short or cloaked link is not seen through. The url must be a full http or https address (otherwise a 400). found is false for a link no network claims. Amazon Associates is named (is_amazon) but its IDs are not read, and four more networks are never auto-detected: they are named with auto_detected false and no IDs. Read-only.', 'affibloom' ),
 			Category::Content,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -112,7 +110,6 @@ final class LinkAbilities implements AbilityDefinitions {
 			__( 'See where a cloaked link goes', 'affibloom' ),
 			__( 'Says where a cloaked address on this site sends a reader, as the redirect does, without requesting it: the product, its destination, the final address with the reader\'s query applied, the status (302) and whether the redirect asks search engines not to follow it (robots). Give exactly one of url (a full address on this site, or a path; its own query is used) and slug (the product\'s slug, taken at its current cloaked address); neither or both is a 400, and so is an address on another site. query adds parameters as a reader\'s query would (at most 50 are kept; names of letters, digits and _ - . [ ] only) and referer is the page the reader came from. The answer is the one a reader gets today: only a published or retired product answers (a retired one answers where it points), and a post or page with the same slug wins, so a draft or trashed product, or an address that matches nothing, is a 404 with code affibloom_not_found. It follows nothing: a destination that is itself a short link (geni.us, amzn.to) is answered as stored. It logs no click and changes nothing. Read-only.', 'affibloom' ),
 			Category::Content,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -177,7 +174,6 @@ final class LinkAbilities implements AbilityDefinitions {
 			__( 'Inspect a post\'s links as readers get them', 'affibloom' ),
 			__( 'Runs the two steps Affibloom applies to a post\'s content for readers over its stored content, without drawing the page: each link\'s href, rel and target as printed, the product it is tied to (0 for none), original_url (the address the post stores when readers get another one, else empty) and whether it is a cloaked address; the SiteStripe embeds converted (from the stored src, to the shortcode or image address a reader gets, when the SiteStripe scan setting is on); whether the box stylesheet (box_css) and the click script (click_script) would load. It does not run other plugins\' content filters or expand shortcodes and blocks, so links inside them are not listed. It enqueues, counts, logs and writes nothing. At most 500 links and 500 conversions are answered: total_links is the full count and truncated says when the lists were cut. A draft, private or password-protected post can be inspected by someone who may edit it; a post you may not edit is refused (403) and an unknown post is a 404. Read-only.', 'affibloom' ),
 			Category::Content,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',

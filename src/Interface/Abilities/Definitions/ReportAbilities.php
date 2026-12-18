@@ -37,7 +37,6 @@ use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
-use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\HostAccess;
 use Closure;
 
@@ -123,7 +122,6 @@ final class ReportAbilities implements AbilityDefinitions {
 			__( 'Get the Dashboard summary', 'affibloom' ),
 			__( 'The Dashboard\'s tiles for the whole library: library (how many products), counts (products with broken links, out of stock, and with link opportunities; warm_up is true while the first link checks may still change them; amazon_api is true when Amazon product checks are connected), clicks_30d (all clicks in the last 30 days) and jobs (the background jobs running now, each with name, done, total and a text line). Read-only: it reads stored state, never starts or nudges a background job, and asks Amazon for nothing. Use list-products for the rows.', 'affibloom' ),
 			Category::Reports,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -178,7 +176,6 @@ final class ReportAbilities implements AbilityDefinitions {
 			__( 'Get the click report', 'affibloom' ),
 			__( 'Clicks on affiliate links in the last 30 days (days is 30): total is every published product\'s clicks. Ask for up to 50 product_ids to get products, keyed by product id, each with clicks (every click in the last 30 days, the imported ones included) and imported (the part of clicks that was brought in from another plugin, counted for 30 days after the import; never add it to clicks), and up to 50 location_ids (from list-product-locations) to get locations, keyed by location id, with clicks. Read-only and by id: it names no post. An id that has no clicks answers 0. Use list-products for each product\'s clicks_30d on a page.', 'affibloom' ),
 			Category::Reports,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -277,7 +274,6 @@ final class ReportAbilities implements AbilityDefinitions {
 			__( 'List saved Dashboard views', 'affibloom' ),
 			__( 'The Dashboard views the acting user has saved (at most 30), in the order they were added. Each has an id, a name and the filters it applies: s (search), link_type, per_page, group (0 all, -1 in no group, else a group id), filter (the alert tab), placements, orderby, order and comparison_table; the same values list-products takes. Only this user\'s own views are answered. Read-only.', 'affibloom' ),
 			Category::Reports,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -316,7 +312,6 @@ final class ReportAbilities implements AbilityDefinitions {
 			__( 'List running background jobs', 'affibloom' ),
 			__( 'The background jobs running now (bulk add, the link index, the link check), each with name, done, total and a text line, and their count. Read-only: it reads stored state, never starts or nudges a job. An empty list means nothing is running.', 'affibloom' ),
 			Category::Reports,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -369,7 +364,6 @@ final class ReportAbilities implements AbilityDefinitions {
 			__( 'List products with broken or out-of-stock links', 'affibloom' ),
 			__( 'The Dashboard\'s broken-links or out-of-stock list, one page at a time, as the Export CSV button writes it: every row is a product with the 24 columns of the WP All Import file under their names (title, slug, categories, fields, custom_redirect, custom_thumbnail, buy_btn_text, open_new_tab, enable_nofollow, second_btn_url, second_btn_text, open_new_tab2, enable_nofollow2, custom_theme, badge_text, price, show_price, affiliate_desc, disclosure_text, show_disclosure, enable_sponsored, amazon_asin, alert_status, location_count). Switches are "1" or "0"; fields is each custom field as "type >> name >> value", joined by "||"; alert_status is "Broken (<code>)", "Out of stock", "Checked" or "". filter says which list (broken or out_of_stock). The Dashboard filters are search (name, link or button link), link_type, group (0 all, -1 in no group, otherwise a group id), placements and comparison_table; orderby alert with order sorts by the alert, as the list does. Read-only: it reads the last link checks and asks nobody for a fresh one. Use list-products for the Dashboard\'s own rows, and export-data for the same rows as a CSV.', 'affibloom' ),
 			Category::Reports,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
@@ -431,7 +425,6 @@ final class ReportAbilities implements AbilityDefinitions {
 			__( 'Export data', 'affibloom' ),
 			__( 'One page of what the Export CSV buttons write, as json (items, one object per row) or csv (the file\'s text with its header row on every page). dataset: products (every published product with every field, as the library export writes it), broken-links and out-of-stock (the Dashboard lists, with the 24 WP All Import columns; see list-link-issues), content-opportunities (one row per unmonetized anchor of the posts Content Opportunities lists, with post_title, post_url, post_id, post_type, post_categories, post_modified, content_link_clicks, anchor_text, anchor_context, destination_url, link_domain, link_type, display_type, link_location_id, unmonetized_link_count and the suggested product). Filters: the Dashboard\'s (search, link_type, group, placements, comparison_table, orderby alert, order) for the two Dashboard lists; the Content list\'s (search, orderby, order, show, content_type, category, min_clicks) for content-opportunities; products takes none. Page with page and per_page (1 to 50, 10 by default); total counts the rows of all pages. In csv, cells a spreadsheet would run as a formula start with a tab, as in the download. A content-opportunities row in a post you may not read keeps its place and ids but leaves out the post\'s title, address, categories, modified date and click count and the link\'s address, domain, type, text and suggested product title. Read-only: it reads stored state and asks nobody for anything. Use list-products, list-link-issues or list-opportunities to read rows without a file.', 'affibloom' ),
 			Category::Reports,
-			Toolset::Main,
 			Annotations::read(),
 			array(
 				'type'                 => 'object',
