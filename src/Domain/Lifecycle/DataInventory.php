@@ -40,6 +40,7 @@ final class DataInventory {
 		'affibloom_link_check_lock',
 		'affibloom_link_index_state',
 		'affibloom_link_index_lock',
+		'affibloom_genius_cleanup_lock',
 		'affibloom_auto_detect_lock',
 		'affibloom_job_slot_1',
 		'affibloom_job_slot_2',

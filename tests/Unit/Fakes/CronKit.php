@@ -35,6 +35,12 @@ final class CronKit {
 	/** The lock of the job under test. */
 	public RecordingLock $lock;
 
+	/** The geni.us clean-up's own lock (shared by the cron body and the manual pass). */
+	public RecordingLock $genius_lock;
+
+	/** @var list<int> The products the geni.us clean-up queued a later retry below (its lock was held). */
+	public array $genius_later = array();
+
 	/** @var list<RecordingLock> The two job slots. */
 	public array $slots;
 
@@ -61,12 +67,16 @@ final class CronKit {
 	/** The link index over fakes. */
 	public LinkIndexKit $index;
 
+	/** Whether the Amazon import's run throws once it has a link to work on. */
+	public bool $import_throws = false;
+
 	/** The Amazon import's queue and what the import did. */
 	public InMemoryLinkLocations $import_rows;
 
 	/** @param array<string, mixed> $settings Changes to the settings. */
 	public function __construct( array $settings = array() ) {
 		$this->lock        = new RecordingLock();
+		$this->genius_lock = new RecordingLock();
 		$this->slots       = array( new RecordingLock(), new RecordingLock() );
 		$this->settings    = new InMemorySettingsRepository( $settings + array( 'cpu_threshold' => 80 ) );
 		$this->pass        = CheckPass::from_array( null );
@@ -350,6 +360,10 @@ final class CronKit {
 			$this->job(),
 			new \Affibloom\Application\Products\GeniusCleanupService( $this->genius_products, $products, $schedule ),
 			$schedule,
+			$this->genius_lock,
+			function ( int $before ): void {
+				$this->genius_later[] = $before;
+			},
 			new \Affibloom\Application\Clicks\ClickRetention( $store ),
 			$store instanceof \Affibloom\Domain\Clicks\ClickCount ? $store : new class() implements \Affibloom\Domain\Clicks\ClickCount {
 				public function count_before( string $day ): int {
@@ -387,6 +401,10 @@ final class CronKit {
 			}
 
 			public function still_on(): bool {
+				if ( $this->kit->import_throws ) {
+					throw new \LogicException( 'storage' );
+				}
+
 				return $this->kit->settings->get()->bool( 'auto_monetize_amazon' );
 			}
 		};

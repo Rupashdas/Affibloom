@@ -86,6 +86,19 @@ final class RunNowTest extends TestCase {
 		self::assertSame( 0, $kit->lock->acquired, 'It does not even ask for the lock' );
 	}
 
+	public function test_an_import_run_that_throws_is_not_left_marked_as_running(): void {
+		$this->kit->import_rows->amazon = array( array( 'asin' => 'B00TEST123', 'country' => 'us', 'domain' => 'amazon.com', 'tag' => '' ) );
+		$this->kit->import_throws       = true;
+
+		try {
+			$this->now()->pass( 'amazon_import' );
+			self::fail( 'The exception should come through' );
+		} catch ( \LogicException $e ) {
+			self::assertFalse( $this->kit->options['affibloom_amazon_import_batch']['running'] ?? null );
+			self::assertSame( array( 1, 1 ), array( $this->kit->lock->acquired, $this->kit->lock->released ) );
+		}
+	}
+
 	// price_refresh.
 
 	public function test_the_price_refresh_pass_starts_a_run_when_none_goes(): void {
@@ -98,13 +111,15 @@ final class RunNowTest extends TestCase {
 		self::assertSame( array( 'enabled', 'running', 'remaining', 'started_at' ), array_keys( $answer['progress'] ) );
 	}
 
-	public function test_the_price_refresh_pass_goes_on_with_a_run_that_is_going_instead_of_starting_another(): void {
+	public function test_the_price_refresh_pass_leaves_a_run_that_is_going_to_its_cron_event(): void {
 		$this->kit->price_run = new RefreshRun( array( array( 'asin' => 'B0BBBBBBBB', 'country' => 'us', 'link' => 'l' ) ), CronKit::NOW );
 		$this->kit->price_due = array( array( 'asin' => 'B0AAAAAAAA', 'country' => 'us', 'link' => 'l' ) );
 
-		$this->now()->pass( 'price_refresh' );
+		$answer = $this->now()->pass( 'price_refresh' );
 
-		self::assertSame( array( array( 'B0BBBBBBBB' ) ), $this->kit->amazon->batches, 'Only the run in progress was worked on' );
+		self::assertSame( array( false, RunNow::RUNNING ), array( $answer['ran'], $answer['reason'] ), 'A manual pass would overlap the pass event' );
+		self::assertSame( array(), $this->kit->amazon->batches, 'Nothing was worked on, nothing started' );
+		self::assertTrue( $answer['progress']['running'] );
 	}
 
 	public function test_the_price_refresh_pass_answers_off_while_the_daily_update_is_off(): void {
@@ -230,6 +245,103 @@ final class RunNowTest extends TestCase {
 
 		self::assertSame( array( 'cancel', 'next 20' ), $this->kit->genius_told, 'The waiting run is cleared, the next one queued below the lowest product done' );
 		self::assertSame( array( 10, true ), array( $answer['progress']['handled'], $answer['progress']['next_run_queued'] ) );
+	}
+
+	public function test_the_geni_us_pass_answers_locked_while_a_run_holds_the_lock_and_touches_nothing(): void {
+		$this->kit->genius_lock->held_by_other        = true;
+		$this->kit->queued['affibloom_genius_cleanup'] = array( array( 30 ) );
+		$this->kit->genius_products                    = \Mockery::mock( \Affibloom\Domain\Product\ProductRepository::class );
+		$this->kit->genius_products->shouldNotReceive( 'genius_ids' );
+
+		$answer = $this->now()->pass( 'genius_cleanup' );
+
+		self::assertSame( array( 'genius_cleanup', false, 'locked' ), array( $answer['task'], $answer['ran'], $answer['reason'] ) );
+		self::assertSame( array( 'handled' => 0, 'next_run_queued' => true ), $answer['progress'] );
+		self::assertSame( array(), $this->kit->genius_told, 'The waiting run was not taken over' );
+		self::assertSame( 0, $this->kit->genius_lock->released, 'A lock it did not take is not released' );
+	}
+
+	public function test_a_manual_pass_that_starts_while_the_cron_run_goes_is_locked_out_and_a_cron_run_that_starts_during_a_pass_comes_back(): void {
+		$kit   = $this->kit;
+		$inner = array();
+
+		$kit->genius_products = \Mockery::mock( \Affibloom\Domain\Product\ProductRepository::class );
+		$now                  = $this->now();
+		$kit->genius_products->shouldReceive( 'genius_ids' )->once()->andReturnUsing(
+			function () use ( $now, &$inner ): array {
+				// The cron run is going: WP-Cron has removed its event, so nothing is queued, and a pass by hand comes in.
+				$inner = $now->pass( 'genius_cleanup' );
+
+				return array();
+			}
+		);
+		$kit->genius_products->shouldReceive( 'get' )->andReturn( null );
+
+		$now->genius_cleanup( 50 );
+
+		self::assertSame( array( false, 'locked' ), array( $inner['ran'], $inner['reason'] ) );
+		self::assertSame( array(), $kit->genius_told, 'The pass by hand started no second chain' );
+		self::assertSame( array( 1, 1 ), array( $kit->genius_lock->acquired, $kit->genius_lock->released ) );
+
+		// The other way round: the pass by hand holds the lock, and the cron run does not lose the chain.
+		$kit->genius_lock->held_by_other = true;
+		$now->genius_cleanup( 50 );
+		self::assertSame( array( 50 ), $kit->genius_later, 'It queued itself again, below the same product' );
+		self::assertSame( 1, $kit->genius_lock->acquired, 'The held lock was not taken' );
+	}
+
+	public function test_a_cron_run_that_finds_the_lock_free_runs_as_it_always_did(): void {
+		$this->kit->genius_products = \Mockery::mock( \Affibloom\Domain\Product\ProductRepository::class );
+		$this->kit->genius_products->shouldReceive( 'genius_ids' )->once()->with( 70, 10 )->andReturn( array( 69, 68 ) );
+		$this->kit->genius_products->shouldReceive( 'get' )->andReturn( null );
+
+		self::assertSame( 2, $this->now()->genius_cleanup( 70 ) );
+		self::assertSame( array(), $this->kit->genius_later );
+		self::assertFalse( $this->kit->genius_lock->taken, 'The lock is given back' );
+	}
+
+	public function test_the_lock_is_given_back_when_a_run_throws(): void {
+		$this->kit->genius_products = \Mockery::mock( \Affibloom\Domain\Product\ProductRepository::class );
+		$this->kit->genius_products->shouldReceive( 'genius_ids' )->andThrow( new \LogicException( 'storage' ) );
+
+		try {
+			$this->now()->genius_cleanup( 0 );
+			self::fail( 'The exception should come through' );
+		} catch ( \LogicException $e ) {
+			self::assertFalse( $this->kit->genius_lock->taken );
+		}
+	}
+
+	public function test_a_pass_by_hand_that_throws_puts_the_taken_over_run_back(): void {
+		$this->kit->queued['affibloom_genius_cleanup'] = array( array( 30 ) );
+		$this->kit->genius_products                    = \Mockery::mock( \Affibloom\Domain\Product\ProductRepository::class );
+		$this->kit->genius_products->shouldReceive( 'genius_ids' )->once()->with( 30, 10 )->andThrow( new \LogicException( 'storage' ) );
+
+		try {
+			$this->now()->pass( 'genius_cleanup' );
+			self::fail( 'The exception should come through' );
+		} catch ( \LogicException $e ) {
+			self::assertSame( array( 'cancel', 'next 30' ), $this->kit->genius_told, 'The chain is not lost' );
+			self::assertFalse( $this->kit->genius_lock->taken );
+		}
+	}
+
+	public function test_a_pass_by_hand_leaves_one_run_queued_when_a_second_one_appeared_meanwhile(): void {
+		$kit                                      = $this->kit;
+		$kit->genius_products                     = \Mockery::mock( \Affibloom\Domain\Product\ProductRepository::class );
+		$kit->genius_products->shouldReceive( 'genius_ids' )->once()->andReturnUsing(
+			static function () use ( $kit ): array {
+				// The run's own next() and a cron run that came back both queued one.
+				$kit->queued['affibloom_genius_cleanup'] = array( array( 50 ), array( 41 ) );
+
+				return array( 49, 48, 47, 46, 45, 44, 43, 42, 41, 40 );
+			}
+		);
+		$kit->genius_products->shouldReceive( 'get' )->andReturn( null );
+
+		$this->now()->pass( 'genius_cleanup' );
+
+		self::assertSame( array( 'next 40', 'cancel', 'next 41' ), $kit->genius_told, 'The run queued its own, then the lowest one was kept' );
 	}
 
 	public function test_the_geni_us_pass_answers_off_while_keep_geni_us_formatting_is_on(): void {

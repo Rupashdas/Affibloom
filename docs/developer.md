@@ -372,6 +372,7 @@ when `src/` gains a stored name that is not in it. Uninstalling deletes nothing 
 | `affibloom_link_check`, `affibloom_link_check_lock` | the link check pass's queue and lock |
 | `affibloom_link_index_state`, `affibloom_link_index_lock` | the link index build's state and lock |
 | `affibloom_auto_detect_lock` | the detection pass's lock |
+| `affibloom_genius_cleanup_lock` | the Geni.us clean-up run's lock |
 | `affibloom_job_slot_1`, `affibloom_job_slot_2` | the two background job slots |
 | `affibloom_repair` | the table self-repair's state (DB Status) |
 | `affibloom_setup` | the setup wizard: `pending` or `done` |

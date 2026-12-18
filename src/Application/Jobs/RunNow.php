@@ -26,6 +26,7 @@ use Affibloom\Domain\LinkIndex\RebuildStateRepository;
 use Affibloom\Domain\Settings\SettingsRepository;
 use Closure;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * The guarded bodies of Affibloom's background jobs (Phase A, Task AG50), shared by the cron handlers and the
@@ -34,10 +35,13 @@ use InvalidArgumentException;
  *
  * - the Amazon import: its lock (a run per five minutes; no slot, no CPU guard);
  * - the link check's batch and the link index's batch: their 60-second locks, the CPU guard and a job slot;
- * - the scheduled Amazon refresh, the link index's daily pass and the geni.us clean-up: no guard of their own (the
- *   refresh keeps the quota reserve and its one-run-an-hour rule inside the service), so none is added here.
+ * - the scheduled Amazon refresh and the link index's daily pass: no guard of their own (the refresh keeps the quota
+ *   reserve and its one-run-an-hour rule inside the service), so none is added here; a pass by hand does not work on a
+ *   refresh run that is going, which its own cron event goes on with.
  *
- * A pass that cannot start answers why (`locked`, `busy`, `slots_full` or `off`) and changes nothing. The two clean-ups
+ * - the geni.us clean-up: one run at a time behind a lock of its own, shared by the cron body and a pass by hand;
+ *
+ * A pass that cannot start answers why (`locked`, `busy`, `slots_full`, `running` or `off`) and changes nothing. The two clean-ups
  * (click rows over 400 days, logs over 14 days) delete, and `cleanup_count` is the separate read that says how much.
  */
 final class RunNow {
@@ -63,6 +67,9 @@ final class RunNow {
 	/** "Processes Execute Limit" is on and both slots are taken. */
 	public const SLOTS_FULL = 'slots_full';
 
+	/** The job's own run is going (the scheduled Amazon refresh): a pass by hand would overlap it, so it is left to cron. */
+	public const RUNNING = 'running';
+
 	/**
 	 * Builds the runner.
 	 *
@@ -83,6 +90,8 @@ final class RunNow {
 	 * @param BackgroundJob          $index_job        Schedules a link index batch.
 	 * @param GeniusCleanupService   $genius           The geni.us clean-up job.
 	 * @param GeniusCleanupSchedule  $genius_schedule  When its next run is.
+	 * @param UpgradeLock            $genius_lock      One geni.us clean-up run at a time (cron body and pass by hand).
+	 * @param Closure(int): void     $genius_later     Queues a cron run below that product a short time later.
 	 * @param ClickRetention         $retention        The 400-day rule.
 	 * @param ClickCount             $clicks           Counts the rows it would remove.
 	 * @param LogFiles               $logs             The stored logs.
@@ -109,6 +118,8 @@ final class RunNow {
 		private BackgroundJob $index_job,
 		private GeniusCleanupService $genius,
 		private GeniusCleanupSchedule $genius_schedule,
+		private UpgradeLock $genius_lock,
+		private Closure $genius_later,
 		private ClickRetention $retention,
 		private ClickCount $clicks,
 		private LogFiles $logs,
@@ -150,8 +161,9 @@ final class RunNow {
 			return $this->answer( 'amazon_import', false, self::LOCKED, $this->import_figures() );
 		}
 		$this->import_state->save( array( 'running' => true ) + $this->import_state->get() );
+		$finished = false;
 		try {
-			$batch = $this->import->run(
+			$batch    = $this->import->run(
 				self::IMPORT_BATCH,
 				fn(): bool => $this->import_state->still_on(),
 				function ( int $done, int $total ): void {
@@ -165,8 +177,13 @@ final class RunNow {
 					);
 				}
 			);
+			$finished = true;
 		} finally {
 			$this->import_lock->release();
+			if ( ! $finished ) {
+				// The run threw: it is not running any more (only this exception path stores anything new).
+				$this->import_state->save( array( 'running' => false ) + $this->import_state->get() );
+			}
 		}
 		$this->import_state->save(
 			array(
@@ -213,14 +230,28 @@ final class RunNow {
 	}
 
 	/**
-	 * One geni.us clean-up run, below the product the queued run waits on (0 for the newest): the products whose Primary URL
-	 * is a geni.us link are saved again, ten at a time; ten of them queue the next run.
+	 * One geni.us clean-up run, as its cron event runs it, below the product the queued run waits on (0 for the newest):
+	 * the products whose Primary URL is a geni.us link are saved again, ten at a time; ten of them queue the next run.
+	 * It runs behind the clean-up's lock, which a pass by hand also takes. When that lock is held (only a pass by hand
+	 * holds it while the event runs, because WP-Cron has already removed the event) the run does not go on without it and
+	 * does not lose the chain: it queues itself again, below the same product, a minute later (as the link check does on
+	 * a busy server).
 	 *
 	 * @param int $before Go on below this product ID; 0 starts from the newest.
-	 * @return int How many products the run went through.
+	 * @return int How many products the run went through (0 when it was put off).
 	 */
 	public function genius_cleanup( int $before ): int {
-		return $this->genius->run( max( 0, $before ) );
+		$before = max( 0, $before );
+		if ( ! $this->genius_lock->acquire() ) {
+			( $this->genius_later )( $before );
+
+			return 0;
+		}
+		try {
+			return $this->genius->run( $before );
+		} finally {
+			$this->genius_lock->release();
+		}
 	}
 
 	/**
@@ -271,8 +302,9 @@ final class RunNow {
 	}
 
 	/**
-	 * The scheduled Amazon refresh, while "Update Amazon pricing daily" is on: the run in progress goes on with a pass,
-	 * otherwise the hourly event's start (the service keeps the quota reserve and starts nothing while a run is going).
+	 * The scheduled Amazon refresh, while "Update Amazon pricing daily" is on: the hourly event's start when no run goes
+	 * (the service keeps the quota reserve); while a run goes it answers `ran: false, reason: running` and leaves the run to
+	 * its cron pass event.
 	 *
 	 * @return array{task: string, ran: bool, reason?: string, progress: array<string, mixed>}
 	 */
@@ -281,10 +313,10 @@ final class RunNow {
 			return $this->answer( 'price_refresh', false, 'off', $this->refresh->status() );
 		}
 		if ( $this->refresh->status()['running'] ) {
-			$this->refresh->process();
-		} else {
-			$this->refresh->tick();
+			// Its pass event goes on with the run; a pass by hand beside it could ask for the same rows twice.
+			return $this->answer( 'price_refresh', false, self::RUNNING, $this->refresh->status() );
 		}
+		$this->refresh->tick();
 
 		return $this->answer( 'price_refresh', true, null, $this->refresh->status() );
 	}
@@ -309,9 +341,13 @@ final class RunNow {
 
 	/**
 	 * One geni.us clean-up run, from the newest product or from where the queued run waits (that run is taken over, so
-	 * the chain is not doubled), while "Keep Geni.us Formatting" is off.
+	 * the chain is not doubled), while "Keep Geni.us Formatting" is off, behind the clean-up's lock: while a run holds it
+	 * (a cron run that WP-Cron has already taken off the queue) the answer is `locked` and nothing is changed. When the
+	 * run throws, the run that was taken over is put back; and when a second queued run turned up meanwhile (a cron run
+	 * that found the lock held), only the one lowest down stays.
 	 *
 	 * @return array{task: string, ran: bool, reason?: string, progress: array<string, mixed>}
+	 * @throws Throwable Whatever the run threw, after the taken-over run is queued again.
 	 */
 	private function genius_cleanup_pass(): array {
 		if ( $this->settings->get()->bool( 'keep_genius_formatting' ) ) {
@@ -325,13 +361,37 @@ final class RunNow {
 				)
 			);
 		}
-		$waiting = $this->events->queued( $this->genius_hook );
-		$before  = 0;
-		if ( array() !== $waiting ) {
-			$before = max( 0, (int) ( $waiting[0][0] ?? 0 ) );
-			$this->genius_schedule->cancel();
+		if ( ! $this->genius_lock->acquire() ) {
+			return $this->answer(
+				'genius_cleanup',
+				false,
+				self::LOCKED,
+				array(
+					'handled'         => 0,
+					'next_run_queued' => array() !== $this->events->queued( $this->genius_hook ),
+				)
+			);
 		}
-		$handled = $this->genius_cleanup( $before );
+		try {
+			$waiting = $this->events->queued( $this->genius_hook );
+			$before  = 0;
+			if ( array() !== $waiting ) {
+				$before = max( 0, (int) ( $waiting[0][0] ?? 0 ) );
+				$this->genius_schedule->cancel();
+			}
+			try {
+				$handled = $this->genius->run( $before );
+			} catch ( Throwable $failed ) {
+				if ( array() !== $waiting ) {
+					$this->genius_schedule->next( $before );
+				}
+
+				throw $failed;
+			}
+			$this->keep_one_genius_run();
+		} finally {
+			$this->genius_lock->release();
+		}
 
 		return $this->answer(
 			'genius_cleanup',
@@ -342,6 +402,19 @@ final class RunNow {
 				'next_run_queued' => GeniusCleanupService::PER_RUN === $handled,
 			)
 		);
+	}
+
+	/**
+	 * Two queued clean-up runs are two chains: keeps the one that goes on below the lowest product.
+	 */
+	private function keep_one_genius_run(): void {
+		$queued = $this->events->queued( $this->genius_hook );
+		if ( count( $queued ) < 2 ) {
+			return;
+		}
+		$lowest = min( array_map( static fn( array $args ): int => max( 0, (int) ( $args[0] ?? 0 ) ), $queued ) );
+		$this->genius_schedule->cancel();
+		$this->genius_schedule->next( $lowest );
 	}
 
 	/**

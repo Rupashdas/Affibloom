@@ -748,7 +748,7 @@ final class Plugin {
 
 					return array(
 						'running' => $status['running'],
-						'pending' => $status['pending'],
+						'pending' => $status['running'] ? $status['pending'] : 0,
 					);
 				},
 			)
@@ -1370,6 +1370,10 @@ final class Plugin {
 			new WpCronBackgroundJob( LinkIndexCron::BATCH ),
 			new GeniusCleanupService( new PostTypeProductRepository(), $this->product_service(), new WpCronGeniusCleanupSchedule( GeniusCleanupCron::HOOK ) ),
 			new WpCronGeniusCleanupSchedule( GeniusCleanupCron::HOOK ),
+			new OptionLock( 'affibloom_genius_cleanup_lock', 5 * 60 ),
+			static function ( int $before ): void {
+				wp_schedule_single_event( time() + CpuGuard::BUSY_WAIT, GeniusCleanupCron::HOOK, array( $before ) );
+			},
 			new ClickRetention( new TableClickStore() ),
 			new TableClickStore(),
 			$this->file_log(),

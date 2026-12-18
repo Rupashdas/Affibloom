@@ -246,7 +246,7 @@ final class SystemWriteAbilitiesTest extends TestCase {
 
 	public function test_the_descriptions_say_what_is_true_by_code_and_status(): void {
 		$task = $this->ability( 'run-background-task' )->description;
-		foreach ( array( 'amazon_import', 'price_refresh', 'link_check_pass', 'link_index_daily', 'genius_cleanup', 'ran', 'reason', 'locked', 'busy', 'slots_full', 'off', 'progress', 'quota_left_today', 'affibloom_quota_low', 'affibloom_busy', '429', 'affibloom_rate_limited', 'retry_after', '30 outside calls', 'ability_invalid_input', '400', 'settings right', 'WP-Cron', 'Keep Geni.us Formatting', 'Auto-Monetization', 'get-system-status', 'not an error' ) as $words ) {
+		foreach ( array( 'amazon_import', 'price_refresh', 'link_check_pass', 'link_index_daily', 'genius_cleanup', 'ran', 'reason', 'locked', 'busy', 'slots_full', 'off', 'progress', 'quota_left_today', 'affibloom_quota_low', 'affibloom_busy', '429', 'affibloom_rate_limited', 'retry_after', '30 outside calls', 'ability_invalid_input', '400', 'settings right', 'WP-Cron', 'Keep Geni.us Formatting', 'Auto-Monetization', 'get-system-status', 'not an error', 'running (price_refresh only', '25 hours', 'affibloom_link_index_indexed', 'outside this call\'s reserve check', 'retried' ) as $words ) {
 			$this->assertStringContainsString( $words, $task, $words );
 		}
 		$cleanup = $this->ability( 'run-cleanup-task' )->description;
@@ -338,6 +338,18 @@ final class SystemWriteAbilitiesTest extends TestCase {
 		$this->assertContains( 'Agent admin affibloom/run-background-task ok', $this->log_lines );
 	}
 
+	public function test_the_geni_us_pass_and_a_going_price_refresh_are_answers_that_fit_the_schema(): void {
+		$this->kit->genius_lock->held_by_other = true;
+		$answer                                = $this->call( 'run-background-task', array( 'task' => 'genius_cleanup' ) );
+		$this->assertSame( array( false, 'locked' ), array( $answer['ran'], $answer['reason'] ) );
+		$this->assertFitsOutput( 'run-background-task', $answer );
+
+		$this->kit->price_run = new \Affibloom\Domain\Amazon\RefreshRun( array( array( 'asin' => 'B0BBBBBBBB', 'country' => 'us', 'link' => 'l' ) ), CronKit::NOW );
+		$answer               = $this->call( 'run-background-task', array( 'task' => 'price_refresh' ) );
+		$this->assertSame( array( false, 'running' ), array( $answer['ran'], $answer['reason'] ) );
+		$this->assertFitsOutput( 'run-background-task', $answer );
+	}
+
 	public function test_a_task_that_is_switched_off_or_a_busy_server_is_an_answer_too(): void {
 		$off = new CronKit( array( 'auto_monetize_amazon' => false ) );
 		$this->kit = $off;
@@ -368,10 +380,12 @@ final class SystemWriteAbilitiesTest extends TestCase {
 	}
 
 	public function test_the_tasks_that_ask_amazon_nothing_still_run_at_the_reserve(): void {
-		$this->used = GuardedCatalog::DAILY_LIMIT - GuardedCatalog::RESERVE;
+		$this->used                 = GuardedCatalog::DAILY_LIMIT - GuardedCatalog::RESERVE;
 		$this->kit->genius_products = \Mockery::mock( \Affibloom\Domain\Product\ProductRepository::class );
-		$this->kit->genius_products->shouldReceive( 'genius_ids' )->andReturn( array() );
+		$this->kit->genius_products->shouldReceive( 'genius_ids' )->andReturn( array( 12, 11 ) );
+		$this->kit->genius_products->shouldReceive( 'get' )->andReturn( null );
 
+		// The geni.us clean-up asks Amazon only while the product API is set up (its resave may fetch the item).
 		foreach ( array( 'link_index_daily', 'genius_cleanup' ) as $name ) {
 			$this->transients = array();
 			$answer           = $this->call( 'run-background-task', array( 'task' => $name ) );
@@ -387,9 +401,15 @@ final class SystemWriteAbilitiesTest extends TestCase {
 		$this->assertTrue( $answer['ran'] );
 		$this->assertSame( GuardedCatalog::RESERVE, $answer['quota_left_today'] );
 
-		$this->transients                 = array();
-		$this->kit->amazon_configured     = true;
+		$this->transients             = array();
+		$this->kit->amazon_configured = true;
 		$this->assertRefused( $this->call( 'run-background-task', array( 'task' => 'link_check_pass' ) ), 'affibloom_quota_low', 429 );
+
+		$this->transients = array();
+		$this->kit->genius_told = array();
+		$this->assertRefused( $this->call( 'run-background-task', array( 'task' => 'genius_cleanup' ) ), 'affibloom_quota_low', 429 );
+		$this->assertSame( array(), $this->kit->genius_told, 'Nothing was run or taken over' );
+		$this->assertSame( 1, $this->kit->genius_lock->acquired, 'Only the run before the Amazon API was set up took the lock' );
 	}
 
 	public function test_taken_job_slots_refuse_the_task_with_429_busy_and_nothing_runs(): void {
