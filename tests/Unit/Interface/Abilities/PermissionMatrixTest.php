@@ -1,0 +1,294 @@
+<?php
+namespace Affibloom\Tests\Unit\Interface\Abilities;
+
+use Affibloom\Interface\Abilities\Ability;
+use Affibloom\Interface\Abilities\AbilityDefinitions;
+use Affibloom\Interface\Abilities\AbilityFailure;
+use Affibloom\Interface\Abilities\Catalog;
+use Affibloom\Interface\Admin\PermissionCaps;
+use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
+use Affibloom\Tests\Unit\TestCase;
+use Brain\Monkey\Functions;
+use Closure;
+use LogicException;
+use ReflectionClass;
+use ReflectionNamedType;
+
+/**
+ * Phase A, Task AG27 step 1: who may call each of the 39 abilities. Three people (an administrator, an Editor while
+ * Settings, Permissions says Administrator, and an Author) are run through the permission callback of every ability in the
+ * catalog, with their capabilities worked out by the real PermissionCaps, and the answers are compared with the table in
+ * MATRIX. The list of abilities comes from the catalog, so a new ability with no row in the table fails here.
+ */
+final class PermissionMatrixTest extends TestCase {
+
+	private const ROOT = __DIR__ . '/../../../../';
+
+	private const ADMIN  = 1;
+	private const EDITOR = 2;
+	private const AUTHOR = 3;
+
+	/** The Author wrote this post; the administrator wrote the other. */
+	private const AUTHORS_POST = 10;
+	private const OTHERS_POST  = 20;
+
+	/**
+	 * What each level lets in. P is the right to manage products, S the right to manage settings, IB the right to insert
+	 * boxes (edit_posts), P/IB is either of P and IB.
+	 *
+	 * | level | administrator | Editor, Permission = Administrator | Author |
+	 * |-------|---------------|------------------------------------|--------|
+	 * | P     | yes           | no                                 | no     |
+	 * | S     | yes           | no                                 | no     |
+	 * | IB    | yes           | yes                                | yes    |
+	 * | P/IB  | yes           | yes                                | yes    |
+	 */
+	private const LEVELS = array(
+		'P'    => array(
+			self::ADMIN  => true,
+			self::EDITOR => false,
+			self::AUTHOR => false,
+		),
+		'S'    => array(
+			self::ADMIN  => true,
+			self::EDITOR => false,
+			self::AUTHOR => false,
+		),
+		'IB'   => array(
+			self::ADMIN  => true,
+			self::EDITOR => true,
+			self::AUTHOR => true,
+		),
+		'P/IB' => array(
+			self::ADMIN  => true,
+			self::EDITOR => true,
+			self::AUTHOR => true,
+		),
+	);
+
+	/** The level of every ability: the expected matrix, one row per ability. */
+	private const MATRIX = array(
+		'affibloom/list-products'              => 'P',
+		'affibloom/get-product'                => 'P',
+		'affibloom/list-product-locations'     => 'P',
+		'affibloom/get-bulk-add-status'        => 'P',
+		'affibloom/preview-product'            => 'P',
+		'affibloom/preview-location'           => 'P',
+		'affibloom/get-dashboard-summary'      => 'P',
+		'affibloom/get-click-report'           => 'P',
+		'affibloom/list-saved-views'           => 'P',
+		'affibloom/list-jobs'                  => 'P',
+		'affibloom/list-link-issues'           => 'P',
+		'affibloom/export-data'                => 'P',
+		'affibloom/list-fields'                => 'P',
+		'affibloom/get-field'                  => 'P',
+		'affibloom/get-group'                  => 'P',
+		'affibloom/get-table'                  => 'P',
+		'affibloom/list-table-locations'       => 'P',
+		'affibloom/preview-table'              => 'P',
+		'affibloom/list-opportunities'         => 'P',
+		'affibloom/list-posts-using-affibloom' => 'P',
+		'affibloom/resolve-cloaked-link'       => 'P',
+		'affibloom/detect-affiliate-network'   => 'P',
+		'affibloom/inspect-post-links'         => 'P',
+		'affibloom/get-amazon-status'          => 'P',
+		'affibloom/get-settings'               => 'S',
+		'affibloom/get-display-settings'       => 'S',
+		'affibloom/preview-display'            => 'S',
+		'affibloom/list-icons'                 => 'S',
+		'affibloom/get-link-index-status'      => 'S',
+		'affibloom/get-logs'                   => 'S',
+		'affibloom/get-system-status'          => 'S',
+		'affibloom/guide'                      => 'IB',
+		'affibloom/shortcode-reference'        => 'IB',
+		'affibloom/build-shortcode'            => 'IB',
+		'affibloom/parse-shortcode'            => 'IB',
+		'affibloom/render-display'             => 'IB',
+		'affibloom/get-schema-preview'         => 'IB',
+		'affibloom/list-groups'                => 'IB',
+		'affibloom/list-tables'                => 'P/IB',
+	);
+
+	/** The capabilities each person's role holds, before Affibloom adds its own. */
+	private const ROLES = array(
+		self::ADMIN  => array( 'manage_options', 'edit_others_posts', 'publish_posts', 'edit_posts', 'read' ),
+		self::EDITOR => array( 'edit_others_posts', 'publish_posts', 'edit_posts', 'read' ),
+		self::AUTHOR => array( 'publish_posts', 'edit_posts', 'read' ),
+	);
+
+	/** @var array<string, bool> What the acting user holds. */
+	private array $held = array();
+
+	private int $user = 0;
+
+	protected function setUp(): void {
+		parent::setUp();
+		Functions\when( '__' )->returnArg();
+		Functions\when( 'get_current_user_id' )->alias( fn(): int => $this->user );
+		Functions\when( 'current_user_can' )->alias(
+			function ( string $cap, mixed ...$args ): bool {
+				if ( 'edit_post' === $cap ) {
+					$author = self::AUTHORS_POST === ( $args[0] ?? 0 ) ? self::AUTHOR : self::ADMIN;
+
+					return ! empty( $this->held['edit_posts'] ) && ( $author === $this->user || ! empty( $this->held['edit_others_posts'] ) );
+				}
+
+				return ! empty( $this->held[ $cap ] );
+			}
+		);
+	}
+
+	/**
+	 * Makes this person the acting user, with the capabilities PermissionCaps gives them under this Permissions setting.
+	 *
+	 * @param int    $user       ADMIN, EDITOR or AUTHOR.
+	 * @param string $permission The Settings, Permissions value.
+	 */
+	private function act_as( int $user, string $permission = 'administrator' ): void {
+		$this->user = $user;
+		$this->held = ( new PermissionCaps( new InMemorySettingsRepository( array( 'permission' => $permission ) ) ) )->grant( array_fill_keys( self::ROLES[ $user ], true ) );
+	}
+
+	/**
+	 * Every ability in the catalog, built with services that must not be used.
+	 *
+	 * @return array<string, Ability>
+	 */
+	private static function registered(): array {
+		$definitions = array();
+		foreach ( glob( self::ROOT . 'src/Interface/Abilities/Definitions/*.php' ) ?: array() as $file ) {
+			$reflection = new ReflectionClass( 'Affibloom\\Interface\\Abilities\\Definitions\\' . basename( $file, '.php' ) );
+			self::assertTrue( $reflection->implementsInterface( AbilityDefinitions::class ) );
+			$arguments = array();
+			foreach ( $reflection->getConstructor()?->getParameters() ?? array() as $parameter ) {
+				$type = $parameter->getType();
+				self::assertTrue( $type instanceof ReflectionNamedType && Closure::class === $type->getName() );
+				$arguments[] = static function (): never {
+					throw new LogicException( 'not in this test' );
+				};
+			}
+			$definitions[] = $reflection->newInstanceArgs( $arguments );
+		}
+		$all = array();
+		foreach ( ( new Catalog( $definitions ) )->all() as $ability ) {
+			$all[ $ability->name ] = $ability;
+		}
+
+		return $all;
+	}
+
+	public function test_every_ability_in_the_catalog_has_a_row_and_every_row_an_ability(): void {
+		$names = array_keys( self::registered() );
+
+		$this->assertSame( array(), array_values( array_diff( $names, array_keys( self::MATRIX ) ) ), 'An ability with no row in the permission matrix' );
+		$this->assertSame( array(), array_values( array_diff( array_keys( self::MATRIX ), $names ) ), 'A row for an ability that is not registered' );
+		$this->assertCount( 39, $names );
+		foreach ( self::MATRIX as $name => $level ) {
+			$this->assertArrayHasKey( $level, self::LEVELS, $name );
+		}
+	}
+
+	public function test_each_person_gets_the_expected_answer_from_every_permission_callback(): void {
+		$checked = 0;
+		foreach ( self::registered() as $name => $ability ) {
+			$level = self::MATRIX[ $name ] ?? null;
+			$this->assertNotNull( $level, "$name has no row in the permission matrix" );
+			foreach ( self::LEVELS[ $level ] as $user => $expected ) {
+				$this->act_as( $user );
+				$this->assertSame( $expected, ( $ability->permission )( array() ), "$name ($level) for user $user" );
+				++$checked;
+			}
+		}
+		$this->assertSame( 39 * 3, $checked );
+	}
+
+	public function test_a_person_with_no_right_at_all_is_refused_everything(): void {
+		$this->user = 9;
+		$this->held = array( 'read' => true );
+		foreach ( self::registered() as $name => $ability ) {
+			$this->assertFalse( ( $ability->permission )( array() ), $name );
+		}
+	}
+
+	public function test_the_permissions_setting_moves_an_editor_up_but_never_an_author(): void {
+		$all = self::registered();
+		$this->act_as( self::EDITOR, 'editor' );
+		foreach ( $all as $name => $ability ) {
+			$this->assertTrue( ( $ability->permission )( array() ), "$name for an Editor when Permission is Editor" );
+		}
+		$this->act_as( self::AUTHOR, 'editor' );
+		foreach ( $all as $name => $ability ) {
+			$this->assertSame( self::LEVELS[ self::MATRIX[ $name ] ][ self::AUTHOR ], ( $ability->permission )( array() ), "$name for an Author when Permission is Editor" );
+		}
+		$this->act_as( self::AUTHOR, 'author' );
+		foreach ( $all as $name => $ability ) {
+			$this->assertTrue( ( $ability->permission )( array() ), "$name for an Author when Permission is Author" );
+		}
+	}
+
+	/**
+	 * render-display with post_id and get-schema-preview with post also need the right to edit that post; without one they
+	 * need only IB.
+	 */
+	public function test_the_two_abilities_that_take_a_post_also_ask_for_the_right_to_edit_it(): void {
+		$all   = self::registered();
+		$cases = array(
+			'affibloom/render-display'     => static fn( int $post ): array => array( 'post_id' => $post ),
+			'affibloom/get-schema-preview' => static fn( int $post ): array => array(
+				'product' => 1,
+				'post'    => $post,
+			),
+		);
+		// Who may edit which post: the Author only their own; the Editor and the administrator both.
+		$expected = array(
+			self::ADMIN  => array(
+				self::AUTHORS_POST => true,
+				self::OTHERS_POST  => true,
+			),
+			self::EDITOR => array(
+				self::AUTHORS_POST => true,
+				self::OTHERS_POST  => true,
+			),
+			self::AUTHOR => array(
+				self::AUTHORS_POST => true,
+				self::OTHERS_POST  => false,
+			),
+		);
+		foreach ( $cases as $name => $input ) {
+			foreach ( $expected as $user => $posts ) {
+				$this->act_as( $user );
+				$this->assertTrue( ( $all[ $name ]->permission )( array() ), "$name with no post, user $user" );
+				foreach ( $posts as $post => $may ) {
+					$this->assertSame( $may, ( $all[ $name ]->permission )( $input( $post ) ), "$name with post $post, user $user" );
+				}
+			}
+		}
+	}
+
+	/**
+	 * inspect-post-links passes the products check first and then refuses, with a 403, whoever may not edit the post. Only an
+	 * administrator holds P among the three, and may edit every post, so a products user who cannot edit is made up here.
+	 */
+	public function test_inspect_post_links_refuses_a_products_user_who_may_not_edit_the_post(): void {
+		$ability = self::registered()['affibloom/inspect-post-links'];
+		Functions\when( 'get_post' )->justReturn( (object) array( 'ID' => self::OTHERS_POST ) );
+
+		$this->user = self::AUTHOR;
+		$this->held = array(
+			'affibloom_products' => true,
+			'edit_posts'         => true,
+		);
+		$this->assertTrue( ( $ability->permission )( array( 'post' => self::OTHERS_POST ) ) );
+		try {
+			( $ability->execute )( array( 'post' => self::OTHERS_POST ) );
+			$this->fail( 'A user who may not edit the post was let in' );
+		} catch ( AbilityFailure $e ) {
+			$this->assertSame( 403, $e->status );
+		}
+
+		// An administrator gets past the check: the next thing to run is the inspector, which this test does not provide.
+		$this->act_as( self::ADMIN );
+		$this->expectException( LogicException::class );
+		( $ability->execute )( array( 'post' => self::OTHERS_POST ) );
+	}
+}

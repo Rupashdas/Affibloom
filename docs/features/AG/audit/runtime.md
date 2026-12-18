@@ -161,7 +161,6 @@ There are only two `add_shortcode` calls.
 | `pros_label` / `cons_label` | string | free text | "Pros" / "Cons" | single |
 | `show_pros_cons` | bool | `false`, `0`, `no` and `off` mean false; anything else means true | the product or display setting | single |
 | `fields` / `field` | enum | `hide`, `demo` | shown | single, grid, list |
-| `hide` | string | the name of a text field to hide | none | single |
 | `sitestripe` | bool | `true`, `1`, `yes`, `on` | off | single |
 | `sitestripe_style` | string | the SiteStripe style | none | single (sitestripe) |
 | `label` | string | free text | the product name | link |
@@ -213,6 +212,7 @@ A typed block renders through the shortcode path. A legacy block, with no `type`
 | table | anchor_id, data_nosnippet |
 
 Toggle rules:
+- A `hide` attribute (the name of a text field to hide) was listed here before; no code reads it (checked in AG27 by searching `src`, `blocks` and `templates`), so the row is removed. Only `price`, `rating`, `fields`, `compact` and `bullets` take the value `hide`.
 - `price`, `field` and `rating` are on unless set to `hide`.
 - `data_nosnippet` and `disclosure` are off unless set to `enable`.
 - `compact` is off unless set to `hide`.
