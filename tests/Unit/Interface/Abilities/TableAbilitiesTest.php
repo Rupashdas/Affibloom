@@ -43,7 +43,7 @@ final class TableAbilitiesTest extends TestCase {
 	private function abilities(): array {
 		$data = new TableData( $this->kit->service(), fn( int $post ): bool => ! in_array( $post, $this->hidden, true ), static fn(): bool => true );
 
-		return ( new TableAbilities( static fn() => $data, fn() => $this->frame->preview() ) )->abilities();
+		return ( new TableAbilities( static fn() => $data, fn() => $this->frame->preview(), fn() => $this->kit->service() ) )->abilities();
 	}
 
 	private function ability( string $name ): Ability {
@@ -65,10 +65,12 @@ final class TableAbilitiesTest extends TestCase {
 	}
 
 	public function test_the_four_abilities_and_what_they_cover(): void {
-		$this->assertCount( 4, $this->abilities() );
+		$this->assertCount( 8, $this->abilities() );
+		// The four reads; the four writes of Task AG37 are in TableWriteAbilitiesTest.
+		$reads = array( 'affibloom/list-tables', 'affibloom/get-table', 'affibloom/list-table-locations', 'affibloom/preview-table' );
 		foreach ( $this->abilities() as $ability ) {
 			$this->assertSame( Category::Tables, $ability->category );
-			$this->assertTrue( $ability->annotations->readonly );
+			$this->assertSame( in_array( $ability->name, $reads, true ), $ability->annotations->readonly, $ability->name );
 		}
 		$this->assertSame( array( 'rest:GET /tables' ), $this->ability( 'affibloom/list-tables' )->covers );
 		$this->assertSame( array( 'ext:Api::table' ), $this->ability( 'affibloom/get-table' )->covers );
@@ -266,9 +268,9 @@ final class TableAbilitiesTest extends TestCase {
 			++$built;
 			throw new LogicException( 'built' );
 		};
-		$abilities = ( new TableAbilities( $fail, $fail ) )->abilities();
+		$abilities = ( new TableAbilities( $fail, $fail, $fail ) )->abilities();
 
-		$this->assertCount( 4, $abilities );
+		$this->assertCount( 8, $abilities );
 		$this->assertSame( 0, $built );
 	}
 }

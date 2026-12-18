@@ -56,6 +56,7 @@ final class AbilityCatalogFactory {
 	 * @param Closure $csv_builder        Closure(): CsvBuilder.
 	 * @param Closure $table_data         Closure(): TableData.
 	 * @param Closure $table_preview      Closure(): TablePreview.
+	 * @param Closure $table_service      Closure(): TableService.
 	 * @param Closure $location_preview   Closure(): LocationPreviewBuilder.
 	 * @param Closure $opportunities      Closure(): OpportunityQueryBuilder.
 	 * @param Closure $posts_using        Closure(): PostsUsingAffibloom.
@@ -101,6 +102,7 @@ final class AbilityCatalogFactory {
 		private readonly Closure $csv_builder,
 		private readonly Closure $table_data,
 		private readonly Closure $table_preview,
+		private readonly Closure $table_service,
 		private readonly Closure $location_preview,
 		private readonly Closure $opportunities,
 		private readonly Closure $posts_using,
@@ -142,7 +144,7 @@ final class AbilityCatalogFactory {
 				new ProductAbilities( $this->product_lookup, $this->product_view, $now, $this->locations, $this->bulk_add, $this->product_preview, $this->dashboard, $this->hidden_hosts, $this->product_save, $this->amazon_quota, $this->product_add, $this->product_service, $this->product_restore ),
 				new ProductDataAbilities( $this->product_service, $this->variant_service, $this->fields, $this->alert_dismissal ),
 				new ReportAbilities( $this->dashboard, $now, $this->click_report, $this->imported_clicks, $this->saved_views, $this->job_board, $this->issue_links_export, $this->content_export, $this->csv_builder, $this->hidden_hosts ),
-				new TableAbilities( $this->table_data, $this->table_preview ),
+				new TableAbilities( $this->table_data, $this->table_preview, $this->table_service ),
 				new ContentAbilities( $this->location_preview, $this->opportunities, $now, $this->posts_using, $this->hidden_hosts ),
 				new LinkAbilities( $this->network_detection, $this->cloak_preview, $this->post_link_inspector ),
 				new DisplayAbilities( $this->shortcode_codec, $this->display_renderer, $this->editor_schema, $clock ),

@@ -136,7 +136,7 @@ final class AgentReadAbilitiesGuardTest extends TestCase {
 		$data     = new TableData( $this->kit->service(), fn( int $post ): bool => ! in_array( $post, $this->hidden, true ), static fn(): bool => true );
 		$builder  = LocationPreviewKit::builder( fn( int $post ): bool => ! in_array( $post, $this->hidden, true ) );
 		$list     = array_merge(
-			( new TableAbilities( static fn() => $data, fn() => $this->frame->preview() ) )->abilities(),
+			array_values( array_filter( ( new TableAbilities( static fn() => $data, fn() => $this->frame->preview(), static fn() => throw new \LogicException( 'not built' ) ) )->abilities(), static fn( $ability ): bool => $ability->annotations->readonly ) ),
 			array_values( array_filter( ( new ContentAbilities( static fn() => $builder, static fn() => throw new \LogicException( 'not built' ), static fn(): int => 0, static fn() => throw new \LogicException( 'not built' ), static fn() => throw new \LogicException( 'not built' ) ) )->abilities(), static fn( $ability ): bool => 'affibloom/preview-location' === $ability->name ) ),
 			( new DisplayAbilities( static fn() => $codec, static fn() => $renderer, static fn() => $schema, $clock ) )->abilities()
 		);

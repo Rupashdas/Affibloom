@@ -24,6 +24,7 @@ use Affibloom\Domain\Table\TableStyle;
 use Affibloom\Domain\Table\TableTheme;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\IconChoices;
+use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Admin\TablesScreen;
 use Affibloom\Interface\Preview\TablePreview;
 use Affibloom\Interface\Template;
@@ -357,10 +358,8 @@ final class TablesController implements Module {
 		}
 		try {
 			$table = $this->tables->update( (int) $request['id'], (int) $request['revision'], $changes );
-		} catch ( TableChanged ) {
-			return new WP_Error( 'affibloom_table_changed', __( 'This table was changed in another window. Reload to see the latest version.', 'affibloom' ), array( 'status' => 409 ) );
-		} catch ( InvalidField $error ) {
-			return FieldError::from( $error );
+		} catch ( TableChanged | InvalidField $refused ) {
+			return self::refusal( $refused );
 		}
 		if ( null === $table ) {
 			return new WP_Error( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ), array( 'status' => 404 ) );
@@ -497,7 +496,7 @@ final class TablesController implements Module {
 	public function set_value( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		$field = $this->tables->field( (int) $request['field'] );
 		if ( null === $field ) {
-			return self::broken( 'cell_missing' );
+			return self::refusal( new TableRuleBroken( 'cell_missing' ) );
 		}
 		// A button (R35; Task T8): `value` is Lasso's {"button_text", "url"}; the builder is drawn again.
 		if ( FieldType::Button === $field->type ) {
@@ -515,8 +514,8 @@ final class TablesController implements Module {
 					),
 					self::redrawn( ... )
 				);
-			} catch ( InvalidField $error ) {
-				return FieldError::from( $error );
+			} catch ( InvalidField $refused ) {
+				return self::refusal( $refused );
 			}
 		}
 		$value = TableCellValue::clean( $field, $request['value'] );
@@ -627,8 +626,8 @@ final class TablesController implements Module {
 	public function delete( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		try {
 			$deleted = $this->tables->delete( (int) $request['id'] );
-		} catch ( TableInUse ) {
-			return new WP_Error( 'affibloom_table_in_use', __( "You can't delete a Table if it is in use on your site. Remove this Table from your content first.", 'affibloom' ), array( 'status' => 409 ) );
+		} catch ( TableInUse $in_use ) {
+			return self::refusal( $in_use );
 		}
 		if ( ! $deleted ) {
 			return self::not_found();
@@ -683,10 +682,8 @@ final class TablesController implements Module {
 	private function write( Closure $write, Closure $answer ): WP_REST_Response|WP_Error {
 		try {
 			$table = $write();
-		} catch ( TableChanged ) {
-			return new WP_Error( 'affibloom_table_changed', __( 'This table was changed in another window. Reload to see the latest version.', 'affibloom' ), array( 'status' => 409 ) );
-		} catch ( TableRuleBroken $broken ) {
-			return self::broken( $broken->rule );
+		} catch ( TableChanged | TableRuleBroken $refused ) {
+			return self::refusal( $refused );
 		}
 		if ( null === $table ) {
 			return new WP_Error( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ), array( 'status' => 404 ) );
@@ -696,24 +693,18 @@ final class TablesController implements Module {
 	}
 
 	/**
-	 * A table rule's refusal (R18 and the rest), in Lasso's words where Lasso has them.
+	 * A refusal as REST answers it: the one map the abilities answer with (`Errors::from`), so the screens and the AI agents
+	 * hear the same code, status, data and words.
 	 *
-	 * @param string $rule The rule broken.
+	 * @param TableChanged|TableInUse|TableRuleBroken|InvalidField $refused What the service threw.
 	 */
-	private static function broken( string $rule ): WP_Error {
-		return match ( $rule ) {
-			'product_exists'  => new WP_Error( 'affibloom_table_product_exists', __( 'This product already exists, please select another product', 'affibloom' ), array( 'status' => 409 ) ),
-			'product_invalid' => new WP_Error( 'affibloom_table_product_invalid', __( 'That product does not exist.', 'affibloom' ), array( 'status' => 422 ) ),
-			'group_invalid'   => new WP_Error( 'affibloom_table_group_invalid', __( 'That group does not exist.', 'affibloom' ), array( 'status' => 422 ) ),
-			'no_products'     => new WP_Error( 'affibloom_table_no_products', __( 'Please add a Product before adding a field', 'affibloom' ), array( 'status' => 409 ) ),
-			'empty_group'     => new WP_Error( 'affibloom_table_empty_group', __( 'Please add a Field to the empty column before adding another', 'affibloom' ), array( 'status' => 409 ) ),
-			'field_exists'    => new WP_Error( 'affibloom_table_field_exists', __( 'This field already exists, please select another field', 'affibloom' ), array( 'status' => 409 ) ),
-			'field_invalid'   => new WP_Error( 'affibloom_table_field_invalid', __( 'That field does not exist.', 'affibloom' ), array( 'status' => 422 ) ),
-			'group_missing', 'field_missing' => new WP_Error( 'affibloom_table_field_missing', __( 'That field is no longer in this table. Reload to see the latest version.', 'affibloom' ), array( 'status' => 404 ) ),
-			'cell_missing'    => new WP_Error( 'affibloom_table_cell_missing', __( 'Unexpected error. Please contact your developer', 'affibloom' ), array( 'status' => 404 ) ),
-			'invalid_order'   => new WP_Error( 'affibloom_table_invalid_order', __( 'Invalid data', 'affibloom' ), array( 'status' => 409 ) ),
-			default           => new WP_Error( 'affibloom_table_product_missing', __( 'That product is no longer in this table. Reload to see the latest version.', 'affibloom' ), array( 'status' => 404 ) ),
-		};
+	private static function refusal( TableChanged|TableInUse|TableRuleBroken|InvalidField $refused ): WP_Error {
+		$failure = Errors::from( $refused );
+		if ( null === $failure ) {
+			return Errors::failed();
+		}
+
+		return new WP_Error( $failure->error_code, $failure->getMessage(), array( 'status' => $failure->status ) + $failure->data );
 	}
 
 	/**
@@ -734,8 +725,8 @@ final class TablesController implements Module {
 	public function create( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		try {
 			$table = $this->tables->create( sanitize_text_field( (string) $request['title'] ), TableStyle::from( (string) $request['style'] ) );
-		} catch ( InvalidField $error ) {
-			return FieldError::from( $error );
+		} catch ( InvalidField $refused ) {
+			return self::refusal( $refused );
 		}
 
 		return new WP_REST_Response(

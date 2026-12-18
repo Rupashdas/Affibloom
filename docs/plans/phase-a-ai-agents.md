@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 61 of 106 built (39 reads, 22 of 67 writes). Next: C.4 (AG37), once C.3 is approved.**
+**Abilities: 65 of 106 built (39 reads, 26 of 67 writes). Next: C.4, AG38.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -783,8 +783,8 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 |---|---|---|---|---|---|
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.2 Products | Done, approved 2026-12-19 | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.3 Groups, fields, views | Done, waiting for approval | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), AG36 fixes (the commit that set this row) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.4 Tables | Not started | 0 of 4 | 0 of 14 | — | — |
+| C.3 Groups, fields, views | Done, approved 2026-12-19 | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), `28945e2` (AG36 fixes), `4567378` (`delete-field` table check, after approval) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.4 Tables | In progress | 1 of 4 (AG37) | 4 of 14 | AG37 (hash in the next commit) | 2,921 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
 | C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
 | C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
@@ -1210,7 +1210,7 @@ All are P.
 
 ## Task AG37: Table lifecycle — `create-table`, `update-table`, `clone-table`, `delete-table`
 
-- [ ] Done
+- [x] Done
 
 **Files:** `TablesController` (create, update, clone, delete keep their code; the `write()` map moves to `Errors::from`); `Definitions/TableAbilities.php`; tests `TablesControllerWriteTest` (characterization), `TableWriteAbilitiesTest`.
 
@@ -1221,6 +1221,8 @@ All are P.
 - `update-table`: W I. `id`, `revision`, any of `title`, `style`, `theme` (enum of `TableTheme`), `show_headers`, `show_field_name`. Output: the settings and `revision`.
 - `clone-table`: W. `id`. Output: `id` (title gets " - Copy").
 - `delete-table`: D (permanent). `id`, `confirm`. 409 `affibloom_table_in_use`.
+
+**As built (differences from the text above):** the four abilities sit with the reads in `Definitions/TableAbilities.php`, which now also takes a `TableService` closure (`AbilityCatalogFactory` has a new `table_service` argument). The revision rule is one class, `src/Interface/Abilities/TableRevision.php`: `TableRevision::write( TableService $tables, int $id, Closure $write ): Table` runs a `fn(): ?Table` service call, answers the saved table, and on `TableChanged` throws 409 `affibloom_table_changed` with the table's current `revision` in `data` (404 `affibloom_table_not_found` when the table is gone by then, or when the write answers null); `TableRevision::input()` is the `revision` input property; `TableRevision::gone()` is the 404. AG38 to AG40 reuse it. `create-table` requires `title`; `style` is optional and defaults to column, as REST does. A title is capped at 10,000 characters: neither the screen nor REST caps it, and the post's title column holds 65,535 bytes at most five bytes a character. `update-table` with no setting sent is refused with 400 `affibloom_invalid_input` and writes nothing (REST would only move the revision); a stale revision is judged before the title is checked. `clone-table` and `delete-table` answer an unknown table with the abilities' 404 sentence "That table does not exist.", where REST says "Table is not found". `delete-table` answers its `id`. `TablesController` now takes its refusals (`TableChanged`, `TableInUse`, `TableRuleBroken`, `InvalidField`) from `Errors::from`, and its own `broken()` map is gone; its answers are pinned unchanged by `TablesControllerWriteTest`, and `ErrorsTest` pins each rule's code, status and words in place of comparing with `broken()`.
 
 **Commit:** "Let AI agents create, change, copy and delete tables"
 

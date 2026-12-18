@@ -31,7 +31,6 @@ use Affibloom\Interface\Messages;
 use Affibloom\Interface\Rest\AmazonController;
 use Affibloom\Interface\Rest\FieldError;
 use Affibloom\Interface\Rest\ProductsController;
-use Affibloom\Interface\Rest\TablesController;
 use Affibloom\Tests\Unit\TestCase;
 use InvalidArgumentException;
 use ReflectionMethod;
@@ -188,23 +187,33 @@ final class ErrorsTest extends TestCase {
 	}
 
 	/**
-	 * @return array<string, array{string}>
+	 * What TablesController answers for each broken rule, which it takes from this map since Task AG37 (pinned through its routes by TablesControllerWriteTest).
+	 *
+	 * @return array<string, array{string, string, int, string}>
 	 */
 	public static function table_rules(): array {
-		$rules = array( 'product_exists', 'product_invalid', 'group_invalid', 'no_products', 'empty_group', 'field_exists', 'field_invalid', 'group_missing', 'field_missing', 'cell_missing', 'invalid_order', 'product_missing' );
-
-		return array_combine( $rules, array_map( static fn( string $rule ): array => array( $rule ), $rules ) );
+		return array(
+			'product_exists'  => array( 'product_exists', 'affibloom_table_product_exists', 409, 'This product already exists, please select another product' ),
+			'product_invalid' => array( 'product_invalid', 'affibloom_table_product_invalid', 422, 'That product does not exist.' ),
+			'group_invalid'   => array( 'group_invalid', 'affibloom_table_group_invalid', 422, 'That group does not exist.' ),
+			'no_products'     => array( 'no_products', 'affibloom_table_no_products', 409, 'Please add a Product before adding a field' ),
+			'empty_group'     => array( 'empty_group', 'affibloom_table_empty_group', 409, 'Please add a Field to the empty column before adding another' ),
+			'field_exists'    => array( 'field_exists', 'affibloom_table_field_exists', 409, 'This field already exists, please select another field' ),
+			'field_invalid'   => array( 'field_invalid', 'affibloom_table_field_invalid', 422, 'That field does not exist.' ),
+			'group_missing'   => array( 'group_missing', 'affibloom_table_field_missing', 404, 'That field is no longer in this table. Reload to see the latest version.' ),
+			'field_missing'   => array( 'field_missing', 'affibloom_table_field_missing', 404, 'That field is no longer in this table. Reload to see the latest version.' ),
+			'cell_missing'    => array( 'cell_missing', 'affibloom_table_cell_missing', 404, 'Unexpected error. Please contact your developer' ),
+			'invalid_order'   => array( 'invalid_order', 'affibloom_table_invalid_order', 409, 'Invalid data' ),
+			'product_missing' => array( 'product_missing', 'affibloom_table_product_missing', 404, 'That product is no longer in this table. Reload to see the latest version.' ),
+		);
 	}
 
 	/**
 	 * @dataProvider table_rules
 	 */
-	public function test_a_broken_table_rule_is_what_the_tables_controller_answers( string $rule ): void {
-		$expected = ( new ReflectionMethod( TablesController::class, 'broken' ) )->invoke( null, $rule );
-
-		$this->assertSameAnswer( $expected, Errors::from( new TableRuleBroken( $rule ) ) );
+	public function test_a_broken_table_rule_is_the_answer_the_tables_controller_gives( string $rule, string $code, int $status, string $message ): void {
+		$this->assertSameAnswer( new WP_Error( $code, $message, array( 'status' => $status ) ), Errors::from( new TableRuleBroken( $rule ) ) );
 	}
-
 	public function test_a_bulk_add_already_running_is_the_409_of_the_bulk_add_controller(): void {
 		$this->assertSameAnswer( new WP_Error( 'affibloom_bulk_running', Messages::for_reason( 'bulk_running' ), array( 'status' => 409 ) ), Errors::from( new BulkAddRunning() ) ); // BulkAddController::start().
 	}

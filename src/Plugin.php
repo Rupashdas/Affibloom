@@ -1114,6 +1114,7 @@ final class Plugin {
 					csv_builder: fn(): CsvBuilder => $this->csv_builder(),
 					table_data: fn(): TableData => $this->table_data(),
 					table_preview: static fn(): TablePreview => $table_preview,
+					table_service: fn(): TableService => $this->table_service(),
 					location_preview: static fn(): LocationPreviewBuilder => $location_preview,
 					opportunities: fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ),
 					posts_using: static fn(): PostsUsingAffibloom => $posts_using,
