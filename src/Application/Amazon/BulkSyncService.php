@@ -158,11 +158,13 @@ final class BulkSyncService {
 	 * What status() answers, without waking the job: a read that schedules, writes and asks nothing (Phase A: the
 	 * get-amazon-status ability).
 	 *
+	 * @param list<int>|null $pending The pending products when the caller already read them; read here otherwise.
 	 * @return array{running: bool, percent: int, total: int, counts: array{succeeded: int, skipped: int, failed: int}, failures: list<array{id: int, reason: string}>, completed: bool, pending: int}
 	 */
-	public function peek(): array {
-		$run     = $this->runs->get();
-		$running = null !== $run && $run->is_running( (int) ( $this->clock )() );
+	public function peek( ?array $pending = null ): array {
+		$pending ??= $this->pending->ids();
+		$run       = $this->runs->get();
+		$running   = null !== $run && $run->is_running( (int) ( $this->clock )() );
 
 		return array(
 			'running'   => $running,
@@ -175,17 +177,18 @@ final class BulkSyncService {
 			) : $run->counts,
 			'failures'  => null === $run ? array() : $run->failures,
 			'completed' => null !== $run && '' !== $run->completed_at,
-			'pending'   => count( $this->pending->ids() ),
+			'pending'   => count( $pending ),
 		);
 	}
 
 	/**
 	 * Whether this person hid the banner for the pending set as it stands now (false when nothing is pending). A read.
 	 *
-	 * @param int $user The person's user ID.
+	 * @param int            $user    The person's user ID.
+	 * @param list<int>|null $pending The pending products when the caller already read them; read here otherwise.
 	 */
-	public function dismissed( int $user ): bool {
-		$ids = $this->pending->ids();
+	public function dismissed( int $user, ?array $pending = null ): bool {
+		$ids = $pending ?? $this->pending->ids();
 
 		return array() !== $ids && $this->dismissals->get( $user ) === self::fingerprint( $ids );
 	}

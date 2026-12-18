@@ -11,6 +11,7 @@ namespace Affibloom\Interface\Admin;
 
 use Affibloom\Application\Icons\IconService;
 use Affibloom\Domain\Icons\Icon;
+use Affibloom\Domain\Icons\IconSet;
 use Affibloom\Domain\Icons\IconText;
 
 /**
@@ -47,24 +48,45 @@ final class IconChoices {
 	 */
 	public function rows(): array {
 		if ( null === $this->rows ) {
-			$this->rows = array();
-			$uploads    = wp_get_upload_dir();
-			foreach ( $this->icons->all()->all() as $icon ) {
-				$src          = $icon->attachment > 0 ? (string) wp_get_attachment_url( $icon->attachment ) : '';
-				$src          = '' !== $src ? $src : ( 1 === preg_match( '#^https?://#i', $icon->url ) ? $icon->url : home_url( '/' . ltrim( $icon->url, '/' ) ) );
-				$file         = $icon->attachment > 0 ? (string) get_attached_file( $icon->attachment ) : '';
-				$file         = '' !== $file ? $file : self::upload_file( $src, $uploads['baseurl'], $uploads['basedir'] );
-				$this->rows[] = array(
-					'icon'    => $icon,
-					'src'     => $src,
-					'missing' => '' !== $file && ! file_exists( $file ),
-				);
-			}
+			$this->rows = $this->rows_of( $this->icons->all() );
 		}
 
 		return $this->rows;
 	}
 
+	/**
+	 * The same rows as rows(), for a read that must not write: a site with no stored set answers the icons its CSS defines
+	 * and keeps nothing (IconService::peek). Built every call.
+	 *
+	 * @return list<IconRow>
+	 */
+	public function peek_rows(): array {
+		return $this->rows_of( $this->icons->peek() );
+	}
+
+	/**
+	 * The rows of a set.
+	 *
+	 * @param IconSet $set The set.
+	 * @return list<IconRow>
+	 */
+	private function rows_of( IconSet $set ): array {
+		$rows    = array();
+		$uploads = wp_get_upload_dir();
+		foreach ( $set->all() as $icon ) {
+			$src    = $icon->attachment > 0 ? (string) wp_get_attachment_url( $icon->attachment ) : '';
+			$src    = '' !== $src ? $src : ( 1 === preg_match( '#^https?://#i', $icon->url ) ? $icon->url : home_url( '/' . ltrim( $icon->url, '/' ) ) );
+			$file   = $icon->attachment > 0 ? (string) get_attached_file( $icon->attachment ) : '';
+			$file   = '' !== $file ? $file : self::upload_file( $src, $uploads['baseurl'], $uploads['basedir'] );
+			$rows[] = array(
+				'icon'    => $icon,
+				'src'     => $src,
+				'missing' => '' !== $file && ! file_exists( $file ),
+			);
+		}
+
+		return $rows;
+	}
 	/**
 	 * Each icon's picture by its class, leaving out pictures that are missing: how the table builder draws a badge or a
 	 * button with its icon (F25, deviation 151).

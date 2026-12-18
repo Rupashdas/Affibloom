@@ -51,6 +51,14 @@ final class IconService {
 	}
 
 	/**
+	 * The icon set as all() answers it, for a read that must not write (the list-icons ability): the stored set, or on a
+	 * site that has none yet the icons its CSS defines, which are not stored and not kept for later.
+	 */
+	public function peek(): IconSet {
+		return $this->set ?? $this->icons->load() ?? new IconSet( $this->site->found() );
+	}
+
+	/**
 	 * Adds an icon at the end of the set; returns it.
 	 *
 	 * @param string $name       1-40 characters.

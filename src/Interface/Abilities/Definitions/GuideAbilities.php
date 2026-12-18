@@ -47,11 +47,12 @@ final class GuideAbilities implements AbilityDefinitions {
 	}
 
 	/**
-	 * The guide's text; empty when the file cannot be read.
+	 * The guide's text; empty (no warning) when the file is missing or cannot be read.
 	 */
 	private function text(): string {
 		if ( null === $this->text ) {
-			$read       = @file_get_contents( ( $this->path )() ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file in the plugin's own folder, never a URL; a missing file answers empty text.
+			$path       = ( $this->path )();
+			$read       = is_file( $path ) && is_readable( $path ) ? file_get_contents( $path ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file in the plugin's own folder, never a URL.
 			$this->text = is_string( $read ) ? $read : '';
 		}
 

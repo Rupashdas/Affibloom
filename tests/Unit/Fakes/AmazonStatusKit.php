@@ -37,7 +37,10 @@ final class AmazonStatusKit {
 	public FakeAmazonCatalog $amazon;
 
 	/** @var list<int> */
-	public array $pending       = array();
+	public array $pending = array();
+
+	/** How many times the pending set was read. */
+	public int $pending_reads   = 0;
 	public ?BulkSyncRun $run    = null;
 	public ?RefreshRun $refresh = null;
 
@@ -68,6 +71,8 @@ final class AmazonStatusKit {
 		$pending = new class( $kit ) implements PendingAmazonSync {
 			public function __construct( private AmazonStatusKit $kit ) {}
 			public function ids( int $limit = 0 ): array {
+				++$this->kit->pending_reads;
+
 				return $limit > 0 ? array_slice( $this->kit->pending, 0, $limit ) : $this->kit->pending;
 			}
 		};

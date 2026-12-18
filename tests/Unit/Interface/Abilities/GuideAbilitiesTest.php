@@ -118,6 +118,23 @@ final class GuideAbilitiesTest extends TestCase {
 		$this->assertSame( array(), $ability->input_schema['properties'] ?? array() );
 	}
 
+	public function test_a_missing_file_answers_an_empty_text_without_raising_anything(): void {
+		$raised = array();
+		set_error_handler(
+			static function ( int $level, string $message ) use ( &$raised ): bool {
+				$raised[] = $message;
+
+				return true;
+			}
+		);
+		$run    = ( new GuideAbilities( static fn(): string => self::ROOT . 'src/Interface/Abilities/no-such-guide.md' ) )->abilities()[0]->execute;
+		$answer = $run( array() );
+		restore_error_handler();
+
+		$this->assertSame( array( 'text' => '' ), $answer );
+		$this->assertSame( array(), $raised, 'no warning, not even a silenced one' );
+	}
+
 	public function test_the_file_is_read_once_a_request(): void {
 		$calls   = 0;
 		$ability = ( new GuideAbilities(

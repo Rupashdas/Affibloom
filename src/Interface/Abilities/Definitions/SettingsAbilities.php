@@ -38,8 +38,8 @@ use Closure;
  * Reading the Settings screens and what sits beside them (Phase A design 5.7, 5.8; Tasks AG22 to AG24): `get-settings` answers every field of a tab with its
  * value, its default and what it accepts, `get-display-settings` answers how each display type looks, and `preview-display`
  * draws a sample of a display type with values not saved yet; `list-icons`, `get-link-index-status` and `get-logs` answer
- * the button icons, the Link Index card's figures and the end of a log (cleaned of secrets by LogReader). All six read the stored options only: they write nothing,
- * wake no job and ask no network. A field is answered only if the screen's own field
+ * the button icons, the Link Index card's figures and the end of a log (cleaned of secrets by LogReader and Redactor). All six read the stored options only: they write nothing
+ * (`list-icons` answers the icons found in the site's CSS without storing them, where the Display tab would store them), wake no job and ask no network. A field is answered only if the screen's own field
  * list holds it; the Amazon credentials live outside that list and are never read here, and a field that is named like a
  * secret would answer only whether it is set.
  */
@@ -307,7 +307,7 @@ final class SettingsAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/get-display-settings',
 			__( 'Read how Affibloom displays look', 'affibloom' ),
-			__( 'Reads Settings → Display: display, the grid\'s column count (columns, site-wide) and, for each display type (single, grid, list), its theme, palette (colours and button labels), elements (which parts show; price is left out until the type is saved with it, and then follows show_price below), density (preset and values), and layout (desktop values, and mobile overrides when set); and settings, the display tab\'s own fields as plain values (disclosure_text, show_price, show_disclosure, show_disclosure_grid, show_disclosure_table, link_from_display_title, keep_site_stripe_ui, custom_css). Read-only: nothing is saved.', 'affibloom' ),
+			__( 'Reads Settings → Display: display, the grid\'s column count (columns, site-wide) and, for each display type (single, grid, list), its theme, palette (colours and button labels), elements (which parts show; price is left out until the type is saved with it, and then follows show_price below), density (preset and values), and layout (the desktop values as plain keys, and a mobile object of the phone overrides when set; preview-display takes this differently, as layout.desktop and layout.phone); and settings, the display tab\'s own fields as plain values (disclosure_text, show_price, show_disclosure, show_disclosure_grid, show_disclosure_table, link_from_display_title, keep_site_stripe_ui, custom_css). Read-only: nothing is saved.', 'affibloom' ),
 			Category::Settings,
 			Toolset::Admin,
 			Annotations::read(),
@@ -472,7 +472,7 @@ final class SettingsAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/preview-display',
 			__( 'Preview a display with unsaved values', 'affibloom' ),
-			__( 'Draws the sample box (single), grid or list of Settings → Display as readers would see it, with display and settings values that are not saved. type chooses what is drawn (default single). display holds the values to try for that type (theme, columns, palette, elements, density, layout); settings holds the grid\'s disclosure (disclosure_text, show_disclosure_grid). A value or switch left out stays as saved, so name only what you want to see changed. The samples are the plugin\'s own three books, so it works on a site with no products and asks no website. Answers html, the stylesheet addresses (styles), the phone script address (script) and the :root CSS (root) a page needs to show the html. Read-only: nothing is saved, and the site\'s settings are the same afterwards. Use get-display-settings for what is saved.', 'affibloom' ),
+			__( 'Draws the sample box (single), grid or list of Settings → Display as readers would see it, with display and settings values that are not saved. type chooses what is drawn (default single). display holds the values to try for that type (theme, columns, palette, elements, density, layout); settings holds the grid\'s disclosure (disclosure_text, show_disclosure_grid). A value or switch left out stays as saved, so name only what you want to see changed. The samples are the plugin\'s own three books, so it works on a site with no products and asks no website. Answers html, the stylesheet addresses (styles), the phone script address (script) and the :root CSS (root) a page needs to show the html. Read-only: nothing is saved, and the site\'s settings are the same afterwards. Use get-display-settings for what is saved; note that its layout holds the desktop keys directly with phone overrides under mobile, while display.layout here takes desktop and phone objects.', 'affibloom' ),
 			Category::Settings,
 			Toolset::Admin,
 			Annotations::read(),
@@ -536,7 +536,7 @@ final class SettingsAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/list-icons',
 			__( 'List the button icons', 'affibloom' ),
-			__( 'Lists the button icons a display or table can use (Settings → Display, Button icons): class (what a button text names, in <span class="…"></span>), name, src (the picture\'s web address), imported (true when the site\'s own CSS draws it) and missing (true when the picture\'s file is not on the site). Read-only. The first read on a site stores the icon set found in its CSS, as the Display tab does.', 'affibloom' ),
+			__( 'Lists the button icons a display or table can use (Settings → Display, Button icons): class (what a button text names, in <span class="…"></span>), name, src (the picture\'s web address), imported (true when the site\'s own CSS draws it) and missing (true when the picture\'s file is not on the site). Read-only: on a site that has not stored its icon set yet (the Display tab stores it the first time it is opened) the icons found in the site\'s CSS are answered and nothing is stored.', 'affibloom' ),
 			Category::Settings,
 			Toolset::Admin,
 			Annotations::read(),
@@ -568,7 +568,7 @@ final class SettingsAbilities implements AbilityDefinitions {
 			Permissions::settings(),
 			function (): array {
 				$icons = array();
-				foreach ( ( $this->icons )()->rows() as $row ) {
+				foreach ( ( $this->icons )()->peek_rows() as $row ) {
 					$icons[] = array(
 						'class'    => $row['icon']->css_class,
 						'name'     => $row['icon']->name,
@@ -636,7 +636,7 @@ final class SettingsAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/get-logs',
 			__( 'Read the Affibloom logs', 'affibloom' ),
-			__( 'Reads the end of the newest log of one type (Settings → Logs), newest line first: lines, total (lines in the part of the file that is read: its last megabyte), has_more (more lines follow at offset + lines) and logging_enabled (whether Enable Logs is on; the agent log is written either way). type is one of link_database, amazon, amazon_api_error, url_issue_check, duplicated_slug, sql_errors or agent. lines is 1 to 200 (default 50); offset skips the newest lines. Each line has whitespace collapsed, anything that looks like a secret replaced by [redacted] (values after secret=, token=, key=, password=, signature= and X-Amz-* parameters, Authorization and X-Api-Key headers, access key ids, long keys and hashes, email addresses) and is cut at 2,000 characters. Only Affibloom\'s own log files are read. Read-only.', 'affibloom' ),
+			__( 'Reads the end of the newest log of one type (Settings → Logs), newest line first: lines, total (lines in the part of the file that is read: its last megabyte), has_more (more lines follow at offset + lines and that offset is one this ability takes: only the newest 1 MiB of the file and at most the newest 10,000 lines of it can be reached, so has_more is false at the end of that window) and logging_enabled (whether Enable Logs is on; the agent log is written either way). type is one of link_database, amazon, amazon_api_error, url_issue_check, duplicated_slug, sql_errors or agent. lines is 1 to 200 (default 50); offset skips the newest lines. Each line has whitespace collapsed, anything that looks like a secret replaced by [redacted] (the value after a name such as secret, token, key, password, pass, nonce, sid, session, sig, hash, code, otp or cookie, as name=value, name: value, JSON or a URL parameter, and X-Amz-* parameters; Authorization, Cookie and X-Api-Key headers; bearer tokens; password hashes; every quoted value in a sql_errors line; serialized secrets; access key ids; long keys and hashes; email addresses; IP addresses) and is cut at 2,000 characters. Only Affibloom\'s own log files are read. Read-only.', 'affibloom' ),
 			Category::Settings,
 			Toolset::Admin,
 			Annotations::read(),
@@ -659,7 +659,7 @@ final class SettingsAbilities implements AbilityDefinitions {
 					'offset' => array(
 						'type'        => 'integer',
 						'minimum'     => 0,
-						'maximum'     => 10000,
+						'maximum'     => LogReader::MAX_OFFSET,
 						'default'     => 0,
 						'description' => __( 'How many of the newest lines to skip.', 'affibloom' ),
 					),

@@ -28,24 +28,14 @@ final class LogReader {
 	/** The most bytes read from the end of a file; `total` counts the lines inside it. */
 	public const WINDOW = 1048576;
 
+	/** The most lines a caller can skip: the paging ceiling, so has_more is true only while the next page can be asked for. */
+	public const MAX_OFFSET = 10000;
+
 	/** The most characters of one line. */
 	public const LINE_LIMIT = 2000;
 
-	/** What replaces a secret. */
-	private const MASK = '[redacted]';
-
 	/** The first line of every log file (see FileLog). */
 	private const GUARD = '<?php exit; ?>';
-
-	/**
-	 * A name that holds a secret, then = or :, then its value (also as JSON: "password":"x"). Names are matched inside
-	 * longer ones (access_token, client_secret, api-key, credential_id) and the X-Amz-* query parameters; the value runs to
-	 * a space, &, ; , quote or bracket, or to the closing quote of a quoted one.
-	 */
-	private const NAMED = '/((?:[\w.-]*(?:secret|token|key|passw(?:or)?d|pwd|signature|credential|auth)[\w.-]*|X-Amz-[\w-]+))(["\']?\s*[=:]\s*)("[^"]*"|\'[^\']*\'|[^\s&;,"\')\]}]+)/i';
-
-	/** A header whose whole value is a secret (a scheme and a token, so the rest of the line goes). */
-	private const HEADER = '/\b((?:Proxy-)?Authorization|X-Api-Key|Cookie|Set-Cookie)(\s*:\s*)[^\r\n]*/i';
 
 	/**
 	 * Builds the reader.
@@ -67,51 +57,28 @@ final class LogReader {
 		$skip  = max( 0, $offset );
 		$all   = $this->window( $this->files->newest_file( $type ) );
 		$total = count( $all );
+		$sql   = LogType::SqlErrors === $type;
 
 		return array(
-			'lines'    => array_map( array( self::class, 'clean' ), array_slice( $all, $skip, $lines ) ),
+			'lines'    => array_map( static fn( string $line ): string => self::clean( $line, $sql ), array_slice( $all, $skip, $lines ) ),
 			'total'    => $total,
-			'has_more' => $skip + $lines < $total,
+			'has_more' => $skip + $lines < $total && $skip + $lines <= self::MAX_OFFSET,
 		);
 	}
 
 	/**
-	 * One line, safe to show an agent: whitespace collapsed (as AgentLog does), secrets masked, length capped.
+	 * One line, safe to show an agent: whitespace collapsed (as AgentLog does), secrets masked by Redactor, length capped.
 	 *
 	 * @param string $line A log line.
+	 * @param bool   $sql  Whether it is a SQL error line.
 	 */
-	public static function clean( string $line ): string {
-		$line = trim( (string) preg_replace( '/\s+/', ' ', $line ) );
-		$line = (string) preg_replace( self::HEADER, '$1$2' . self::MASK, $line );
-		$line = (string) preg_replace( self::NAMED, '$1$2' . self::MASK, $line );
-		// A password in an address: https://user:pass@host.
-		$line = (string) preg_replace( '#(\b[a-z][a-z0-9+.-]*://)[^/\s:@]*:[^/\s@]*@#i', '$1' . self::MASK . '@', $line );
-		$line = (string) preg_replace( '/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i', self::MASK, $line );
-		$line = (string) preg_replace( '/\b(?:AKIA|ASIA|AGPA|AIDA|AROA)[0-9A-Z]{16}\b/', self::MASK, $line );
-		$line = (string) preg_replace_callback( '/[A-Za-z0-9+\/_=-]{32,}/', static fn( array $m ): string => self::blob( $m[0] ) ? self::MASK : $m[0], $line );
+	public static function clean( string $line, bool $sql = false ): string {
+		$line = Redactor::redact( trim( (string) preg_replace( '/\s+/', ' ', $line ) ), $sql );
 		if ( mb_strlen( $line ) > self::LINE_LIMIT ) {
 			$line = mb_substr( $line, 0, self::LINE_LIMIT ) . '…[line cut]';
 		}
 
 		return $line;
-	}
-
-	/**
-	 * Whether a long run of characters is a key or a hash rather than words: hex only; or letters of both cases and a
-	 * digit; or letters and digits with no dash (a slug has dashes and no capitals, a path has slashes of its own).
-	 *
-	 * @param string $run The run, 32 characters or more.
-	 */
-	private static function blob( string $run ): bool {
-		$core = rtrim( $run, '=' );
-		if ( 1 === preg_match( '/^[0-9a-f]+$/i', $core ) ) {
-			return true;
-		}
-		$digit = 1 === preg_match( '/\d/', $core );
-		$upper = 1 === preg_match( '/[A-Z]/', $core );
-		$lower = 1 === preg_match( '/[a-z]/', $core );
-
-		return $digit && ( ( $upper && $lower ) || ( ctype_alnum( $core ) && ( $upper || $lower ) ) );
 	}
 
 	/**

@@ -170,4 +170,68 @@ final class LogReaderTest extends TestCase {
 		self::assertTrue( $answer['has_more'] );
 		self::assertLessThan( 6 * 1024 * 1024, $spent );
 	}
+
+	public function test_a_run_of_letters_a_to_f_is_a_hash_even_with_no_digit(): void {
+		$this->log()->write( LogType::Amazon, 'etag ' . str_repeat( 'cafe', 10 ) . ' end' );
+
+		$line = $this->reader()->tail( LogType::Amazon, 1, 0 )['lines'][0];
+
+		self::assertStringNotContainsString( 'cafecafe', $line );
+		self::assertStringContainsString( '[redacted] end', $line );
+	}
+
+	public function test_has_more_is_false_exactly_when_the_page_reaches_the_oldest_line(): void {
+		foreach ( range( 1, 3 ) as $n ) {
+			$this->log()->write( LogType::Amazon, "line $n" );
+		}
+
+		self::assertFalse( $this->reader()->tail( LogType::Amazon, 3, 0 )['has_more'] );
+		self::assertFalse( $this->reader()->tail( LogType::Amazon, 2, 1 )['has_more'] );
+		self::assertTrue( $this->reader()->tail( LogType::Amazon, 2, 0 )['has_more'] );
+		self::assertTrue( $this->reader()->tail( LogType::Amazon, 1, 1 )['has_more'] );
+		self::assertFalse( $this->reader()->tail( LogType::Amazon, 1, 2 )['has_more'] );
+	}
+
+	public function test_has_more_is_false_when_the_next_page_would_start_past_the_offset_cap(): void {
+		mkdir( $this->dir );
+		file_put_contents( $this->dir . '/2026_12_18_amazon.log.php', "<?php exit; ?>\n" . str_repeat( "x\n", 12000 ) );
+
+		self::assertSame( 12000, $this->reader()->tail( LogType::Amazon, 1, 0 )['total'] );
+		self::assertTrue( $this->reader()->tail( LogType::Amazon, 200, 0 )['has_more'] );
+		self::assertTrue( $this->reader()->tail( LogType::Amazon, 200, 9800 )['has_more'], 'the next page starts at 10,000, the most the ability takes' );
+		self::assertFalse( $this->reader()->tail( LogType::Amazon, 200, 9801 )['has_more'], 'the next page would start at 10,001' );
+		self::assertFalse( $this->reader()->tail( LogType::Amazon, 50, 10000 )['has_more'] );
+	}
+
+	public function test_a_sql_error_line_has_its_quoted_values_masked_and_other_logs_keep_theirs(): void {
+		$line = "Unknown column; query: UPDATE wp_users SET user_login = 'jdoe' WHERE ID = 7";
+		$this->log()->write( LogType::SqlErrors, $line );
+		$this->log()->write( LogType::Amazon, 'Amazon said "rate limited"' );
+
+		self::assertStringNotContainsString( 'jdoe', $this->reader()->tail( LogType::SqlErrors, 1, 0 )['lines'][0] );
+		self::assertStringContainsString( '"rate limited"', $this->reader()->tail( LogType::Amazon, 1, 0 )['lines'][0] );
+	}
+
+	public function test_only_the_last_megabyte_is_read_and_a_line_the_window_cut_in_half_is_dropped(): void {
+		mkdir( $this->dir );
+		$file = $this->dir . '/2026_12_18_amazon.log.php';
+		$row  = str_repeat( 'ab ', 33 );
+		$text = "<?php exit; ?>\n";
+		for ( $n = 1; $n <= 12000; $n++ ) {
+			$text .= sprintf( "%s%05d\n", $row, $n );
+		}
+		file_put_contents( $file, $text );
+		self::assertGreaterThan( LogReader::WINDOW, filesize( $file ) );
+
+		$answer = $this->reader()->tail( LogType::Amazon, 200, 0 );
+		$all    = $this->reader()->tail( LogType::Amazon, 1, 0 );
+
+		// Each line is 105 bytes; a megabyte holds 9986 whole ones and the cut one is not counted.
+		self::assertSame( 9986, $all['total'] );
+		self::assertSame( $row . '12000', $answer['lines'][0] );
+		$last = $this->reader()->tail( LogType::Amazon, 1, 9985 )['lines'][0];
+		self::assertSame( 105, strlen( $last ) + 1 );
+		self::assertSame( $row . '02015', $last );
+		self::assertSame( array(), $this->reader()->tail( LogType::Amazon, 1, 9986 )['lines'] );
+	}
 }

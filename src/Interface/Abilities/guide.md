@@ -18,7 +18,7 @@ Affibloom is a WordPress plugin that manages affiliate links and draws them as b
 
 ## Which ability answers what
 
-Common requests, with the key inputs. Lists answer `{items, total, page, per_page, pages}`.
+Common requests, with the key inputs. Most lists answer `{items, total, page, per_page, pages}`; three do not: `list-saved-views` answers `{views}`, `list-jobs` answers `{count, jobs}` and `list-icons` answers `{icons}`. `list-products` and `list-link-issues` add their own fields (counts, filter) to that shape.
 
 - **Find a product**: `affibloom/list-products` with `search` (also `group`, `filter` of broken-links, out-of-stock or opportunities, `orderby`, `page`, `per_page`).
 - **Show product X in full**: `affibloom/get-product` with exactly one of `id`, `url`, `slug` or `asin` (with an optional two-letter `country`).
@@ -26,7 +26,7 @@ Common requests, with the key inputs. Lists answer `{items, total, page, per_pag
 - **Where is product X used**: `affibloom/list-product-locations` with the product `id`; `affibloom/preview-location` with a location `id` from that list; `affibloom/get-click-report` with `product_ids` or `location_ids` for clicks.
 - **Where is a group, field or table used**: `affibloom/list-groups` then `affibloom/get-group` (`id`); `affibloom/list-fields` then `affibloom/get-field` (`id`); `affibloom/list-tables`, `affibloom/get-table` (`id`) and `affibloom/list-table-locations` (`id`).
 - **Which posts use Affibloom at all**: `affibloom/list-posts-using-affibloom`.
-- **Render a box for product X**: `affibloom/render-display` with `shortcode`, or with `block` (`type`, `productId`, `groupId`, `tableId`, `overrides`). To try changes that are not saved: `affibloom/preview-product` (`id` plus the fields to try) or `affibloom/preview-table` (`id`).
+- **Render a box for product X**: `affibloom/render-display` with `shortcode`, or with `block` (`type`, `productId`, `groupId`, `tableId`, `overrides`). To try changes that are not saved: `affibloom/preview-product` (`id` plus the fields to try). `affibloom/preview-table` (`id`) draws a saved table as readers see it; it takes no unsaved changes.
 - **Build a shortcode**: read `affibloom/shortcode-reference` (every attribute and kind), then `affibloom/build-shortcode` with `kind`, a target (`product`, `group` slug or `table`) and `attributes`. It answers the shortcode text and the block markup, and nothing is saved. To read one: `affibloom/parse-shortcode` with `text`.
 - **What the review schema says**: `affibloom/get-schema-preview` with `product` (and `post`).
 - **What does this cloaked link do**: `affibloom/resolve-cloaked-link` with exactly one of `url` or `slug` (optionally `query`). It follows nothing and requests nothing.
@@ -34,7 +34,7 @@ Common requests, with the key inputs. Lists answer `{items, total, page, per_pag
 - **Inspect a post's links**: `affibloom/inspect-post-links` with the `post` id: each link as printed, the product it is tied to, and what Affibloom changes in the content.
 - **Opportunities**: `affibloom/list-opportunities` with `kind` of links, domains, domain_links, content or post_links (10 a page).
 - **Export my products or issues**: `affibloom/export-data` with `dataset` (products, broken-links, out-of-stock or content-opportunities), `format` of json or csv, and `page`.
-- **What are my settings**: `affibloom/get-settings` (`tab` of general, display or amazon); `affibloom/get-display-settings`; `affibloom/preview-display` to draw sample boxes with unsaved values; `affibloom/list-icons` for button icons; `affibloom/list-saved-views` for the Dashboard views you have saved.
+- **What are my settings**: `affibloom/get-settings` (`tab` of general, display or amazon); `affibloom/get-display-settings` (its `layout` holds the desktop keys directly and the phone overrides under `mobile`); `affibloom/preview-display` to draw sample boxes with unsaved values (it takes `layout.desktop` and `layout.phone` instead, so do not send `get-display-settings`'s layout back as it is); `affibloom/list-icons` for button icons; `affibloom/list-saved-views` for the Dashboard views you have saved.
 - **How is Amazon connected**: `affibloom/get-amazon-status` (credentials state, stores, quota left, bulk sync).
 - **How is the link index doing**: `affibloom/get-link-index-status`.
 - **Is Affibloom healthy**: `affibloom/get-system-status`; start here when something seems wrong.
@@ -44,11 +44,21 @@ Common requests, with the key inputs. Lists answer `{items, total, page, per_pag
 
 This part of Affibloom is read-only. You cannot create, change, retire or delete a product, group, field or table, save settings, dismiss an opportunity, connect Amazon, look up an Amazon item, start a sync, refresh prices, rebuild the link index, or put a display into a post. Writes come in a later version. `build-shortcode` only writes text; put the shortcode or block markup into a post with WordPress's own tools, and tell the person what you did. Do not guess that an ability exists: use only the ones named here.
 
+## Who may call what
+
+Rights: **P** is the right to manage products, **S** the right to manage settings, **IB** the right to insert boxes (the edit-posts right authors hold). An administrator holds all three. Each ability is in exactly one line.
+
+- **P**: `affibloom/list-products`, `affibloom/get-product`, `affibloom/list-product-locations`, `affibloom/get-bulk-add-status`, `affibloom/preview-product`, `affibloom/preview-location`, `affibloom/get-dashboard-summary`, `affibloom/get-click-report`, `affibloom/list-saved-views`, `affibloom/list-jobs`, `affibloom/list-link-issues`, `affibloom/export-data`, `affibloom/list-fields`, `affibloom/get-field`, `affibloom/get-group`, `affibloom/get-table`, `affibloom/list-table-locations`, `affibloom/preview-table`, `affibloom/list-opportunities`, `affibloom/list-posts-using-affibloom`, `affibloom/resolve-cloaked-link`, `affibloom/detect-affiliate-network`, `affibloom/inspect-post-links`, `affibloom/get-amazon-status`.
+- **S**: `affibloom/get-settings`, `affibloom/get-display-settings`, `affibloom/preview-display`, `affibloom/list-icons`, `affibloom/get-link-index-status`, `affibloom/get-logs`, `affibloom/get-system-status`.
+- **IB**: `affibloom/guide`, `affibloom/shortcode-reference`, `affibloom/build-shortcode`, `affibloom/parse-shortcode`, `affibloom/render-display`, `affibloom/get-schema-preview`, `affibloom/list-groups`.
+- **P or IB**: `affibloom/list-tables`.
+- **edit_post**: some abilities also need the right to edit the post you name, as well as the right above: `affibloom/render-display` with `post_id`, `affibloom/get-schema-preview` with `post`, and `affibloom/inspect-post-links` (always, for its `post`; a user who cannot edit it gets a 403).
+
 ## Rules you will meet
 
 - **Agent access**: when the AI Agents switch is off, every ability is refused. Ask the person to turn it on rather than looking for another way in.
-- **Permissions**: each ability checks what the acting user may do. Reading the library, reports, settings and logs needs the right to manage products or settings. Building and drawing displays only needs the right to insert boxes. A refusal is final for that user.
+- **Permissions**: each ability checks what the acting user may do; see the next section for which ability needs which right. A 403 is final for that user and that input: asking again, or by another ability, will not change it. Tell the person which right is missing; they can change it in Settings, Permissions, or run you as a user who holds it.
 - **Posts you cannot read are hidden**: drafts and private posts appear only if the acting user may read them. In location lists such a post keeps its row but loses its title and addresses, or is left out with the counts kept.
 - **Paging**: lists take `page` from 1 and, where they allow it, `per_page` from 1 to 50 (never more than 50). Some lists have a fixed size and report it (10 for opportunities, product locations, group members and field products, 6 for table places). Ask for the next page rather than a larger one.
-- **Reads are quiet**: a read never starts a job, sends a request to Amazon or any other site, or spends quota.
+- **Reads are quiet**: a read never starts a job, sends a request to Amazon or any other site, or spends quota, and saves no setting. One exception remains: `get-product`, `list-product-locations` and `preview-product` rename a product that is called "Amazon" to the name stored from Amazon, as opening that product in the admin does. `list-icons` stores nothing; the Display tab stores the icon set the first time it is opened.
 - **Errors**: a bad input is a 400 that says which input; a thing that does not exist is a 404; a refusal is a 403. Read the message and fix the input.

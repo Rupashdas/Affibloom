@@ -125,6 +125,27 @@ final class AmazonAbilitiesTest extends TestCase {
 		$this->assertStringContainsString( '"partner_tag":"shop-20"', $json, 'the Partner tag is public in every affiliate link' );
 	}
 
+	public function test_the_pending_set_is_read_once_a_call(): void {
+		$this->kit->pending = array( 1, 2, 3 );
+
+		$answer = $this->run_ability();
+
+		$this->assertSame( 3, $answer['bulk_sync']['pending_count'] );
+		$this->assertSame( array( 1, 2, 3 ), $answer['bulk_sync']['pending_ids'] );
+		$this->assertSame( 1, $this->kit->pending_reads );
+	}
+
+	public function test_a_refusal_has_every_secret_shape_taken_out_not_only_the_stored_values(): void {
+		$this->kit->credentials->refusal = new Refusal( 'Denied for client_secret=abc123def token: xyz789 from 203.0.113.9 as $P$Bx7Qm2LkVn9RtYw4ZpCaEb3HfJd6Gs1 Bearer qwe.rty', '2026-12-01 10:00:00' );
+
+		$json = (string) wp_json_encode_for_test( $this->run_ability() );
+
+		foreach ( array( 'abc123def', 'xyz789', '203.0.113.9', 'x7Qm2Lk', 'qwe.rty' ) as $gone ) {
+			$this->assertStringNotContainsString( $gone, $json, $gone );
+		}
+		$this->assertStringContainsString( 'Denied for', $json );
+	}
+
 	public function test_nothing_is_set_when_nothing_is_stored(): void {
 		$this->kit = new AmazonStatusKit();
 

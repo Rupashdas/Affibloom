@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Application\Amazon;
 
+use Affibloom\Application\Logs\Redactor;
 use Affibloom\Application\Monetize\AmazonImportStatusService;
 use Affibloom\Domain\Amazon\Marketplace;
 
@@ -55,7 +56,8 @@ final class AmazonStatus {
 	 */
 	public function read( int $user ): array {
 		$stored = $this->credentials->stored();
-		$sync   = self::sync_answer( $this->sync->peek() );
+		$ids    = $this->sync->pending_ids();
+		$sync   = self::sync_answer( $this->sync->peek( $ids ) );
 		$count  = $sync['pending'];
 		unset( $sync['pending'] );
 		$countries = array();
@@ -81,8 +83,8 @@ final class AmazonStatus {
 			'quota_reserve'    => GuardedCatalog::RESERVE,
 			'bulk_sync'        => $sync + array(
 				'pending_count'   => $count,
-				'pending_ids'     => array_slice( $this->sync->pending_ids(), 0, self::PENDING_IDS_LIMIT ),
-				'dismissed_by_me' => $this->sync->dismissed( $user ),
+				'pending_ids'     => array_slice( $ids, 0, self::PENDING_IDS_LIMIT ),
+				'dismissed_by_me' => $this->sync->dismissed( $user, $ids ),
 			),
 			'import'           => $this->import->status()->to_array(),
 			'price_refresh'    => $this->refresh->status(),
@@ -130,8 +132,8 @@ final class AmazonStatus {
 	}
 
 	/**
-	 * Why and when Amazon refused the credentials: Amazon's own words, cut, with the stored values taken out should it
-	 * have echoed them.
+	 * Why and when Amazon refused the credentials: Amazon's own words, with the stored values taken out should it have echoed
+	 * them, then anything else that looks like a secret (Redactor), then cut.
 	 *
 	 * @param list<string> $secrets The stored credential values.
 	 * @return array{reason: string, at: string}|null
@@ -144,9 +146,10 @@ final class AmazonStatus {
 		$reason = $refusal->reason;
 		foreach ( $secrets as $secret ) {
 			if ( '' !== $secret ) {
-				$reason = str_replace( $secret, '[redacted]', $reason );
+				$reason = str_replace( $secret, Redactor::MASK, $reason );
 			}
 		}
+		$reason = Redactor::redact( $reason );
 
 		return array(
 			'reason' => mb_substr( $reason, 0, self::REFUSAL_LIMIT ),

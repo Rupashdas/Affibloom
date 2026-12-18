@@ -47,6 +47,17 @@ final class IconServiceTest extends TestCase {
 		self::assertNotNull( $this->repo->load() );
 	}
 
+	public function test_peeking_answers_the_set_without_storing_it(): void {
+		$service = $this->service();
+
+		self::assertSame( 'medal-icon', $service->peek()->all()[0]->css_class );
+		self::assertNull( $this->repo->load(), 'a read does not store the set' );
+
+		$service->all();
+		$this->repo->stored = new IconSet( array( Icon::imported( 'kept-icon', '/k.svg', 0 ) ) );
+		self::assertSame( 'kept-icon', $this->service()->peek()->all()[0]->css_class, 'a stored set is what is answered' );
+	}
+
 	public function test_an_added_and_removed_icon_is_stored(): void {
 		$service = $this->service();
 
