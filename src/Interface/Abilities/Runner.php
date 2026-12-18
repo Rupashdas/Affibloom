@@ -24,7 +24,7 @@ final class Runner {
 	 * Builds the runner.
 	 *
 	 * @param AgentLog                    $log        Where each outcome is recorded.
-	 * @param (Closure(): RateGuard)|null $rate_guard Builds the quota and job-slot guard when a quota-spending ability runs (so listing builds nothing); null refuses every quota-spending ability (503).
+	 * @param (Closure(): RateGuard)|null $rate_guard Builds the rate-limit, quota and job-slot guard when an `open_world` ability runs (so listing builds nothing); null refuses every `open_world` ability (503).
 	 */
 	public function __construct( private AgentLog $log, private ?Closure $rate_guard = null ) {}
 
@@ -53,8 +53,8 @@ final class Runner {
 	 *    `confirm: true` is also sent. An ability with no preview refuses it with a 400.
 	 * 2. `Confirm::Always` needs `confirm: true`; `Confirm::When` needs it only when its check lists something.
 	 * 3. A missing `confirm` is a 400 `affibloom_confirm_required`; nothing is written. Its data lists what would change when that is known in advance (`confirm_key` for `When`, the preview's figures for `Always`).
-	 * 4. A quota-spending ability then meets `RateGuard`: background work is refused at the quota reserve and when the job
-	 *    slots are full, with a 429. A dry run never does.
+	 * 4. An `open_world` ability then meets `RateGuard`: the per-user rate limit first (it counts the call), then, for a call
+	 *    that may spend quota, the quota reserve, and for background work the job slots, each a 429. A dry run never does.
 	 * 5. Otherwise `execute` runs, and an error it throws becomes a `WP_Error`.
 	 *
 	 * @param Ability $ability The ability.
@@ -78,11 +78,11 @@ final class Runner {
 				if ( null !== $refusal ) {
 					return $this->refuse( $ability, $refusal );
 				}
-				if ( $ability->spends_quota && null === $this->rate_guard ) {
-					// Fail closed: a spender with nothing to meter it must not run (a wiring mistake, not the agent's).
+				if ( $ability->annotations->open_world && null === $this->rate_guard ) {
+					// Fail closed: an ability that reaches outside the site, with nothing to meter it, must not run (a wiring mistake, not the agent's).
 					return $this->refuse( $ability, Errors::no_rate_guard() );
 				}
-				$limit = $this->limit( $ability );
+				$limit = $this->limit( $ability, $input );
 				if ( null !== $limit ) {
 					return $this->failure( $ability, $limit );
 				}
@@ -149,16 +149,18 @@ final class Runner {
 	}
 
 	/**
-	 * What the quota and job slots say to this call, or null when it may run. Only an ability that spends quota is asked (and `execute` refuses one that has no guard before it gets here).
+	 * What the rate limit, quota and job slots say to this call, or null when it may run. Only an `open_world` ability is asked (and `execute` refuses one that has no guard before it gets here).
 	 *
-	 * @param Ability $ability The ability.
+	 * @param Ability              $ability The ability.
+	 * @param array<string, mixed> $input   Its input.
 	 */
-	private function limit( Ability $ability ): ?AbilityFailure {
-		if ( ! $ability->spends_quota || null === $this->rate_guard ) {
+	private function limit( Ability $ability, array $input ): ?AbilityFailure {
+		if ( ! $ability->annotations->open_world || null === $this->rate_guard ) {
 			return null;
 		}
+		$spends = $ability->spends_quota && ( null === $ability->spends_quota_when || ( $ability->spends_quota_when )( $input ) );
 
-		return ( $this->rate_guard )()->check( $ability->background );
+		return ( $this->rate_guard )()->check( $spends, $ability->background );
 	}
 
 	/**

@@ -59,10 +59,10 @@ final class Errors {
 	}
 
 	/**
-	 * A quota-spending ability was run with no rate guard to meter it, so nothing was done (the Runner fails closed).
+	 * An ability that reaches outside the site was run with no rate guard to meter it, so nothing was done (the Runner fails closed).
 	 */
 	public static function no_rate_guard(): WP_Error {
-		return new WP_Error( 'affibloom_failed', __( 'Affibloom could not check the request quota, so nothing was done.', 'affibloom' ), array( 'status' => 503 ) );
+		return new WP_Error( 'affibloom_failed', __( 'Affibloom could not check the request quota and rate limit, so nothing was done.', 'affibloom' ), array( 'status' => 503 ) );
 	}
 
 	/**

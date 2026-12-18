@@ -386,6 +386,7 @@ when `src/` gains a stored name that is not in it. Uninstalling deletes nothing 
 | `affibloom_amazon_token_<key>` | the Creators API access token |
 | `affibloom_amazon_search_<key>` | an Amazon search's answer in Add A New Link |
 | `affibloom_c_<key>` | a click's repeat guard (no personal data: a hash, kept briefly) |
+| `affibloom_ability_rate_<user ID>` | one user's count of ability calls that reach outside the site in the last minute (30 are allowed); gone a minute after the first call |
 
 ### User meta
 

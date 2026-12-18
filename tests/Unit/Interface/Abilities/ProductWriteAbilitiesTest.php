@@ -68,6 +68,9 @@ final class ProductWriteAbilitiesTest extends TestCase {
 	/** @var list<string> The capabilities the acting user holds. */
 	private array $caps = array( 'affibloom_products' );
 
+	/** @var array<string, mixed> The transients the rate limit keeps. */
+	private array $transients = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->kit = new ProductViewKit();
@@ -82,6 +85,16 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		Functions\when( 'get_posts' )->alias( fn(): array => $this->posts ?? array() );
 		Functions\when( 'get_post_type_object' )->justReturn( (object) array( 'labels' => (object) array( 'singular_name' => 'Page' ) ) );
 		Functions\when( 'get_edit_post_link' )->justReturn( 'https://site.test/wp-admin/post.php?post=9&action=edit' );
+		Functions\when( 'get_current_user_id' )->justReturn( 7 );
+		$this->transients = array();
+		Functions\when( 'get_transient' )->alias( fn( string $name ) => $this->transients[ $name ] ?? false );
+		Functions\when( 'set_transient' )->alias(
+			function ( string $name, $value ): bool {
+				$this->transients[ $name ] = $value;
+
+				return true;
+			}
+		);
 		Functions\when( 'current_user_can' )->alias( fn( string $cap ): bool => in_array( $cap, $this->caps, true ) );
 	}
 
@@ -107,7 +120,7 @@ final class ProductWriteAbilitiesTest extends TestCase {
 			throw new LogicException( 'Not used by update-product.' );
 		};
 
-		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => self::NOW, $never, $never, $never, $never, $never, static fn() => $save, static fn() => $quota, $never, $never, $never ) )->abilities();
+		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => self::NOW, $never, $never, $never, $never, $never, static fn() => $save, static fn() => $quota, $never, static fn() => $service, $never ) )->abilities();
 	}
 
 	private function ability(): Ability {
@@ -119,8 +132,14 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		throw new LogicException( 'update-product is not defined' );
 	}
 
-	private function call( array $input ): mixed {
-		// update-product spends quota, so it needs a guard; this one has the whole day's quota and free slots.
+	/**
+	 * Runs the ability through a Runner whose guard has this much of the day's quota left and free slots.
+	 *
+	 * @param array<string, mixed> $input The input.
+	 * @param int                  $left  Item calls left today.
+	 */
+	private function call( array $input, int $left = GuardedCatalog::DAILY_LIMIT ): mixed {
+		// update-product is open_world, so it needs a guard.
 		$free  = new class() implements UpgradeLock {
 			public function acquire(): bool {
 				return true;
@@ -131,8 +150,9 @@ final class ProductWriteAbilitiesTest extends TestCase {
 			}
 		};
 		$guard = new RateGuard(
-			new GuardedCatalog( new FakeAmazonCatalog(), new InMemoryRequestLedger( new RequestLog( gmdate( 'Y-m-d', 1797588000 ), 0, 0.0, 0 ) ), static fn(): float => 1797588000.0 ),
-			new JobSlots( array( $free, $free ), new InMemorySettingsRepository( array( 'process_limit' => true ) ) )
+			new GuardedCatalog( new FakeAmazonCatalog(), new InMemoryRequestLedger( new RequestLog( gmdate( 'Y-m-d', 1797588000 ), GuardedCatalog::DAILY_LIMIT - $left, 0.0, 0 ) ), static fn(): float => 1797588000.0 ),
+			new JobSlots( array( $free, $free ), new InMemorySettingsRepository( array( 'process_limit' => true ) ) ),
+			static fn(): int => 1797588000
 		);
 
 		return ( new Runner( AgentLogTest::silent(), static fn(): RateGuard => $guard ) )->execute( $this->ability() )( $input );
@@ -1151,5 +1171,44 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		$this->assertSame( 'first', $answer['rows'][0]['value'] );
 		$this->assertTrue( $answer['rows'][0]['visible'] );
 		$this->assertSame( array( $fields[1], $fields[0] ), $this->kit->products->fields( $id )->ids() );
+	}
+
+	public function test_only_a_call_that_may_ask_amazon_spends_quota(): void {
+		$when = $this->ability()->spends_quota_when;
+
+		$this->assertNotNull( $when );
+		$this->assertFalse( $when( array( 'id' => 1, 'description' => 'New words' ) ) );
+		$this->assertFalse( $when( array( 'id' => 1, 'url' => 'https://www.example.com/boots' ) ) );
+		$this->assertFalse( $when( array( 'id' => 1, 'url' => '   ' ) ) );
+		$this->assertTrue( $when( array( 'id' => 1, 'url' => 'https://www.amazon.com/dp/B0AAAAAAA1' ) ) );
+		$this->assertTrue( $when( array( 'id' => 1, 'url' => 'B0AAAAAAA1' ) ) );
+	}
+
+	public function test_a_description_edit_runs_at_the_quota_reserve(): void {
+		$id = $this->product()->id;
+
+		$answer = $this->call( array( 'id' => $id, 'name' => 'Renamed' ), GuardedCatalog::RESERVE );
+
+		$this->assertIsArray( $answer );
+		$this->assertSame( 'Renamed', $answer['product']['name'] );
+	}
+
+	public function test_a_new_amazon_link_is_refused_at_the_quota_reserve_and_saves_nothing(): void {
+		$id = $this->product()->id;
+
+		$answer = $this->call( array( 'id' => $id, 'url' => 'https://www.amazon.com/dp/B0AAAAAAA1' ), GuardedCatalog::RESERVE );
+
+		$this->assertInstanceOf( WP_Error::class, $answer );
+		$this->assertSame( 'affibloom_quota_low', $answer->get_error_code() );
+		$this->assertSame( 429, $answer->get_error_data()['status'] );
+		$this->assertSame( 'https://www.example.com/boots', $this->kit->products->get( $id )->url->value() );
+	}
+
+	public function test_a_new_amazon_link_runs_one_call_above_the_reserve(): void {
+		$id = $this->product()->id;
+
+		$answer = $this->call( array( 'id' => $id, 'url' => 'https://www.amazon.com/dp/B0AAAAAAA1' ), GuardedCatalog::RESERVE + 1 );
+
+		$this->assertIsArray( $answer );
 	}
 }

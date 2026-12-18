@@ -31,7 +31,7 @@ Detailed audit reports (every route, action, method and setting, with file:line)
    - a strict `input_schema` and an `output_schema` checked by tests;
    - honest annotations: `readonly`, `destructive`, `idempotent`, `open_world`;
    - `confirm` and `dry_run` follow one rule, enforced by the `Runner` (§4.3 "Confirm and dry run"). A destructive ability, and a call that would remove existing items or change who may use Affibloom, runs only with `confirm: true`. The refusal lists what would be removed or changed. A `dry_run: true` call only reads and never needs `confirm`;
-   - quota-spending abilities pass `RateGuard`, and secrets never appear in output or the agent log.
+   - `open_world` abilities pass `RateGuard`, and secrets never appear in output or the agent log.
 
    A connector that asks for approval is a bonus; Affibloom never relies on it.
 4. **Reuse, never copy:** every ability calls the Application service the screen or REST route calls. Logic still inside a controller moves into a service first, pinned by characterization tests (as in part 2).
@@ -50,7 +50,7 @@ Detailed audit reports (every route, action, method and setting, with file:line)
 | §4.1 / Ability `toolset` (`affibloom` / `affibloom-admin` / migration) | **Removed** (`Toolset` enum and every use). Abilities are grouped only by their `category`. |
 | §4.1 `AgentAccess`, "Allow AI agents" (option `affibloom_agent_access`, error `affibloom_agents_off`) | **Removed.** It was never released (added after 1.0.13), so no upgrade step is needed. Who may do what is decided by each ability's permission, as on the screens. |
 | §4.1 `AgentLog` | Kept: every `affibloom/*` run and refusal is logged, whichever connector made the call. |
-| §4.1 `RateGuard` | Kept, inside the `Runner`, for the abilities that spend Amazon quota or start background jobs. |
+| §4.1 `RateGuard` | Kept, inside the `Runner`, for every `open_world` ability: the per-user rate limit, the quota reserve for spenders, and the job slots for background jobs. |
 | §4.3 "Confirmation" via `requiresUserInteraction` on the direct servers | Replaced by rule 3 and §4.3 "Confirm and dry run": `confirm: true` in the input, enforced by the `Runner`. |
 | §5 "server" labels on every table | Ignore them; there are no servers. |
 | §5.8 `guide` and `shortcode-reference` as MCP resources (`mcp.type = resource`, `affibloom://` URIs) | **Plain read abilities** (type `tool`), so every connector lists them. The Adapter's default server skips resources, and Easy MCP treats them as tools anyway. |
@@ -147,7 +147,7 @@ Section 6 maps every audited entry point to one of them. The coverage test (`Cov
    - `IconService::all` imports CSS icons on first use.
 
    Read-only marks must be honest about these.
-6. **Amazon quota is shared and limited:** 8,640 Creators API calls a day and at least 1 second between calls, all through `GuardedCatalog`. Its 864-call `RESERVE` is kept **for people's own adds and refreshes**: only the hourly price refresh stops short of it (`PriceRefreshService.php:105`).
+6. **Amazon quota is shared and limited:** 8,640 Creators API calls a day and at least 1 second between calls, all through `GuardedCatalog`. Its 864-call `RESERVE` is kept **for people's own adds and refreshes on the screens**: today only the hourly price refresh stops short of it (`PriceRefreshService.php:105`); the abilities will too (see 4.1 `RateGuard`).
    - Seven operations spend it: search, refresh, create from URL, update when the ASIN changes, bulk add, bulk sync, and running due jobs.
    - Abilities must say so (`open_world`), go through the same guard, and report the quota left.
 7. **Long jobs** run as WP-Cron chains with locks, `JobSlots` and `CpuGuard`: bulk add, bulk sync, link-index rebuild, link-check pass, price refresh, Amazon import, geni.us clean-up. Abilities must start them and report status. They must never run a whole job inside one request.
@@ -267,10 +267,10 @@ Affibloom  src/Interface/Rest/        (EXISTING, slimmed to call the same use ca
   - It writes user, ability, outcome and error code, with secrets redacted, to Affibloom's existing `FileLog` under a new `LogType::Agent`.
   - So the existing Logs screen shows agent activity and the existing 14-day prune applies.
   - It writes whenever agent access is on, **whether or not** general logging (`enable_logs`) is on, so every agent action is recorded. Nothing leaves the site.
-- `RateGuard.php` hooks `wp_pre_execute_ability`. It treats an agent acting for its user like a person, as the reserve intends:
-  - **Interactive** quota spenders (`create-products`, `search-amazon`, `lookup-amazon-item`, `refresh-product-amazon`, `check-product-link`, `update-product`) may use the reserve; `GuardedCatalog` already stops them at the hard daily limit.
-  - **Background and bulk** spenders (`start-bulk-add`, `start-amazon-bulk-sync`, `run-due-jobs`, `run-background-task` with `price_refresh` or `amazon_import`) are refused with 429 `affibloom_quota_low` once `left_today()` is at or below `RESERVE`, the same line the hourly refresh keeps.
-  - It also returns 429 `affibloom_busy` when `JobSlots` is full.
+- `RateGuard.php` runs inside the `Runner` (see the plan's "Quota and jobs"). Ability calls never use the Amazon reserve; the screens and REST keep using it:
+  - **Interactive** quota spenders (`create-products`, `search-amazon`, `lookup-amazon-item`, `refresh-product-amazon`, `check-product-link`, `update-product`) are refused with 429 `affibloom_quota_low` once `left_today()` is at or below `RESERVE`. `update-product` is refused only when the call may spend quota (`Ability::$spends_quota_when`, from `ProductService::may_spend_quota()`), so a description edit still works.
+  - **Background and bulk** spenders (`start-bulk-add`, `start-amazon-bulk-sync`, `run-due-jobs`, `run-background-task` with `price_refresh` or `amazon_import`) are refused with 429 `affibloom_quota_low` at the same line, the one the hourly refresh keeps, and with 429 `affibloom_busy` when the job slots are full.
+  - **Per-user rate limit:** every `open_world` ability (spenders and page fetches) allows 30 calls a minute per user, then answers 429 `affibloom_rate_limited` with `retry_after`. A dry run and an unconfirmed call never count. The count is the transient `affibloom_ability_rate_<user ID>`.
 
 ### 4.2 New Application services (extracted from REST controllers)
 
@@ -356,7 +356,7 @@ Where an ability wraps an Extension adapter (the migration abilities, §5.9), it
   - **Annotations.** `destructive` when the policy is `Always`, or `When` guarding a removal. A `When` that guards a sensitive change and deletes nothing (`update-settings`) is not destructive.
   - **Descriptions** say when `confirm` is needed and tell the agent to ask the user first.
 - **Optimistic locking:** table writes take the `revision` from `get-table`. A stale one returns 409 `affibloom_table_changed` with the current revision.
-- **Quota:** tools that call Amazon are `open_world: true`, return `quota_left_today`, and respect the reserve (4.1 `RateGuard`).
+- **Quota:** tools that call Amazon are `open_world: true`, return `quota_left_today`, never use the reserve (429 `affibloom_quota_low` at or below it) and share a 30-a-minute per-user limit with every other `open_world` tool (429 `affibloom_rate_limited`, `retry_after`) (4.1 `RateGuard`).
 - **Secrets:** never output. Credentials state is `not-set-up` | `saved` | `validated` | `refused`, plus `has_credential_id` and `has_secret`. The secret is write-only input to `validate-amazon-credentials` and is redacted in the agent log.
 - **Hooks:** abilities fire the same developer hooks as the screens (`affibloom_settings_saved`, `affibloom_slug_conflict`, `affibloom_link_issue_detected`, …), because they run the same services.
 
@@ -898,7 +898,7 @@ This is a project, not a small change.
 | Admin-only setting keys from a non-admin agent | Claude | Refuse with an error instead of silently keeping (REST keeps its current silent behaviour) |
 | Raw migration writes (incl. `import-product`) | Claude → Rupash (§0) | Ordinary abilities, `mcp.public`, no switch; `manage_options` only, `destructive` + `confirm: true`. Features reachable only there (stored AI texts, "use original URL", old slugs, product dates and domain, imported clicks, custom alert dismiss-until) count as covered |
 | Agent access | Claude → Rupash (§0) | No site switch (removed, never released). Each ability's own permission decides, as on the screens |
-| Quota reserve | Claude | Agent calls made for a user may use the 864-call reserve like a person's; background and bulk agent jobs may not |
+| Quota reserve | Rupash (changed 2026-12-19) | No agent call uses the 864-call reserve: interactive and background spenders are refused at it, and only the screens and REST use it. Every `open_world` ability is limited to 30 calls a minute per user |
 | Trash restore | Claude | Add `restore-products` (the only new feature), since agents could not otherwise undo a trash |
 | Reader click beacon | Claude | Not exposed |
 | Inserting displays into posts | Claude | Not in Affibloom; agents use WordPress post tools with `build-shortcode` output |

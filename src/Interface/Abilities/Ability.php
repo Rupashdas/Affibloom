@@ -37,7 +37,8 @@ final class Ability {
 	 * @param string                                                         $confirm_key   Where a refusal lists them: `would_remove` or `would_change`.
 	 * @param Closure(array<string, mixed>): array<string, mixed>|null       $preview  What a `dry_run: true` call answers; it only reads and never calls the write method. Its answer (plus `dry_run: true`) must satisfy the output schema, so `required` may list only keys both the preview and `execute` return, and the schema must declare a `dry_run` boolean.
 	 * @param bool                                                           $spends_quota  Whether it spends Amazon's request quota.
-	 * @param bool                                                           $background    Whether it is background work (a job or a batch): it is refused at the quota reserve, which interactive calls may use. Needs `spends_quota`.
+	 * @param bool                                                           $background    Whether it is background work (a job or a batch): it is refused at the quota reserve and when the job slots are full. Needs `spends_quota`. Interactive spenders are refused at the reserve too (ability calls never use it).
+	 * @param Closure(array<string, mixed>): bool|null                       $spends_quota_when Whether this call, judged from its input alone, may spend quota; null means always. A call it clears is not refused at the reserve (an `update-product` that changes no link). Needs `spends_quota`.
 	 */
 	public function __construct(
 		public readonly string $name,
@@ -57,5 +58,6 @@ final class Ability {
 		public readonly ?Closure $preview = null,
 		public readonly bool $spends_quota = false,
 		public readonly bool $background = false,
+		public readonly ?Closure $spends_quota_when = null,
 	) {}
 }

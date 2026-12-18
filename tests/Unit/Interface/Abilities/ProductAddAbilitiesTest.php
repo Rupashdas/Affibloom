@@ -61,6 +61,9 @@ final class ProductAddAbilitiesTest extends TestCase {
 
 	private bool $busy = false;
 
+	/** @var array<string, mixed> The transients the rate limit keeps. */
+	private array $transients = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->products = new InMemoryProductRepository();
@@ -69,6 +72,15 @@ final class ProductAddAbilitiesTest extends TestCase {
 		Functions\when( '__' )->returnArg();
 		Functions\when( 'sanitize_title' )->alias( static fn( string $title ): string => strtolower( trim( preg_replace( '/[^A-Za-z0-9_-]+/', '-', $title ), '-' ) ) );
 		Functions\when( 'get_current_user_id' )->justReturn( 7 );
+		$this->transients = array();
+		Functions\when( 'get_transient' )->alias( fn( string $name ) => $this->transients[ $name ] ?? false );
+		Functions\when( 'set_transient' )->alias(
+			function ( string $name, $value ): bool {
+				$this->transients[ $name ] = $value;
+
+				return true;
+			}
+		);
 		Functions\when( 'current_user_can' )->alias( fn( string $cap ): bool => in_array( $cap, $this->caps, true ) );
 	}
 
@@ -139,7 +151,7 @@ final class ProductAddAbilitiesTest extends TestCase {
 				return $this->held;
 			}
 		};
-		$guard = new RateGuard( $this->quota(), new JobSlots( array( $busy, $busy ), new InMemorySettingsRepository( array( 'process_limit' => true ) ) ) );
+		$guard = new RateGuard( $this->quota(), new JobSlots( array( $busy, $busy ), new InMemorySettingsRepository( array( 'process_limit' => true ) ) ), static fn(): int => self::NOW );
 
 		return new Runner( AgentLogTest::silent(), static fn(): RateGuard => $guard );
 	}
@@ -404,13 +416,24 @@ final class ProductAddAbilitiesTest extends TestCase {
 		$this->assertSame( array( 'url' ), array_keys( $answer->get_error_data()['fields'] ) );
 	}
 
-	public function test_a_person_may_add_a_product_with_the_quota_at_the_reserve(): void {
+	public function test_create_products_is_refused_at_the_quota_reserve_and_adds_nothing(): void {
 		$this->left = GuardedCatalog::RESERVE;
 
 		$answer = $this->call( 'affibloom/create-products', array( 'url' => 'https://www.example.com/boots' ) );
 
+		$this->assertInstanceOf( WP_Error::class, $answer );
+		$this->assertSame( 'affibloom_quota_low', $answer->get_error_code() );
+		$this->assertSame( 429, $answer->get_error_data()['status'] );
+		$this->assertSame( array(), $this->products->saved );
+	}
+
+	public function test_create_products_runs_one_call_above_the_quota_reserve(): void {
+		$this->left = GuardedCatalog::RESERVE + 1;
+
+		$answer = $this->call( 'affibloom/create-products', array( 'url' => 'https://www.example.com/boots' ) );
+
 		$this->assertSame( array( 100 ), $answer['ids'] );
-		$this->assertSame( GuardedCatalog::RESERVE, $answer['quota_left_today'] );
+		$this->assertSame( GuardedCatalog::RESERVE + 1, $answer['quota_left_today'] );
 	}
 
 	// start-bulk-add.

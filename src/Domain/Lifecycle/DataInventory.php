@@ -54,11 +54,12 @@ final class DataInventory {
 		'affibloom_link_issue_counts',
 	);
 
-	/** Transients named by a prefix and a key: Amazon's tokens and searches, the clicks' repeat guard. */
+	/** Transients named by a prefix and a key: Amazon's tokens and searches, the clicks' repeat guard, each user's count of ability calls that reach outside the site. */
 	public const TRANSIENT_PREFIXES = array(
 		'affibloom_amazon_token_',
 		'affibloom_amazon_search_',
 		'affibloom_c_',
+		'affibloom_ability_rate_',
 	);
 
 	/** User meta. */

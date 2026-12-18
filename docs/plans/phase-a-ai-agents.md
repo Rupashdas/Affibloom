@@ -873,10 +873,13 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 - **Errors as REST answers them:** each Application exception an ability can meet maps to the REST code, status and `data` through one `Errors::from( Throwable )` (AG29). A controller whose logic moves switches to the same map in that task, pinned by its characterization tests.
 - **Partial updates:** a key not sent is not changed, everywhere. Whole-list writes (`set-group-products`, `set-product-variants`, `set-product-fields`, `put-table`) say "replaces the whole list" in their description.
 - **No HTML in write output:** `redirect_to`, `html` and admin URLs are REST concerns. Abilities answer data (IDs, the saved object, counts, `revision`).
-- **Quota and jobs** go through `RateGuard` (AG31):
-  - Interactive spenders may use the reserve: `create-products`, `update-product`, `search-amazon`, `lookup-amazon-item`, `refresh-product-amazon`, `check-product-link`.
-  - Background ones are refused with 429 `affibloom_quota_low` at or below `GuardedCatalog::RESERVE`: `start-bulk-add`, `start-amazon-bulk-sync`, `run-due-jobs`, `create-products-from-detected-links`, and `run-background-task` with `amazon_import` or `price_refresh`.
-  - A full `JobSlots` answers 429 `affibloom_busy`.
+- **Quota and jobs** go through `RateGuard` (AG31; changed 2026-12-19 by Rupash's ruling):
+  - **Ability calls never use the Amazon reserve.** The screens and REST keep using it as today (`GuardedCatalog` and REST are unchanged).
+  - The interactive spenders are refused with 429 `affibloom_quota_low` at or below `GuardedCatalog::RESERVE`: `create-products`, `update-product`, `search-amazon`, `lookup-amazon-item`, `refresh-product-amazon`, `check-product-link`. `update-product` is refused only when the call may spend quota (a new Amazon link, a bare ASIN, or a link `LinkNormaliser::follows()` follows; `Ability::$spends_quota_when`, which `update-product` sets from `ProductService::may_spend_quota()`), so a description edit still works at the end of the day. The person can still work on the screens.
+  - Background ones are refused with 429 `affibloom_quota_low` at or below `GuardedCatalog::RESERVE`, as before: `start-bulk-add`, `start-amazon-bulk-sync`, `run-due-jobs`, `create-products-from-detected-links`, and `run-background-task` with `amazon_import` or `price_refresh`.
+  - A full `JobSlots` answers 429 `affibloom_busy` (background spenders only).
+  - **Per-user rate limit:** every ability whose annotations have `open_world: true` (this includes every spender) may be called 30 times a minute per user. More answers 429 `affibloom_rate_limited`, with the seconds to wait in the message and `retry_after` (integer) in the error data. The count is a fixed 60-second window from the user's first call, kept in the transient `affibloom_ability_rate_<user ID>`. A dry run never counts, and neither does a call refused for a missing `confirm`.
+  - **Order inside the guard:** the rate limit first (it counts the call it lets through), then the quota reserve, then the job slots. An `open_world` ability with no guard wired is refused with 503, as a spender was before.
   - Every spender answers `quota_left_today`.
 - **Secrets:** the Amazon secret and credential ID are write-only input. They are never in output, and never in the agent log, which logs no input.
 - **Confirm and dry run: one rule for every write** (design §4.3; built in AG29; pinned by `RunnerTest`):
@@ -918,7 +921,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
    → each task's permission tests; AG56 matrix (106 abilities × 4 users); AG57 live.
 3. **A partial update wipes data:** an `update-group` without `description`, an `update-settings` with one switch, or an `update-display-settings` with one element keeps everything not sent. → AG34 `GroupAbilitiesTest::test_an_update_without_description_keeps_it`, AG46 `SettingsSaveTest::test_keep_mode_keeps_unsent_switches` and `::test_display_keep_mode_merges_elements_and_phone_layout`.
 4. **A stale table revision** gets 409 with the current revision and writes nothing. → AG37 `TableWriteAbilitiesTest::test_a_stale_revision_answers_the_current_one`.
-5. **Quota running low:** a background spender at the reserve is refused before any job starts, and an interactive one still runs. → AG31 `RateGuardTest::test_background_work_stops_at_the_reserve`, `::test_a_person_may_use_the_reserve`.
+5. **Quota running low:** a background or interactive spender at the reserve is refused before anything starts or is spent (an `update-product` that cannot spend quota still runs); the screens and REST keep the reserve. → AG31 `RateGuardTest::test_background_work_stops_at_the_reserve`, `::test_an_interactive_spender_is_refused_at_the_reserve`, `::test_a_call_that_may_not_spend_quota_runs_at_the_reserve`.
+5a. **Too many outside calls:** a user's 31st `open_world` call in a minute is refused with 429 `affibloom_rate_limited` and `retry_after`; a dry run and an unconfirmed call do not count. → `RateGuardTest::test_thirty_calls_are_allowed_and_the_next_is_refused_with_retry_after`, `RunnerTest::test_an_open_world_ability_that_spends_no_quota_meets_the_rate_limit`, `::test_a_dry_run_does_not_count`.
 6. **A migration run with no signed-in user** (WP-CLI) keeps working: no Extension method starts refusing what the Migrator 1.0.10 sends. → `ExtensionContractTest` (AG58 step 1, every task) and the AG58 live diff.
 
 ## Batches
@@ -1042,12 +1046,12 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 
 - [x] Done
 
-**Files:** new `src/Application/Products/ProductAdd.php`, new `src/Interface/Abilities/RateGuard.php`; `ProductsController::create/create_selected` (462-522) delegate; `BulkAddController::start`; `Runner.php` (calls `RateGuard` for `spends_quota` abilities before the service); tests `ProductsControllerCreateTest` (new), `ProductAddTest`, `RateGuardTest`, `ProductWriteAbilitiesTest`.
+**Files:** new `src/Application/Products/ProductAdd.php`, new `src/Interface/Abilities/RateGuard.php`; `ProductsController::create/create_selected` (462-522) delegate; `BulkAddController::start`; `Runner.php` (calls `RateGuard` for `open_world` abilities before the service); tests `ProductsControllerCreateTest` (new), `ProductAddTest`, `RateGuardTest`, `ProductWriteAbilitiesTest`.
 
 **Interfaces:**
 - `ProductAdd::from_url( string $url_or_asin ): array{id:int, duplicate:bool}`.
 - `ProductAdd::from_selections( int $user, list<string> $asins ): array{ids: list<int>, failed: list<array{asin:string, reason:string}>}`: a partial success is reported, not hidden; it is not atomic today either.
-- `RateGuard::check( bool $background ): ?AbilityFailure`: `GuardedCatalog::left_today() <= RESERVE` and `$background` → 429 `affibloom_quota_low`; a full `JobSlots` → 429 `affibloom_busy`.
+- `RateGuard::check( bool $spends_quota, bool $background ): ?AbilityFailure`: first the per-user rate limit (30 a minute → 429 `affibloom_rate_limited`); then `$spends_quota` and `GuardedCatalog::left_today() <= RESERVE` → 429 `affibloom_quota_low` (interactive calls too: see "Quota and jobs", changed 2026-12-19); then `$background` and a full `JobSlots` → 429 `affibloom_busy`.
 - `Ability` gains `bool $background = false`.
 
 **Characterization:** `ProductsControllerCreateTest::test_a_known_link_answers_200_duplicate`, `::test_a_new_link_answers_201`, `::test_selections_keep_earlier_adds_when_one_fails`, `::test_an_empty_selection_is_400`.
@@ -1065,6 +1069,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
   - 409 `affibloom_bulk_running`. Progress is the existing `get-bulk-add-status`.
 
 **As built (differences from the text above):** an existing link is saved again (so it becomes newest) and renamed only when its stored name is an Amazon error-page title; the description says exactly that. An empty `selections` falls back to the link branch, so the characterization test is `test_an_empty_selection_falls_back_to_the_link_and_is_422` (an unknown ASIN is the 400). More than 10 bulk links is a 422 checked in code; the schema allows 50, because core's schema check answers 400. `affibloom_busy` refuses background spenders only: interactive calls run inline and take no job slot. `ProductAdd::from_selections` has a `stop_at_first_failure` flag: REST stops at the first failure as today; the ability tries every selection and reports `failed`. `cron:affibloom_bulk_add` is covered by `start-bulk-add`.
+
+**Changed after the batch (2026-12-19, Rupash's ruling):** ability calls never use the reserve, and every `open_world` ability meets a 30-a-minute per-user rate limit; see "Quota and jobs" above. `Ability` gains `?Closure $spends_quota_when` (`update-product` sets it), `RateGuard::check( bool $spends_quota, bool $background )` replaces `check( bool $background )`, and `DataInventory::TRANSIENT_PREFIXES` lists `affibloom_ability_rate_`.
 
 **Commit:** "Let AI agents add products, one by one or in bulk, within the Amazon quota"
 
@@ -1727,6 +1733,19 @@ Every other method it calls is outside part 3's changes.
   - Otherwise this step is reported as not run, and steps 1–3 are the evidence.
 - [ ] **Step 5:** `composer lint && composer analyse && composer test:unit`.
 - [ ] **Step 6: Commit** "Pin the Extension API the Lasso Migrator relies on" (steps 1–2 commit with batch C.1 as "Pin the Extension API's behaviour before part 3").
+
+## Pre-release fix after part 3: variant keys that clash with WordPress addresses
+
+- [ ] Done
+
+A variant key (the path a product's variant link answers at) can take an address WordPress already answers at: `feed`, `wp-json`, a page's slug, including a private, pending or future post, another post type, and WordPress's reserved words. Found while reviewing the variant abilities (2026-12-19); not fixed in part 3.
+
+Fix it for the Variants screen, REST, the Extension API and the abilities together, before the release that ships the AI agents work.
+
+Suggested approach:
+- Refuse WordPress's reserved words, as `wp_unique_post_slug` does.
+- Check posts of any status and every public post type in `WpSlugTaken`, not only published posts and pages.
+- Refuse a key whose path WordPress already resolves.
 
 ## Exit check for part 3
 

@@ -29,9 +29,23 @@ use WP_Error;
  */
 final class RunnerTest extends TestCase {
 
+	/** @var array<string, mixed> The transients the rate limit keeps, by name. */
+	private array $transients = array();
+
 	protected function setUp(): void {
 		parent::setUp();
+		$this->transients = array();
 		\Brain\Monkey\Functions\when( '__' )->returnArg();
+		\Brain\Monkey\Functions\when( '_n' )->alias( static fn( string $one, string $many, int $count ): string => 1 === $count ? $one : $many );
+		\Brain\Monkey\Functions\when( 'get_current_user_id' )->justReturn( 7 );
+		\Brain\Monkey\Functions\when( 'get_transient' )->alias( fn( string $name ) => $this->transients[ $name ] ?? false );
+		\Brain\Monkey\Functions\when( 'set_transient' )->alias(
+			function ( string $name, $value ): bool {
+				$this->transients[ $name ] = $value;
+
+				return true;
+			}
+		);
 	}
 
 	/** The write abilities' output schema: what a preview and `execute` may answer. */
@@ -557,10 +571,13 @@ final class RunnerTest extends TestCase {
 	/**
 	 * A quota-spending write with a preview.
 	 *
-	 * @param bool $background Whether the ability is background work.
-	 * @param int  $writes     Counts runs of `execute`.
+	 * @param bool         $background Whether the ability is background work.
+	 * @param int          $writes     Counts runs of `execute`.
+	 * @param Closure|null $when       Its `spends_quota_when`.
+	 * @param Confirm      $confirm    When the call needs confirm.
+	 * @param bool         $quota      Whether it spends quota (false: it only fetches a page).
 	 */
-	private static function spender( bool $background, int &$writes ): Ability {
+	private static function spender( bool $background, int &$writes, ?Closure $when = null, Confirm $confirm = Confirm::Never, bool $quota = true ): Ability {
 		return new Ability(
 			'affibloom/spend-things',
 			'Spend things',
@@ -576,12 +593,13 @@ final class RunnerTest extends TestCase {
 			},
 			array(),
 			array(),
-			Confirm::Never,
+			$confirm,
 			null,
 			'would_remove',
 			static fn(): array => array( 'would_remove' => 1 ),
-			true,
-			$background
+			$quota,
+			$background,
+			$when
 		);
 	}
 
@@ -605,7 +623,8 @@ final class RunnerTest extends TestCase {
 		};
 		$guard  = new RateGuard(
 			new GuardedCatalog( new FakeAmazonCatalog(), $ledger, static fn(): float => 1797588000.0 ),
-			new JobSlots( array( $lock, $lock ), new InMemorySettingsRepository( array( 'process_limit' => true ) ) )
+			new JobSlots( array( $lock, $lock ), new InMemorySettingsRepository( array( 'process_limit' => true ) ) ),
+			static fn(): int => 1797588000
 		);
 
 		return new Runner( AgentLogTest::silent(), static fn(): RateGuard => $guard );
@@ -622,12 +641,39 @@ final class RunnerTest extends TestCase {
 		$this->assertSame( 0, $writes );
 	}
 
-	public function test_an_interactive_spender_at_the_reserve_runs(): void {
+	public function test_an_interactive_spender_at_the_reserve_is_refused_and_execute_is_not_called(): void {
 		$writes = 0;
 
 		$result = self::guarded( GuardedCatalog::RESERVE )->execute( self::spender( false, $writes ) )( array() );
 
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_quota_low', $result->get_error_code() );
+		$this->assertSame( array( 'status' => 429 ), $result->get_error_data() );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_an_interactive_spender_above_the_reserve_runs(): void {
+		$writes = 0;
+
+		$result = self::guarded( GuardedCatalog::RESERVE + 1 )->execute( self::spender( false, $writes ) )( array() );
+
 		$this->assertSame( array( 'done' => true ), $result );
+		$this->assertSame( 1, $writes );
+	}
+
+	public function test_a_spender_that_may_not_spend_this_time_runs_at_the_reserve(): void {
+		$writes = 0;
+		$seen   = null;
+		$when   = static function ( array $input ) use ( &$seen ): bool {
+			$seen = $input;
+
+			return ! empty( $input['url'] );
+		};
+		$runner = self::guarded( GuardedCatalog::RESERVE );
+
+		$this->assertSame( array( 'done' => true ), $runner->execute( self::spender( false, $writes, $when ) )( array( 'name' => 'x' ) ) );
+		$this->assertSame( array( 'name' => 'x' ), $seen );
+		$this->assertSame( 'affibloom_quota_low', $runner->execute( self::spender( false, $writes, $when ) )( array( 'url' => 'https://example.com' ) )->get_error_code() );
 		$this->assertSame( 1, $writes );
 	}
 
@@ -718,6 +764,82 @@ final class RunnerTest extends TestCase {
 		$writes = 0;
 
 		$result = ( new Runner( AgentLogTest::silent() ) )->execute( self::spender( false, $writes ) )( array() );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_failed', $result->get_error_code() );
+		$this->assertSame( array( 'status' => 503 ), $result->get_error_data() );
+		$this->assertSame( 0, $writes );
+	}
+
+	/**
+	 * An open_world ability that spends no quota (a page fetch).
+	 *
+	 * @param int     $writes  Counts runs of `execute`.
+	 * @param Confirm $confirm When the call needs confirm.
+	 */
+	private static function fetcher( int &$writes, Confirm $confirm = Confirm::Never ): Ability {
+		return self::spender( false, $writes, null, $confirm, false );
+	}
+
+	public function test_an_open_world_ability_that_spends_no_quota_meets_the_rate_limit(): void {
+		$writes = 0;
+		$runner = self::guarded( 0 );
+		$ability = self::fetcher( $writes );
+		for ( $i = 0; $i < 30; ++$i ) {
+			$this->assertSame( array( 'done' => true ), $runner->execute( $ability )( array() ) );
+		}
+
+		$result = $runner->execute( $ability )( array() );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_rate_limited', $result->get_error_code() );
+		$this->assertSame( array( 'retry_after' => 60, 'status' => 429 ), $result->get_error_data() );
+		$this->assertSame( 30, $writes );
+	}
+
+	public function test_an_ability_that_is_not_open_world_never_builds_the_guard(): void {
+		$built   = 0;
+		$writes  = 0;
+		$runner  = new Runner(
+			AgentLogTest::silent(),
+			static function () use ( &$built ): RateGuard {
+				++$built;
+				throw new RuntimeException( 'not needed' );
+			}
+		);
+		$read    = self::ability( static fn(): bool => true, static fn(): array => array( 'ok' => true ) );
+
+		$this->assertSame( array( 'ok' => true ), $runner->execute( $read )( array() ) );
+		$runner->execute( self::write( Confirm::Never, null, null, $writes ) )( array() );
+		$this->assertSame( 0, $built );
+	}
+
+	public function test_a_dry_run_does_not_count(): void {
+		$writes = 0;
+		$runner = self::guarded( GuardedCatalog::DAILY_LIMIT );
+		for ( $i = 0; $i < 40; ++$i ) {
+			$runner->execute( self::fetcher( $writes ) )( array( 'dry_run' => true ) );
+		}
+
+		$this->assertSame( array(), $this->transients );
+		$this->assertSame( array( 'done' => true ), $runner->execute( self::fetcher( $writes ) )( array() ) );
+	}
+
+	public function test_a_call_refused_for_a_missing_confirm_does_not_count(): void {
+		$writes = 0;
+		$runner = self::guarded( GuardedCatalog::DAILY_LIMIT );
+		for ( $i = 0; $i < 40; ++$i ) {
+			$this->assertSame( 'affibloom_confirm_required', $runner->execute( self::fetcher( $writes, Confirm::Always ) )( array() )->get_error_code() );
+		}
+
+		$this->assertSame( array(), $this->transients );
+		$this->assertSame( array( 'done' => true ), $runner->execute( self::fetcher( $writes, Confirm::Always ) )( array( 'confirm' => true ) ) );
+	}
+
+	public function test_an_open_world_ability_without_a_guard_is_refused(): void {
+		$writes = 0;
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( self::fetcher( $writes ) )( array() );
 
 		$this->assertInstanceOf( WP_Error::class, $result );
 		$this->assertSame( 'affibloom_failed', $result->get_error_code() );
