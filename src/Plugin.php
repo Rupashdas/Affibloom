@@ -260,20 +260,8 @@ use Affibloom\Application\Shell\SetupState;
 use Affibloom\Application\Shell\SystemStatus;
 use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\AgentLog;
-use Affibloom\Interface\Abilities\Catalog as AbilityCatalog;
-use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
-use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
+use Affibloom\Interface\Abilities\AbilityCatalogFactory;
 use Affibloom\Interface\Abilities\HiddenHosts;
-use Affibloom\Interface\Abilities\Definitions\DisplayAbilities;
-use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
-use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
-use Affibloom\Interface\Abilities\Definitions\GuideAbilities;
-use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
-use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
-use Affibloom\Interface\Abilities\Definitions\AmazonAbilities;
-use Affibloom\Interface\Abilities\Definitions\SettingsAbilities;
-use Affibloom\Interface\Abilities\Definitions\TableAbilities;
-use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
 use Affibloom\Interface\Abilities\Runner as AbilityRunner;
 use Affibloom\Infrastructure\WordPress\OptionSetupFlag;
 use Affibloom\Interface\Admin\SettingsScreen;
@@ -1101,7 +1089,44 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query(), static fn(): HiddenHosts => $hidden_hosts() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder(), static fn(): HiddenHosts => $hidden_hosts() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time(), static fn(): PostsUsingAffibloom => $posts_using, static fn(): HiddenHosts => $hidden_hosts() ), new LinkAbilities( fn(): NetworkDetection => $this->network_detection(), fn(): CloakTargetPreview => $this->cloak_target_preview(), fn(): PostLinkInspector => new PostLinkInspector( $link_filter, $sitestripe_fil, $click_js, new BoxDetector(), $public_links, $this->settings_repository() ) ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ), new SettingsAbilities( static fn(): SettingsService => $settings, static fn(): DisplaySettingsService => $display, static fn(): DisplayPreviewBuilder => $display_preview, static fn(): IconChoices => $choices, fn(): LinkIndexStatus => $this->link_index_status(), fn(): LogReader => new LogReader( $this->file_log() ), static fn(): int => time() ), new AmazonAbilities( fn(): AmazonStatus => $this->amazon_status() ), new GuideAbilities( fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md' ) ) ),
+				( new AbilityCatalogFactory(
+					system_status: fn() => $this->system_status(),
+					groups: static fn() => $groups,
+					fields: static fn() => $fields,
+					product_lookup: fn(): ProductLookup => $this->product_lookup(),
+					product_view: fn(): ProductView => $this->product_view(),
+					locations: fn(): LocationService => $this->location_service(),
+					bulk_add: static fn(): BulkAddService => $bulk,
+					product_preview: static fn(): ProductPreviewBuilder => $ability_preview,
+					dashboard: fn(): DashboardQuery => $this->dashboard_query(),
+					hidden_hosts: static fn(): HiddenHosts => $hidden_hosts(),
+					click_report: fn(): ClickReport => $this->click_report(),
+					imported_clicks: static fn(): ImportedClicks => new TableClickStore(),
+					saved_views: fn(): SavedViewService => $this->saved_views(),
+					job_board: fn(): JobBoard => $this->job_board(),
+					issue_links_export: fn(): IssueLinksExport => $this->issue_links_export(),
+					content_export: fn(): ContentExport => $this->content_export(),
+					csv_builder: fn(): CsvBuilder => $this->csv_builder(),
+					table_data: fn(): TableData => $this->table_data(),
+					table_preview: static fn(): TablePreview => $table_preview,
+					location_preview: static fn(): LocationPreviewBuilder => $location_preview,
+					opportunities: fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ),
+					posts_using: static fn(): PostsUsingAffibloom => $posts_using,
+					network_detection: fn(): NetworkDetection => $this->network_detection(),
+					cloak_preview: fn(): CloakTargetPreview => $this->cloak_target_preview(),
+					post_link_inspector: fn(): PostLinkInspector => new PostLinkInspector( $link_filter, $sitestripe_fil, $click_js, new BoxDetector(), $public_links, $this->settings_repository() ),
+					shortcode_codec: fn(): ShortcodeCodec => $this->shortcode_codec(),
+					display_renderer: static fn(): DisplayRenderer => $display_renderer,
+					editor_schema: static fn(): EditorSchema => $editor_schema,
+					settings: static fn(): SettingsService => $settings,
+					display: static fn(): DisplaySettingsService => $display,
+					display_preview: static fn(): DisplayPreviewBuilder => $display_preview,
+					icons: static fn(): IconChoices => $choices,
+					link_index_status: fn(): LinkIndexStatus => $this->link_index_status(),
+					log_reader: fn(): LogReader => new LogReader( $this->file_log() ),
+					amazon_status: fn(): AmazonStatus => $this->amazon_status(),
+					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
+				) )->create(),
 				new AbilityRunner(
 					new AgentLog(
 						$this->file_log(),

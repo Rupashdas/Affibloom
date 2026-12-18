@@ -3,6 +3,7 @@ namespace Affibloom\Tests\Unit\Interface\Abilities;
 
 use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\Ability;
+use Affibloom\Interface\Abilities\Confirm;
 
 /**
  * The rules every ability follows (Phase A plan, "Global constraints"), checked over the whole catalog. One message a
@@ -38,7 +39,7 @@ final class CatalogRules {
 			}
 			$seen[ $name ] = true;
 
-			$problems = array_merge( $problems, self::naming( $ability ), self::input_schema( $ability ), self::output_schema( $ability ), self::meta( $ability ) );
+			$problems = array_merge( $problems, self::naming( $ability ), self::input_schema( $ability ), self::output_schema( $ability ), self::meta( $ability ), self::write_rules( $ability ) );
 		}
 
 		return $problems;
@@ -89,9 +90,6 @@ final class CatalogRules {
 		}
 		foreach ( self::forbidden( $schema, 'input' ) as $path ) {
 			$problems[] = "$name: $path is outside core's JSON Schema subset";
-		}
-		if ( $ability->annotations->destructive && ! self::requires_confirm( $schema ) ) {
-			$problems[] = "$name: a destructive ability needs a required boolean confirm";
 		}
 
 		return $problems;
@@ -166,11 +164,53 @@ final class CatalogRules {
 		return $found;
 	}
 
-	/** @param array<string, mixed> $schema */
-	private static function requires_confirm( array $schema ): bool {
-		$confirm  = $schema['properties']['confirm'] ?? null;
-		$required = $schema['required'] ?? array();
+	/**
+	 * The rules for writes (plan part 3, "Global constraints"): honest annotations, quota, no HTML in the answer, and one
+	 * `confirm` and `dry_run` rule that the policy and the schema keep in step.
+	 *
+	 * @return list<string>
+	 */
+	private static function write_rules( Ability $ability ): array {
+		$name        = $ability->name;
+		$annotations = $ability->annotations;
+		$input       = is_array( $ability->input_schema['properties'] ?? null ) ? $ability->input_schema['properties'] : array();
+		$required    = is_array( $ability->input_schema['required'] ?? null ) ? $ability->input_schema['required'] : array();
+		$output      = is_array( $ability->output_schema['properties'] ?? null ) ? $ability->output_schema['properties'] : array();
+		$problems    = array();
 
-		return is_array( $confirm ) && 'boolean' === ( $confirm['type'] ?? null ) && is_array( $required ) && in_array( 'confirm', $required, true );
+		if ( $annotations->readonly && $annotations->destructive ) {
+			$problems[] = "$name: a readonly ability cannot be destructive";
+		}
+		if ( $annotations->readonly && $ability->spends_quota ) {
+			$problems[] = "$name: a readonly ability cannot spend quota";
+		}
+		if ( $ability->spends_quota && ! $annotations->open_world ) {
+			$problems[] = "$name: an ability that spends quota must be open_world";
+		}
+		if ( $ability->spends_quota && ! array_key_exists( 'quota_left_today', $output ) ) {
+			$problems[] = "$name: an ability that spends quota must answer quota_left_today";
+		}
+		if ( ! $annotations->readonly && array_key_exists( 'html', $output ) ) {
+			$problems[] = "$name: a write must not answer html (a REST concern)";
+		}
+		if ( array_key_exists( 'confirm', $input ) !== ( Confirm::Never !== $ability->confirm ) ) {
+			$problems[] = "$name: confirm is in the input schema if and only if the confirm policy is not Never";
+		}
+		if ( array_key_exists( 'dry_run', $input ) !== ( null !== $ability->preview ) ) {
+			$problems[] = "$name: dry_run is in the input schema if and only if the ability has a preview";
+		}
+		foreach ( array( 'confirm', 'dry_run' ) as $key ) {
+			if ( in_array( $key, $required, true ) ) {
+				$problems[] = "$name: $key must not be required";
+			}
+		}
+		if ( $annotations->destructive && Confirm::Never === $ability->confirm ) {
+			$problems[] = "$name: a destructive ability needs the confirm policy Always or When";
+		}
+		if ( Confirm::When === $ability->confirm && null === $ability->confirm_check ) {
+			$problems[] = "$name: the confirm policy When needs a confirm_check";
+		}
+
+		return $problems;
 	}
 }

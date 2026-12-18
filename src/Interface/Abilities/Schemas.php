@@ -85,4 +85,59 @@ final class Schemas {
 	public static function map( array $map ): array|\stdClass {
 		return array() === $map ? new \stdClass() : $map;
 	}
+
+	/**
+	 * The optional `confirm` input of a write that may need the user's agreement (never in `required`).
+	 *
+	 * @return array{type: string, description: string}
+	 */
+	public static function confirm(): array {
+		return array(
+			'type'        => 'boolean',
+			'description' => __( 'Set to true only after the user agreed; the refusal without it lists what would change.', 'affibloom' ),
+		);
+	}
+
+	/**
+	 * The optional `dry_run` input of a write with a preview (never in `required`).
+	 *
+	 * @return array{type: string, description: string}
+	 */
+	public static function dry_run(): array {
+		return array(
+			'type'        => 'boolean',
+			'description' => __( 'Set to true to see what would change; nothing is written.', 'affibloom' ),
+		);
+	}
+
+	/**
+	 * A list of positive integers (IDs), each once.
+	 *
+	 * @param int $max The most IDs one call takes.
+	 * @return array{type: string, items: array{type: string, minimum: int}, minItems: int, maxItems: int, uniqueItems: bool}
+	 */
+	public static function ids( int $max ): array {
+		return array(
+			'type'        => 'array',
+			'items'       => array(
+				'type'    => 'integer',
+				'minimum' => 1,
+			),
+			'minItems'    => 1,
+			'maxItems'    => $max,
+			'uniqueItems' => true,
+		);
+	}
+
+	/**
+	 * A table's revision, as the last read answered it.
+	 *
+	 * @return array{type: string, minimum: int}
+	 */
+	public static function revision(): array {
+		return array(
+			'type'    => 'integer',
+			'minimum' => 0,
+		);
+	}
 }

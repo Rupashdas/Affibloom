@@ -8,6 +8,7 @@ use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
+use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Tests\Unit\TestCase;
 use Closure;
@@ -194,4 +195,242 @@ final class RunnerTest extends TestCase {
 		$this->assertFalse( ( new Runner( AgentLogTest::silent() ) )->permit( $ability )( null ) );
 	}
 
+	/**
+	 * A write with the given policy; `$writes` counts how often `execute` ran, `$previews` how often `preview` did.
+	 *
+	 * @param Confirm      $policy The confirm policy.
+	 * @param Closure|null $check  The `confirm_check`.
+	 * @param Closure|null $preview The `preview`.
+	 */
+	private static function write( Confirm $policy, ?Closure $check, ?Closure $preview, int &$writes, string $key = 'would_remove' ): Ability {
+		return new Ability(
+			'affibloom/set-things',
+			'Set things',
+			'Sets things.',
+			Category::System,
+			new Annotations( false, false, false, false ),
+			array(),
+			array(),
+			static fn(): bool => true,
+			static function () use ( &$writes ): array {
+				++$writes;
+				return array( 'done' => true );
+			},
+			array(),
+			array(),
+			$policy,
+			$check,
+			$key,
+			$preview
+		);
+	}
+
+	public function test_a_dry_run_calls_preview_and_never_execute(): void {
+		$writes   = 0;
+		$previews = 0;
+		$ability  = self::write(
+			Confirm::Always,
+			null,
+			static function ( array $input ) use ( &$previews ): array {
+				++$previews;
+				return array( 'would_remove' => 3 );
+			},
+			$writes
+		);
+
+		$answer = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'dry_run' => true ) );
+
+		$this->assertSame(
+			array(
+				'would_remove' => 3,
+				'dry_run'      => true,
+			),
+			$answer
+		);
+		$this->assertSame( 1, $previews );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_a_dry_run_needs_no_confirm(): void {
+		foreach ( array( Confirm::Always, Confirm::When ) as $policy ) {
+			$writes  = 0;
+			$ability = self::write( $policy, static fn(): array => array( array( 'id' => 1 ) ), static fn(): array => array( 'would_remove' => 1 ), $writes );
+
+			$answer = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'dry_run' => true ) );
+
+			$this->assertIsArray( $answer );
+			$this->assertTrue( $answer['dry_run'] );
+			$this->assertSame( 0, $writes );
+		}
+	}
+
+	public function test_dry_run_wins_over_confirm(): void {
+		$writes  = 0;
+		$ability = self::write( Confirm::Always, null, static fn(): array => array( 'would_remove' => 2 ), $writes );
+
+		$answer = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )(
+			array(
+				'dry_run' => true,
+				'confirm' => true,
+			)
+		);
+
+		$this->assertSame( 0, $writes );
+		$this->assertTrue( $answer['dry_run'] );
+	}
+
+	public function test_a_dry_run_is_logged_as_ok_with_its_detail(): void {
+		$lines   = array();
+		$log     = new AgentLog(
+			new class( $lines ) implements Logger {
+				public function __construct( private array &$lines ) {}
+				public function write( LogType $type, string $message, bool $force = false ): void {
+					$this->lines[] = $message;
+				}
+			},
+			static fn(): string => 'admin',
+			static fn(): bool => true
+		);
+		$writes  = 0;
+		$ability = self::write( Confirm::Always, null, static fn(): array => array(), $writes );
+
+		( new Runner( $log ) )->execute( $ability )( array( 'dry_run' => true ) );
+
+		$this->assertSame( array( 'admin affibloom/set-things ok dry_run' ), $lines );
+	}
+
+	public function test_always_without_confirm_writes_nothing(): void {
+		foreach ( array( array(), array( 'confirm' => false ), array( 'confirm' => 'true' ), array( 'dry_run' => false ) ) as $input ) {
+			$writes  = 0;
+			$ability = self::write( Confirm::Always, null, null, $writes );
+
+			$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( $input );
+
+			$this->assertInstanceOf( WP_Error::class, $result );
+			$this->assertSame( 'affibloom_confirm_required', $result->get_error_code() );
+			$this->assertSame( array( 'status' => 400 ), $result->get_error_data() );
+			$this->assertSame( 0, $writes );
+		}
+	}
+
+	public function test_always_with_confirm_true_runs(): void {
+		$writes  = 0;
+		$ability = self::write( Confirm::Always, null, null, $writes );
+
+		$this->assertSame( array( 'done' => true ), ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'confirm' => true ) ) );
+		$this->assertSame( 1, $writes );
+	}
+
+	public function test_always_refusal_carries_the_preview_figures(): void {
+		$writes  = 0;
+		$ability = self::write( Confirm::Always, null, static fn(): array => array( 'would_change' => 42 ), $writes );
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() );
+
+		$this->assertSame( 'affibloom_confirm_required', $result->get_error_code() );
+		$this->assertSame(
+			array(
+				'would_change' => 42,
+				'status'       => 400,
+			),
+			$result->get_error_data()
+		);
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_when_with_an_empty_list_needs_no_confirm(): void {
+		$writes  = 0;
+		$ability = self::write( Confirm::When, static fn(): array => array(), null, $writes );
+
+		$this->assertSame( array( 'done' => true ), ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() ) );
+		$this->assertSame( 1, $writes );
+	}
+
+	public function test_when_refusal_lists_the_items_and_writes_nothing(): void {
+		$writes  = 0;
+		$items   = array(
+			array( 'id' => 7 ),
+			array( 'id' => 9 ),
+		);
+		$ability = self::write( Confirm::When, static fn(): array => $items, null, $writes, 'would_change' );
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() );
+
+		$this->assertSame( 'affibloom_confirm_required', $result->get_error_code() );
+		$this->assertSame(
+			array(
+				'would_change' => $items,
+				'status'       => 400,
+			),
+			$result->get_error_data()
+		);
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_when_with_confirm_true_runs_without_asking_the_check(): void {
+		$writes  = 0;
+		$ability = self::write(
+			Confirm::When,
+			static function (): array {
+				throw new \LogicException( 'not asked' );
+			},
+			null,
+			$writes
+		);
+
+		$this->assertSame( array( 'done' => true ), ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'confirm' => true ) ) );
+	}
+
+	public function test_a_dry_run_without_a_preview_is_ignored_as_input(): void {
+		// The schema leaves dry_run out of an ability with no preview, so the Runner should never see it. If it does, it refuses
+		// with a 400 and runs nothing, rather than writing for a caller who asked only to look.
+		foreach ( array( Confirm::Never, Confirm::Always ) as $policy ) {
+			$writes  = 0;
+			$ability = self::write( $policy, null, null, $writes );
+
+			$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )(
+				array(
+					'dry_run' => true,
+					'confirm' => true,
+				)
+			);
+
+			$this->assertInstanceOf( WP_Error::class, $result );
+			$this->assertSame( 'affibloom_invalid_input', $result->get_error_code() );
+			$this->assertSame( array( 'status' => 400 ), $result->get_error_data() );
+			$this->assertSame( 0, $writes );
+		}
+	}
+
+	public function test_a_dry_run_that_is_not_a_boolean_writes_nothing(): void {
+		$writes  = 0;
+		$ability = self::write( Confirm::Never, null, static fn(): array => array(), $writes );
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'dry_run' => 'true' ) );
+
+		$this->assertSame( 'affibloom_invalid_input', $result->get_error_code() );
+		$this->assertSame( 0, $writes );
+	}
+
+	public function test_a_policy_never_ignores_destructive_and_runs(): void {
+		$writes  = 0;
+		$ability = self::write( Confirm::Never, null, null, $writes );
+
+		$this->assertSame( array( 'done' => true ), ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() ) );
+	}
+
+	public function test_an_exception_the_rest_layer_answers_keeps_its_code_and_status(): void {
+		$ability = self::ability(
+			static fn(): bool => true,
+			static function (): array {
+				throw new \InvalidArgumentException( 'name: required' );
+			}
+		);
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array() );
+
+		$this->assertSame( 'affibloom_invalid_input', $result->get_error_code() );
+		$this->assertSame( 'name: required', $result->get_error_message() );
+		$this->assertSame( array( 'status' => 422 ), $result->get_error_data() );
+	}
 }

@@ -1,13 +1,56 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Abilities;
 
+use Affibloom\Application\Amazon\BulkSyncRefused;
+use Affibloom\Application\Amazon\CredentialsNotValidated;
+use Affibloom\Application\Amazon\RefreshFailed;
+use Affibloom\Application\Amazon\SearchRefused;
+use Affibloom\Application\Dashboard\ViewNotFound;
+use Affibloom\Application\Fields\FieldBuiltIn;
+use Affibloom\Application\Fields\FieldInUse;
+use Affibloom\Application\Fields\FieldNotFound;
+use Affibloom\Application\Groups\AlreadyInGroup;
+use Affibloom\Application\Groups\GroupInUse;
+use Affibloom\Application\Groups\GroupNotFound;
+use Affibloom\Application\Products\BulkAddRunning;
+use Affibloom\Application\Products\DuplicateLink;
+use Affibloom\Application\Products\ProductInUse;
+use Affibloom\Application\Products\ProductNotFound;
+use Affibloom\Application\Products\RepointRefused;
+use Affibloom\Application\Products\ValidationFailed;
+use Affibloom\Application\Tables\TableInUse;
+use Affibloom\Domain\InvalidField;
+use Affibloom\Domain\Product\AffiliateUrl;
+use Affibloom\Domain\Product\Product;
+use Affibloom\Domain\Product\ProductType;
+use Affibloom\Domain\Table\TableChanged;
+use Affibloom\Domain\Table\TableRuleBroken;
+use Affibloom\Interface\Abilities\AbilityFailure;
 use Affibloom\Interface\Abilities\Errors;
+use Affibloom\Interface\Messages;
+use Affibloom\Interface\Rest\AmazonController;
+use Affibloom\Interface\Rest\FieldError;
+use Affibloom\Interface\Rest\ProductsController;
+use Affibloom\Interface\Rest\TablesController;
 use Affibloom\Tests\Unit\TestCase;
+use InvalidArgumentException;
+use ReflectionMethod;
+use RuntimeException;
+use WP_Error;
 
 /**
- * The failures an ability answers with.
+ * The failures an ability answers with. `Errors::from` is one table of the REST answers the controllers give today: each
+ * row below is compared with the controller's own answer (built by its own method where that is private and static, else
+ * copied from the line the row names), so the two cannot drift apart unnoticed.
  */
 final class ErrorsTest extends TestCase {
+
+	protected function setUp(): void {
+		parent::setUp();
+		\Brain\Monkey\Functions\when( '__' )->returnArg();
+		\Brain\Monkey\Functions\when( 'admin_url' )->alias( static fn( string $path ): string => 'https://example.test/wp-admin/' . $path );
+		\Brain\Monkey\Functions\when( 'add_query_arg' )->alias( static fn( array $args, string $url ): string => $url . '?' . http_build_query( $args ) );
+	}
 
 	public function test_forbidden_is_the_403_the_rest_routes_answer_with(): void {
 		$failure = Errors::forbidden( 'You cannot view this.' );
@@ -15,5 +58,260 @@ final class ErrorsTest extends TestCase {
 		$this->assertSame( 'rest_forbidden', $failure->error_code );
 		$this->assertSame( 403, $failure->status );
 		$this->assertSame( 'You cannot view this.', $failure->getMessage() );
+	}
+
+	public function test_confirm_required_keeps_its_code_and_status_and_merges_data(): void {
+		$plain = Errors::confirm_required();
+		$full  = Errors::confirm_required( array( 'would_remove' => array( array( 'id' => 4 ) ) ) );
+
+		$this->assertSame( 'affibloom_confirm_required', $plain->get_error_code() );
+		$this->assertSame( array( 'status' => 400 ), $plain->get_error_data() );
+		$this->assertSame(
+			array(
+				'would_remove' => array( array( 'id' => 4 ) ),
+				'status'       => 400,
+			),
+			$full->get_error_data()
+		);
+	}
+
+	public function test_an_unknown_exception_is_not_mapped(): void {
+		$this->assertNull( Errors::from( new RuntimeException( 'db gone' ) ) );
+		$this->assertNull( Errors::from( new \TypeError( 'x' ) ) );
+		$this->assertNull( Errors::from( new \DomainException( 'x' ) ) );
+	}
+
+	public function test_invalid_field_is_what_field_error_builds(): void {
+		$error = new InvalidField( 'name', 'required' );
+
+		$this->assertSameAnswer( FieldError::from( $error ), Errors::from( $error ) );
+		$this->assertSame( array( 'name' ), array_keys( Errors::from( $error )->data['fields'] ) );
+	}
+
+	public function test_a_missing_product_is_the_404_of_the_products_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_not_found', 'This product does not exist.', array( 'status' => 404 ) ), Errors::from( new ProductNotFound() ) ); // ProductsController::update().
+	}
+
+	public function test_a_missing_group_is_the_404_of_the_groups_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_not_found', 'This group does not exist.', array( 'status' => 404 ) ), Errors::from( new GroupNotFound() ) ); // GroupsController::not_found().
+	}
+
+	public function test_a_missing_field_is_the_404_of_the_fields_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_not_found', 'That field does not exist.', array( 'status' => 404 ) ), Errors::from( new FieldNotFound() ) ); // FieldsController::missing().
+	}
+
+	public function test_a_missing_view_is_the_404_of_the_dashboard_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_not_found', Messages::for_reason( 'view_not_found' ), array( 'status' => 404 ) ), Errors::from( new ViewNotFound() ) ); // DashboardController::delete_view().
+	}
+
+	public function test_a_product_in_use_is_what_the_products_controller_answers(): void {
+		$used     = new ProductInUse( array( 4, 9 ) );
+		$expected = ( new ReflectionMethod( ProductsController::class, 'in_use' ) )->invoke( null, $used );
+
+		$this->assertSameAnswer( $expected, Errors::from( $used ) );
+		$this->assertSame( array( 4, 9 ), Errors::from( $used )->data['ids'] );
+	}
+
+	public function test_a_duplicate_link_offers_the_other_product(): void {
+		$other     = new Product( 7, 'Other', AffiliateUrl::from_string( 'https://www.example.com/other' ), ProductType::Other, true, true, false, true );
+		$offer     = ( new ReflectionMethod( ProductsController::class, 'offer' ) )->invoke( null, $other );
+		$failure   = Errors::from( new DuplicateLink( $other ) );
+		$expected  = new WP_Error(
+			'affibloom_duplicate',
+			'This Product Already Exists',
+			array(
+				'status' => 409,
+				'from'   => null,
+				'to'     => $offer,
+			)
+		);
+
+		// ProductsController::update(): `from` is the product being saved, which the exception does not carry.
+		$this->assertSameAnswer( $expected, $failure );
+	}
+
+	public function test_a_validation_failure_is_the_422_of_the_products_controller(): void {
+		$refused  = new ValidationFailed(
+			array(
+				'name' => 'required',
+				'url'  => 'invalid_url',
+			)
+		);
+		$fields   = array(
+			'name' => Messages::for_reason( 'required' ),
+			'url'  => Messages::for_reason( 'invalid_url' ),
+		);
+		$expected = new WP_Error(
+			'affibloom_invalid',
+			Messages::for_reason( 'required' ),
+			array(
+				'status' => 422,
+				'fields' => $fields,
+			)
+		); // ProductsController::update().
+
+		$this->assertSameAnswer( $expected, Errors::from( $refused ) );
+	}
+
+	public function test_a_refused_repoint_is_the_400_of_the_products_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_repoint_refused', Messages::for_reason( 'repoint_url' ), array( 'status' => 400 ) ), Errors::from( new RepointRefused( 'repoint_url' ) ) ); // ProductsController::repoint().
+	}
+
+	public function test_a_group_in_use_and_a_repeated_member_are_the_409s_of_the_groups_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_group_in_use', "You can't delete a Group if it has associated Links. Remove all Links using this Group first.", array( 'status' => 409 ) ), Errors::from( new GroupInUse() ) ); // GroupsController::delete().
+		$this->assertSameAnswer( new WP_Error( 'affibloom_already_in_group', 'Link already exists.', array( 'status' => 409 ) ), Errors::from( new AlreadyInGroup() ) ); // GroupsController::add_product().
+	}
+
+	public function test_a_built_in_or_used_field_are_the_409s_of_the_fields_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_field_built_in', "This is a built-in field, so it can't be deleted.", array( 'status' => 409 ) ), Errors::from( new FieldBuiltIn() ) ); // FieldsController::delete().
+		$this->assertSameAnswer( new WP_Error( 'affibloom_field_in_use', "You can't delete a Field if there are Links using it. Remove all Links using this Field first.", array( 'status' => 409 ) ), Errors::from( new FieldInUse() ) );
+	}
+
+	public function test_a_changed_table_is_the_409_of_the_tables_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_table_changed', 'This table was changed in another window. Reload to see the latest version.', array( 'status' => 409 ) ), Errors::from( new TableChanged() ) ); // TablesController::write().
+	}
+
+	public function test_a_table_in_use_is_the_409_of_the_tables_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_table_in_use', "You can't delete a Table if it is in use on your site. Remove this Table from your content first.", array( 'status' => 409 ) ), Errors::from( new TableInUse() ) ); // TablesController::delete().
+	}
+
+	/**
+	 * @return array<string, array{string}>
+	 */
+	public static function table_rules(): array {
+		$rules = array( 'product_exists', 'product_invalid', 'group_invalid', 'no_products', 'empty_group', 'field_exists', 'field_invalid', 'group_missing', 'field_missing', 'cell_missing', 'invalid_order', 'product_missing' );
+
+		return array_combine( $rules, array_map( static fn( string $rule ): array => array( $rule ), $rules ) );
+	}
+
+	/**
+	 * @dataProvider table_rules
+	 */
+	public function test_a_broken_table_rule_is_what_the_tables_controller_answers( string $rule ): void {
+		$expected = ( new ReflectionMethod( TablesController::class, 'broken' ) )->invoke( null, $rule );
+
+		$this->assertSameAnswer( $expected, Errors::from( new TableRuleBroken( $rule ) ) );
+	}
+
+	public function test_a_bulk_add_already_running_is_the_409_of_the_bulk_add_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_bulk_running', Messages::for_reason( 'bulk_running' ), array( 'status' => 409 ) ), Errors::from( new BulkAddRunning() ) ); // BulkAddController::start().
+	}
+
+	/**
+	 * @return array<string, array{string, string, int}>
+	 */
+	public static function searches(): array {
+		return array(
+			'not configured' => array( SearchRefused::NOT_CONFIGURED, 'affibloom_search_not_configured', 409 ),
+			'unavailable'    => array( SearchRefused::UNAVAILABLE, 'affibloom_search_unavailable', 503 ),
+			'failed'         => array( SearchRefused::FAILED, 'affibloom_search_failed', 502 ),
+		);
+	}
+
+	/**
+	 * @dataProvider searches
+	 */
+	public function test_a_refused_search_is_what_the_amazon_controller_answers( string $reason, string $code, int $status ): void {
+		$failure = Errors::from( new SearchRefused( $reason ) ); // AmazonController::search().
+
+		$this->assertSame( $code, $failure->error_code );
+		$this->assertSame( $status, $failure->status );
+		$this->assertSame( array(), $failure->data );
+	}
+
+	public function test_a_selection_amazon_did_not_offer_is_the_400_of_the_products_controller(): void {
+		$this->assertSameAnswer( new WP_Error( 'affibloom_invalid_selection', 'Invalid selection. Search again and select the product.', array( 'status' => 400 ) ), Errors::from( new SearchRefused( SearchRefused::INVALID ) ) ); // ProductsController::create_selected().
+	}
+
+	/**
+	 * @return array<string, array{string, string, int}>
+	 */
+	public static function syncs(): array {
+		return array(
+			'running'        => array( BulkSyncRefused::RUNNING, 'affibloom_bulk_sync_running', 409 ),
+			'nothing'        => array( BulkSyncRefused::NOTHING, 'affibloom_bulk_sync_nothing', 400 ),
+			'not configured' => array( BulkSyncRefused::NOT_CONFIGURED, 'affibloom_bulk_sync_not_configured', 409 ),
+		);
+	}
+
+	/**
+	 * @dataProvider syncs
+	 */
+	public function test_a_refused_bulk_sync_is_what_the_amazon_controller_answers( string $reason, string $code, int $status ): void {
+		$failure = Errors::from( new BulkSyncRefused( $reason ) ); // AmazonController::bulk_sync_start().
+
+		$this->assertSame( $code, $failure->error_code );
+		$this->assertSame( $status, $failure->status );
+		$this->assertSame( array(), $failure->data );
+	}
+
+	/**
+	 * @return array<string, array{string, string}>
+	 */
+	public static function refreshes(): array {
+		return array(
+			'not found'      => array( RefreshFailed::NOT_FOUND, '' ),
+			'not amazon'     => array( RefreshFailed::NOT_AMAZON, '' ),
+			'not configured' => array( RefreshFailed::NOT_CONFIGURED, '' ),
+			'failed'         => array( RefreshFailed::FAILED, 'NotFound' ),
+			'no image'       => array( RefreshFailed::NO_IMAGE, '' ),
+		);
+	}
+
+	/**
+	 * @dataProvider refreshes
+	 */
+	public function test_a_failed_refresh_is_what_the_amazon_controller_answers( string $reason, string $kind ): void {
+		$refused  = new RefreshFailed( $reason, $kind );
+		$expected = ( new ReflectionMethod( AmazonController::class, 'refresh_error' ) )->invoke( null, $refused );
+
+		$this->assertSameAnswer( $expected, Errors::from( $refused ) );
+	}
+
+	public function test_credentials_that_are_missing_name_the_fields_with_a_422(): void {
+		$failure = Errors::from( new CredentialsNotValidated( CredentialsNotValidated::MISSING, array( 'secret', 'partner_tag' ) ) ); // AmazonController::refusal().
+
+		$this->assertSame( 'affibloom_amazon_missing', $failure->error_code );
+		$this->assertSame( 422, $failure->status );
+		$this->assertSame( 'Missing required fields: Secret, Partner tag', $failure->getMessage() );
+	}
+
+	public function test_credentials_amazon_refused_or_could_not_check_are_401_and_503(): void {
+		$rejected    = Errors::from( new CredentialsNotValidated( CredentialsNotValidated::REJECTED ) );
+		$unavailable = Errors::from( new CredentialsNotValidated( CredentialsNotValidated::UNAVAILABLE ) );
+
+		$this->assertSame( array( 'affibloom_amazon_rejected', 401, Messages::for_reason( 'amazon_rejected' ) ), array( $rejected->error_code, $rejected->status, $rejected->getMessage() ) );
+		$this->assertSame( array( 'affibloom_amazon_unavailable', 503, Messages::for_reason( 'amazon_unavailable' ) ), array( $unavailable->error_code, $unavailable->status, $unavailable->getMessage() ) );
+	}
+
+	public function test_an_invalid_argument_is_a_422_with_its_own_message(): void {
+		$failure = Errors::from( new InvalidArgumentException( 'name: required' ) );
+
+		$this->assertSame( 'affibloom_invalid_input', $failure->error_code );
+		$this->assertSame( 422, $failure->status );
+		$this->assertSame( 'name: required', $failure->getMessage() );
+	}
+
+	public function test_an_ability_failure_is_not_in_the_map(): void {
+		// The Runner handles an AbilityFailure itself; it is never mapped twice.
+		$this->assertNull( Errors::from( new AbilityFailure( 'affibloom_x', 'x', 400 ) ) );
+	}
+
+	/**
+	 * The ability's failure has the REST answer's code, message and status, and its data keys.
+	 *
+	 * @param WP_Error            $expected What the controller answers.
+	 * @param AbilityFailure|null $actual   What `Errors::from` answers.
+	 */
+	private function assertSameAnswer( WP_Error $expected, ?AbilityFailure $actual ): void {
+		$this->assertNotNull( $actual );
+		$data   = $expected->get_error_data();
+		$status = $data['status'];
+		unset( $data['status'] );
+
+		$this->assertSame( $expected->get_error_code(), $actual->error_code );
+		$this->assertSame( $expected->get_error_message(), $actual->getMessage() );
+		$this->assertSame( $status, $actual->status );
+		$this->assertSame( $data, $actual->data );
 	}
 }

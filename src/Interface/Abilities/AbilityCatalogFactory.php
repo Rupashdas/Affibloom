@@ -1,0 +1,139 @@
+<?php
+/**
+ * Assembles the catalog of abilities.
+ *
+ * @package Affibloom
+ */
+
+declare( strict_types=1 );
+
+namespace Affibloom\Interface\Abilities;
+
+use Affibloom\Interface\Abilities\Definitions\AmazonAbilities;
+use Affibloom\Interface\Abilities\Definitions\ContentAbilities;
+use Affibloom\Interface\Abilities\Definitions\DisplayAbilities;
+use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
+use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
+use Affibloom\Interface\Abilities\Definitions\GuideAbilities;
+use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
+use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
+use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
+use Affibloom\Interface\Abilities\Definitions\SettingsAbilities;
+use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
+use Affibloom\Interface\Abilities\Definitions\TableAbilities;
+use Closure;
+use DateTimeImmutable;
+use DateTimeZone;
+
+/**
+ * Puts every `Definitions/*Abilities` class into the one `Catalog`, in the order the abilities are listed. The plugin
+ * hands it the closures that build the services it owns, so assembling the catalog builds no service; each definition
+ * class calls only the closures it needs, when an ability runs. Kept out of `Plugin` so that file does not grow with
+ * every area's definitions.
+ */
+final class AbilityCatalogFactory {
+
+	/**
+	 * Takes the closures that build each service.
+	 *
+	 * @param Closure $system_status      Closure(): SystemStatus.
+	 * @param Closure $groups             Closure(): GroupService.
+	 * @param Closure $fields             Closure(): FieldService.
+	 * @param Closure $product_lookup     Closure(): ProductLookup.
+	 * @param Closure $product_view       Closure(): ProductView.
+	 * @param Closure $locations          Closure(): LocationService.
+	 * @param Closure $bulk_add           Closure(): BulkAddService.
+	 * @param Closure $product_preview    Closure(): ProductPreviewBuilder.
+	 * @param Closure $dashboard          Closure(): DashboardQuery.
+	 * @param Closure $hidden_hosts       Closure(): HiddenHosts.
+	 * @param Closure $click_report       Closure(): ClickReport.
+	 * @param Closure $imported_clicks    Closure(): ImportedClicks.
+	 * @param Closure $saved_views        Closure(): SavedViewService.
+	 * @param Closure $job_board          Closure(): JobBoard.
+	 * @param Closure $issue_links_export Closure(): IssueLinksExport.
+	 * @param Closure $content_export     Closure(): ContentExport.
+	 * @param Closure $csv_builder        Closure(): CsvBuilder.
+	 * @param Closure $table_data         Closure(): TableData.
+	 * @param Closure $table_preview      Closure(): TablePreview.
+	 * @param Closure $location_preview   Closure(): LocationPreviewBuilder.
+	 * @param Closure $opportunities      Closure(): OpportunityQueryBuilder.
+	 * @param Closure $posts_using        Closure(): PostsUsingAffibloom.
+	 * @param Closure $network_detection  Closure(): NetworkDetection.
+	 * @param Closure $cloak_preview      Closure(): CloakTargetPreview.
+	 * @param Closure $post_link_inspector Closure(): PostLinkInspector.
+	 * @param Closure $shortcode_codec    Closure(): ShortcodeCodec.
+	 * @param Closure $display_renderer   Closure(): DisplayRenderer.
+	 * @param Closure $editor_schema      Closure(): EditorSchema.
+	 * @param Closure $settings           Closure(): SettingsService.
+	 * @param Closure $display            Closure(): DisplaySettingsService.
+	 * @param Closure $display_preview    Closure(): DisplayPreviewBuilder.
+	 * @param Closure $icons              Closure(): IconChoices.
+	 * @param Closure $link_index_status  Closure(): LinkIndexStatus.
+	 * @param Closure $log_reader         Closure(): LogReader.
+	 * @param Closure $amazon_status      Closure(): AmazonStatus.
+	 * @param Closure $guide_path         Closure(): string, the path of the guide file.
+	 */
+	public function __construct(
+		private readonly Closure $system_status,
+		private readonly Closure $groups,
+		private readonly Closure $fields,
+		private readonly Closure $product_lookup,
+		private readonly Closure $product_view,
+		private readonly Closure $locations,
+		private readonly Closure $bulk_add,
+		private readonly Closure $product_preview,
+		private readonly Closure $dashboard,
+		private readonly Closure $hidden_hosts,
+		private readonly Closure $click_report,
+		private readonly Closure $imported_clicks,
+		private readonly Closure $saved_views,
+		private readonly Closure $job_board,
+		private readonly Closure $issue_links_export,
+		private readonly Closure $content_export,
+		private readonly Closure $csv_builder,
+		private readonly Closure $table_data,
+		private readonly Closure $table_preview,
+		private readonly Closure $location_preview,
+		private readonly Closure $opportunities,
+		private readonly Closure $posts_using,
+		private readonly Closure $network_detection,
+		private readonly Closure $cloak_preview,
+		private readonly Closure $post_link_inspector,
+		private readonly Closure $shortcode_codec,
+		private readonly Closure $display_renderer,
+		private readonly Closure $editor_schema,
+		private readonly Closure $settings,
+		private readonly Closure $display,
+		private readonly Closure $display_preview,
+		private readonly Closure $icons,
+		private readonly Closure $link_index_status,
+		private readonly Closure $log_reader,
+		private readonly Closure $amazon_status,
+		private readonly Closure $guide_path,
+	) {}
+
+	/**
+	 * The catalog: every area's definitions, in order.
+	 */
+	public function create(): Catalog {
+		$now   = static fn(): int => time();
+		$clock = static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) );
+
+		return new Catalog(
+			array(
+				new SystemAbilities( $this->system_status ),
+				new GroupAbilities( $this->groups ),
+				new FieldAbilities( $this->fields ),
+				new ProductAbilities( $this->product_lookup, $this->product_view, $now, $this->locations, $this->bulk_add, $this->product_preview, $this->dashboard, $this->hidden_hosts ),
+				new ReportAbilities( $this->dashboard, $now, $this->click_report, $this->imported_clicks, $this->saved_views, $this->job_board, $this->issue_links_export, $this->content_export, $this->csv_builder, $this->hidden_hosts ),
+				new TableAbilities( $this->table_data, $this->table_preview ),
+				new ContentAbilities( $this->location_preview, $this->opportunities, $now, $this->posts_using, $this->hidden_hosts ),
+				new LinkAbilities( $this->network_detection, $this->cloak_preview, $this->post_link_inspector ),
+				new DisplayAbilities( $this->shortcode_codec, $this->display_renderer, $this->editor_schema, $clock ),
+				new SettingsAbilities( $this->settings, $this->display, $this->display_preview, $this->icons, $this->link_index_status, $this->log_reader, $now ),
+				new AmazonAbilities( $this->amazon_status ),
+				new GuideAbilities( $this->guide_path ),
+			)
+		);
+	}
+}

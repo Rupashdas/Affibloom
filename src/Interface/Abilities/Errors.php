@@ -9,6 +9,32 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities;
 
+use Affibloom\Application\Amazon\BulkSyncRefused;
+use Affibloom\Application\Amazon\CredentialsNotValidated;
+use Affibloom\Application\Amazon\RefreshFailed;
+use Affibloom\Application\Amazon\SearchRefused;
+use Affibloom\Application\Dashboard\ViewNotFound;
+use Affibloom\Application\Fields\FieldBuiltIn;
+use Affibloom\Application\Fields\FieldInUse;
+use Affibloom\Application\Fields\FieldNotFound;
+use Affibloom\Application\Groups\AlreadyInGroup;
+use Affibloom\Application\Groups\GroupInUse;
+use Affibloom\Application\Groups\GroupNotFound;
+use Affibloom\Application\Products\BulkAddRunning;
+use Affibloom\Application\Products\DuplicateLink;
+use Affibloom\Application\Products\ProductInUse;
+use Affibloom\Application\Products\ProductNotFound;
+use Affibloom\Application\Products\RepointRefused;
+use Affibloom\Application\Products\ValidationFailed;
+use Affibloom\Application\Tables\TableInUse;
+use Affibloom\Domain\InvalidField;
+use Affibloom\Domain\Product\Product;
+use Affibloom\Domain\Table\TableChanged;
+use Affibloom\Domain\Table\TableRuleBroken;
+use Affibloom\Interface\Admin\ProductScreen;
+use Affibloom\Interface\Messages;
+use InvalidArgumentException;
+use Throwable;
 use WP_Error;
 
 /**
@@ -17,10 +43,20 @@ use WP_Error;
 final class Errors {
 
 	/**
-	 * A destructive ability was called without `confirm: true`.
+	 * A call that needs the user's agreement was made without `confirm: true`.
+	 *
+	 * @param array<string, mixed> $data What the agent should show the user: the items that would be removed or changed
+	 *                                   (`would_remove`, `would_change`), or a preview's figures.
 	 */
-	public static function confirm_required(): WP_Error {
-		return new WP_Error( 'affibloom_confirm_required', __( 'This action changes or deletes data, so it needs the user\'s agreement. Ask the user, and when they agree repeat the call with "confirm": true.', 'affibloom' ), array( 'status' => 400 ) );
+	public static function confirm_required( array $data = array() ): WP_Error {
+		return new WP_Error( 'affibloom_confirm_required', __( 'This action changes or deletes data, so it needs the user\'s agreement. Ask the user, and when they agree repeat the call with "confirm": true.', 'affibloom' ), array_merge( $data, array( 'status' => 400 ) ) );
+	}
+
+	/**
+	 * `dry_run` reached an ability that has no preview; the schema should have refused it, so nothing is run.
+	 */
+	public static function no_dry_run(): WP_Error {
+		return new WP_Error( 'affibloom_invalid_input', __( 'This ability has no dry run. Leave out "dry_run", or call an ability that offers it.', 'affibloom' ), array( 'status' => 400 ) );
 	}
 
 	/**
@@ -56,5 +92,240 @@ final class Errors {
 	 */
 	public static function invalid_input( string $message ): AbilityFailure {
 		return new AbilityFailure( 'affibloom_invalid_input', $message, 400 );
+	}
+
+	/**
+	 * The REST answer for an exception an Application service throws, or null when it is not one the REST layer answers
+	 * (the Runner then answers `affibloom_failed`). One table: each row is the code, status and data the controller named
+	 * in its comment gives today, and the same words. A controller whose logic moves switches to this map.
+	 *
+	 * @param Throwable $e What the service threw.
+	 */
+	public static function from( Throwable $e ): ?AbilityFailure {
+		return match ( true ) {
+			// FieldError from.
+			$e instanceof InvalidField => self::invalid_field( $e ),
+			// ProductsController update and delete.
+			$e instanceof ProductNotFound => self::answer( new WP_Error( 'affibloom_not_found', __( 'This product does not exist.', 'affibloom' ), array( 'status' => 404 ) ) ),
+			// GroupsController not_found.
+			$e instanceof GroupNotFound => self::answer( new WP_Error( 'affibloom_not_found', __( 'This group does not exist.', 'affibloom' ), array( 'status' => 404 ) ) ),
+			// FieldsController missing.
+			$e instanceof FieldNotFound => self::answer( new WP_Error( 'affibloom_not_found', __( 'That field does not exist.', 'affibloom' ), array( 'status' => 404 ) ) ),
+			// DashboardController delete_view.
+			$e instanceof ViewNotFound => self::answer( new WP_Error( 'affibloom_not_found', Messages::for_reason( 'view_not_found' ), array( 'status' => 404 ) ) ),
+			// ProductsController in_use.
+			$e instanceof ProductInUse => self::answer(
+				new WP_Error(
+					'affibloom_in_use',
+					__( "You can't delete a URL if it has active links or displays.", 'affibloom' ),
+					array(
+						'status' => 409,
+						'ids'    => $e->ids,
+					)
+				)
+			),
+			// ProductsController update; `from` (the product being saved) is not in the exception: null.
+			$e instanceof DuplicateLink => self::answer(
+				new WP_Error(
+					'affibloom_duplicate',
+					__( 'This Product Already Exists', 'affibloom' ),
+					array(
+						'status' => 409,
+						'from'   => null,
+						'to'     => self::offer( $e->other ),
+					)
+				)
+			),
+			// ProductsController update.
+			$e instanceof ValidationFailed => self::validation_failed( $e ),
+			// ProductsController repoint.
+			$e instanceof RepointRefused => self::answer( new WP_Error( 'affibloom_repoint_refused', Messages::for_reason( $e->reason ), array( 'status' => 400 ) ) ),
+			// GroupsController delete and add_product.
+			$e instanceof GroupInUse => self::answer( new WP_Error( 'affibloom_group_in_use', __( "You can't delete a Group if it has associated Links. Remove all Links using this Group first.", 'affibloom' ), array( 'status' => 409 ) ) ),
+			$e instanceof AlreadyInGroup => self::answer( new WP_Error( 'affibloom_already_in_group', __( 'Link already exists.', 'affibloom' ), array( 'status' => 409 ) ) ),
+			// FieldsController delete.
+			$e instanceof FieldBuiltIn => self::answer( new WP_Error( 'affibloom_field_built_in', __( "This is a built-in field, so it can't be deleted.", 'affibloom' ), array( 'status' => 409 ) ) ),
+			$e instanceof FieldInUse => self::answer( new WP_Error( 'affibloom_field_in_use', __( "You can't delete a Field if there are Links using it. Remove all Links using this Field first.", 'affibloom' ), array( 'status' => 409 ) ) ),
+			// TablesController write, update and delete.
+			$e instanceof TableChanged => self::answer( new WP_Error( 'affibloom_table_changed', __( 'This table was changed in another window. Reload to see the latest version.', 'affibloom' ), array( 'status' => 409 ) ) ),
+			$e instanceof TableInUse => self::answer( new WP_Error( 'affibloom_table_in_use', __( "You can't delete a Table if it is in use on your site. Remove this Table from your content first.", 'affibloom' ), array( 'status' => 409 ) ) ),
+			// TablesController broken.
+			$e instanceof TableRuleBroken => self::table_rule( $e->rule ),
+			// BulkAddController start.
+			$e instanceof BulkAddRunning => self::answer( new WP_Error( 'affibloom_bulk_running', Messages::for_reason( 'bulk_running' ), array( 'status' => 409 ) ) ),
+			// AmazonController search and ProductsController create_selected.
+			$e instanceof SearchRefused => self::search_refused( $e ),
+			// AmazonController bulk_sync_start.
+			$e instanceof BulkSyncRefused => self::bulk_sync_refused( $e ),
+			// AmazonController refresh_error.
+			$e instanceof RefreshFailed => self::refresh_failed( $e ),
+			// AmazonController refusal; the card's `state` is not in the exception.
+			$e instanceof CredentialsNotValidated => self::credentials_refused( $e ),
+			// The Extension adapters' "field: reason" codes, which are Affibloom's own words.
+			$e instanceof InvalidArgumentException => self::answer( new WP_Error( 'affibloom_invalid_input', $e->getMessage(), array( 'status' => 422 ) ) ),
+			default => null,
+		};
+	}
+
+	/**
+	 * The failure for an error written exactly as the REST controller writes it, so a row can be read against its controller line.
+	 *
+	 * @param WP_Error $error The controller's `WP_Error`: code, words, and `status` with any other data.
+	 */
+	private static function answer( WP_Error $error ): AbilityFailure {
+		$data   = (array) $error->get_error_data();
+		$status = (int) ( $data['status'] ?? 500 );
+		unset( $data['status'] );
+
+		return new AbilityFailure( $error->get_error_code(), $error->get_error_message(), $status, $data );
+	}
+
+	/**
+	 * What FieldError::from() answers for a refused field.
+	 *
+	 * @param InvalidField $e What the domain refused.
+	 */
+	private static function invalid_field( InvalidField $e ): AbilityFailure {
+		$message = Messages::for_reason( $e->reason );
+
+		return self::answer(
+			new WP_Error(
+				'affibloom_invalid_field',
+				$message,
+				array(
+					'status' => 422,
+					'fields' => array( $e->field => $message ),
+				)
+			)
+		);
+	}
+
+	/**
+	 * What ProductsController::update() answers for a refused save.
+	 *
+	 * @param ValidationFailed $e The refusal.
+	 */
+	private static function validation_failed( ValidationFailed $e ): AbilityFailure {
+		$fields = array_map( array( Messages::class, 'for_reason' ), $e->errors );
+
+		return self::answer(
+			new WP_Error(
+				'affibloom_invalid',
+				(string) reset( $fields ),
+				array(
+					'status' => 422,
+					'fields' => $fields,
+				)
+			)
+		);
+	}
+
+	/**
+	 * The offer a duplicate link makes, as ProductsController::offer() builds it.
+	 *
+	 * @param Product $product A stored product.
+	 * @return array{id: int, name: string, url: string, page: string}
+	 */
+	private static function offer( Product $product ): array {
+		return array(
+			'id'   => (int) $product->id,
+			'name' => $product->name,
+			'url'  => $product->url->value(),
+			'page' => ProductScreen::url( (int) $product->id ),
+		);
+	}
+
+	/**
+	 * What TablesController::broken() answers for a table rule.
+	 *
+	 * @param string $rule The rule broken.
+	 */
+	private static function table_rule( string $rule ): AbilityFailure {
+		return match ( $rule ) {
+			'product_exists'  => self::answer( new WP_Error( 'affibloom_table_product_exists', __( 'This product already exists, please select another product', 'affibloom' ), array( 'status' => 409 ) ) ),
+			'product_invalid' => self::answer( new WP_Error( 'affibloom_table_product_invalid', __( 'That product does not exist.', 'affibloom' ), array( 'status' => 422 ) ) ),
+			'group_invalid'   => self::answer( new WP_Error( 'affibloom_table_group_invalid', __( 'That group does not exist.', 'affibloom' ), array( 'status' => 422 ) ) ),
+			'no_products'     => self::answer( new WP_Error( 'affibloom_table_no_products', __( 'Please add a Product before adding a field', 'affibloom' ), array( 'status' => 409 ) ) ),
+			'empty_group'     => self::answer( new WP_Error( 'affibloom_table_empty_group', __( 'Please add a Field to the empty column before adding another', 'affibloom' ), array( 'status' => 409 ) ) ),
+			'field_exists'    => self::answer( new WP_Error( 'affibloom_table_field_exists', __( 'This field already exists, please select another field', 'affibloom' ), array( 'status' => 409 ) ) ),
+			'field_invalid'   => self::answer( new WP_Error( 'affibloom_table_field_invalid', __( 'That field does not exist.', 'affibloom' ), array( 'status' => 422 ) ) ),
+			'group_missing', 'field_missing' => self::answer( new WP_Error( 'affibloom_table_field_missing', __( 'That field is no longer in this table. Reload to see the latest version.', 'affibloom' ), array( 'status' => 404 ) ) ),
+			'cell_missing'    => self::answer( new WP_Error( 'affibloom_table_cell_missing', __( 'Unexpected error. Please contact your developer', 'affibloom' ), array( 'status' => 404 ) ) ),
+			'invalid_order'   => self::answer( new WP_Error( 'affibloom_table_invalid_order', __( 'Invalid data', 'affibloom' ), array( 'status' => 409 ) ) ),
+			default           => self::answer( new WP_Error( 'affibloom_table_product_missing', __( 'That product is no longer in this table. Reload to see the latest version.', 'affibloom' ), array( 'status' => 404 ) ) ),
+		};
+	}
+
+	/**
+	 * What AmazonController::search() answers; a selection Amazon did not offer answers as ProductsController::create_selected() does.
+	 *
+	 * @param SearchRefused $e The refusal.
+	 */
+	private static function search_refused( SearchRefused $e ): AbilityFailure {
+		if ( SearchRefused::INVALID === $e->reason ) {
+			return self::answer( new WP_Error( 'affibloom_invalid_selection', __( 'Invalid selection. Search again and select the product.', 'affibloom' ), array( 'status' => 400 ) ) );
+		}
+		[ $status, $message ] = match ( $e->reason ) {
+			SearchRefused::NOT_CONFIGURED => array( 409, __( 'Needs the Amazon API', 'affibloom' ) ),
+			SearchRefused::UNAVAILABLE    => array( 503, __( 'Amazon product search is temporarily unavailable.', 'affibloom' ) ),
+			default                       => array( 502, __( 'Amazon search failed. Try again.', 'affibloom' ) ),
+		};
+
+		return self::answer( new WP_Error( 'affibloom_search_' . $e->reason, $message, array( 'status' => $status ) ) );
+	}
+
+	/**
+	 * What AmazonController::bulk_sync_start() answers.
+	 *
+	 * @param BulkSyncRefused $e The refusal.
+	 */
+	private static function bulk_sync_refused( BulkSyncRefused $e ): AbilityFailure {
+		[ $status, $message ] = match ( $e->reason ) {
+			BulkSyncRefused::RUNNING => array( 409, __( 'Bulk Amazon sync is already running.', 'affibloom' ) ),
+			BulkSyncRefused::NOTHING => array( 400, __( 'No Amazon links need syncing.', 'affibloom' ) ),
+			default                  => array( 409, __( 'Needs the Amazon API', 'affibloom' ) ),
+		};
+
+		return self::answer( new WP_Error( 'affibloom_bulk_sync_' . $e->reason, $message, array( 'status' => $status ) ) );
+	}
+
+	/**
+	 * What AmazonController::refresh_error() answers.
+	 *
+	 * @param RefreshFailed $e The refusal.
+	 */
+	private static function refresh_failed( RefreshFailed $e ): AbilityFailure {
+		[ $status, $message ] = match ( $e->reason ) {
+			RefreshFailed::NOT_FOUND      => array( 404, __( 'This product no longer exists.', 'affibloom' ) ),
+			RefreshFailed::NOT_AMAZON     => array( 422, __( 'Refresh is for Amazon products with an ASIN.', 'affibloom' ) ),
+			RefreshFailed::NOT_CONFIGURED => array( 409, __( 'Needs the Amazon API', 'affibloom' ) ),
+			/* translators: %s: Amazon's error code, such as NotFound. */
+			RefreshFailed::FAILED         => array( 502, sprintf( __( 'Amazon fetch failed (%s).', 'affibloom' ), $e->kind ) ),
+			default                       => array( 502, __( 'Could not fetch Amazon product image.', 'affibloom' ) ),
+		};
+
+		return self::answer( new WP_Error( 'affibloom_' . $e->reason, $message, array( 'status' => $status ) ) );
+	}
+
+	/**
+	 * What AmazonController::refusal() answers, without the card's `state`.
+	 *
+	 * @param CredentialsNotValidated $e The refusal.
+	 */
+	private static function credentials_refused( CredentialsNotValidated $e ): AbilityFailure {
+		if ( CredentialsNotValidated::MISSING === $e->reason ) {
+			$labels = array(
+				'credential_id' => __( 'Credential ID', 'affibloom' ),
+				'secret'        => __( 'Secret', 'affibloom' ),
+				'version'       => __( 'Version', 'affibloom' ),
+				'partner_tag'   => __( 'Partner tag', 'affibloom' ),
+			);
+			$names  = array_map( static fn( string $field ): string => $labels[ $field ] ?? $field, $e->missing );
+
+			/* translators: %s: the empty fields' names, separated by commas. */
+			return self::answer( new WP_Error( 'affibloom_amazon_missing', sprintf( __( 'Missing required fields: %s', 'affibloom' ), implode( ', ', $names ) ), array( 'status' => 422 ) ) );
+		}
+
+		return self::answer( new WP_Error( 'affibloom_' . $e->reason, Messages::for_reason( $e->reason ), array( 'status' => CredentialsNotValidated::UNAVAILABLE === $e->reason ? 503 : 401 ) ) );
 	}
 }

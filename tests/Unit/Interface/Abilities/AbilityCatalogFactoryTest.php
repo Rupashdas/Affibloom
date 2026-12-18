@@ -1,0 +1,107 @@
+<?php
+namespace Affibloom\Tests\Unit\Interface\Abilities;
+
+use Affibloom\Interface\Abilities\Ability;
+use Affibloom\Interface\Abilities\AbilityCatalogFactory;
+use Affibloom\Tests\Unit\TestCase;
+use Brain\Monkey\Functions;
+use Closure;
+use LogicException;
+use ReflectionClass;
+
+/**
+ * AG29: the catalog list moved out of Plugin into AbilityCatalogFactory. The same abilities, in the same order, and no
+ * service built while they are listed.
+ */
+final class AbilityCatalogFactoryTest extends TestCase {
+
+	/** The abilities of the plugin as Plugin listed them before the move: area by area, each area in its own order. */
+	private const NAMES = array(
+		'affibloom/get-system-status',
+		'affibloom/list-groups',
+		'affibloom/get-group',
+		'affibloom/list-fields',
+		'affibloom/get-field',
+		'affibloom/list-products',
+		'affibloom/get-product',
+		'affibloom/list-product-locations',
+		'affibloom/get-bulk-add-status',
+		'affibloom/preview-product',
+		'affibloom/get-dashboard-summary',
+		'affibloom/get-click-report',
+		'affibloom/list-saved-views',
+		'affibloom/list-jobs',
+		'affibloom/list-link-issues',
+		'affibloom/export-data',
+		'affibloom/list-tables',
+		'affibloom/get-table',
+		'affibloom/list-table-locations',
+		'affibloom/preview-table',
+		'affibloom/preview-location',
+		'affibloom/list-opportunities',
+		'affibloom/list-posts-using-affibloom',
+		'affibloom/detect-affiliate-network',
+		'affibloom/resolve-cloaked-link',
+		'affibloom/inspect-post-links',
+		'affibloom/parse-shortcode',
+		'affibloom/build-shortcode',
+		'affibloom/shortcode-reference',
+		'affibloom/render-display',
+		'affibloom/get-schema-preview',
+		'affibloom/get-settings',
+		'affibloom/get-display-settings',
+		'affibloom/preview-display',
+		'affibloom/list-icons',
+		'affibloom/get-link-index-status',
+		'affibloom/get-logs',
+		'affibloom/get-amazon-status',
+		'affibloom/guide',
+	);
+
+	protected function setUp(): void {
+		parent::setUp();
+		Functions\when( '__' )->returnArg();
+	}
+
+	private static function factory(): AbilityCatalogFactory {
+		$unused    = static function (): never {
+			throw new LogicException( 'A service was built while the catalog was listed.' );
+		};
+		$arguments = array();
+		foreach ( ( new ReflectionClass( AbilityCatalogFactory::class ) )->getConstructor()?->getParameters() ?? array() as $parameter ) {
+			$arguments[ $parameter->getName() ] = $unused;
+		}
+
+		return new AbilityCatalogFactory( ...$arguments );
+	}
+
+	public function test_the_catalog_lists_the_39_abilities_in_order(): void {
+		$names = array_map( static fn( Ability $ability ): string => $ability->name, self::factory()->create()->all() );
+
+		$this->assertCount( 39, $names );
+		$this->assertSame( self::NAMES, $names );
+	}
+
+	public function test_every_definitions_class_is_in_the_catalog(): void {
+		$listed = array();
+		foreach ( self::factory()->create()->all() as $ability ) {
+			$listed[ $ability->name ] = true;
+		}
+		$missing = array();
+		foreach ( glob( __DIR__ . '/../../../../src/Interface/Abilities/Definitions/*.php' ) ?: array() as $file ) {
+			$class     = 'Affibloom\\Interface\\Abilities\\Definitions\\' . basename( $file, '.php' );
+			$arguments = array_fill( 0, ( new ReflectionClass( $class ) )->getConstructor()?->getNumberOfParameters() ?? 0, static fn() => null );
+			foreach ( ( new $class( ...$arguments ) )->abilities() as $ability ) {
+				if ( ! isset( $listed[ $ability->name ] ) ) {
+					$missing[] = $ability->name;
+				}
+			}
+		}
+
+		$this->assertSame( array(), $missing, 'In a Definitions class but not in AbilityCatalogFactory::create()' );
+	}
+
+	public function test_the_catalog_follows_the_rules(): void {
+		$this->assertSame( array(), CatalogRules::problems( self::factory()->create()->all() ) );
+	}
+}

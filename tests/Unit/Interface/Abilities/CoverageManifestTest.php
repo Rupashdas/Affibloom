@@ -9,6 +9,7 @@ use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Catalog;
 use Affibloom\Interface\Abilities\Category;
+use Affibloom\Interface\Abilities\Confirm;
 use Closure;
 use LogicException;
 use Affibloom\Tests\Unit\TestCase;
@@ -109,13 +110,6 @@ final class CoverageManifestTest extends TestCase {
 
 	/** @return array<string, array{Closure(): list<Ability>, string}> */
 	public static function bad_abilities(): array {
-		$confirm = array(
-			'type'                 => 'object',
-			'additionalProperties' => false,
-			'default'              => array(),
-			'properties'           => array( 'confirm' => array( 'type' => 'boolean' ) ),
-		);
-
 		return array(
 			'name not kebab-case'           => array( static fn(): array => array( self::ability( array( 'name' => 'affibloom/Get_Status' ) ) ), 'affibloom/Get_Status' ),
 			'name without the namespace'    => array( static fn(): array => array( self::ability( array( 'name' => 'get-status' ) ) ), 'get-status' ),
@@ -212,18 +206,19 @@ final class CoverageManifestTest extends TestCase {
 			),
 			'empty description'             => array( static fn(): array => array( self::ability( array( 'description' => ' ' ) ) ), 'description' ),
 			'empty label'                   => array( static fn(): array => array( self::ability( array( 'label' => '' ) ) ), 'label' ),
-			'destructive without confirm'   => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, true, false, false ) ) ) ), 'confirm' ),
-			'destructive, confirm optional' => array(
-				static fn(): array => array(
-					self::ability(
-						array(
-							'annotations'  => new Annotations( false, true, false, false ),
-							'input_schema' => $confirm,
-						)
-					),
-				),
-				'confirm',
-			),
+			'readonly and destructive'      => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( true, true, true, false ), 'confirm' => Confirm::Always, 'input_schema' => self::with_properties( 'confirm' ) ) ) ), 'readonly ability cannot be destructive' ),
+			'readonly and spends quota'     => array( static fn(): array => array( self::ability( array( 'spends_quota' => true ) ) ), 'cannot spend quota' ),
+			'quota without open world'      => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, false, false, false ), 'spends_quota' => true, 'output_schema' => self::output( 'quota_left_today' ) ) ) ), 'must be open_world' ),
+			'quota without quota_left_today' => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, false, false, true ), 'spends_quota' => true ) ) ), 'quota_left_today' ),
+			'a write answering html'        => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, false, true, false ), 'output_schema' => self::output( 'html' ) ) ) ), 'must not answer html' ),
+			'confirm in the schema, policy Never' => array( static fn(): array => array( self::ability( array( 'input_schema' => self::with_properties( 'confirm' ) ) ) ), 'confirm is in the input schema' ),
+			'policy Always, no confirm in the schema' => array( static fn(): array => array( self::ability( array( 'confirm' => Confirm::Always ) ) ), 'confirm is in the input schema' ),
+			'dry_run without a preview'     => array( static fn(): array => array( self::ability( array( 'input_schema' => self::with_properties( 'dry_run' ) ) ) ), 'dry_run is in the input schema' ),
+			'a preview without dry_run'     => array( static fn(): array => array( self::ability( array( 'preview' => static fn( array $input ): array => array() ) ) ), 'dry_run is in the input schema' ),
+			'confirm required'              => array( static fn(): array => array( self::ability( array( 'confirm' => Confirm::Always, 'input_schema' => self::with_properties( 'confirm', true ) ) ) ), 'confirm must not be required' ),
+			'dry_run required'              => array( static fn(): array => array( self::ability( array( 'preview' => static fn( array $input ): array => array(), 'input_schema' => self::with_properties( 'dry_run', true ) ) ) ), 'dry_run must not be required' ),
+			'destructive, policy Never'     => array( static fn(): array => array( self::ability( array( 'annotations' => new Annotations( false, true, false, false ) ) ) ), 'policy Always or When' ),
+			'When without a check'          => array( static fn(): array => array( self::ability( array( 'confirm' => Confirm::When, 'input_schema' => self::with_properties( 'confirm' ) ) ) ), 'needs a confirm_check' ),
 		);
 	}
 
@@ -240,27 +235,39 @@ final class CoverageManifestTest extends TestCase {
 		self::assertSame( array(), CatalogRules::problems( array( self::ability( array( 'input_schema' => $schema ) ) ) ) );
 	}
 
-	public function test_a_destructive_ability_with_a_required_confirm_passes(): void {
-		$schema = self::schema(
+	public function test_a_confirmed_destructive_write_with_a_dry_run_passes(): void {
+		$ability = self::ability(
 			array(
-				'properties' => array( 'confirm' => array( 'type' => 'boolean' ) ),
-				'required'   => array( 'confirm' ),
+				'annotations'   => new Annotations( false, true, false, false ),
+				'input_schema'  => self::with_properties( array( 'confirm', 'dry_run' ) ),
+				'confirm'       => Confirm::Always,
+				'preview'       => static fn( array $input ): array => array(),
+				'output_schema' => self::output( 'would_remove' ),
 			)
 		);
 
-		self::assertSame(
-			array(),
-			CatalogRules::problems(
-				array(
-					self::ability(
-						array(
-							'annotations'  => new Annotations( false, true, false, false ),
-							'input_schema' => $schema,
-						)
-					),
-				)
+		self::assertSame( array(), CatalogRules::problems( array( $ability ) ) );
+	}
+
+	public function test_a_when_write_with_a_check_and_a_quota_spender_pass(): void {
+		$when  = self::ability(
+			array(
+				'annotations'   => new Annotations( false, false, true, false ),
+				'input_schema'  => self::with_properties( 'confirm' ),
+				'confirm'       => Confirm::When,
+				'confirm_check' => static fn( array $input ): array => array(),
 			)
 		);
+		$quota = self::ability(
+			array(
+				'name'          => 'affibloom/spend-quota',
+				'annotations'   => new Annotations( false, false, false, true ),
+				'spends_quota'  => true,
+				'output_schema' => self::output( 'quota_left_today' ),
+			)
+		);
+
+		self::assertSame( array(), CatalogRules::problems( array( $when, $quota ) ) );
 	}
 
 	public function test_the_catalog_flattens_the_definitions_in_order(): void {
@@ -399,6 +406,10 @@ final class CoverageManifestTest extends TestCase {
 				'input_schema'  => self::schema(),
 				'output_schema' => array( 'type' => 'object' ),
 				'meta'          => array(),
+				'confirm'       => Confirm::Never,
+				'confirm_check' => null,
+				'preview'       => null,
+				'spends_quota'  => false,
 			),
 			$with
 		);
@@ -415,6 +426,40 @@ final class CoverageManifestTest extends TestCase {
 			static fn( array $input ): array => array(),
 			array(),
 			$parts['meta'],
+			$parts['confirm'],
+			$parts['confirm_check'],
+			'would_remove',
+			$parts['preview'],
+			$parts['spends_quota'],
+		);
+	}
+
+	/**
+	 * A valid input schema with optional boolean properties.
+	 *
+	 * @param string|list<string> $names    The properties.
+	 * @param bool                $required Whether to list them in `required`.
+	 * @return array<string, mixed>
+	 */
+	private static function with_properties( string|array $names, bool $required = false ): array {
+		$names      = (array) $names;
+		$properties = array();
+		foreach ( $names as $name ) {
+			$properties[ $name ] = array( 'type' => 'boolean' );
+		}
+
+		return self::schema( array( 'properties' => $properties ) + ( $required ? array( 'required' => $names ) : array() ) );
+	}
+
+	/**
+	 * An output schema with the given properties.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private static function output( string $property ): array {
+		return array(
+			'type'       => 'object',
+			'properties' => array( $property => array( 'type' => 'integer' ) ),
 		);
 	}
 

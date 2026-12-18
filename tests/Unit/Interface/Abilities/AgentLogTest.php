@@ -7,6 +7,7 @@ use Affibloom\Interface\Abilities\AgentLog;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
+use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Tests\Unit\TestCase;
 use Closure;
@@ -120,9 +121,8 @@ final class AgentLogTest extends TestCase {
 			'additionalProperties' => false,
 			'default'              => array(),
 			'properties'           => array( 'confirm' => array( 'type' => 'boolean' ) ),
-			'required'             => array( 'confirm' ),
 		);
-		return new Ability( 'affibloom/delete-thing', 'Delete thing', 'Deletes it.', Category::System, new Annotations( false, true, false, false ), $schema, array(), static fn(): bool => true, $execute );
+		return new Ability( 'affibloom/delete-thing', 'Delete thing', 'Deletes it.', Category::System, new Annotations( false, true, false, false ), $schema, array(), static fn(): bool => true, $execute, array(), array(), Confirm::Always );
 	}
 
 	/** @return array<string, array{array<string, mixed>}> */

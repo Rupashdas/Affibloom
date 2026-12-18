@@ -21,17 +21,22 @@ final class Ability {
 	/**
 	 * Builds the ability.
 	 *
-	 * @param string                                              $name          `affibloom/<verb>-<noun>`.
-	 * @param string                                              $label         Short, translated.
-	 * @param string                                              $description   What it does and returns, for the agent.
-	 * @param Category                                            $category      Its area.
-	 * @param Annotations                                         $annotations   What it does to the site.
-	 * @param array<string, mixed>                                $input_schema  JSON Schema of its input.
-	 * @param array<string, mixed>                                $output_schema JSON Schema of its output.
-	 * @param Closure(array<string, mixed>): bool                 $permission    Whether the current user may call it.
-	 * @param Closure(array<string, mixed>): array<string, mixed> $execute       Does the work; throws on failure.
-	 * @param list<string>                                        $covers        Ledger keys, e.g. 'rest:GET /db-status'.
-	 * @param array<string, mixed>                                $meta          Ability meta merged over the defaults (`show_in_rest`, `mcp.public`); its annotations always come from `$annotations`.
+	 * @param string                                                         $name          `affibloom/<verb>-<noun>`.
+	 * @param string                                                         $label         Short, translated.
+	 * @param string                                                         $description   What it does and returns, for the agent.
+	 * @param Category                                                       $category      Its area.
+	 * @param Annotations                                                    $annotations   What it does to the site.
+	 * @param array<string, mixed>                                           $input_schema  JSON Schema of its input.
+	 * @param array<string, mixed>                                           $output_schema JSON Schema of its output.
+	 * @param Closure(array<string, mixed>): bool                            $permission    Whether the current user may call it.
+	 * @param Closure(array<string, mixed>): array<string, mixed>            $execute       Does the work; throws on failure.
+	 * @param list<string>                                                   $covers        Ledger keys, e.g. 'rest:GET /db-status'.
+	 * @param array<string, mixed>                                           $meta          Ability meta merged over the defaults (`show_in_rest`, `mcp.public`); its annotations always come from `$annotations`.
+	 * @param Confirm                                                        $confirm       When the call needs `confirm: true`.
+	 * @param Closure(array<string, mixed>): list<array<string, mixed>>|null $confirm_check For `Confirm::When`: the items this call would remove or change; it only reads.
+	 * @param string                                                         $confirm_key   Where a refusal lists them: `would_remove` or `would_change`.
+	 * @param Closure(array<string, mixed>): array<string, mixed>|null       $preview  What a `dry_run: true` call answers; it only reads and never calls the write method.
+	 * @param bool                                                           $spends_quota  Whether it spends Amazon's request quota.
 	 */
 	public function __construct(
 		public readonly string $name,
@@ -45,5 +50,10 @@ final class Ability {
 		public readonly Closure $execute,
 		public readonly array $covers = array(),
 		public readonly array $meta = array(),
+		public readonly Confirm $confirm = Confirm::Never,
+		public readonly ?Closure $confirm_check = null,
+		public readonly string $confirm_key = 'would_remove',
+		public readonly ?Closure $preview = null,
+		public readonly bool $spends_quota = false,
 	) {}
 }
