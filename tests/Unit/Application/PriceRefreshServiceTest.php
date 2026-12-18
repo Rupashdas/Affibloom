@@ -29,12 +29,12 @@ final class PriceRefreshServiceTest extends TestCase {
 	private FakeAmazonCatalog $amazon;
 	private InMemoryAmazonProducts $rows;
 	/** @var list<array{asin: string, country: string, link: string}> */
-	private array $due = array();
+	private array $due       = array();
 	private ?RefreshRun $run = null;
-	private int $dispatched = 0;
+	private int $dispatched  = 0;
 	/** @var list<int> */
 	private array $paused = array();
-	private float $now = 1000.0;
+	private float $now    = 1000.0;
 	private InMemoryRequestLedger $ledger;
 
 	/** "Only update products with Locations" for the next service(). */
@@ -48,7 +48,7 @@ final class PriceRefreshServiceTest extends TestCase {
 		$data         = new AmazonDataService( new InMemoryCredentials( $credentials ), $this->amazon, $this->rows, new InMemoryProductRepository() );
 		$test         = $this;
 
-		$due = new class( $test ) implements DueAmazonData {
+		$due  = new class( $test ) implements DueAmazonData {
 			public function __construct( private PriceRefreshServiceTest $test ) {}
 			public function count( string $before, bool $used_only = false ): int {
 				return count( $this->test->due_rows( $used_only ) );
@@ -66,7 +66,7 @@ final class PriceRefreshServiceTest extends TestCase {
 				$this->test->keep( $run );
 			}
 		};
-		$job = new class( $test ) implements BackgroundJob {
+		$job  = new class( $test ) implements BackgroundJob {
 			public function __construct( private PriceRefreshServiceTest $test ) {}
 			public function dispatch( int $delay = 0 ): void {
 				$this->test->dispatched();
@@ -78,7 +78,12 @@ final class PriceRefreshServiceTest extends TestCase {
 			$runs,
 			$job,
 			$data,
-			new InMemorySettingsRepository( array( 'update_pricing_daily' => $on, 'pricing_locations_only' => $this->locations_only ) ),
+			new InMemorySettingsRepository(
+				array(
+					'update_pricing_daily'   => $on,
+					'pricing_locations_only' => $this->locations_only,
+				)
+			),
 			new GuardedCatalog( $this->amazon, $this->ledger, fn(): float => $this->now, static function ( float $seconds ): void {} ),
 			fn(): float => $this->now,
 			function ( int $seconds ): void {
@@ -131,7 +136,13 @@ final class PriceRefreshServiceTest extends TestCase {
 	public function test_switched_off_or_without_credentials_nothing_is_asked(): void {
 		foreach ( array( array( false, true ), array( true, false ) ) as [ $on, $configured ] ) {
 			$service   = $this->service( $on, $configured );
-			$this->due = array( array( 'asin' => 'B0AAAAAAAA', 'country' => 'us', 'link' => 'l' ) );
+			$this->due = array(
+				array(
+					'asin'    => 'B0AAAAAAAA',
+					'country' => 'us',
+					'link'    => 'l',
+				),
+			);
 			$service->tick();
 			self::assertNull( $this->run );
 			self::assertSame( array(), $this->rows->rows );
@@ -143,7 +154,11 @@ final class PriceRefreshServiceTest extends TestCase {
 		foreach ( array( 'B0AAAAAAAA', 'B0BBBBBBBB' ) as $asin ) {
 			$this->row( $asin, '$1.00' );
 			$this->item( $asin );
-			$this->due[] = array( 'asin' => $asin, 'country' => 'us', 'link' => "https://www.amazon.com/dp/$asin" );
+			$this->due[] = array(
+				'asin'    => $asin,
+				'country' => 'us',
+				'link'    => "https://www.amazon.com/dp/$asin",
+			);
 		}
 
 		$service->tick();
@@ -160,8 +175,16 @@ final class PriceRefreshServiceTest extends TestCase {
 		$this->row( 'B0BBBBBBBB', '$1.00' );
 		$this->item( 'B0BBBBBBBB' );
 		$this->due = array(
-			array( 'asin' => 'B0NOTFOUND', 'country' => 'us', 'link' => 'l' ),
-			array( 'asin' => 'B0BBBBBBBB', 'country' => 'us', 'link' => 'l' ),
+			array(
+				'asin'    => 'B0NOTFOUND',
+				'country' => 'us',
+				'link'    => 'l',
+			),
+			array(
+				'asin'    => 'B0BBBBBBBB',
+				'country' => 'us',
+				'link'    => 'l',
+			),
 		);
 
 		$service->tick();
@@ -173,13 +196,21 @@ final class PriceRefreshServiceTest extends TestCase {
 	}
 
 	public function test_an_amazon_failure_ends_the_run_and_leaves_the_rows_as_they_were(): void {
-		$service              = $this->service();
-		$this->amazon->answer = 'unavailable';
+		$service               = $this->service();
+		$this->amazon->answer  = 'unavailable';
 		$this->amazon->failing = true;
 		$this->row( 'B0AAAAAAAA', '$1.00' );
 		$this->due = array(
-			array( 'asin' => 'B0AAAAAAAA', 'country' => 'us', 'link' => 'l' ),
-			array( 'asin' => 'B0BBBBBBBB', 'country' => 'us', 'link' => 'l' ),
+			array(
+				'asin'    => 'B0AAAAAAAA',
+				'country' => 'us',
+				'link'    => 'l',
+			),
+			array(
+				'asin'    => 'B0BBBBBBBB',
+				'country' => 'us',
+				'link'    => 'l',
+			),
 		);
 
 		$service->tick();
@@ -194,7 +225,11 @@ final class PriceRefreshServiceTest extends TestCase {
 		for ( $i = 0; $i < 130; $i++ ) {
 			$asin = sprintf( 'B0%08d', $i );
 			$this->item( $asin );
-			$this->due[] = array( 'asin' => $asin, 'country' => 'us', 'link' => 'l' );
+			$this->due[] = array(
+				'asin'    => $asin,
+				'country' => 'us',
+				'link'    => 'l',
+			);
 		}
 
 		$service->tick();
@@ -209,7 +244,11 @@ final class PriceRefreshServiceTest extends TestCase {
 	public function test_a_run_stops_short_of_the_days_quota_keeping_a_reserve_for_people(): void {
 		$service = $this->service();
 		for ( $i = 0; $i < 130; $i++ ) {
-			$this->due[] = array( 'asin' => sprintf( 'B0%08d', $i ), 'country' => 'us', 'link' => 'l' );
+			$this->due[] = array(
+				'asin'    => sprintf( 'B0%08d', $i ),
+				'country' => 'us',
+				'link'    => 'l',
+			);
 		}
 		// Three calls left before the reserve.
 		$this->ledger->log = new RequestLog( gmdate( 'Y-m-d', (int) $this->now ), GuardedCatalog::DAILY_LIMIT - GuardedCatalog::RESERVE - 3, 0.0, 0 );
@@ -225,7 +264,11 @@ final class PriceRefreshServiceTest extends TestCase {
 		for ( $i = 0; $i < 25; $i++ ) {
 			$asin = sprintf( 'B0%08d', $i );
 			$this->item( $asin );
-			$this->due[] = array( 'asin' => $asin, 'country' => 'us', 'link' => 'l' );
+			$this->due[] = array(
+				'asin'    => $asin,
+				'country' => 'us',
+				'link'    => 'l',
+			);
 		}
 		$this->now -= 100; // A long budget: the run is not cut short here.
 
@@ -237,5 +280,46 @@ final class PriceRefreshServiceTest extends TestCase {
 		self::assertSame( array( 10, 10, 5 ), array_map( 'count', $this->amazon->batches ) );
 		self::assertSame( 0, $this->amazon->asked, 'no single requests' );
 		self::assertSame( '$32.97', $this->rows->find( 'B000000024', 'us' )?->price );
+	}
+
+	/** Phase A, Task AG25: the run's state for an agent, read from the stored run only. */
+	public function test_status_reads_the_run_state_and_wakes_nothing(): void {
+		$service = $this->service();
+		self::assertSame(
+			array(
+				'enabled'    => true,
+				'running'    => false,
+				'remaining'  => 0,
+				'started_at' => 0,
+			),
+			$service->status()
+		);
+
+		$this->run = new RefreshRun(
+			array(
+				array(
+					'asin'    => 'B000000001',
+					'country' => 'us',
+					'link'    => 'l',
+				),
+				array(
+					'asin'    => 'B000000002',
+					'country' => 'us',
+					'link'    => 'l',
+				),
+			),
+			(int) $this->now - 60
+		);
+		$asked     = $this->amazon->asked;
+		$status    = $service->status();
+
+		self::assertSame( array( true, true, 2, 940 ), array( $status['enabled'], $status['running'], $status['remaining'], $status['started_at'] ) );
+		self::assertSame( 0, $this->dispatched );
+		self::assertSame( $asked, $this->amazon->asked );
+		self::assertSame( 2, count( $this->run->queue ), 'the run is untouched' );
+
+		$this->now += 4000;
+		self::assertFalse( $service->status()['running'], 'a run older than an hour is stale' );
+		self::assertFalse( $this->service( false )->status()['enabled'] );
 	}
 }

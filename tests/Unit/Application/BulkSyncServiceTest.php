@@ -55,18 +55,18 @@ final class BulkSyncServiceTest extends TestCase {
 
 	/** @param array<string, ?FetchedPage> $pages What each link answers (FakePageFetcher). */
 	private function service( bool $configured = true, array $pages = array() ): BulkSyncService {
-		$this->amazon  = new FakeAmazonCatalog();
-		$this->rows    = new InMemoryAmazonProducts();
-		$this->library = new InMemoryProductRepository();
-		$this->fetcher = new FakePageFetcher( $pages );
-		$this->pending = new class() implements PendingAmazonSync {
+		$this->amazon     = new FakeAmazonCatalog();
+		$this->rows       = new InMemoryAmazonProducts();
+		$this->library    = new InMemoryProductRepository();
+		$this->fetcher    = new FakePageFetcher( $pages );
+		$this->pending    = new class() implements PendingAmazonSync {
 			/** @var list<int> */
 			public array $ids = array();
 			public function ids( int $limit = 0 ): array {
 				return $limit > 0 ? array_slice( $this->ids, 0, $limit ) : $this->ids;
 			}
 		};
-		$this->runs = new class() implements BulkSyncRunRepository {
+		$this->runs       = new class() implements BulkSyncRunRepository {
 			public ?BulkSyncRun $run = null;
 			public function get(): ?BulkSyncRun {
 				return null === $this->run ? null : BulkSyncRun::from_array( $this->run->to_array() );
@@ -85,7 +85,7 @@ final class BulkSyncServiceTest extends TestCase {
 				$this->dismissed[ $user ] = $fingerprint;
 			}
 		};
-		$this->job = new class() implements BackgroundJob {
+		$this->job        = new class() implements BackgroundJob {
 			public int $dispatched = 0;
 			public int $delay      = 0;
 			public function dispatch( int $delay = 0 ): void {
@@ -116,7 +116,7 @@ final class BulkSyncServiceTest extends TestCase {
 	}
 
 	private function amazon_product( string $name, string $asin, string $image = '' ): int {
-		$product = Product::draft( $name, AffiliateUrl::from_string( "https://www.amazon.com/dp/$asin?tag=vbvault-20" ), Settings::from_array( array() ) )->with(
+		$product              = Product::draft( $name, AffiliateUrl::from_string( "https://www.amazon.com/dp/$asin?tag=vbvault-20" ), Settings::from_array( array() ) )->with(
 			array(
 				'type'           => ProductType::Amazon,
 				'asin'           => $asin,
@@ -124,14 +124,14 @@ final class BulkSyncServiceTest extends TestCase {
 				'image_url'      => $image,
 			)
 		);
-		$id                    = (int) $this->library->save( $product )->id;
+		$id                   = (int) $this->library->save( $product )->id;
 		$this->pending->ids[] = $id;
 		return $id;
 	}
 
 	private function item( string $asin ): void {
-		$item         = CatalogItemTest::recorded( 'getItems-ok.json' );
-		$item['asin'] = $asin;
+		$item                         = CatalogItemTest::recorded( 'getItems-ok.json' );
+		$item['asin']                 = $asin;
 		$this->amazon->items[ $asin ] = CatalogItem::from_creators( $item );
 	}
 
@@ -141,7 +141,14 @@ final class BulkSyncServiceTest extends TestCase {
 
 		$this->amazon_product( 'Amazon', 'B0AAAAAAA1' );
 		$this->amazon_product( 'Amazon', 'B0AAAAAAA2' );
-		self::assertSame( array( 'pending' => 2, 'running' => false, 'can_sync' => false ), $service->banner( 7 ) );
+		self::assertSame(
+			array(
+				'pending'  => 2,
+				'running'  => false,
+				'can_sync' => false,
+			),
+			$service->banner( 7 )
+		);
 
 		$service->dismiss( 7 );
 		self::assertNull( $service->banner( 7 ) );
@@ -157,17 +164,23 @@ final class BulkSyncServiceTest extends TestCase {
 	 */
 	public function test_the_extension_api_reads_the_pending_set_and_dismisses_it_for_a_person(): void {
 		$service = $this->service( false );
-		$views   = new ViewAccess( new SavedViewService( new class() implements SavedViewRepository {
-			public function for_user( int $user ): SavedViews {
-				return new SavedViews();
-			}
-			public function save( int $user, SavedViews $views ): void {}
-		} ), new class() implements TourState {
-			public function done(): bool {
-				return false;
-			}
-			public function finish(): void {}
-		}, $service );
+		$views   = new ViewAccess(
+			new SavedViewService(
+				new class() implements SavedViewRepository {
+					public function for_user( int $user ): SavedViews {
+						return new SavedViews();
+					}
+					public function save( int $user, SavedViews $views ): void {}
+				}
+			),
+			new class() implements TourState {
+				public function done(): bool {
+					return false;
+				}
+				public function finish(): void {}
+			},
+			$service
+		);
 		self::assertSame( array(), $views->bulk_sync_pending() );
 		self::assertTrue( $views->bulk_sync_dismissed( 7 ), 'nothing pending: hidden' );
 
@@ -220,8 +233,23 @@ final class BulkSyncServiceTest extends TestCase {
 		self::assertFalse( $status['running'] );
 		self::assertTrue( $status['completed'] );
 		self::assertSame( 100, $status['percent'] );
-		self::assertSame( array( 'succeeded' => 2, 'skipped' => 0, 'failed' => 1 ), $status['counts'] );
-		self::assertSame( array( array( 'id' => $missing, 'reason' => 'not_found' ) ), $status['failures'] );
+		self::assertSame(
+			array(
+				'succeeded' => 2,
+				'skipped'   => 0,
+				'failed'    => 1,
+			),
+			$status['counts']
+		);
+		self::assertSame(
+			array(
+				array(
+					'id'     => $missing,
+					'reason' => 'not_found',
+				),
+			),
+			$status['failures']
+		);
 		self::assertSame( array( 1, 1 ), $this->paused, 'a second between products, none after the last' );
 
 		// A placeholder name takes Amazon's title and an empty image its link; an editor's own name and image stay.
@@ -298,7 +326,7 @@ final class BulkSyncServiceTest extends TestCase {
 	}
 
 	public function test_a_product_gone_since_the_start_fails_and_the_run_goes_on(): void {
-		$service = $this->service();
+		$service              = $this->service();
 		$this->pending->ids[] = 4242; // No such product.
 		$found                = $this->amazon_product( 'Amazon', 'B0FOUND001' );
 		$this->item( 'B0FOUND001' );
@@ -306,13 +334,20 @@ final class BulkSyncServiceTest extends TestCase {
 		$service->start();
 		$service->process();
 
-		self::assertSame( array( 'succeeded' => 1, 'skipped' => 0, 'failed' => 1 ), $service->status()['counts'] );
+		self::assertSame(
+			array(
+				'succeeded' => 1,
+				'skipped'   => 0,
+				'failed'    => 1,
+			),
+			$service->status()['counts']
+		);
 		self::assertSame( 'Mikasa V200W Official Game Volleyball', $this->library->get( $found )?->name );
 	}
 
 	private function short_link( string $url ): int {
-		$product = Product::draft( 'Amazon', AffiliateUrl::from_string( $url ), Settings::from_array( array() ) )->with( array( 'type' => ProductType::Amazon ) );
-		$id      = (int) $this->library->save( $product )->id;
+		$product              = Product::draft( 'Amazon', AffiliateUrl::from_string( $url ), Settings::from_array( array() ) )->with( array( 'type' => ProductType::Amazon ) );
+		$id                   = (int) $this->library->save( $product )->id;
 		$this->pending->ids[] = $id;
 		return $id;
 	}
@@ -348,5 +383,36 @@ final class BulkSyncServiceTest extends TestCase {
 
 		self::assertSame( array( 1, 90 ), array( $this->runs->get()?->counts['failed'] === 0 ? 1 : 0, $this->job->delay ) );
 		self::assertSame( 1, count( $this->runs->get()?->pending ?? array() ), 'the product waits' );
+	}
+
+	/** Phase A, Task AG25: reading the run for an agent never wakes the job, and writes nothing. */
+	public function test_peek_does_not_wake_the_job(): void {
+		$service = $this->service();
+		$this->amazon_product( 'Amazon', 'B0AAAAAAA1' );
+		$service->start();
+		$woken = $this->job->dispatched;
+		$saved = $this->runs->get()?->to_array();
+
+		$peek = $service->peek();
+
+		self::assertTrue( $peek['running'] );
+		self::assertSame( $woken, $this->job->dispatched, 'peek wakes nothing' );
+		self::assertSame( $saved, $this->runs->get()?->to_array(), 'peek writes nothing' );
+		self::assertSame( $peek, $service->status() );
+		self::assertSame( $woken + 1, $this->job->dispatched, 'status still wakes a running job, as the banner needs' );
+	}
+
+	public function test_dismissed_is_true_only_for_the_pending_set_this_person_hid(): void {
+		$service = $this->service();
+		self::assertFalse( $service->dismissed( 7 ), 'nothing pending: nothing dismissed' );
+
+		$this->amazon_product( 'Amazon', 'B0AAAAAAA1' );
+		self::assertFalse( $service->dismissed( 7 ) );
+		$service->dismiss( 7 );
+		self::assertTrue( $service->dismissed( 7 ) );
+		self::assertFalse( $service->dismissed( 8 ), 'only the person who hid it' );
+
+		$this->amazon_product( 'Amazon', 'B0AAAAAAA2' );
+		self::assertFalse( $service->dismissed( 7 ), 'a changed set shows the banner again' );
 	}
 }

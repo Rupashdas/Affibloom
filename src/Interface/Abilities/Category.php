@@ -24,6 +24,7 @@ enum Category: string {
 	case Content  = 'affibloom-content';
 	case Displays = 'affibloom-displays';
 	case Settings = 'affibloom-settings';
+	case Amazon   = 'affibloom-amazon';
 
 	/**
 	 * The category's name, as WordPress lists it.
@@ -39,6 +40,7 @@ enum Category: string {
 			self::Content => __( 'Affibloom content', 'affibloom' ),
 			self::Displays => __( 'Affibloom displays', 'affibloom' ),
 			self::Settings => __( 'Affibloom settings', 'affibloom' ),
+			self::Amazon => __( 'Affibloom Amazon', 'affibloom' ),
 		};
 	}
 
@@ -56,6 +58,7 @@ enum Category: string {
 			self::Content => __( 'The posts and pages that hold Affibloom links and displays, and where each stands.', 'affibloom' ),
 			self::Displays => __( 'The [affibloom] shortcode and the Product box block: reading and writing them, and what they accept.', 'affibloom' ),
 			self::Settings => __( 'The Settings screens: every field with its value, default and what it accepts, and how each display type looks.', 'affibloom' ),
+			self::Amazon => __( 'Amazon: whether the Product Data API is set up, the day\'s quota, and the bulk sync, import and price refresh state.', 'affibloom' ),
 		};
 	}
 }

@@ -11,13 +11,13 @@ namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Application\Amazon\AmazonSearchService;
+use Affibloom\Application\Amazon\AmazonStatus;
 use Affibloom\Application\Amazon\BulkSyncRefused;
 use Affibloom\Application\Amazon\BulkSyncService;
 use Affibloom\Application\Amazon\CredentialsNotValidated;
 use Affibloom\Application\Amazon\CredentialsService;
 use Affibloom\Application\Amazon\RefreshFailed;
 use Affibloom\Application\Amazon\SearchRefused;
-use Affibloom\Application\Amazon\SyncOutcome;
 use Affibloom\Domain\Amazon\CatalogItem;
 use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Domain\Amazon\SearchPage;
@@ -254,37 +254,13 @@ final class AmazonController implements Module {
 	}
 
 	/**
-	 * A run's status for the banner's script, its failures in Lasso's words (R44).
+	 * A run's status for the banner's script, its failures in Lasso's words (R44; AmazonStatus keeps them).
 	 *
 	 * @param array{running: bool, percent: int, total: int, counts: array{succeeded: int, skipped: int, failed: int}, failures: list<array{id: int, reason: string}>, completed: bool, pending: int} $status From BulkSyncService.
 	 * @return array<string, mixed>
 	 */
 	private static function sync_status( array $status ): array {
-		$status['failures'] = array_map(
-			static fn( array $failure ): array => array(
-				'id'      => $failure['id'],
-				'message' => self::sync_reason( $failure['reason'] ),
-			),
-			$status['failures']
-		);
-
-		return $status;
-	}
-
-	/**
-	 * Lasso's words for why a product did not sync (sync_amazon_metadata_for_post; "Lasso" left out, D16).
-	 *
-	 * @param string $reason A SyncOutcome reason.
-	 */
-	private static function sync_reason( string $reason ): string {
-		return match ( $reason ) {
-			SyncOutcome::INVALID    => __( 'Invalid product ID.', 'affibloom' ),
-			SyncOutcome::UNRESOLVED => __( 'Could not resolve Amazon ASIN.', 'affibloom' ),
-			SyncOutcome::NOT_FOUND  => __( 'Amazon product not found.', 'affibloom' ),
-			SyncOutcome::INCOMPLETE => __( 'Amazon sync returned incomplete product data.', 'affibloom' ),
-			SyncOutcome::UNVERIFIED => __( 'Amazon sync failed to verify persisted product data.', 'affibloom' ),
-			default                 => __( 'Amazon sync failed.', 'affibloom' ),
-		};
+		return AmazonStatus::sync_answer( $status );
 	}
 
 	/**

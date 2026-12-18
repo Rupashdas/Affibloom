@@ -81,6 +81,7 @@ use Affibloom\Interface\Cron\AmazonImportCron;
 use Affibloom\Interface\Cron\AmazonRefreshCron;
 use Affibloom\Infrastructure\WordPress\PostMetaDueAmazonData;
 use Affibloom\Infrastructure\WordPress\OptionRefreshRunRepository;
+use Affibloom\Application\Amazon\AmazonStatus;
 use Affibloom\Application\Amazon\PriceRefreshService;
 use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Application\Box\BoxBuilder;
@@ -269,6 +270,7 @@ use Affibloom\Interface\Abilities\Definitions\FieldAbilities;
 use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
+use Affibloom\Interface\Abilities\Definitions\AmazonAbilities;
 use Affibloom\Interface\Abilities\Definitions\SettingsAbilities;
 use Affibloom\Interface\Abilities\Definitions\TableAbilities;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
@@ -376,6 +378,20 @@ final class Plugin {
 	 * @var BulkSyncService|null
 	 */
 	private ?BulkSyncService $bulk_sync = null;
+
+	/**
+	 * The scheduled Amazon refresh, shared by its cron module and the status reader; built on first use.
+	 *
+	 * @var PriceRefreshService|null
+	 */
+	private ?PriceRefreshService $price_refresh = null;
+
+	/**
+	 * The Amazon status reader (Task AG25); built on first use.
+	 *
+	 * @var AmazonStatus|null
+	 */
+	private ?AmazonStatus $amazon_status = null;
 
 	/**
 	 * Amazon's data on products, shared by the add flow, the product page and bulk sync; built on first use.
@@ -792,6 +808,35 @@ final class Plugin {
 	}
 
 	/**
+	 * The scheduled Amazon refresh (C1Q4b): its cron module and the get-amazon-status ability read one service.
+	 */
+	private function price_refresh(): PriceRefreshService {
+		$this->price_refresh ??= new PriceRefreshService(
+			new PostMetaDueAmazonData(),
+			new OptionRefreshRunRepository(),
+			new WpCronBackgroundJob( AmazonRefreshCron::PASS ),
+			$this->amazon_data(),
+			$this->settings_repository(),
+			$this->catalog()
+		);
+		return $this->price_refresh;
+	}
+
+	/**
+	 * Where Amazon stands, read for agents (Phase A, Task AG25): the screens' own services, only read.
+	 */
+	private function amazon_status(): AmazonStatus {
+		$this->amazon_status ??= new AmazonStatus(
+			new CredentialsService( new OptionCredentialsRepository(), $this->catalog(), $this->settings_repository() ),
+			$this->catalog(),
+			$this->bulk_sync(),
+			$this->price_refresh(),
+			$this->amazon_import_status()
+		);
+		return $this->amazon_status;
+	}
+
+	/**
 	 * Hooks the plugin into WordPress.
 	 */
 	private function register(): void {
@@ -1057,7 +1102,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder(), static fn(): HiddenHosts => $hidden_hosts() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time(), static fn(): PostsUsingAffibloom => $posts_using, static fn(): HiddenHosts => $hidden_hosts() ), new LinkAbilities( fn(): NetworkDetection => $this->network_detection(), fn(): CloakTargetPreview => $this->cloak_target_preview(), fn(): PostLinkInspector => new PostLinkInspector( $link_filter, $sitestripe_fil, $click_js, new BoxDetector(), $public_links, $this->settings_repository() ) ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ), new SettingsAbilities( static fn(): SettingsService => $settings, static fn(): DisplaySettingsService => $display, static fn(): DisplayPreviewBuilder => $display_preview, static fn(): IconChoices => $choices, fn(): LinkIndexStatus => $this->link_index_status(), fn(): LogReader => new LogReader( $this->file_log() ), static fn(): int => time() ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder(), static fn(): HiddenHosts => $hidden_hosts() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time(), static fn(): PostsUsingAffibloom => $posts_using, static fn(): HiddenHosts => $hidden_hosts() ), new LinkAbilities( fn(): NetworkDetection => $this->network_detection(), fn(): CloakTargetPreview => $this->cloak_target_preview(), fn(): PostLinkInspector => new PostLinkInspector( $link_filter, $sitestripe_fil, $click_js, new BoxDetector(), $public_links, $this->settings_repository() ) ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ), new SettingsAbilities( static fn(): SettingsService => $settings, static fn(): DisplaySettingsService => $display, static fn(): DisplayPreviewBuilder => $display_preview, static fn(): IconChoices => $choices, fn(): LinkIndexStatus => $this->link_index_status(), fn(): LogReader => new LogReader( $this->file_log() ), static fn(): int => time() ), new AmazonAbilities( fn(): AmazonStatus => $this->amazon_status() ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(
@@ -1121,16 +1166,7 @@ final class Plugin {
 			new BulkAddCron( $bulk ),
 			new AmazonBulkSyncCron( $this->bulk_sync() ),
 			new GeniusCleanupCron( $genius ),
-			new AmazonRefreshCron(
-				new PriceRefreshService(
-					new PostMetaDueAmazonData(),
-					new OptionRefreshRunRepository(),
-					new WpCronBackgroundJob( AmazonRefreshCron::PASS ),
-					$this->amazon_data(),
-					$this->settings_repository(),
-					$this->catalog()
-				)
-			),
+			new AmazonRefreshCron( $this->price_refresh() ),
 			new IconsController( $icons, $choices, $this->template() ),
 			new FieldsController( $fields, $this->template() ),
 			new GroupsController( $groups, $this->template() ),

@@ -86,6 +86,23 @@ final class PriceRefreshService {
 	}
 
 	/**
+	 * Where the scheduled refresh stands, from its stored run and the switch only: it wakes no pass, writes nothing and
+	 * asks Amazon nothing (Phase A: the get-amazon-status ability). A run older than an hour is stale and not running.
+	 *
+	 * @return array{enabled: bool, running: bool, remaining: int, started_at: int}
+	 */
+	public function status(): array {
+		$run = $this->runs->get();
+
+		return array(
+			'enabled'    => $this->enabled(),
+			'running'    => null !== $run && (int) ( $this->clock )() - $run->started < self::RUN_SECONDS,
+			'remaining'  => null === $run ? 0 : count( $run->queue ),
+			'started_at' => null === $run ? 0 : $run->started,
+		);
+	}
+
+	/**
 	 * The hourly event: starts a run with Lasso's batch of the due rows and does its first pass. Nothing while switched
 	 * off or without usable credentials, and nothing new while a run is still going.
 	 */
