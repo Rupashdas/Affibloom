@@ -159,6 +159,9 @@ final class DisplaySettingsService {
 		// An unticked checkbox sends nothing, so the form marks that its element toggles were on it.
 		if ( ! empty( $input['elements_present'] ) ) {
 			$config = $config->with_elements( $this->elements_from( $input['elements'] ?? array() ) );
+		} elseif ( isset( $input['elements_merge'] ) && is_array( $input['elements_merge'] ) ) {
+			// Task AG46 (SettingsSave, keep mode): only the elements named change; the rest, and a Price that still follows Show Price, stay.
+			$config = $config->with_elements( $this->elements_merged( $config->elements(), $input['elements_merge'] ) );
 		}
 
 		if ( isset( $input['density'] ) && is_array( $input['density'] ) ) {
@@ -203,9 +206,36 @@ final class DisplaySettingsService {
 					$layout = $layout->with_phone( $key, $phone[ $key ] );
 				}
 			}
+		} elseif ( ! empty( $raw['phone_clear'] ) || ! empty( $raw['phone_merge'] ) ) {
+			// Task AG46 (SettingsSave, keep mode): the phone overrides are kept and the ones sent are set on top; `phone_clear` removes the old ones first.
+			if ( ! empty( $raw['phone_clear'] ) ) {
+				$layout = $layout->clear_phone();
+			}
+			$phone = isset( $raw['phone'] ) && is_array( $raw['phone'] ) ? $raw['phone'] : array();
+			foreach ( Layout::PHONE_KEYS as $key ) {
+				if ( isset( $phone[ $key ] ) && is_string( $phone[ $key ] ) ) {
+					$layout = $layout->with_phone( $key, $phone[ $key ] );
+				}
+			}
 		}
 
 		return $layout;
+	}
+
+	/**
+	 * The stored elements with only the named ones set (Task AG46).
+	 *
+	 * @param Elements             $current The stored elements.
+	 * @param array<string, mixed> $named   Element => shown, for the elements to change.
+	 */
+	private function elements_merged( Elements $current, array $named ): Elements {
+		foreach ( Elements::KEYS as $key ) {
+			if ( isset( $named[ $key ] ) && is_bool( $named[ $key ] ) ) {
+				$current = $current->with( $key, $named[ $key ] );
+			}
+		}
+
+		return $current;
 	}
 
 	/**

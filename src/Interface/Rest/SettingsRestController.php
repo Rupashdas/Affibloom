@@ -13,6 +13,7 @@ use Affibloom\Application\Amazon\CredentialsService;
 use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Application\Products\GeniusCleanupService;
 use Affibloom\Application\Settings\LinkDefaultsService;
+use Affibloom\Application\Settings\SettingsSave;
 use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Domain\Display\DisplayType;
 use Affibloom\Interface\Admin\Capabilities;
@@ -39,6 +40,13 @@ use WP_REST_Server;
 final class SettingsRestController implements Module {
 
 	/**
+	 * The one save of a Settings tab and of the Display screen (Task AG46), in "off" mode here.
+	 *
+	 * @var SettingsSave
+	 */
+	private SettingsSave $save;
+
+	/**
 	 * Builds the controller.
 	 *
 	 * @param LinkDefaultsService    $defaults    Pushes a link default to every product.
@@ -53,9 +61,11 @@ final class SettingsRestController implements Module {
 		private SettingsService $settings,
 		private DisplaySettingsService $display,
 		private CredentialsService $credentials,
-		private GeniusCleanupService $genius,
+		GeniusCleanupService $genius,
 		private Template $template
-	) {}
+	) {
+		$this->save = new SettingsSave( $settings, $display, $credentials, $genius );
+	}
 
 	/**
 	 * Hooks into WordPress.
@@ -169,33 +179,18 @@ final class SettingsRestController implements Module {
 			return new WP_Error( 'affibloom_unknown_tab', __( 'Unknown settings tab.', 'affibloom' ), array( 'status' => 404 ) );
 		}
 
-		// Each field is sanitised and validated by type in SettingsService.
+		// Each field is sanitised and validated by type in SettingsService. Off mode: a checkbox that is not posted is off; anyone who
+		// is not an administrator keeps `permission` and `delete_data_on_uninstall` as stored (F37 R34, Task TL6), silently, as Lasso drops them.
 		$input = self::posted( $request, 'settings' );
-		// F37 R34 (Task TL6): who may use Affibloom, and whether deleting it removes its data, are the administrators'
-		// to change; anyone else's save keeps them as stored, as Lasso drops them silently (a checkbox left out would be
-		// saved as off, so the stored values are put in, not the fields taken out).
-		if ( ! current_user_can( Capabilities::PERMISSION ) ) {
-			$stored                            = $this->settings->current();
-			$input['permission']               = $stored->string( 'permission' );
-			$input['delete_data_on_uninstall'] = $stored->bool( 'delete_data_on_uninstall' ) ? '1' : '';
-		}
-		$keep_genius = $this->settings->current()->bool( 'keep_genius_formatting' );
-		$refused     = $this->settings->update_tab( $tab, $input );
-		$this->announce_saved( $tab );
+		$saved = $this->save->tab( $tab, $input, false, current_user_can( Capabilities::PERMISSION ), self::api_fields( self::posted( $request, 'amazon_api' ) ) );
 		// The Amazon tab and the setup wizard's Amazon step (Task ON7) also save the Product Data API card.
 		if ( 'amazon' !== $tab && 'setup_amazon' !== $tab ) {
-			return self::answer( $refused ? 'partly-saved' : 'saved', $refused );
+			return self::answer( $saved['notice'], $saved['refused'] );
 		}
 
-		// Turned off: the job that re-saves geni.us products is queued; turned on: it is cleared (C1 R63).
-		$this->genius->switched( $keep_genius, $this->settings->current()->bool( 'keep_genius_formatting' ) );
-		// Saved after the tab, whose Default Tracking ID they are validated for.
-		$unverified = $this->credentials->save( self::api_fields( self::posted( $request, 'amazon_api' ) ) );
-		$code       = $refused ? 'partly-saved' : ( null === $unverified ? 'saved' : 'amazon-unverified-' . $unverified );
-
 		return self::answer(
-			$code,
-			$refused,
+			$saved['notice'],
+			$saved['refused'],
 			array(
 				'api_card' => $this->template->fetch(
 					'admin/partials/amazon-api-card',
@@ -228,24 +223,13 @@ final class SettingsRestController implements Module {
 		$refused = array();
 		foreach ( DisplayType::all() as $type ) {
 			if ( isset( $display[ $type->key() ] ) && is_array( $display[ $type->key() ] ) ) {
-				$refused = array_merge( $refused, $this->display->update_type( $type, $display[ $type->key() ] ) );
+				$refused = array_merge( $refused, $this->save->display( $type->key(), $display[ $type->key() ], false, false )['refused'] );
 			}
 		}
-		$refused = array_merge( $refused, $this->settings->update_tab( $tab, $flat ) );
-		$this->announce_saved( $tab );
+		// The site-wide fields; the hook fires here, after both stores are saved. Nothing in this form is an admin-only key.
+		$refused = array_merge( $refused, $this->save->tab( $tab, $flat, false, true )['refused'] );
 
 		return self::answer( $refused ? 'partly-saved' : 'saved', array_values( array_unique( $refused ) ) );
-	}
-
-	/**
-	 * Tells site code a Settings tab was saved: `affibloom_settings_saved` with the tab and every setting as stored
-	 * (Lasso's `lasso_after_saved_settings`, which gets its options; pages/settings-general/class-ajax.php 592; Task
-	 * GF5). Values a save refused are their old ones.
-	 *
-	 * @param string $tab The tab saved.
-	 */
-	private function announce_saved( string $tab ): void {
-		do_action( 'affibloom_settings_saved', $tab, $this->settings->current()->to_array() );
 	}
 
 	/**

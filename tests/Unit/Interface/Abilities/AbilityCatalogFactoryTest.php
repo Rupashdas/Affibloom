@@ -102,6 +102,8 @@ final class AbilityCatalogFactoryTest extends TestCase {
 		'affibloom/start-amazon-bulk-sync',
 		'affibloom/validate-amazon-credentials',
 		'affibloom/set-default-tracking-id',
+		'affibloom/update-settings',
+		'affibloom/update-display-settings',
 		'affibloom/guide',
 	);
 
@@ -125,7 +127,7 @@ final class AbilityCatalogFactoryTest extends TestCase {
 	public function test_the_catalog_lists_the_80_abilities_in_order(): void {
 		$names = array_map( static fn( Ability $ability ): string => $ability->name, self::factory()->create()->all() );
 
-		$this->assertCount( 86, $names );
+		$this->assertCount( 88, $names );
 		$this->assertSame( self::NAMES, $names );
 	}
 

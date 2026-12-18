@@ -23,8 +23,6 @@ return array(
 		'rest:POST /notices/sitestripe/dismiss'           => 'affibloom/dismiss-notice',
 		'rest:POST /amazon/bulk-sync/dismiss'             => 'affibloom/dismiss-notice',
 		'rest:POST /settings/link-defaults/apply'         => 'affibloom/apply-link-default-to-all',
-		'rest:POST /settings/tabs/(?P<tab>[a-z_]+)'       => 'affibloom/update-settings',
-		'rest:POST /settings/display'                     => 'affibloom/update-display-settings',
 		'rest:POST /settings/display/reset'               => 'affibloom/reset-display-settings',
 		'rest:POST /opportunities/intros/(?P<box>[a-z]+)' => 'affibloom/dismiss-notice',
 		'rest:POST /amazon-import/dismiss'                => 'affibloom/dismiss-notice',
@@ -53,8 +51,6 @@ return array(
 		'cron:affibloom_link_index_daily'                 => 'affibloom/run-background-task',
 
 		// Design 6.5: Extension API.
-		'ext:Api::save_settings'                          => 'affibloom/update-settings',
-		'ext:Api::save_display'                           => 'affibloom/update-display-settings',
 		'ext:Api::import_amazon_product'                  => 'affibloom/import-amazon-data',
 		'ext:Api::finish_tour'                            => 'affibloom/dismiss-notice',
 		'ext:Api::dismiss_bulk_sync'                      => 'affibloom/dismiss-notice',

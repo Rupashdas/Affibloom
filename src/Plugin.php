@@ -128,6 +128,7 @@ use Affibloom\Application\Products\ProductRestore;
 use Affibloom\Application\Products\ProductSave;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Settings\LinkDefaultsService;
+use Affibloom\Application\Settings\SettingsSave;
 use Affibloom\Application\Settings\SettingsService;
 use Affibloom\Application\Variants\VariantService;
 use Affibloom\Application\Shell\NoticeBoard;
@@ -1151,6 +1152,7 @@ final class Plugin {
 					amazon_data: static fn(): AmazonDataService => $data,
 					bulk_sync: fn(): BulkSyncService => $this->bulk_sync(),
 					amazon_credentials: static fn(): CredentialsService => $amazon,
+					settings_save: static fn(): SettingsSave => new SettingsSave( $settings, $display, $amazon, $genius ),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(

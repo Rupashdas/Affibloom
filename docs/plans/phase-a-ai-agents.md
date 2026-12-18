@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 86 of 106 built (39 reads, 47 of 67 writes). Next: C.7, AG46.**
+**Abilities: 88 of 106 built (39 reads, 49 of 67 writes). Next: C.7, AG47.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -786,8 +786,8 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.3 Groups, fields, views | Done, approved 2026-12-19 | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), `28945e2` (AG36 fixes), `4567378` (`delete-field` table check, after approval) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.4 Tables | Done, waiting for approval | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), `ae99ca4` (AG40), `341a4a3` (table review fixes) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.5 Content and link health | Done, waiting for approval | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), `d5e7a66` (AG42), `6f33a48` (AG41 review fixes), `51e4127` (AG42 review fixes) | 3,259 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.6 Amazon | Built; review fixes may follow | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), AG45 (hash in the next commit) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
-| C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
+| C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
+| C.7 Settings | In progress | 1 of 4 (AG46) | 2 of 7 | AG46 (hash in the next commit) | 3,499 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
 | C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
@@ -1407,7 +1407,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG46: `update-settings`, `update-display-settings` (`SettingsSave`)
 
-- [ ] Done
+- [x] Done
 
 **Files:** new `src/Application/Settings/SettingsSave.php`, from `SettingsRestController::save_tab` (165-209) and `save_display` (219-238). `SettingsRestController` uses it in **off** mode (unchanged) and the abilities in **keep** mode. `SettingsAccess::save` (Extension) keeps calling `SettingsService::import` and is unchanged: the Migrator saves `permission` through it from WP-CLI. Tests: `SettingsRestControllerSaveTest` (characterization), `SettingsSaveTest`, `SettingsWriteAbilitiesTest`.
 
@@ -1434,6 +1434,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
   - **Annotations:** W I.
   - **Input:** `type` (single, grid, list), `values`, `clear_phone_overrides`.
   - **Output:** `saved`, `refused`.
+
+**As built (differences from the text above):** both abilities are in the new `Definitions/SettingsWriteAbilities.php` (catalog 88), both S. `SettingsSave::tab( tab, values, keep_missing, is_admin, api = [] )` answers `saved`, `refused`, `notice` and `unverified`; it is the one save of the tabs (admin-only keys, the geni.us switch, the credentials card, `affibloom_settings_saved`); the scan-scope rebuild stays in `SettingsService`. Keep mode uses `SettingsService::import`, so a key not sent keeps its value; REST uses off mode and is unchanged (pinned by `SettingsRestControllerSaveTest`, written first, passing unedited after the refactor). `SettingsSave` still keeps the admin-only keys silently for a non-admin, so REST's answer does not change; the ability itself answers 403 `affibloom_admin_only` (with `data.keys`) before the confirm check. `update-settings` takes `tab` (general, display, amazon; the hidden wizard tabs are not offered, as in `get-settings`) and `values` (1–40 keys); keys that are not fields of the tab are refused and listed, and their values are never read. Credentials are never input: on the amazon tab keep mode re-saves the stored card whole, and when the stored credentials are not validated for the store the save asks Amazon for a token, as the screen does, so the ability is W I **O** (not the plan's W I) and counts toward the 30-a-minute limit; it spends no catalogue quota; the answer may carry `amazon_unverified` (`kept`, `refused`). `update-display-settings` takes `values` in the `preview-display` shape (`layout.phone`, while `get-display-settings` answers `layout.mobile`; the description says so); `elements` and the phone layout merge with the stored config through three new `DisplaySettingsService` input markers, and `clear_phone_overrides` clears first; empty `values` without it is 400 `affibloom_invalid_input`. Site-wide display fields are saved by `update-settings` with `tab: display`. Ledger keys moved: the REST tab and display routes, `ext:Api::save_settings`, `ext:Api::save_display`. Live on plugin-dev (restored): one switch changed and every other kept; an unknown key refused and listed; turning on `delete_data_on_uninstall` refused without `confirm` and saved with it; one grid element changed and the other eight kept; empty display values refused; an editor refused. Never run against the real Amazon API.
 
 **Commit:** "Let AI agents change settings without turning off what they did not mention"
 

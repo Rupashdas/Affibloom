@@ -1,0 +1,380 @@
+<?php
+/**
+ * The abilities that save settings.
+ *
+ * @package Affibloom
+ */
+
+declare( strict_types=1 );
+
+namespace Affibloom\Interface\Abilities\Definitions;
+
+use Affibloom\Application\Settings\SettingsSave;
+use Affibloom\Application\Settings\SettingsService;
+use Affibloom\Domain\Display\Density;
+use Affibloom\Domain\Display\DisplaySettings;
+use Affibloom\Domain\Display\DisplayType;
+use Affibloom\Domain\Display\Elements;
+use Affibloom\Domain\Display\Layout;
+use Affibloom\Domain\Display\Palette;
+use Affibloom\Domain\Display\Theme;
+use Affibloom\Domain\Settings\Permission;
+use Affibloom\Interface\Abilities\Ability;
+use Affibloom\Interface\Abilities\AbilityDefinitions;
+use Affibloom\Interface\Abilities\AbilityFailure;
+use Affibloom\Interface\Abilities\Annotations;
+use Affibloom\Interface\Abilities\Category;
+use Affibloom\Interface\Abilities\Confirm;
+use Affibloom\Interface\Abilities\Errors;
+use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Schemas;
+use Closure;
+use WP_Error;
+
+/**
+ * Saving the Settings screens (Phase A design 5.8; Task AG46): `update-settings` is a Settings tab's Save Changes and
+ * `update-display-settings` is the Display screen's Save for one display type. Both go through `SettingsSave` in keep
+ * mode, so what the call does not send is not changed (the screens post every field, so a checkbox left out there is off).
+ * The Amazon credentials are not settings of a tab: the Secret and the Credential ID are never input here (they are
+ * `validate-amazon-credentials`'s), and no answer, error or description holds them.
+ */
+final class SettingsWriteAbilities implements AbilityDefinitions {
+
+	/** The tabs `update-settings` saves: the Settings screens' own (the hidden pages' tabs are the wizard's and the Extension's). */
+	private const TABS = array( 'general', 'display', 'amazon' );
+
+	/**
+	 * Builds the definitions.
+	 *
+	 * @param Closure(): SettingsSave    $save     Builds the one save of the Settings tabs and the Display screen when an ability runs.
+	 * @param Closure(): SettingsService $settings Builds the settings service (the stored values a confirmation compares with) when an ability runs.
+	 */
+	public function __construct( private Closure $save, private Closure $settings ) {}
+
+	/**
+	 * The abilities.
+	 *
+	 * @return list<Ability>
+	 */
+	public function abilities(): array {
+		return array( $this->update_settings(), $this->update_display_settings() );
+	}
+
+	/**
+	 * The update-settings ability.
+	 */
+	private function update_settings(): Ability {
+		$text = array( 'type' => 'string' );
+
+		return new Ability(
+			'affibloom/update-settings',
+			__( 'Change the Affibloom settings', 'affibloom' ),
+			__( 'Saves some of the settings of one Settings tab (general, display or amazon), as that tab\'s Save Changes does, but changes only what you send: a switch, a text or a list that is left out keeps its value (the screen posts every field, so a switch it leaves out is turned off; here it is not). Send tab and values, an object of setting => value; read the names, types, allowed values and ranges with get-settings first. A switch is on for true, 1, "1", "on", "true" or "yes" and off for any other value; a list (tracking IDs, post types and the like) is the whole list, and replaces the saved one. Each value is cleaned and checked by the same rules as the screen: a value that is not valid keeps its old value and its key is in refused. A key that is not a setting of that tab is not saved either and is also in refused, nothing else is lost, and everything valid is saved; saved lists the keys sent that were saved, and a key sent with its stored value is in saved. The display tab holds only the site-wide Display settings (disclosure text, Show Price and the like); how each display type looks is update-display-settings. The Amazon credentials (Credential ID, Secret, Partner tag, Version) are not settings of any tab: send them with validate-amazon-credentials, and a key such as secret here is refused and its value is not read. Two keys of the general tab, permission (who may use Affibloom) and delete_data_on_uninstall, are the administrators\' to change: a caller who does not hold manage_options and names either of them, even with the stored value, is refused with 403 affibloom_admin_only and nothing is saved. An administrator who changes either to a value that differs from the stored one needs the user\'s agreement: without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is saved, and data.would_change lists each change as key, from and to; send confirm: true after the user agreed. Sending the stored value needs no confirm. Saving also does what the screen\'s save does: a change of scan_post_types or scan_custom_fields starts a background rebuild of the link index; a change of link_prefix keeps the addresses under the old prefix answering; Click Tracking needs a Google Analytics ID, and Pageview and IP Anonymization need Click Tracking, or they are saved off; removing a tracking ID from the whitelist adds it to the blacklist; turning keep_genius_formatting off queues the job that re-saves geni.us products, and on clears it; and the affibloom_settings_saved action fires once for site code. On the amazon tab it also does what the screen\'s save does with the stored credentials, and so can reach Amazon: when they are saved but not validated for the Default Tracking ID\'s store (after a change of default_country, for one), it asks Amazon for an access token (not a catalogue request, so no quota is spent). Valid credentials are then validated, and credentials Amazon refuses are kept and marked refused, as the screen does; amazon_unverified in the answer says it (refused, or kept when Amazon was unavailable), and is left out otherwise. The settings themselves are saved either way; the stored credentials are never changed by the values you send. Because it can reach Amazon it counts towards the 30 outside calls a minute a user may make (more is refused with 429 affibloom_rate_limited and retry_after, in seconds); a call refused for a missing confirm does not count. A repeat of the same call changes nothing more. A missing tab or values, a tab that is not one of the three, an empty values, a key of the call itself that is not tab, values or confirm, or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
+			Category::Settings,
+			new Annotations( false, false, true, true ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'tab'     => array(
+						'type'        => 'string',
+						'enum'        => self::TABS,
+						'description' => __( 'The Settings tab to save.', 'affibloom' ),
+					),
+					'values'  => array(
+						'type'                 => 'object',
+						'minProperties'        => 1,
+						'maxProperties'        => 40,
+						'additionalProperties' => array(
+							'type'      => array( 'boolean', 'integer', 'string', 'array' ),
+							'maxLength' => 20000,
+							'maxItems'  => 200,
+							'items'     => array(
+								'type'      => 'string',
+								'maxLength' => 200,
+							),
+						),
+						'description'          => __( 'Setting => value, only the settings to change (names from get-settings). A key that is not a setting of the tab is refused.', 'affibloom' ),
+					),
+					'confirm' => Schemas::confirm(),
+				),
+				'required'             => array( 'tab', 'values' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'saved'             => array(
+						'type'        => 'array',
+						'items'       => $text,
+						'description' => __( 'The keys sent that were saved.', 'affibloom' ),
+					),
+					'refused'           => array(
+						'type'        => 'array',
+						'items'       => $text,
+						'description' => __( 'The keys that kept their value: not valid, or not a setting of the tab.', 'affibloom' ),
+					),
+					'amazon_unverified' => array(
+						'type'        => 'string',
+						'enum'        => array( 'kept', 'refused' ),
+						'description' => __( 'Only on the amazon tab, when the stored credentials could not be validated: kept (Amazon was unavailable) or refused (Amazon refused them).', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'saved', 'refused' ),
+			),
+			Permissions::settings(),
+			function ( array $input ): array {
+				$tab    = is_string( $input['tab'] ?? null ) ? $input['tab'] : '';
+				$values = is_array( $input['values'] ?? null ) ? $input['values'] : array();
+				// Also checked here, because a call with confirm: true never meets the check.
+				self::admin_only( $tab, $values );
+				$saved  = ( $this->save )()->tab( $tab, $values, true, true );
+				$answer = array(
+					'saved'   => $saved['saved'],
+					'refused' => $saved['refused'],
+				);
+				if ( null !== $saved['unverified'] ) {
+					$answer['amazon_unverified'] = $saved['unverified'];
+				}
+
+				return $answer;
+			},
+			array( 'rest:POST /settings/tabs/(?P<tab>[a-z_]+)', 'ext:Api::save_settings' ),
+			array(),
+			Confirm::When,
+			function ( array $input ): array {
+				$tab    = is_string( $input['tab'] ?? null ) ? $input['tab'] : '';
+				$values = is_array( $input['values'] ?? null ) ? $input['values'] : array();
+				// Before anything is read: whoever may not change these keys is told so, not asked to confirm.
+				self::admin_only( $tab, $values );
+
+				return 'general' === $tab ? $this->changes( $values ) : array();
+			},
+			'would_change'
+		);
+	}
+
+	/**
+	 * The update-display-settings ability.
+	 */
+	private function update_display_settings(): Ability {
+		$text    = array( 'type' => 'string' );
+		$colours = array();
+		foreach ( Palette::COLOR_KEYS as $key ) {
+			$colours[ $key ] = array(
+				'type'      => 'string',
+				'maxLength' => 64,
+			);
+		}
+		foreach ( Palette::TEXT_KEYS as $key ) {
+			$colours[ $key ] = array(
+				'type'      => 'string',
+				'maxLength' => 500,
+			);
+		}
+		$elements = array();
+		foreach ( Elements::KEYS as $key ) {
+			$elements[ $key ] = array( 'type' => 'boolean' );
+		}
+		$density = array();
+		foreach ( Density::LIMITS as $key => $limit ) {
+			$density[ $key ] = array(
+				'type'    => 'integer',
+				'minimum' => $limit['min'],
+				'maximum' => $limit['max'],
+			);
+		}
+		foreach ( Density::LINE_KEYS as $key ) {
+			$density[ $key ] = array(
+				'type' => 'integer',
+				'enum' => Density::LINE_OPTIONS,
+			);
+		}
+		$desktop = array();
+		foreach ( Layout::OPTIONS as $key => $options ) {
+			$desktop[ $key ] = array(
+				'type' => 'string',
+				'enum' => $options,
+			);
+		}
+		$phone = array_intersect_key( $desktop, array_flip( Layout::PHONE_KEYS ) );
+
+		$values = array(
+			'type'                 => 'object',
+			'additionalProperties' => false,
+			'maxProperties'        => 6,
+			'description'          => __( 'The parts of the type to change; a part left out keeps what is saved.', 'affibloom' ),
+			'properties'           => array(
+				'theme'    => array(
+					'type' => 'string',
+					'enum' => Theme::NAMES,
+				),
+				'columns'  => array(
+					'type'        => 'integer',
+					'minimum'     => 1,
+					'maximum'     => DisplaySettings::MAX_COLUMNS,
+					'description' => __( 'The grid\'s column count, one for every grid on the site.', 'affibloom' ),
+				),
+				'palette'  => array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'maxProperties'        => count( $colours ),
+					'properties'           => $colours,
+					'description'          => __( 'Colours (hex, rgb(), hsl() or a colour name) and the button and badge labels; one left out keeps its value.', 'affibloom' ),
+				),
+				'elements' => array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'maxProperties'        => count( $elements ),
+					'properties'           => $elements,
+					'description'          => __( 'Which parts of the box show; a part left out keeps what is saved.', 'affibloom' ),
+				),
+				'density'  => array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'maxProperties'        => 2,
+					'properties'           => array(
+						'preset' => array(
+							'type' => 'string',
+							'enum' => array_keys( Density::PRESETS ),
+						),
+						'values' => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'maxProperties'        => count( $density ),
+							'properties'           => $density,
+						),
+					),
+				),
+				'layout'   => array(
+					'type'                 => 'object',
+					'additionalProperties' => false,
+					'maxProperties'        => 2,
+					'properties'           => array(
+						'desktop' => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'maxProperties'        => count( $desktop ),
+							'properties'           => $desktop,
+						),
+						'phone'   => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'maxProperties'        => count( $phone ),
+							'properties'           => $phone,
+							'description'          => __( 'Phone overrides; these are set on top of the saved ones (use clear_phone_overrides to remove those first).', 'affibloom' ),
+						),
+					),
+				),
+			),
+		);
+
+		return new Ability(
+			'affibloom/update-display-settings',
+			__( 'Change how one display type looks', 'affibloom' ),
+			__( 'Saves some of how one display type (single, grid or list) looks, as the Save of Settings → Display does for that type, but changes only what you send. Send type and values, an object of any of theme (one of the eight themes), columns (1 to 3, the grid\'s column count, saved for the whole site whichever type is sent), palette (colours and the button and badge labels, each key on its own), elements (element => true or false), density (a preset, and values for single measures) and layout (desktop values, and phone overrides). Everything left out is kept: the screen posts the whole form, so an element its form leaves out is hidden and the phone layout is replaced by what the form carries; here an element you do not name keeps its state (naming price also stops it following Show Price, as saving the screen does), and the phone overrides you send are set on top of the saved ones. clear_phone_overrides true removes the saved phone overrides first ("Use desktop layout"), and then sets the ones sent in layout.phone, if any; with it you may send no values. Send values with something in it, or clear_phone_overrides true; neither is a 400 affibloom_invalid_input. A density preset sets every density value to the preset\'s first, and the values you send then change single ones; without a preset only the values sent change. The shape of layout here is as preview-display takes it (desktop and phone), not as get-display-settings answers it (mobile); a phone orientation for a grid is ignored, as the screen ignores it, and a desktop layout value is kept in line with the others as the screen keeps it (the grid stays stacked, and an image position fits the orientation). A colour that is not a hex, rgb(), hsl() or colour name keeps its old value and its key is in refused (only the palette can be refused: every other value is checked by the call\'s schema). saved lists the parts of values that were saved (a palette whose every key was refused is not in it), and layout when clear_phone_overrides was true. The site-wide Display fields (disclosure_text, show_price, show_disclosure_grid and the like, custom_css) are not saved here: they are the display tab of update-settings. The affibloom_settings_saved action fires for the display tab. Read the current values with get-display-settings and try a change first with preview-display. A repeat of the same call changes nothing more. A missing type, an unknown key, a type that is not single, grid or list, or a value of the wrong type or outside its range is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
+			Category::Settings,
+			new Annotations( false, false, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'type'                  => array(
+						'type'        => 'string',
+						'enum'        => array( DisplayType::SINGLE, DisplayType::GRID, DisplayType::LIST ),
+						'description' => __( 'The display type to change.', 'affibloom' ),
+					),
+					'values'                => $values,
+					'clear_phone_overrides' => array(
+						'type'        => 'boolean',
+						'description' => __( 'Remove the saved phone overrides first, so phones follow the desktop layout; layout.phone is then set on top of nothing.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'type' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'saved'   => array(
+						'type'        => 'array',
+						'items'       => $text,
+						'description' => __( 'The parts of values that were saved.', 'affibloom' ),
+					),
+					'refused' => array(
+						'type'        => 'array',
+						'items'       => $text,
+						'description' => __( 'The palette keys that kept their value because it was not a valid colour or label.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'saved', 'refused' ),
+			),
+			Permissions::settings(),
+			function ( array $input ): array {
+				$values = is_array( $input['values'] ?? null ) ? $input['values'] : array();
+				$clear  = true === ( $input['clear_phone_overrides'] ?? false );
+				if ( array() === $values && ! $clear ) {
+					throw Errors::invalid_input( __( 'Send values with something in it, or clear_phone_overrides: true.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+
+				return ( $this->save )()->display( is_string( $input['type'] ?? null ) ? $input['type'] : '', $values, true, $clear, true );
+			},
+			array( 'rest:POST /settings/display', 'ext:Api::save_display' )
+		);
+	}
+
+	/**
+	 * Refuses a caller who may not change the admin-only keys of the general tab and names one: 403 `affibloom_admin_only`
+	 * (the screen silently keeps them; an agent is told). Any call that names them is refused, even with the stored value.
+	 *
+	 * @param string               $tab    The tab.
+	 * @param array<string, mixed> $values The values sent.
+	 * @throws AbilityFailure When the caller does not hold `manage_options` and names `permission` or `delete_data_on_uninstall`.
+	 */
+	private static function admin_only( string $tab, array $values ): void {
+		if ( 'general' !== $tab || current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$named = array_values( array_intersect( SettingsSave::ADMIN_ONLY, array_map( 'strval', array_keys( $values ) ) ) );
+		if ( array() === $named ) {
+			return;
+		}
+
+		// The code and words, written as a `new WP_Error(` line (which keeps the code out of the stored names).
+		$error = new WP_Error(
+			'affibloom_admin_only',
+			__( 'Only an administrator (the manage_options right) may change who can use Affibloom (permission) or whether deleting Affibloom removes its data (delete_data_on_uninstall). Nothing was saved. Leave these keys out, or ask an administrator.', 'affibloom' ),
+			array( 'status' => 403 )
+		);
+
+		throw new AbilityFailure( $error->get_error_code(), $error->get_error_message(), 403, array( 'keys' => $named ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+	}
+
+	/**
+	 * The admin-only keys the call would change to another value than the stored one, as `would_change` lists them. A value
+	 * the save would refuse changes nothing, so it is not listed.
+	 *
+	 * @param array<string, mixed> $values The values sent.
+	 * @return list<array{key: string, from: string|bool, to: string|bool}>
+	 */
+	private function changes( array $values ): array {
+		$stored  = ( $this->settings )()->current();
+		$changes = array();
+		if ( array_key_exists( 'permission', $values ) && is_string( $values['permission'] ) && null !== Permission::tryFrom( $values['permission'] ) && $values['permission'] !== $stored->string( 'permission' ) ) {
+			$changes[] = array(
+				'key'  => 'permission',
+				'from' => $stored->string( 'permission' ),
+				'to'   => $values['permission'],
+			);
+		}
+		if ( array_key_exists( 'delete_data_on_uninstall', $values ) && SettingsService::is_on( $values['delete_data_on_uninstall'] ) !== $stored->bool( 'delete_data_on_uninstall' ) ) {
+			$changes[] = array(
+				'key'  => 'delete_data_on_uninstall',
+				'from' => $stored->bool( 'delete_data_on_uninstall' ),
+				'to'   => SettingsService::is_on( $values['delete_data_on_uninstall'] ),
+			);
+		}
+
+		return $changes;
+	}
+}

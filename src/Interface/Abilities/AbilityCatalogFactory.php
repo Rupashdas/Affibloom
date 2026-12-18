@@ -23,6 +23,7 @@ use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductDataAbilities;
 use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
 use Affibloom\Interface\Abilities\Definitions\SettingsAbilities;
+use Affibloom\Interface\Abilities\Definitions\SettingsWriteAbilities;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
 use Affibloom\Interface\Abilities\Definitions\TableAbilities;
 use Closure;
@@ -92,6 +93,7 @@ final class AbilityCatalogFactory {
 	 * @param Closure $amazon_data        Closure(): AmazonDataService.
 	 * @param Closure $bulk_sync          Closure(): BulkSyncService.
 	 * @param Closure $amazon_credentials Closure(): CredentialsService.
+	 * @param Closure $settings_save      Closure(): SettingsSave.
 	 * @param Closure $guide_path        Closure(): string, the path of the guide file.
 	 */
 	public function __construct(
@@ -147,6 +149,7 @@ final class AbilityCatalogFactory {
 		private readonly Closure $amazon_data,
 		private readonly Closure $bulk_sync,
 		private readonly Closure $amazon_credentials,
+		private readonly Closure $settings_save,
 		private readonly Closure $guide_path,
 	) {}
 
@@ -174,6 +177,7 @@ final class AbilityCatalogFactory {
 				new SettingsAbilities( $this->settings, $this->display, $this->display_preview, $this->icons, $this->link_index_status, $this->log_reader, $now ),
 				new AmazonAbilities( $this->amazon_status ),
 				new AmazonWriteAbilities( $this->amazon_search, $this->amazon_lookup, $this->amazon_quota, $this->amazon_data, $this->bulk_sync, $this->product_service, $this->amazon_credentials, $this->settings ),
+				new SettingsWriteAbilities( $this->settings_save, $this->settings ),
 				new GuideAbilities( $this->guide_path ),
 			)
 		);

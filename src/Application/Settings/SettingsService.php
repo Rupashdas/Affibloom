@@ -545,6 +545,16 @@ final class SettingsService {
 	}
 
 	/**
+	 * Whether a value turns a switch on: what a ticked checkbox sends ("1"), and true, 1, "on", "true" and "yes" for other
+	 * callers (Task 26); anything else, an absent checkbox (null) included, is off.
+	 *
+	 * @param mixed $raw As posted.
+	 */
+	public static function is_on( mixed $raw ): bool {
+		return in_array( $raw, array( true, 1, '1', 'on', 'true', 'yes' ), true );
+	}
+
+	/**
 	 * Cleans one value. Null means the value is refused and the old one stays.
 	 *
 	 * @param string $type Field type from FIELDS.
@@ -555,7 +565,7 @@ final class SettingsService {
 	private function clean( string $type, mixed $raw ): bool|string|int|array|null {
 		return match ( $type ) {
 			// A ticked checkbox sends "1"; an unticked one sends nothing. true/"true"/"on" cover other callers (Task 26).
-			'bool'       => in_array( $raw, array( true, 1, '1', 'on', 'true', 'yes' ), true ),
+			'bool'       => self::is_on( $raw ),
 			'text'       => is_string( $raw ) && strlen( trim( $raw ) ) <= 500 ? sanitize_text_field( $raw ) : null,
 			'css'        => is_string( $raw ) ? CustomCss::clean( $raw ) : null,
 			'url'        => self::clean_url( $raw ),
