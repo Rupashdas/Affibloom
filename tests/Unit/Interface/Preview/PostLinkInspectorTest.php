@@ -112,7 +112,15 @@ final class PostLinkInspectorTest extends TestCase {
 
 		$answer = $this->inspector( array( 'scan_sitestripe_in_post_content' => true ) )->inspect( 5 );
 
-		$this->assertSame( array( array( 'from' => self::SITESTRIP, 'to' => '[affibloom id="' . $this->shoe->id . '" sitestripe="true"]' ) ), $answer['sitestripe'] );
+		$this->assertSame(
+			array(
+				array(
+					'from' => self::SITESTRIP,
+					'to'   => '[affibloom id="' . $this->shoe->id . '" sitestripe="true"]',
+				),
+			),
+			$answer['sitestripe']
+		);
 	}
 
 	public function test_a_sitestripe_image_reports_the_products_image(): void {
@@ -121,7 +129,15 @@ final class PostLinkInspectorTest extends TestCase {
 
 		$answer = $this->inspector( array( 'scan_sitestripe_in_post_content' => true ) )->inspect( 5 );
 
-		$this->assertSame( array( array( 'from' => self::SITESTRIP, 'to' => 'https://img.test/shoe.jpg' ) ), $answer['sitestripe'] );
+		$this->assertSame(
+			array(
+				array(
+					'from' => self::SITESTRIP,
+					'to'   => 'https://img.test/shoe.jpg',
+				),
+			),
+			$answer['sitestripe']
+		);
 	}
 
 	public function test_the_sitestripe_setting_off_reports_none(): void {
@@ -195,5 +211,36 @@ final class PostLinkInspectorTest extends TestCase {
 			),
 			$this->inspector()->inspect( 5 )
 		);
+	}
+
+	public function test_the_ceiling_is_five_hundred_for_links_and_for_conversions(): void {
+		$this->assertSame( 500, PostLinkInspector::MAX_LINKS );
+
+		$this->content = str_repeat( '<a href="https://other.test/x">x</a>', 500 );
+		$exact         = $this->inspector()->inspect( 5 );
+		$this->assertCount( 500, $exact['links'] );
+		$this->assertFalse( $exact['truncated'], 'Exactly five hundred is not cut.' );
+
+		$this->content = '';
+		$rows          = array();
+		for ( $i = 0; $i < 501; $i++ ) {
+			$url            = self::SITESTRIP . $i;
+			$this->content .= '<iframe src="' . $url . '"></iframe>';
+			$rows[]         = $this->row( $url, (int) $this->shoe->id );
+		}
+		$this->rows->replace_host( 5, $rows );
+
+		$answer = $this->inspector( array( 'scan_sitestripe_in_post_content' => true ) )->inspect( 5 );
+
+		$this->assertCount( 500, $answer['sitestripe'] );
+		$this->assertTrue( $answer['truncated'], 'Cut conversions are said to be cut.' );
+	}
+
+	public function test_without_a_prefix_only_a_tied_link_is_cloaked(): void {
+		$this->content = '<p><a href="https://site.test/about/">About</a></p>';
+
+		$answer = $this->inspector( array( 'link_prefix' => '' ) )->inspect( 5 );
+
+		$this->assertFalse( $answer['links'][0]['cloaked'], 'A page on this site is not a cloaked address.' );
 	}
 }
