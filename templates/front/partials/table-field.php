@@ -10,7 +10,7 @@
  * "Yes" green and "No" red. The name label shows as TableCell::labelled() says (R49).
  *
  * @package Affibloom
- * @var \Affibloom\Application\Shortcode\TableCell $cell
+ * @var \Affibloom\Application\Shortcode\TableCell $affibloom_cell
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -18,9 +18,9 @@ defined( 'ABSPATH' ) || exit;
 use Affibloom\Domain\Fields\FieldType;
 use Affibloom\Domain\Product\ProductType;
 
-$affibloom_table_field = $cell->field;
-$affibloom_table_value = $cell->value;
-$affibloom_table_label = $cell->label ? $affibloom_table_field->name : '';
+$affibloom_table_field = $affibloom_cell->field;
+$affibloom_table_value = $affibloom_cell->value;
+$affibloom_table_label = $affibloom_cell->label ? $affibloom_table_field->name : '';
 $affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode( "\n", str_replace( "\r", '', $affibloom_table_value ) ) ), static fn( string $line ): bool => '' !== $line ) );
 ?>
 <?php if ( FieldType::Rating === $affibloom_table_field->type ) : ?>
@@ -34,20 +34,20 @@ $affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode(
 <?php else : ?>
 	<div class="affibloom-fields">
 		<?php if ( FieldType::ProductName === $affibloom_table_field->type ) : ?>
-			<?php if ( $cell->box->title_linked ) : ?>
-				<?php $affibloom_attributes = $cell->box->link; ?>
+			<?php if ( $affibloom_cell->box->title_linked ) : ?>
+				<?php $affibloom_attributes = $affibloom_cell->box->link; ?>
 				<a class="product-name affibloom-title"<?php require __DIR__ . '/attributes.php'; ?>><?php echo wp_kses_post( $affibloom_table_value ); ?></a>
 			<?php else : ?>
 				<h3 class="product-name affibloom-title"><?php echo wp_kses_post( $affibloom_table_value ); ?></h3>
 			<?php endif; ?>
-			<?php if ( $cell->prime_in_name ) : ?>
+			<?php if ( $affibloom_cell->prime_in_name ) : ?>
 				<i class="affibloom-amazon-prime"></i>
 			<?php endif; ?>
 		<?php elseif ( FieldType::Image === $affibloom_table_field->type ) : ?>
-			<?php $affibloom_attributes = $cell->box->link; ?>
+			<?php $affibloom_attributes = $affibloom_cell->box->link; ?>
 			<div class="img-container">
 				<a<?php require __DIR__ . '/attributes.php'; ?>>
-					<img class="affibloom-image-no-lazy" src="<?php echo esc_url( '' !== $affibloom_table_value ? $affibloom_table_value : $cell->box->image_src ); ?>" <?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::name() ); ?>="<?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::value() ); ?>" alt="<?php echo esc_attr( $cell->box->name ); ?>"/>
+					<img class="affibloom-image-no-lazy" src="<?php echo esc_url( '' !== $affibloom_table_value ? $affibloom_table_value : $affibloom_cell->box->image_src ); ?>" <?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::name() ); ?>="<?php echo esc_attr( \Affibloom\Interface\Front\ImageLoading::value() ); ?>" alt="<?php echo esc_attr( $affibloom_cell->box->name ); ?>"/>
 				</a>
 			</div>
 		<?php elseif ( FieldType::Button === $affibloom_table_field->type ) : ?>
@@ -56,7 +56,7 @@ $affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode(
 			$affibloom_table_button = is_array( $affibloom_table_button ) ? $affibloom_table_button : array();
 			$affibloom_table_text   = is_string( $affibloom_table_button['button_text'] ?? null ) ? $affibloom_table_button['button_text'] : '';
 			$affibloom_table_url    = is_string( $affibloom_table_button['url'] ?? null ) ? trim( $affibloom_table_button['url'] ) : '';
-			$affibloom_table_box    = $cell->box->buttons;
+			$affibloom_table_box    = $affibloom_cell->box->buttons;
 			?>
 			<div class="btn-container">
 				<?php if ( \Affibloom\Domain\Table\StartingLayout::PRIMARY_BUTTON === $affibloom_table_field->id && isset( $affibloom_table_box[0] ) ) : ?>
@@ -125,13 +125,13 @@ $affibloom_table_lines = array_values( array_filter( array_map( 'trim', explode(
 			if ( '' !== $affibloom_table_label ) {
 				echo '<div class="field-name"><strong>' . esc_html( $affibloom_table_label ) . ':</strong></div>';
 			}
-			$affibloom_table_amazon = ProductType::Amazon === $cell->product->type && '' !== $cell->product->asin;
-			$affibloom_table_price  = $affibloom_table_amazon ? $cell->product->price : $affibloom_table_value;
+			$affibloom_table_amazon = ProductType::Amazon === $affibloom_cell->product->type && '' !== $affibloom_cell->product->asin;
+			$affibloom_table_price  = $affibloom_table_amazon ? $affibloom_cell->product->price : $affibloom_table_value;
 			$affibloom_table_price  = '' === trim( wp_strip_all_tags( $affibloom_table_price ) ) ? __( 'N/A', 'affibloom' ) : $affibloom_table_price;
 			?>
 			<div class="affibloom-price">
-				<div class="affibloom-price-value"><span class="affibloom-discount-price"><?php echo $affibloom_table_amazon ? wp_kses_post( $cell->box->discount ) : ''; ?></span><span class="affibloom-latest-price"><?php echo wp_kses_post( $affibloom_table_price ); ?></span></div>
-				<?php if ( $cell->box->prime ) : ?>
+				<div class="affibloom-price-value"><span class="affibloom-discount-price"><?php echo $affibloom_table_amazon ? wp_kses_post( $affibloom_cell->box->discount ) : ''; ?></span><span class="affibloom-latest-price"><?php echo wp_kses_post( $affibloom_table_price ); ?></span></div>
+				<?php if ( $affibloom_cell->box->prime ) : ?>
 					<i class="affibloom-amazon-prime"></i>
 				<?php endif; ?>
 			</div>
