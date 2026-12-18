@@ -482,7 +482,7 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/rebuild-link-index',
 			__( 'Rebuild the link index', 'affibloom' ),
-			__( 'Rebuilds the link index, the table of every link and display Affibloom found in posts, as Settings, General, Rebuild Database does for the whole site and wp affibloom links rebuild does for all posts or one. scope all starts a rebuild of every indexed post in the background, as Rebuild Database does, and answers started: true at once: nothing is indexed when the call answers. The posts are indexed in batches by WP-Cron, so the index fills over the next minutes (follow it with get-link-index-status); it is refused with 409 affibloom_rebuild_running, in the words "A rebuild is already running.", while a rebuild is running, one the site started included, and nothing changes. scope post indexes one post now, in this call, as wp affibloom links rebuild --post does, and needs post_id: it stores the post\'s links in place of its old ones (a post that is not indexed, such as one of a post type that is not scanned, loses its stored links), never changes the post itself, and answers indexed, the post\'s figures: hosts (1, or 0 when the post is not indexed), links, tied (the links tied to a product), products (the distinct products tied) and by_type (links by type). It works while a background rebuild runs and does not touch that run. dry_run: true with scope post shows the same figures without writing: it answers dry_run: true and would_index, and stores no link, removes none (not even for a post that is not indexed), fires no affibloom_link_index_indexed action and starts nothing; it needs no confirm (the call needs none, a dry run or not). dry_run with scope all is refused with 422 affibloom_dry_run_needs_post, because only one post can be previewed; nothing is started. Send post_id only with scope post, and always with it: post_id with scope all, or scope post without post_id, is 400 affibloom_invalid_input and nothing is done. It needs the settings right, and with scope post also the right to edit that post: a post that does not exist, or that you may not edit, is a 403, even for a dry run. It reads and writes only this site\'s own posts and index: it asks no outside site and spends no Amazon quota, so it is not counted in the 30 outside calls a minute and is never refused at the quota reserve. A repeat of scope post stores the same links. A missing scope, a scope that is not all or post, a post_id that is not a whole number from 1, or a key of the call itself that is not scope, post_id or dry_run is core\'s 400 ability_invalid_input.', 'affibloom' ),
+			__( 'Rebuilds the link index, the table of every link and display Affibloom found in posts, as Settings, General, Rebuild Database does for the whole site and wp affibloom links rebuild does for all posts or one. scope all starts a rebuild of every indexed post in the background, as Rebuild Database does, and answers started: true at once: nothing is indexed when the call answers. The posts are indexed in batches by WP-Cron, so the index fills over the next minutes (follow it with get-link-index-status); it is refused with 409 affibloom_rebuild_running, in the words "A rebuild is already running.", while a rebuild is running, one the site started included, and nothing changes. scope post indexes one post now, in this call, as wp affibloom links rebuild --post does, and needs post_id: it stores the post\'s links in place of its old ones (a post that is not indexed, such as one of a post type that is not scanned, loses its stored links), never changes the post itself, and answers indexed, the post\'s figures: hosts (1, or 0 when the post is not indexed), links, tied (the links tied to a product), products (the distinct products tied) and by_type (links by type). It works while a background rebuild runs and does not touch that run. dry_run: true with scope post shows the same figures without writing: it answers dry_run: true and would_index, and stores no link, removes none (not even for a post that is not indexed), fires no affibloom_link_index_indexed action and starts nothing; it needs no confirm (the call needs none, a dry run or not). dry_run with scope all is refused with 422 affibloom_dry_run_needs_post, because only one post can be previewed; nothing is started. Send post_id only with scope post, and always with it: post_id with scope all, or scope post without post_id, is 400 affibloom_invalid_input and nothing is done. It needs the settings right, and with scope post also the right to edit that post: a post that does not exist, or that you may not edit, is a 403, even for a dry run. The call itself asks no outside site and spends no Amazon quota, so it is not counted in the 30 outside calls a minute and is never refused at the quota reserve. Indexing a post fires affibloom_link_index_indexed, as saving the post does: its links may be recorded for Auto-Detect, which may then make products in the background, and Amazon tracking IDs may be learned into the whitelist. A dry run fires nothing. A repeat of scope post stores the same links. A missing scope, a scope that is not all or post, a post_id that is not a whole number from 1, or a key of the call itself that is not scope, post_id or dry_run (confirm included: the schema has none) is core\'s 400 ability_invalid_input.', 'affibloom' ),
 			Category::Settings,
 			new Annotations( false, false, false, false ),
 			array(
@@ -523,9 +523,9 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 				if ( ! Permissions::settings()( $input ) ) {
 					return false;
 				}
-				$post = $input['post_id'] ?? null;
+				$post = self::rebuild_post_id( $input['post_id'] ?? null );
 				// Whoever names a post to index must be able to edit it, as for every ability that acts on a post. A call that names its post wrongly names none to check and does nothing: the ability answers 400.
-				return 'post' !== ( $input['scope'] ?? null ) || ! is_int( $post ) || $post < 1 || current_user_can( 'edit_post', $post );
+				return 'post' !== ( $input['scope'] ?? null ) || $post < 1 || current_user_can( 'edit_post', $post );
 			},
 			function ( array $input ): array {
 				$post    = self::rebuild_post( $input );
@@ -567,11 +567,11 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 	 */
 	private static function rebuild_post( array $input ): int {
 		$scope = $input['scope'] ?? null;
-		$post  = $input['post_id'] ?? null;
+		$post  = self::rebuild_post_id( $input['post_id'] ?? null );
 		if ( 'all' === $scope && ! array_key_exists( 'post_id', $input ) ) {
 			return 0;
 		}
-		if ( 'post' === $scope && is_int( $post ) && $post > 0 ) {
+		if ( 'post' === $scope && $post > 0 ) {
 			return $post;
 		}
 
@@ -579,6 +579,19 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 	}
 
 	// phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
+
+	/**
+	 * A post_id as a post number: a whole number, or a string of digits (core does not cast), else 0.
+	 *
+	 * @param mixed $post What the agent sent.
+	 */
+	private static function rebuild_post_id( $post ): int {
+		if ( is_string( $post ) && ctype_digit( $post ) ) {
+			$post = (int) $post;
+		}
+
+		return is_int( $post ) && $post > 0 ? $post : 0;
+	}
 
 	/**
 	 * The figures of a rebuild as the ability answers them.

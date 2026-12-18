@@ -1020,9 +1020,10 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 	public function test_the_rebuild_description_says_what_is_true_by_code_and_status(): void {
 		$description = $this->ability( 'rebuild-link-index' )->description;
 
-		foreach ( array( 'scope', 'all', 'post_id', 'started: true', 'background', 'WP-Cron', 'get-link-index-status', '409', 'affibloom_rebuild_running', 'indexed', 'hosts', 'tied', 'by_type', 'dry_run: true', 'would_index', 'affibloom_link_index_indexed', '422', 'affibloom_dry_run_needs_post', '400', 'affibloom_invalid_input', 'ability_invalid_input', 'settings right', 'edit that post', '403', 'outside', 'quota', 'not indexed', 'no confirm' ) as $words ) {
+		foreach ( array( 'scope', 'all', 'post_id', 'started: true', 'background', 'WP-Cron', 'get-link-index-status', '409', 'affibloom_rebuild_running', 'indexed', 'hosts', 'tied', 'by_type', 'dry_run: true', 'would_index', 'affibloom_link_index_indexed', '422', 'affibloom_dry_run_needs_post', '400', 'affibloom_invalid_input', 'ability_invalid_input', 'settings right', 'edit that post', '403', 'outside', 'quota', 'not indexed', 'no confirm', 'The call itself asks no outside site', 'may be recorded for Auto-Detect', 'make products in the background', 'learned into the whitelist', 'A dry run fires nothing', 'confirm included' ) as $words ) {
 			$this->assertStringContainsString( $words, $description, $words );
 		}
+		$this->assertStringNotContainsString( 'only this site', $description, 'The index action has listeners that reach beyond the index' );
 	}
 
 	public function test_the_rebuild_input_schema_takes_what_the_ability_says(): void {
@@ -1036,6 +1037,19 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 		$this->assertFalse( self::accepts( $ability, array( 'scope' => 'post', 'post_id' => 0 ) ) );
 		$this->assertFalse( self::accepts( $ability, array( 'scope' => 'all', 'confirm' => true ) ), 'It needs no confirm' );
 		$this->assertFalse( self::accepts( $ability, array( 'scope' => 'all', 'dry_run' => 'yes' ) ) );
+	}
+
+	public function test_a_digit_string_post_id_is_checked_and_indexed_as_that_post(): void {
+		$this->caps = array( 'affibloom_settings' );
+		$this->assertFalse( $this->permitted( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => '7' ) ), 'edit_post is checked for the string too' );
+		$this->caps = array( 'affibloom_settings', 'edit_post' );
+		$this->assertTrue( $this->permitted( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => '7' ) ) );
+
+		$answer = $this->call( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => '7' ) );
+
+		$this->assertSame( 1, $answer['indexed']['hosts'] );
+		$this->assertSame( array( 'replace 7' ), $this->link_kit->rows->calls );
+		$this->assertRefused( $this->call( 'rebuild-link-index', array( 'scope' => 'post', 'post_id' => '7x' ) ), 'affibloom_invalid_input', 400 );
 	}
 
 	public function test_the_rebuild_needs_the_settings_right_and_for_one_post_the_right_to_edit_it(): void {
