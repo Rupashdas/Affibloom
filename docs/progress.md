@@ -35,8 +35,9 @@ Every phase is planned in full; **gate 4 was given for the whole plan on 2026-11
 
 ## Next up
 
-0. **Phase A part 1 done and signed off 2026-12-18.** Part 2 planned in `plans/phase-a-ai-agents.md` (AG5–AG27, the
-   38 read abilities, each paired with the service it needs); waiting for Rupash's review of the plan, then batch A.3.
+0. **Phase A part 1 done and signed off 2026-12-18.** Part 2 built 2026-12-18 (`plans/phase-a-ai-agents.md`, AG5–AG27):
+   38 read abilities (39 with `get-system-status`), all run on Local; tests 2,163; also fixed the v1.0.13 front-end template
+   bug (`ad848bc`). Waiting for Rupash's MCP check (AG27 step 3) and sign-off; part 3 (writes) to plan after that.
 1. **Phase 3 signed off 2026-11-16** (exit check passed: F5 90/90, F6, F7, F8, F16, F29, C1, F30, F31; F9 too).
    React admin dropped (2026-11-16): the admin stays PHP. **One save behaviour done 2026-11-17** (deviation 143): every
    settings screen saves over REST and stays on the page. Display switches Single/Grid/List in place (deviation 144).

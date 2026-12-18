@@ -16,7 +16,7 @@
 
 ## Status
 
-Part 1 (AG0–AG4) done and signed off 2026-12-18. Part 2 (AG5–AG27, the 38 read abilities) planned 2026-12-18, below; batch A.3 (AG5) next. Runs after Phase 9 (live since 2026-12-02); it touches no cutover work.
+Part 1 (AG0–AG4) done and signed off 2026-12-18. Part 2 (AG5–AG27, the 38 read abilities) built 2026-12-18 (`238e465..1efa752`): every batch tested, reviewed and audited, whole-part review fixes done; waiting for AG27 step 3 (Rupash's own MCP client) and Rupash's sign-off. Runs after Phase 9 (live since 2026-12-02); it touches no cutover work.
 
 ## Changes to the design's Phase 0–1 list, and why
 
