@@ -23,4 +23,24 @@ final class LinkCheckCronTest extends TestCase {
 
 		self::assertTrue( true, 'returned before touching the pass' );
 	}
+
+	public function test_the_second_check_is_scheduled_an_hour_ahead_on_the_product_event(): void {
+		$scheduled = array();
+		Functions\when( 'wp_schedule_single_event' )->alias(
+			static function ( int $time, string $hook, array $args = array() ) use ( &$scheduled ): bool {
+				$scheduled[] = array( $time, $hook, $args );
+
+				return true;
+			}
+		);
+		$before = time();
+
+		LinkCheckCron::schedule_second_check( 42 );
+
+		self::assertCount( 1, $scheduled );
+		self::assertSame( 'affibloom_link_check_product', $scheduled[0][1] );
+		self::assertSame( array( 42 ), $scheduled[0][2] );
+		self::assertGreaterThanOrEqual( $before + 3600, $scheduled[0][0] );
+		self::assertLessThanOrEqual( time() + 3600, $scheduled[0][0] );
+	}
 }

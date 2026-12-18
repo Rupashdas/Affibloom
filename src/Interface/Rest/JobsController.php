@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Jobs\DueJobs;
+use Affibloom\Application\Jobs\DueJobsRun;
 use Affibloom\Application\Shell\JobBoard;
 use Affibloom\Infrastructure\WordPress\WpCronHealth;
 use Affibloom\Interface\Admin\Capabilities;
@@ -24,13 +25,22 @@ use WP_REST_Server;
 final class JobsController implements Module {
 
 	/**
+	 * The answer of the poll.
+	 *
+	 * @var DueJobsRun
+	 */
+	private DueJobsRun $run;
+
+	/**
 	 * Builds the controller.
 	 *
 	 * @param JobBoard          $board  The running jobs.
 	 * @param DueJobs|null      $due    Runs due jobs where WP-Cron cannot (Task 32D).
 	 * @param WpCronHealth|null $health Whether WP-Cron can run.
 	 */
-	public function __construct( private JobBoard $board, private ?DueJobs $due = null, private ?WpCronHealth $health = null ) {}
+	public function __construct( private JobBoard $board, ?DueJobs $due = null, ?WpCronHealth $health = null ) {
+		$this->run = new DueJobsRun( $due, null === $health ? null : $health->works( ... ) );
+	}
 
 	/**
 	 * Hooks into WordPress.
@@ -69,24 +79,7 @@ final class JobsController implements Module {
 	 * due Affibloom jobs run here, up to the manual limit, and "WP cron is disabled".
 	 */
 	public function run_due(): WP_REST_Response {
-		if ( null === $this->due || null === $this->health || $this->health->works() ) {
-			return new WP_REST_Response(
-				array(
-					'status'  => true,
-					'message' => 'Cron is working well.',
-				),
-				200
-			);
-		}
-
-		return new WP_REST_Response(
-			array(
-				'status'  => false,
-				'message' => 'WP cron is disabled',
-				'ran'     => $this->due->run_due( time() ),
-			),
-			200
-		);
+		return new WP_REST_Response( $this->run->run( time() ), 200 );
 	}
 
 	/**

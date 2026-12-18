@@ -38,11 +38,9 @@ return array(
 		'rest:POST /icons'                                => 'affibloom/add-icon',
 		'rest:DELETE /icons/(?P<class>[a-z0-9_-]+)'       => 'affibloom/remove-icon',
 		'rest:POST /link-index/rebuild'                   => 'affibloom/rebuild-link-index',
-		'rest:POST /jobs/run-due'                         => 'affibloom/run-due-jobs',
 
 		// Design 6.3: WP-CLI. A command with subcommands is one key; the others cover the rest of it.
-		// `check-links --all` → run-background-task (link_check_pass).
-		'cli:wp affibloom check-links'                    => 'affibloom/check-product-link',
+		// `check-links` is one key, covered by check-product-link (AG42); its `--all` is run-background-task's link_check_pass (AG50).
 		// `links status` → get-link-index-status; `links detect` → detect-affiliate-network.
 		'cli:wp affibloom links'                          => 'affibloom/rebuild-link-index',
 		'cli:wp affibloom amazon get'                     => 'affibloom/lookup-amazon-item',
@@ -52,7 +50,6 @@ return array(
 		// Daily: the link check pass (run-background-task) and the click-retention and log cleanups (run-cleanup-task).
 		'cron:affibloom_daily'                            => 'affibloom/run-background-task',
 		'cron:affibloom_link_check_batch'                 => 'affibloom/run-background-task',
-		'cron:affibloom_link_check_product'               => 'affibloom/check-product-link',
 		'cron:affibloom_amazon_refresh'                   => 'affibloom/run-background-task',
 		'cron:affibloom_amazon_refresh_pass'              => 'affibloom/run-background-task',
 		'cron:affibloom_amazon_bulk_sync'                 => 'affibloom/start-amazon-bulk-sync',

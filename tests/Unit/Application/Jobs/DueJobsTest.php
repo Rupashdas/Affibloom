@@ -56,4 +56,14 @@ final class DueJobsTest extends TestCase {
 		$this->assertCount( 3, ( new DueJobs( $events, array( 'affibloom_daily' ), new InMemorySettingsRepository( array( 'manual_process_limit' => 9 ) ) ) )->run_due( 100 ) );
 		$this->assertCount( 1, ( new DueJobs( $events, array( 'affibloom_daily' ), new InMemorySettingsRepository( array( 'manual_process_limit' => 0 ) ) ) )->run_due( 100 ) );
 	}
+
+	public function test_a_limit_given_lowers_the_run_but_never_lifts_the_setting(): void {
+		$events = self::events( array_map( static fn( int $i ): array => array( 'hook' => 'affibloom_daily', 'time' => $i, 'args' => array() ), range( 1, 5 ) ) );
+		$jobs   = new DueJobs( $events, array( 'affibloom_daily' ), new InMemorySettingsRepository( array( 'manual_process_limit' => 2 ) ) );
+
+		$this->assertCount( 1, $jobs->run_due( 100, 1 ) );
+		$this->assertCount( 2, $jobs->run_due( 100, 3 ), 'Settings, General is the ceiling' );
+		$this->assertCount( 1, $jobs->run_due( 100, 0 ), 'A limit below 1 is 1' );
+		$this->assertCount( 2, $jobs->run_due( 100 ), 'No limit: the setting, as the REST route runs it' );
+	}
 }

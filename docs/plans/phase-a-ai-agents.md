@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 78 of 106 built (39 reads, 39 of 67 writes). Next: C.5, AG42.**
+**Abilities: 80 of 106 built (39 reads, 41 of 67 writes). Next: C.6, AG43.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -785,7 +785,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.2 Products | Done, approved 2026-12-19 | 4 of 4 (AG30–AG33) | 10 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 fixes), `d905294` (AG31), `dfc7286` (AG31 fixes), `d8b7380` (AG32), `45432ad` (AG32 fixes), `73521dc` (AG33), AG33 fixes (the commit that set this row) | 2,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.3 Groups, fields, views | Done, approved 2026-12-19 | 3 of 3 (AG34–AG36) | 12 of 12 | `8c79c8f` (quota reserve and rate limit, before AG34), `da95874` (AG34), `d72eb1b` (quota fixes), `05fa1e9` (AG35), `fe282ea` (AG34 fixes), `5e215ed` (AG36), `a0a3468` (AG35 fixes), `28945e2` (AG36 fixes), `4567378` (`delete-field` table check, after approval) | 2,860 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.4 Tables | Done, waiting for approval | 4 of 4 (AG37–AG40) | 14 of 14 | `f098044` (AG37), `aeeceb1` (`delete-field` review fixes), `0589738` (AG38), `d5f0b55` (AG39), `ae99ca4` (AG40), `341a4a3` (table review fixes) | 3,106 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.5 Content and link health | In progress | 1 of 2 (AG41) | 3 of 5 | AG41 (hash in the next commit) | 3,209 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.5 Content and link health | Built; review fixes may follow | 2 of 2 (AG41, AG42) | 5 of 5 | `2c1d905` (AG41), AG42 (hash in the next commit) | 3,252 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.6 Amazon | Not started | 0 of 3 | 0 of 6 | — | — |
 | C.7 Settings | Not started | 0 of 4 | 0 of 7 | — | — |
 | C.8 System | Not started | 0 of 3 | 0 of 5 | — | — |
@@ -1303,7 +1303,7 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
 
 ## Task AG42: `check-product-link`, `run-due-jobs`
 
-- [ ] Done
+- [x] Done
 
 **Files:** `LinkCheckService::check` (exists); the CLI's result wording stays in `CheckLinksCommand`. New `src/Application/Jobs/DueJobsRun.php`: the controller's `{status, message, ran}` logic, which `JobsController` now calls. Tests.
 
@@ -1318,6 +1318,8 @@ A missing row answers 404 `affibloom_table_row_missing` from the ability. REST k
   - **Input:** `limit` (1–3).
   - **Output:** `ran`, `cron_works`.
   - The description says it runs only when WP-Cron is broken.
+
+**As built (differences from the text above):** both abilities are in a new `Definitions/LinkHealthAbilities.php`, listed after `ContentWriteAbilities` (catalog 80), not in `ReportAbilities`, so that class's constructor and its six test builders stay as they are. `DueJobsRun` (Application/Jobs) holds the run-due answer; `JobsController` builds it from its unchanged constructor arguments, pinned by `JobsControllerWriteTest`. `DueJobs::run_due( now, ?limit )` lets a caller lower the run; Settings' "Maximum cronjobs at a time" stays the ceiling, and REST passes no limit. `check-product-link` answers `ok`, `broken`, `out_of_stock`, `not_sent` (WordPress refused to send the request; nothing is stored) or `skipped` (a product the plugin never checks, such as an Amazon item while the API is not set up; nothing is asked); an unknown or unpublished product is 404 `affibloom_product_not_found`. `issue` and `since` come from the stored row as the CLI prints them, with "second check due in an hour" after a first failure. That first failure schedules the second check through `LinkCheckCron::schedule_second_check`, which the cron's `product()` now also uses, decided by `CheckOutcome::second_check_due()`. Quota is narrowed from the blanket list: `check-product-link` spends quota only when `ProductService::may_check_amazon( id )`, so at the reserve only an Amazon item with the API set up is refused (429 `affibloom_quota_low`) and other links can still be checked; it always meets the per-user rate limit. `run-due-jobs` is a background spender; when WP-Cron works it runs nothing and answers `ran: []`, `cron_works: true` (REST answers "Cron is working well." with 200), and it answers `quota_left_today` as every spender does. Ledger keys moved: `rest:POST /jobs/run-due`, `cli:wp affibloom check-links` (its `--all` is AG50's) and `cron:affibloom_link_check_product`.
 
 **Commit:** "Let AI agents check a link now and run stuck jobs"
 
@@ -1818,6 +1820,12 @@ Suggested fix: never reuse a field id (keep a counter that only goes up), or dro
 Nothing limits how many comparison tables can be created or cloned (`TableService::create`, `::clone`), and `PostTypeTableRepository::all()` loads every table and its layout on each list, `containing`, `product_ids` and product-delete call. Found by the AG37 security audit (2026-12-19, Low). Add a cap (e.g. 500, a 409 with its own code) for the screen, REST, the Extension and the abilities together, or page `all()`.
 
 Nothing caps products or fields per table either. A table is one post meta row, re-saved whole on every cell write; cells can each be 10,000 characters through the ability, and are unlimited through REST. A size cap per table (or per-table limits on products and fields) belongs in the same fix. Found by the AG40 security audit (2026-12-19, Low).
+
+### 8. Product-from-link runs: failing links and the lock
+
+- [ ] Done
+
+A detected link whose product creation fails (`InvalidField` or `RuntimeException` in `AffiliateDetector`) stays in `TableDetectedLinkRepository::without_product`, which orders by id, so the same failing links are tried first on every run: 100 that always fail hold back every newer link, and each run repeats their outbound fetches. A run of 100 slow fetches can also outlast the 5-minute `affibloom_auto_detect_lock`, so a second run can start, and the first run's release then removes the second run's lock. The cron had both before; `create-products-from-detected-links` (AG41) lets an agent start a run on demand. Found by the AG41 security audit and review (2026-12-19, Low). Suggested fix: record failed attempts on the detected row and skip or back off links that failed recently; renew the lock between links, or stop the batch before it expires.
 
 ## Cross-check: every write in the design and the audit, and where it lands
 

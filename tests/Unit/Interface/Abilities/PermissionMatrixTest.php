@@ -127,6 +127,8 @@ final class PermissionMatrixTest extends TestCase {
 		'affibloom/set-opportunity-dismissed'  => 'P',
 		'affibloom/assign-opportunity-product' => 'P',
 		'affibloom/create-products-from-detected-links' => 'P',
+		'affibloom/check-product-link'         => 'P',
+		'affibloom/run-due-jobs'               => 'P',
 		'affibloom/resolve-cloaked-link'       => 'P',
 		'affibloom/detect-affiliate-network'   => 'P',
 		'affibloom/inspect-post-links'         => 'P',
@@ -249,7 +251,7 @@ final class PermissionMatrixTest extends TestCase {
 
 		$this->assertSame( array(), array_values( array_diff( $names, array_keys( self::MATRIX ) ) ), 'An ability with no row in the permission matrix' );
 		$this->assertSame( array(), array_values( array_diff( array_keys( self::MATRIX ), $names ) ), 'A row for an ability that is not registered' );
-		$this->assertCount( 78, $names );
+		$this->assertCount( 80, $names );
 		foreach ( self::MATRIX as $name => $level ) {
 			$this->assertArrayHasKey( $level, self::LEVELS, $name );
 		}
@@ -266,7 +268,7 @@ final class PermissionMatrixTest extends TestCase {
 				++$checked;
 			}
 		}
-		$this->assertSame( 78 * 3, $checked );
+		$this->assertSame( 80 * 3, $checked );
 	}
 
 	public function test_a_person_with_no_right_at_all_is_refused_everything(): void {

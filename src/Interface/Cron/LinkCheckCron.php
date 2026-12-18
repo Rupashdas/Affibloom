@@ -106,10 +106,20 @@ final class LinkCheckCron implements Module {
 	 * @param int|string $product_id The product, as the event's argument.
 	 */
 	public function product( $product_id ): void {
-		$row = $this->checks->check_product( (int) $product_id );
-		if ( null !== $row && $row->failures > 0 ) {
-			wp_schedule_single_event( time() + LinkHealthPolicy::CONFIRM_AFTER, self::PRODUCT, array( (int) $product_id ) );
+		$outcome = $this->checks->check( (int) $product_id );
+		if ( null !== $outcome && $outcome->second_check_due() ) {
+			self::schedule_second_check( (int) $product_id );
 		}
+	}
+
+	/**
+	 * Schedules a product's second check, an hour from now (D4): the same `affibloom_link_check_product` event, which the
+	 * check-product-link ability also uses for a first failure it finds.
+	 *
+	 * @param int $product_id The product.
+	 */
+	public static function schedule_second_check( int $product_id ): void {
+		wp_schedule_single_event( time() + LinkHealthPolicy::CONFIRM_AFTER, self::PRODUCT, array( $product_id ) );
 	}
 
 	/**

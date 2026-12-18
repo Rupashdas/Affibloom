@@ -34,4 +34,12 @@ final class CheckOutcome {
 		public readonly ?LinkIssue $row,
 		public readonly bool $changed,
 	) {}
+
+	/**
+	 * Whether this check was a first failure, which a second check an hour later has to confirm: the check changed the
+	 * row and left a failure waiting on it. The cron's product event and check-product-link both schedule it (D4).
+	 */
+	public function second_check_due(): bool {
+		return $this->changed && null !== $this->row && $this->row->failures > 0;
+	}
 }

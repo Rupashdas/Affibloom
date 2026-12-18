@@ -30,12 +30,16 @@ final class DueJobs {
 	/**
 	 * Runs the due events, up to the limit.
 	 *
-	 * @param int $now Unix time.
+	 * @param int      $now   Unix time.
+	 * @param int|null $asked Run at most this many (1-3); never more than the manual limit allows. Null runs the manual limit.
 	 * @return list<string> The hooks that ran.
 	 */
-	public function run_due( int $now ): array {
+	public function run_due( int $now, ?int $asked = null ): array {
 		$limit = max( 1, min( 3, $this->settings->get()->int( 'manual_process_limit' ) ) );
-		$ran   = array();
+		if ( null !== $asked ) {
+			$limit = min( $limit, max( 1, $asked ) );
+		}
+		$ran = array();
 		foreach ( array_slice( $this->events->due( $this->hooks, $now ), 0, $limit ) as $event ) {
 			$this->events->run( $event );
 			$ran[] = $event['hook'];

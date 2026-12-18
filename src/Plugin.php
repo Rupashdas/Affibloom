@@ -178,6 +178,7 @@ use Affibloom\Interface\Cli\LinksCommand;
 use Affibloom\Interface\Cli\CheckLinksCommand;
 use Affibloom\Application\Jobs\CpuGuard;
 use Affibloom\Application\Jobs\DueJobs;
+use Affibloom\Application\Jobs\DueJobsRun;
 use Affibloom\Infrastructure\WordPress\WpScheduledEvents;
 use Affibloom\Infrastructure\WordPress\WpCronHealth;
 use Affibloom\Application\Jobs\JobSlots;
@@ -1141,6 +1142,8 @@ final class Plugin {
 					alert_dismissal: fn(): AlertDismissal => $this->alert_dismissal(),
 					opportunity_service: fn(): OpportunityService => $this->opportunity_service(),
 					auto_detect_run: fn(): AutoDetectRun => $this->auto_detect_run( $products ),
+					link_checks: fn(): LinkCheckService => $this->link_checks(),
+					due_jobs_run: fn(): DueJobsRun => $this->due_jobs_run(),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(
@@ -1213,7 +1216,7 @@ final class Plugin {
 			new LinkIndexController( $this->link_index_status(), $this->link_index_rebuild() ),
 			new JobsController(
 				$this->job_board(),
-				new DueJobs( new WpScheduledEvents(), self::cron_registry()->hooks(), $this->settings_repository() ),
+				$this->due_jobs(),
 				new WpCronHealth()
 			),
 			new ProductFieldsController( $fields, $this->template() ),
@@ -1478,6 +1481,20 @@ final class Plugin {
 	 */
 	private function alert_dismissal(): AlertDismissal {
 		return new AlertDismissal( new PostMetaAlertDismissals(), new PostTypeProductRepository(), static fn(): int => time() );
+	}
+
+	/**
+	 * Affibloom's due jobs, run inline where WP-Cron cannot (Task 32D).
+	 */
+	private function due_jobs(): DueJobs {
+		return new DueJobs( new WpScheduledEvents(), self::cron_registry()->hooks(), $this->settings_repository() );
+	}
+
+	/**
+	 * The answer of the run-due poll, for the run-due-jobs ability (Phase A, Task AG42); the REST route builds its own from the same parts.
+	 */
+	private function due_jobs_run(): DueJobsRun {
+		return new DueJobsRun( $this->due_jobs(), ( new WpCronHealth() )->works( ... ) );
 	}
 
 	/**
