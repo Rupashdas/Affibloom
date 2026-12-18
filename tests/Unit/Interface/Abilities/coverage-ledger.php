@@ -20,7 +20,6 @@ return array(
 	),
 	'pending'  => array(
 		// Design 6.1: REST.
-		'rest:POST /editor/schema/rating'                 => 'affibloom/set-product-fields',
 		'rest:POST /amazon/validate'                      => 'affibloom/validate-amazon-credentials',
 		'rest:POST /products/(?P<id>\d+)/amazon/refresh'  => 'affibloom/refresh-product-amazon',
 		'rest:POST /amazon/bulk-sync'                     => 'affibloom/start-amazon-bulk-sync',
@@ -32,9 +31,6 @@ return array(
 		'rest:POST /settings/display'                     => 'affibloom/update-display-settings',
 		'rest:POST /settings/display/reset'               => 'affibloom/reset-display-settings',
 		'rest:POST /settings/tracking-id'                 => 'affibloom/set-default-tracking-id',
-		'rest:POST /products/(?P<id>\d+)/variants'        => 'affibloom/set-product-variants',
-		'rest:PUT /products/(?P<id>\d+)/variants'         => 'affibloom/set-product-variants',
-		'rest:PATCH /products/(?P<id>\d+)/variants'       => 'affibloom/set-product-variants',
 		'rest:POST /opportunities/locations/(?P<row>\d+)/dismiss' => 'affibloom/set-opportunity-dismissed',
 		'rest:DELETE /opportunities/locations/(?P<row>\d+)/dismiss' => 'affibloom/set-opportunity-dismissed',
 		'rest:POST /opportunities/locations/(?P<row>\d+)/assignment' => 'affibloom/assign-opportunity-product',
@@ -81,11 +77,6 @@ return array(
 		'rest:POST /products/groups'                      => 'affibloom/add-products-to-groups',
 		'rest:POST /link-index/rebuild'                   => 'affibloom/rebuild-link-index',
 		'rest:POST /jobs/run-due'                         => 'affibloom/run-due-jobs',
-		'rest:POST /products/(?P<id>\d+)/fields'          => 'affibloom/set-product-fields',
-		'rest:PUT /products/(?P<id>\d+)/fields'           => 'affibloom/set-product-fields',
-		'rest:PATCH /products/(?P<id>\d+)/fields'         => 'affibloom/set-product-fields',
-		'rest:DELETE /products/(?P<id>\d+)/fields/(?P<field>\d+)' => 'affibloom/set-product-fields',
-		'rest:POST /products/(?P<id>\d+)/alerts/dismiss'  => 'affibloom/dismiss-product-alert',
 
 		// Design 6.3: WP-CLI. A command with subcommands is one key; the others cover the rest of it.
 		// `check-links --all` → run-background-task (link_check_pass).
@@ -116,7 +107,6 @@ return array(
 		'ext:Api::save_display'                           => 'affibloom/update-display-settings',
 		'ext:Api::create_field'                           => 'affibloom/create-field',
 		'ext:Api::rename_field'                           => 'affibloom/update-field',
-		'ext:Api::set_product_field_rows'                 => 'affibloom/set-product-fields',
 		'ext:Api::create_group'                           => 'affibloom/create-group',
 		'ext:Api::update_group'                           => 'affibloom/update-group',
 		'ext:Api::set_group_members'                      => 'affibloom/set-group-products',
@@ -134,9 +124,7 @@ return array(
 		'ext:Api::date_product'                           => 'affibloom/migrate-product-meta',
 		'ext:Api::set_product_address'                    => 'affibloom/migrate-product-meta',
 		'ext:Api::import_clicks'                          => 'affibloom/import-clicks',
-		'ext:Api::set_product_variants'                   => 'affibloom/set-product-variants',
 		'ext:Api::import_link_issue'                      => 'affibloom/import-link-issue',
-		'ext:Api::dismiss_issue'                          => 'affibloom/dismiss-product-alert',
 		'ext:Api::put_table'                              => 'affibloom/put-table',
 		'ext:Api::dismiss_opportunity'                    => 'affibloom/set-opportunity-dismissed',
 		'ext:Api::ai_text'                                => 'affibloom/manage-ai-text',

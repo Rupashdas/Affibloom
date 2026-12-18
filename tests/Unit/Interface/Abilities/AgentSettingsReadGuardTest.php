@@ -546,6 +546,7 @@ final class AgentSettingsReadGuardTest extends TestCase {
 		$this->assertContains( 'affibloom/render-display', $extra );
 		$this->assertContains( 'affibloom/get-schema-preview', $extra );
 		$this->assertContains( 'affibloom/inspect-post-links', $extra );
+		$this->assertContains( 'affibloom/dismiss-product-alert', $extra );
 		foreach ( array(
 			'affibloom/render-display'     => array( 'post_id' => 5 ),
 			'affibloom/get-schema-preview' => array(
@@ -572,10 +573,30 @@ final class AgentSettingsReadGuardTest extends TestCase {
 	 * @param list<string> $caps    What the user holds.
 	 */
 	private function may( Ability $ability, array $caps ): bool {
-		$this->caps = $caps;
+		$this->caps = self::needs_a_post( $ability->name ) ? array_merge( $caps, array( 'edit_post' ) ) : $caps;
 
-		return (bool) ( $ability->permission )( array() );
+		return (bool) ( $ability->permission )( self::input( $ability->name ) );
 	}
+
+	/**
+	 * What to call an ability's permission callback with: dismiss-product-alert answers only for a product it is given.
+	 *
+	 * @param string $name The ability.
+	 * @return array<string, mixed>
+	 */
+	private static function input( string $name ): array {
+		return self::needs_a_post( $name ) ? array( 'id' => 5 ) : array();
+	}
+
+	/**
+	 * Whether an ability also asks for edit_post on the post its input names, so the test must hold that right too.
+	 *
+	 * @param string $name The ability.
+	 */
+	private static function needs_a_post( string $name ): bool {
+		return 'affibloom/dismiss-product-alert' === $name;
+	}
+
 	/**
 	 * The guide line that names an ability.
 	 *
@@ -598,10 +619,10 @@ final class AgentSettingsReadGuardTest extends TestCase {
 	 * @return list<string>
 	 */
 	private function allowed_by( array $all, array $caps ): array {
-		$this->caps = $caps;
-		$allowed    = array();
+		$allowed = array();
 		foreach ( $all as $name => $ability ) {
-			if ( ( $ability->permission )( array() ) ) {
+			$this->caps = self::needs_a_post( $name ) && array() !== $caps ? array_merge( $caps, array( 'edit_post' ) ) : $caps;
+			if ( ( $ability->permission )( self::input( $name ) ) ) {
 				$allowed[] = $name;
 			}
 		}

@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Products\ProductService;
+use Affibloom\Application\Variants\VariantInput;
 use Affibloom\Application\Variants\VariantService;
 use Affibloom\Domain\InvalidField;
 use Affibloom\Domain\Variant\VariantKind;
@@ -107,15 +108,7 @@ final class VariantsController implements Module {
 		if ( null === $product ) {
 			return new WP_Error( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ), array( 'status' => 404 ) );
 		}
-		$permalink = VariantKind::Permalink === VariantKind::of( $product );
-		$rows      = array();
-		foreach ( (array) $request['variants'] as $row ) {
-			$key    = trim( (string) ( $row['key'] ?? '' ) );
-			$rows[] = array(
-				'name' => trim( wp_kses_post( (string) ( $row['name'] ?? '' ) ) ),
-				'key'  => $permalink ? sanitize_title( $key ) : sanitize_text_field( $key ),
-			);
-		}
+		$rows = VariantInput::clean( (array) $request['variants'], VariantKind::of( $product ) );
 
 		try {
 			$stored = $this->variants->replace( $product, $rows );

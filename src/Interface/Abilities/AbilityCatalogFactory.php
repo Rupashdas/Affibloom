@@ -17,6 +17,7 @@ use Affibloom\Interface\Abilities\Definitions\GroupAbilities;
 use Affibloom\Interface\Abilities\Definitions\GuideAbilities;
 use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
+use Affibloom\Interface\Abilities\Definitions\ProductDataAbilities;
 use Affibloom\Interface\Abilities\Definitions\ReportAbilities;
 use Affibloom\Interface\Abilities\Definitions\SettingsAbilities;
 use Affibloom\Interface\Abilities\Definitions\SystemAbilities;
@@ -76,6 +77,8 @@ final class AbilityCatalogFactory {
 	 * @param Closure $product_add        Closure(): ProductAdd.
 	 * @param Closure $product_service    Closure(): ProductService.
 	 * @param Closure $product_restore    Closure(): ProductRestore.
+	 * @param Closure $variant_service    Closure(): VariantService.
+	 * @param Closure $alert_dismissal    Closure(): AlertDismissal.
 	 * @param Closure $guide_path         Closure(): string, the path of the guide file.
 	 */
 	public function __construct(
@@ -119,6 +122,8 @@ final class AbilityCatalogFactory {
 		private readonly Closure $product_add,
 		private readonly Closure $product_service,
 		private readonly Closure $product_restore,
+		private readonly Closure $variant_service,
+		private readonly Closure $alert_dismissal,
 		private readonly Closure $guide_path,
 	) {}
 
@@ -135,6 +140,7 @@ final class AbilityCatalogFactory {
 				new GroupAbilities( $this->groups ),
 				new FieldAbilities( $this->fields ),
 				new ProductAbilities( $this->product_lookup, $this->product_view, $now, $this->locations, $this->bulk_add, $this->product_preview, $this->dashboard, $this->hidden_hosts, $this->product_save, $this->amazon_quota, $this->product_add, $this->product_service, $this->product_restore ),
+				new ProductDataAbilities( $this->product_service, $this->variant_service, $this->fields, $this->alert_dismissal ),
 				new ReportAbilities( $this->dashboard, $now, $this->click_report, $this->imported_clicks, $this->saved_views, $this->job_board, $this->issue_links_export, $this->content_export, $this->csv_builder, $this->hidden_hosts ),
 				new TableAbilities( $this->table_data, $this->table_preview ),
 				new ContentAbilities( $this->location_preview, $this->opportunities, $now, $this->posts_using, $this->hidden_hosts ),

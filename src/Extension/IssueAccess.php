@@ -9,7 +9,9 @@ declare( strict_types=1 );
 
 namespace Affibloom\Extension;
 
+use Affibloom\Application\LinkHealth\AlertDismissal;
 use Affibloom\Application\LinkHealth\AlertDismissals;
+use Affibloom\Application\Products\ProductNotFound;
 use Affibloom\Application\LinkHealth\IssueRow;
 use Affibloom\Domain\LinkHealth\LinkIssue;
 use Affibloom\Domain\LinkHealth\LinkIssueRepository;
@@ -28,13 +30,23 @@ final class IssueAccess {
 	private const TIME = IssueRow::TIME;
 
 	/**
+	 * Closes the bars.
+	 *
+	 * @var AlertDismissal
+	 */
+	private AlertDismissal $dismissal;
+
+	/**
 	 * Builds the access.
 	 *
 	 * @param LinkIssueRepository $issues     The link-health rows.
 	 * @param AlertDismissals     $dismissals The closed issue bars.
 	 * @param ProductRepository   $products   The products.
 	 */
-	public function __construct( private LinkIssueRepository $issues, private AlertDismissals $dismissals, private ProductRepository $products ) {}
+	public function __construct( private LinkIssueRepository $issues, private AlertDismissals $dismissals, private ProductRepository $products ) {
+		// Every call gives its own time, so the clock is never asked.
+		$this->dismissal = new AlertDismissal( $dismissals, $products, static fn(): int => time() );
+	}
 
 	/**
 	 * A product's row, or null when it has none.
@@ -93,9 +105,15 @@ final class IssueAccess {
 	 * @param int    $product The product.
 	 * @param string $bar     `broken` or `out-of-stock`.
 	 * @param int    $until   A Unix time.
+	 * @throws InvalidArgumentException When the bar is not one, or the ID is not an Affibloom product (any status).
 	 */
 	public function dismiss( int $product, string $bar, int $until ): void {
-		$this->dismissals->close( $product, self::bar( $bar ), $until );
+		$bar = self::bar( $bar );
+		try {
+			$this->dismissal->dismiss( $product, $bar, $until );
+		} catch ( ProductNotFound ) {
+			throw new InvalidArgumentException( esc_html( "No product $product." ) );
+		}
 	}
 
 	/**

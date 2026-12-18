@@ -37,9 +37,6 @@ final class LinkIssueQuery {
 	/** How long after activation the counts may still grow while the first checks run (D16). */
 	private const WARM_UP = 86400;
 
-	/** How long a closed bar stays closed (R29: Lasso's 7 days). */
-	private const DISMISS_FOR = 7 * 86400;
-
 	/**
 	 * Builds the query.
 	 *
@@ -150,20 +147,6 @@ final class LinkIssueQuery {
 	 */
 	public function dismissed_until( int $product_id, string $bar ): int {
 		return $this->dismissals->until( $product_id, $bar );
-	}
-
-	/**
-	 * Closes a product page's bar for 7 days (R29).
-	 *
-	 * @param int    $product_id The product.
-	 * @param string $bar        AlertDismissals::BROKEN or AlertDismissals::OUT_OF_STOCK.
-	 * @return int Until when (Unix time).
-	 */
-	public function dismiss( int $product_id, string $bar ): int {
-		$until = ( $this->now )()->getTimestamp() + self::DISMISS_FOR;
-		$this->dismissals->close( $product_id, $bar, $until );
-
-		return $until;
 	}
 
 	/**

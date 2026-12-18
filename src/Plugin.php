@@ -209,6 +209,7 @@ use Affibloom\Application\LinkHealth\CatalogProductCheck;
 use Affibloom\Application\LinkHealth\LinkCheckService;
 use Affibloom\Application\LinkHealth\LinkCheckJobStatus;
 use Affibloom\Application\LinkHealth\AmazonLinkHealth;
+use Affibloom\Application\LinkHealth\AlertDismissal;
 use Affibloom\Application\LinkHealth\LinkIssueQuery;
 use Affibloom\Application\Locations\LocationCounts;
 use Affibloom\Application\Locations\LocationPreview;
@@ -1134,6 +1135,8 @@ final class Plugin {
 					product_add: fn(): ProductAdd => new ProductAdd( $products, $search, $this->file_log() ),
 					product_service: static fn(): ProductService => $products,
 					product_restore: static fn(): ProductRestore => new ProductRestore( new PostTypeProductRepository() ),
+					variant_service: static fn(): VariantService => $variants,
+					alert_dismissal: fn(): AlertDismissal => $this->alert_dismissal(),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(
@@ -1220,7 +1223,7 @@ final class Plugin {
 			new LinkCheckCron( $this->link_checks(), new OptionLock( 'affibloom_link_check_lock', 60 ), $this->cpu_guard(), $this->job_slots(), new WpCronBackgroundJob( LinkCheckCron::BATCH ) ),
 			new CheckLinksCommand( $this->link_checks(), new PostTypeProductRepository() ),
 			$this->broken_links_notice(),
-			new ProductAlertsController( $this->link_issue_query(), new PostTypeProductRepository() ),
+			new ProductAlertsController( $this->alert_dismissal(), new PostTypeProductRepository() ),
 			new ForeignNotices( $this->navigation() ),
 		);
 	}
@@ -1455,6 +1458,13 @@ final class Plugin {
 			new PostMetaAlertDismissals()
 		);
 		return $this->link_issue_query;
+	}
+
+	/**
+	 * Closing a product page's issue bar (Task AG33).
+	 */
+	private function alert_dismissal(): AlertDismissal {
+		return new AlertDismissal( new PostMetaAlertDismissals(), new PostTypeProductRepository(), static fn(): int => time() );
 	}
 
 	/**

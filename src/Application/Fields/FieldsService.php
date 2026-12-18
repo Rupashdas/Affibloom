@@ -323,6 +323,32 @@ final class FieldsService {
 	}
 
 	/**
+	 * Makes a product's fields exactly these rows, in this order (the set-product-fields ability): a field the product
+	 * lacks is added, one not named is removed, and the others are saved as `update` saves them. Everything is checked
+	 * before anything is stored, so a refused list leaves the fields as they were. A field named twice keeps its first row.
+	 *
+	 * @param int                $product The product's ID.
+	 * @param list<ProductField> $rows    The rows, in the order wanted.
+	 * @throws InvalidField When a field does not exist, or a value is longer than 1,000 characters; nothing is stored.
+	 */
+	public function replace( int $product, array $rows ): ?ProductFields {
+		$fields = $this->products->fields( $product );
+		if ( null === $fields ) {
+			return null;
+		}
+		$library = $this->library->load();
+		foreach ( $rows as $row ) {
+			$definition = $library->find( $row->field_id );
+			if ( null === $definition ) {
+				throw new InvalidField( 'field', 'not_found' );
+			}
+			$fields = $fields->attach( $definition );
+		}
+
+		return $this->store( $product, $fields->update( $library, $rows ) );
+	}
+
+	/**
 	 * Removes a field from a product.
 	 *
 	 * @param int $product The product's ID.

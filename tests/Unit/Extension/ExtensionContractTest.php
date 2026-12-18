@@ -887,20 +887,18 @@ final class ExtensionContractTest extends TestCase {
 	}
 
 	/**
-	 * AG32/AG33/AG53/AG54 will change this to a refusal on purpose.
+	 * Changed by AG33, on purpose (plan AG58, the `dismiss_issue` row): an ID that is not an Affibloom product is refused.
 	 *
-	 * Through the real dismissals: the meta of any post ID is written, with no check that it is a product.
+	 * Through the real dismissals: the meta of any post ID used to be written, with no check that it is a product.
 	 *
 	 * @dataProvider contexts
 	 */
-	public function test_today_dismiss_issue_on_a_non_product_id( bool $cron ): void {
+	public function test_dismiss_issue_refuses_an_id_that_is_not_a_product( bool $cron ): void {
 		$this->run_as( $cron );
-		Functions\expect( 'update_post_meta' )->once()->with( 555, '_affibloom_dismiss_broken', 1900000000 );
+		Functions\expect( 'update_post_meta' )->never();
 		$api = $this->build( null, new IssueAccess( new InMemoryLinkIssues(), new PostMetaAlertDismissals(), $this->products ) );
 
-		$api->dismiss_issue( 555, 'broken', 1900000000 );
-
-		self::assertTrue( true, 'Accepted: the bar of a post that is no product is closed, with no refusal.' );
+		self::assertSame( 'No product 555.', $this->refusal( fn () => $api->dismiss_issue( 555, 'broken', 1900000000 ) ) );
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------

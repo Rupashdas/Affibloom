@@ -9,8 +9,8 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Rest;
 
+use Affibloom\Application\LinkHealth\AlertDismissal;
 use Affibloom\Application\LinkHealth\AlertDismissals;
-use Affibloom\Application\LinkHealth\LinkIssueQuery;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Module;
@@ -30,10 +30,10 @@ final class ProductAlertsController implements Module {
 	/**
 	 * Builds the controller.
 	 *
-	 * @param LinkIssueQuery    $alerts   Closes the bar.
-	 * @param ProductRepository $products Whether the product exists.
+	 * @param AlertDismissal    $alerts   Closes the bar.
+	 * @param ProductRepository $products Whether the product is a published one.
 	 */
-	public function __construct( private LinkIssueQuery $alerts, private ProductRepository $products ) {}
+	public function __construct( private AlertDismissal $alerts, private ProductRepository $products ) {}
 
 	/**
 	 * Hooks into WordPress.
@@ -77,6 +77,7 @@ final class ProductAlertsController implements Module {
 			return new WP_Error( 'affibloom_invalid_alert_type', __( 'Invalid post_id or type', 'affibloom' ), array( 'status' => 400 ) );
 		}
 		$id = (int) $request['id'];
+		// The screen's rule: only a published product (the service itself accepts any status).
 		if ( null === $this->products->get( $id ) ) {
 			return new WP_Error( 'affibloom_product_not_found', __( 'Invalid post_id or type', 'affibloom' ), array( 'status' => 404 ) );
 		}

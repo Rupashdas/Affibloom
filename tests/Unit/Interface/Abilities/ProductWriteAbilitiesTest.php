@@ -16,6 +16,10 @@ use Affibloom\Application\Products\ProductInput;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductSave;
 use Affibloom\Application\Products\ProductService;
+use Affibloom\Application\Fields\FieldsService;
+use Affibloom\Application\LinkHealth\AlertDismissal;
+use Affibloom\Application\LinkHealth\AlertDismissals;
+use Affibloom\Application\Variants\VariantService;
 use Affibloom\Domain\Amazon\AmazonProduct;
 use Affibloom\Domain\Amazon\RequestLog;
 use Affibloom\Domain\Product\AffiliateUrl;
@@ -24,9 +28,11 @@ use Affibloom\Domain\Product\BulkRunRepository;
 use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductType;
 use Affibloom\Domain\Settings\Settings;
+use Affibloom\Domain\Variant\SlugTaken;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
+use Affibloom\Interface\Abilities\Definitions\ProductDataAbilities;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\RateGuard;
 use Affibloom\Interface\Abilities\Runner;
@@ -36,6 +42,7 @@ use Affibloom\Tests\Unit\Fakes\FakeAmazonCatalog;
 use Affibloom\Tests\Unit\Fakes\FakePageFetcher;
 use Affibloom\Tests\Unit\Fakes\FixedLocationClicks;
 use Affibloom\Tests\Unit\Fakes\InMemoryCredentials;
+use Affibloom\Tests\Unit\Fakes\InMemoryFieldUsage;
 use Affibloom\Tests\Unit\Fakes\InMemoryRequestLedger;
 use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
 use Affibloom\Tests\Unit\Fakes\ProductPreviewKit;
@@ -629,5 +636,427 @@ final class ProductWriteAbilitiesTest extends TestCase {
 		);
 
 		$this->assertSame( array(), $answer['warnings'] );
+	}
+
+	// ---------------------------------------------------------------------------------------------------------------
+	// Task AG33: set-product-variants, set-product-fields and dismiss-product-alert (ProductDataAbilities).
+	// ---------------------------------------------------------------------------------------------------------------
+
+	/** @var list<string> The keys a post already answers at, for the variants' rules. */
+	private array $post_keys = array();
+
+	/** @return list<Ability> */
+	private function data_abilities(): array {
+		Functions\when( 'wp_kses_post' )->alias( static fn( string $text ): string => strip_tags( $text, '<b><i>' ) );
+		Functions\when( 'sanitize_text_field' )->alias( static fn( string $text ): string => trim( (string) preg_replace( '/\s+/', ' ', strip_tags( $text ) ) ) );
+		Functions\when( 'sanitize_textarea_field' )->alias( static fn( string $text ): string => trim( strip_tags( $text ) ) );
+		$test       = $this;
+		$taken      = new class( $test ) implements SlugTaken {
+			public function __construct( private ProductWriteAbilitiesTest $test ) {}
+			public function by_other_variant( string $key, int $product_id ): bool {
+				return false;
+			}
+			public function by_post( string $key ): bool {
+				return $this->test->post_has( $key );
+			}
+			public function by_other_product( string $key, int $product_id ): bool {
+				return false;
+			}
+		};
+		$dismissals = new class( $this->kit ) implements AlertDismissals {
+			public function __construct( private ProductViewKit $kit ) {}
+			public function until( int $product_id, string $bar ): int {
+				return $this->kit->closed[ "$product_id:$bar" ] ?? 0;
+			}
+			public function close( int $product_id, string $bar, int $until ): void {
+				$this->kit->closed[ "$product_id:$bar" ] = $until;
+				$this->kit->touched[]                    = "closed:$product_id:$bar";
+			}
+		};
+		$service    = $this->service();
+		$variants   = new VariantService( $this->kit->variants, $taken );
+		$fields     = $this->fields_service();
+		$alerts     = new AlertDismissal( $dismissals, $this->kit->products, static fn(): int => self::NOW );
+
+		return ( new ProductDataAbilities( static fn() => $service, static fn() => $variants, static fn() => $fields, static fn() => $alerts ) )->abilities();
+	}
+
+	private function fields_service(): FieldsService {
+		return new FieldsService( $this->kit->library, $this->kit->products, new InMemoryFieldUsage( $this->kit->products ) );
+	}
+
+	/** Whether a post answers at this key (the variants' rules ask). */
+	public function post_has( string $key ): bool {
+		return in_array( $key, $this->post_keys, true );
+	}
+
+	private function data_ability( string $name ): Ability {
+		foreach ( $this->data_abilities() as $ability ) {
+			if ( 'affibloom/' . $name === $ability->name ) {
+				return $ability;
+			}
+		}
+		throw new LogicException( "$name is not defined" );
+	}
+
+	private function act( string $name, array $input ): mixed {
+		return ( new Runner( AgentLogTest::silent() ) )->execute( $this->data_ability( $name ) )( $input );
+	}
+
+	private function accepted( string $name, array $input ): bool {
+		return array() === self::problems( $this->data_ability( $name )->input_schema, $input );
+	}
+
+	/** A product with these variants already stored (a key's name is the key in capitals). */
+	private function product_with_variants( array $keys ): int {
+		$id = (int) $this->product()->id;
+		$this->act(
+			'set-product-variants',
+			array(
+				'id'       => $id,
+				'variants' => array_map(
+					static fn( string $key ): array => array(
+						'name' => strtoupper( $key ),
+						'key'  => $key,
+					),
+					$keys
+				),
+			)
+		);
+
+		return $id;
+	}
+
+	/**
+	 * A product with `$count` new custom fields attached, each with the value "v<id>".
+	 *
+	 * @return array{0: int, 1: list<int>} The product and the fields.
+	 */
+	private function product_with_fields( int $count ): array {
+		$fields = $this->fields_service();
+		$id     = (int) $this->product( 'Fielded', 'https://www.example.com/fielded' . $count )->id;
+		$ids    = array();
+		for ( $i = 1; $i <= $count; ++$i ) {
+			$ids[] = $fields->create( "Field $i", 'text', '' )->id;
+		}
+		$this->act(
+			'set-product-fields',
+			array(
+				'id'   => $id,
+				'rows' => array_map(
+					static fn( int $field ): array => array(
+						'field' => $field,
+						'value' => "v$field",
+					),
+					$ids
+				),
+			)
+		);
+
+		return array( $id, $ids );
+	}
+
+	/** @return list<string> The keys the product's variants have now. */
+	private function stored_keys( int $id ): array {
+		return array_map( static fn( $variant ): string => $variant->key, $this->kit->variants->for_parent( $id ) );
+	}
+
+	public function test_the_data_abilities_follow_the_catalog_rules_and_cover_their_entry_points(): void {
+		$this->assertSame( array(), CatalogRules::problems( $this->data_abilities() ) );
+
+		foreach ( array( 'set-product-variants', 'set-product-fields' ) as $name ) {
+			$ability = $this->data_ability( $name );
+			$this->assertTrue( $ability->annotations->destructive, $name );
+			$this->assertTrue( $ability->annotations->idempotent, $name );
+			$this->assertFalse( $ability->annotations->readonly, $name );
+			$this->assertSame( Confirm::When, $ability->confirm, $name );
+			$this->assertSame( 'would_remove', $ability->confirm_key, $name );
+			$this->assertNotNull( $ability->confirm_check, $name );
+			$this->assertNull( $ability->preview, $name );
+			$this->assertStringContainsString( 'Replaces the whole list', $ability->description, $name );
+			$this->assertSame( array( 'id', 'set-product-variants' === $name ? 'variants' : 'rows' ), $ability->input_schema['required'], $name );
+			$this->assertArrayHasKey( 'confirm', $ability->input_schema['properties'], $name );
+		}
+		$this->assertSame( array( 'rest:POST /products/(?P<id>\d+)/variants', 'rest:PUT /products/(?P<id>\d+)/variants', 'rest:PATCH /products/(?P<id>\d+)/variants', 'ext:Api::set_product_variants' ), $this->data_ability( 'set-product-variants' )->covers );
+		$this->assertSame(
+			array( 'rest:POST /products/(?P<id>\d+)/fields', 'rest:PUT /products/(?P<id>\d+)/fields', 'rest:PATCH /products/(?P<id>\d+)/fields', 'rest:DELETE /products/(?P<id>\d+)/fields/(?P<field>\d+)', 'rest:POST /editor/schema/rating', 'ext:Api::set_product_field_rows' ),
+			$this->data_ability( 'set-product-fields' )->covers
+		);
+
+		$dismiss = $this->data_ability( 'dismiss-product-alert' );
+		$this->assertFalse( $dismiss->annotations->readonly );
+		$this->assertFalse( $dismiss->annotations->destructive );
+		$this->assertTrue( $dismiss->annotations->idempotent );
+		$this->assertSame( Confirm::Never, $dismiss->confirm );
+		$this->assertArrayNotHasKey( 'confirm', $dismiss->input_schema['properties'] );
+		$this->assertSame( array( 'rest:POST /products/(?P<id>\d+)/alerts/dismiss', 'ext:Api::dismiss_issue' ), $dismiss->covers );
+		foreach ( array( 'set-product-variants', 'set-product-fields', 'dismiss-product-alert' ) as $name ) {
+			$this->assertArrayNotHasKey( 'html', $this->data_ability( $name )->output_schema['properties'], $name );
+		}
+	}
+
+	public function test_set_product_variants_schema_accepts_and_rejects(): void {
+		$this->assertTrue( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array() ) ) );
+		$this->assertTrue( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( array( 'name' => 'Blue', 'key' => 'blue' ), array( 'key' => 'red' ) ), 'confirm' => true ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5 ) ), 'the whole list is required' );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'variants' => array() ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 0, 'variants' => array() ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( array( 'key' => 7 ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( array( 'key' => 'a', 'url' => 'x' ) ) ) ), 'a row is a name and a key' );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array( 'blue' ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array(), 'dry_run' => true ) ), 'no preview, so no dry_run' );
+		$this->assertFalse( $this->accepted( 'set-product-variants', array( 'id' => 5, 'variants' => array_fill( 0, 201, array( 'key' => 'a' ) ) ) ) );
+	}
+
+	public function test_set_product_fields_schema_accepts_and_rejects(): void {
+		$row = array( 'field' => 1, 'value' => '4', 'visible' => true, 'show_name' => false );
+		$this->assertTrue( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array() ) ) );
+		$this->assertTrue( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( $row, array( 'field' => 100 ) ), 'confirm' => false ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5 ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'value' => 'x' ) ) ) ), 'a row needs its field' );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'field' => 0 ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'field' => 1, 'visible' => 'yes' ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'field' => 1, 'name' => 'x' ) ) ) ) );
+		$this->assertFalse( $this->accepted( 'set-product-fields', array( 'id' => 5, 'rows' => array( array( 'field' => 'one' ) ) ) ) );
+	}
+
+	public function test_dismiss_product_alert_schema_accepts_and_rejects(): void {
+		$schema = $this->data_ability( 'dismiss-product-alert' )->input_schema;
+		$this->assertTrue( $this->accepted( 'dismiss-product-alert', array( 'id' => 5, 'type' => 'broken' ) ) );
+		$this->assertTrue( $this->accepted( 'dismiss-product-alert', array( 'id' => 5, 'type' => 'out_of_stock', 'until' => '2027-01-31' ) ) );
+		$this->assertFalse( $this->accepted( 'dismiss-product-alert', array( 'id' => 5 ) ) );
+		$this->assertFalse( $this->accepted( 'dismiss-product-alert', array( 'type' => 'broken' ) ) );
+		$this->assertFalse( $this->accepted( 'dismiss-product-alert', array( 'id' => 5, 'type' => 'broken', 'confirm' => true ) ) );
+		$this->assertFalse( $this->accepted( 'dismiss-product-alert', array( 'id' => 5, 'type' => 'broken', 'until' => 1900000000 ) ), 'until is a date text' );
+		$this->assertSame( array( 'broken', 'out_of_stock' ), $schema['properties']['type']['enum'] );
+		$pattern = '#' . $schema['properties']['until']['pattern'] . '#';
+		foreach ( array( '2027-01-31', '2027-01-31T10:00:00Z', '2027-01-31 10:00:00', '2027-01-31T10:00:00+02:00' ) as $date ) {
+			$this->assertSame( 1, preg_match( $pattern, $date ), $date );
+		}
+		foreach ( array( 'tomorrow', '31/01/2027', '2027-1-31', '' ) as $date ) {
+			$this->assertSame( 0, preg_match( $pattern, $date ), $date );
+		}
+	}
+
+	public function test_the_products_right_is_needed_for_variants_and_fields_and_edit_post_for_the_alert(): void {
+		foreach ( array( 'set-product-variants', 'set-product-fields' ) as $name ) {
+			$permission = $this->data_ability( $name )->permission;
+			$this->caps = array( 'affibloom_products' );
+			$this->assertTrue( $permission( array( 'id' => 5 ) ), $name );
+			$this->caps = array( 'edit_posts', 'edit_post', 'manage_options' );
+			$this->assertFalse( $permission( array( 'id' => 5 ) ), $name );
+		}
+		$permission = $this->data_ability( 'dismiss-product-alert' )->permission;
+		$this->caps = array( 'affibloom_products', 'edit_post' );
+		$this->assertTrue( $permission( array( 'id' => 5, 'type' => 'broken' ) ) );
+		$this->caps = array( 'affibloom_products' );
+		$this->assertFalse( $permission( array( 'id' => 5, 'type' => 'broken' ) ), 'the products right without edit_post' );
+		$this->caps = array( 'edit_post', 'manage_options' );
+		$this->assertFalse( $permission( array( 'id' => 5, 'type' => 'broken' ) ), 'edit_post without the products right' );
+		$this->caps = array( 'affibloom_products', 'edit_post' );
+		$this->assertFalse( $permission( array( 'type' => 'broken' ) ), 'no id' );
+	}
+
+	public function test_set_product_variants_cleans_stores_and_answers_the_rows(): void {
+		$id = (int) $this->product()->id;
+
+		$answer = $this->act( 'set-product-variants', array( 'id' => $id, 'variants' => array( array( 'name' => ' <b>Blue</b><script>x</script> ', 'key' => ' Ball Blue! ' ), array( 'name' => 'Red', 'key' => 'Red' ) ) ) );
+
+		$this->assertSame( 2, $answer['count'] );
+		$this->assertSame(
+			array(
+				array( 'id' => 0, 'name' => '<b>Blue</b>x', 'key' => 'ball-blue', 'url' => 'https://site.test/ball-blue/' ),
+				array( 'id' => 0, 'name' => 'Red', 'key' => 'red', 'url' => 'https://site.test/red/' ),
+			),
+			$answer['variants']
+		);
+		$this->assertSame( array( 'ball-blue', 'red' ), $this->stored_keys( $id ) );
+		$this->assertSame( array(), OutputSchema::violations( $this->data_ability( 'set-product-variants' )->output_schema, $answer ) );
+		$this->assertArrayNotHasKey( 'html', $answer );
+	}
+
+	public function test_set_product_variants_refusals_answer_their_rest_codes(): void {
+		$id              = $this->product_with_variants( array( 'blue' ) );
+		$this->post_keys = array( 'about' );
+
+		$taken = $this->act( 'set-product-variants', array( 'id' => $id, 'variants' => array( array( 'name' => 'About', 'key' => 'about' ) ), 'confirm' => true ) );
+		$this->assertInstanceOf( WP_Error::class, $taken );
+		$this->assertSame( 'affibloom_invalid_field', $taken->get_error_code() );
+		$this->assertSame( 422, $taken->get_error_data()['status'] );
+		$this->assertSame( array( 'variants.0.key' ), array_keys( $taken->get_error_data()['fields'] ) );
+		$this->assertSame( array( 'blue' ), $this->stored_keys( $id ), 'a refused list changes nothing' );
+
+		$empty = $this->act( 'set-product-variants', array( 'id' => $id, 'variants' => array( array( 'name' => 'No key' ) ), 'confirm' => true ) );
+		$this->assertSame( 422, $empty->get_error_data()['status'] );
+
+		$missing = $this->act( 'set-product-variants', array( 'id' => 999, 'variants' => array() ) );
+		$this->assertInstanceOf( WP_Error::class, $missing );
+		$this->assertSame( 'affibloom_not_found', $missing->get_error_code() );
+		$this->assertSame( 404, $missing->get_error_data()['status'] );
+	}
+
+	public function test_dropping_a_variant_needs_confirm_and_lists_it(): void {
+		$id = $this->product_with_variants( array( 'blue', 'red', 'green' ) );
+
+		$refused = $this->act( 'set-product-variants', array( 'id' => $id, 'variants' => array( array( 'name' => 'Blue', 'key' => 'blue' ) ) ) );
+
+		$this->assertInstanceOf( WP_Error::class, $refused );
+		$this->assertSame( 'affibloom_confirm_required', $refused->get_error_code() );
+		$this->assertSame( 400, $refused->get_error_data()['status'] );
+		$this->assertSame(
+			array(
+				array( 'key' => 'red', 'name' => 'RED' ),
+				array( 'key' => 'green', 'name' => 'GREEN' ),
+			),
+			$refused->get_error_data()['would_remove']
+		);
+
+		$done = $this->act( 'set-product-variants', array( 'id' => $id, 'variants' => array( array( 'name' => 'Blue', 'key' => 'blue' ) ), 'confirm' => true ) );
+		$this->assertSame( 1, $done['count'] );
+		$this->assertSame( array( 'blue' ), $this->stored_keys( $id ) );
+
+		// A key is compared after cleaning: "Blue!" is the variant "blue", not a new one and not a drop.
+		$again = $this->act( 'set-product-variants', array( 'id' => $id, 'variants' => array( array( 'name' => 'Blue', 'key' => ' Blue! ' ) ) ) );
+		$this->assertSame( array( 'blue' ), array_column( $again['variants'], 'key' ) );
+		// Emptying the list drops them all.
+		$all = $this->act( 'set-product-variants', array( 'id' => $id, 'variants' => array() ) );
+		$this->assertSame( array( array( 'key' => 'blue', 'name' => 'Blue' ) ), $all->get_error_data()['would_remove'] );
+	}
+
+	public function test_dropping_a_field_row_needs_confirm_and_lists_it(): void {
+		[ $id, $fields ] = $this->product_with_fields( 3 );
+
+		$refused = $this->act( 'set-product-fields', array( 'id' => $id, 'rows' => array( array( 'field' => $fields[0], 'value' => 'v' ) ) ) );
+
+		$this->assertInstanceOf( WP_Error::class, $refused );
+		$this->assertSame( 'affibloom_confirm_required', $refused->get_error_code() );
+		$this->assertSame( 400, $refused->get_error_data()['status'] );
+		$this->assertSame(
+			array(
+				array( 'field' => $fields[1], 'name' => 'Field 2' ),
+				array( 'field' => $fields[2], 'name' => 'Field 3' ),
+			),
+			$refused->get_error_data()['would_remove']
+		);
+
+		$done = $this->act( 'set-product-fields', array( 'id' => $id, 'rows' => array( array( 'field' => $fields[0], 'value' => 'v' ) ), 'confirm' => true ) );
+		$this->assertSame( array( array( 'field' => $fields[0], 'value' => 'v', 'visible' => true, 'show_name' => false ) ), $done['rows'] );
+		$this->assertSame( array( $fields[0] ), $this->kit->products->fields( $id )->ids() );
+		$this->assertSame( array(), OutputSchema::violations( $this->data_ability( 'set-product-fields' )->output_schema, $done ) );
+	}
+
+	public function test_a_list_that_only_adds_or_reorders_needs_no_confirm(): void {
+		$id = $this->product_with_variants( array( 'blue', 'red' ) );
+
+		$reordered = $this->act( 'set-product-variants', array( 'id' => $id, 'variants' => array( array( 'name' => 'R', 'key' => 'red' ), array( 'name' => 'B', 'key' => 'blue' ), array( 'name' => 'G', 'key' => 'green' ) ) ) );
+		$this->assertIsArray( $reordered );
+		$this->assertSame( array( 'red', 'blue', 'green' ), array_column( $reordered['variants'], 'key' ) );
+		$this->assertSame( array( 'R', 'B', 'G' ), array_column( $reordered['variants'], 'name' ), 'a rename is not a drop' );
+
+		[ $product, $fields ] = $this->product_with_fields( 2 );
+		$new                  = $this->fields_service()->create( 'Third', 'text', '' )->id;
+		$more                 = $this->act( 'set-product-fields', array( 'id' => $product, 'rows' => array( array( 'field' => $fields[1], 'value' => 'b' ), array( 'field' => $fields[0], 'value' => 'a' ), array( 'field' => $new, 'value' => 'c' ) ) ) );
+		$this->assertIsArray( $more );
+		$this->assertSame( array( $fields[1], $fields[0], $new ), array_column( $more['rows'], 'field' ) );
+		$this->assertSame( array( 'b', 'a', 'c' ), array_column( $more['rows'], 'value' ) );
+
+		// The rating panel's add: field 1 starts a Primary Rating, which always comes first.
+		$rating = $this->act( 'set-product-fields', array( 'id' => $product, 'rows' => array( array( 'field' => $fields[1], 'value' => 'b' ), array( 'field' => $fields[0], 'value' => 'a' ), array( 'field' => $new, 'value' => 'c' ), array( 'field' => 1, 'value' => '3.5' ) ) ) );
+		$this->assertIsArray( $rating );
+		$this->assertSame( array( 1, $fields[1], $fields[0], $new ), array_column( $rating['rows'], 'field' ) );
+		$this->assertSame( '3.5', $rating['rows'][0]['value'] );
+
+		// A product with nothing to lose: an empty list is no drop.
+		$empty = (int) $this->product( 'Empty', 'https://www.example.com/empty' )->id;
+		$this->assertIsArray( $this->act( 'set-product-variants', array( 'id' => $empty, 'variants' => array() ) ) );
+		$this->assertIsArray( $this->act( 'set-product-fields', array( 'id' => $empty, 'rows' => array() ) ) );
+	}
+
+	public function test_an_unconfirmed_drop_changes_nothing(): void {
+		$id                   = $this->product_with_variants( array( 'blue', 'red' ) );
+		[ $product, $fields ] = $this->product_with_fields( 2 );
+		$variants_before      = $this->kit->variants->saved;
+		$fields_before        = $this->kit->products->fields( $product )->to_array();
+
+		foreach ( array( array(), array( 'confirm' => false ) ) as $input ) {
+			$one = $this->act( 'set-product-variants', array( 'id' => $id, 'variants' => array( array( 'name' => 'Blue', 'key' => 'blue' ) ) ) + $input );
+			$two = $this->act( 'set-product-fields', array( 'id' => $product, 'rows' => array( array( 'field' => $fields[0], 'value' => 'changed' ) ) ) + $input );
+			$this->assertSame( 'affibloom_confirm_required', $one->get_error_code() );
+			$this->assertSame( 'affibloom_confirm_required', $two->get_error_code() );
+		}
+
+		$this->assertEquals( $variants_before, $this->kit->variants->saved );
+		$this->assertSame( $fields_before, $this->kit->products->fields( $product )->to_array(), 'not even the kept row changed' );
+	}
+
+	public function test_set_product_fields_cleans_input_and_refuses_with_its_rest_codes(): void {
+		[ $id, $fields ] = $this->product_with_fields( 1 );
+
+		$cleaned = $this->act( 'set-product-fields', array( 'id' => $id, 'rows' => array( array( 'field' => $fields[0], 'value' => "  One <b>x</b>\n\n Two ", 'visible' => false ) ) ) );
+		$this->assertSame( array( array( 'field' => $fields[0], 'value' => 'One x Two', 'visible' => false, 'show_name' => false ) ), $cleaned['rows'] );
+
+		$unknown = $this->act( 'set-product-fields', array( 'id' => $id, 'rows' => array( array( 'field' => 4242, 'value' => 'x' ) ), 'confirm' => true ) );
+		$this->assertInstanceOf( WP_Error::class, $unknown );
+		$this->assertSame( 'affibloom_invalid_field', $unknown->get_error_code() );
+		$this->assertSame( 422, $unknown->get_error_data()['status'] );
+		$this->assertSame( array( 'field' ), array_keys( $unknown->get_error_data()['fields'] ) );
+
+		$long = $this->act( 'set-product-fields', array( 'id' => $id, 'rows' => array( array( 'field' => $fields[0], 'value' => str_repeat( 'x', 1001 ) ) ) ) );
+		$this->assertSame( 422, $long->get_error_data()['status'] );
+		$this->assertSame( array( 'rows.' . $fields[0] ), array_keys( $long->get_error_data()['fields'] ) );
+		$this->assertSame( 'One x Two', $this->kit->products->fields( $id )->find( $fields[0] )->value, 'a refused list changes nothing' );
+
+		$missing = $this->act( 'set-product-fields', array( 'id' => 999, 'rows' => array() ) );
+		$this->assertSame( 'affibloom_not_found', $missing->get_error_code() );
+		$this->assertSame( 404, $missing->get_error_data()['status'] );
+	}
+
+	public function test_dismiss_product_alert_closes_the_bar_for_seven_days(): void {
+		$id = (int) $this->product()->id;
+
+		$broken = $this->act( 'dismiss-product-alert', array( 'id' => $id, 'type' => 'broken' ) );
+		$stock  = $this->act( 'dismiss-product-alert', array( 'id' => $id, 'type' => 'out_of_stock' ) );
+
+		$this->assertSame( array( 'dismiss_until' => self::NOW + 7 * 86400 ), $broken );
+		$this->assertSame( array( 'dismiss_until' => self::NOW + 7 * 86400 ), $stock );
+		$this->assertSame( array( "$id:broken" => self::NOW + 7 * 86400, "$id:out-of-stock" => self::NOW + 7 * 86400 ), $this->kit->closed );
+		$this->assertSame( array(), OutputSchema::violations( $this->data_ability( 'dismiss-product-alert' )->output_schema, $broken ) );
+	}
+
+	public function test_until_is_for_an_administrator_only(): void {
+		$id    = (int) $this->product()->id;
+		$input = array( 'id' => $id, 'type' => 'broken', 'until' => '2030-01-01' );
+
+		$refused = $this->act( 'dismiss-product-alert', $input );
+		$this->assertInstanceOf( WP_Error::class, $refused );
+		$this->assertSame( 'rest_forbidden', $refused->get_error_code() );
+		$this->assertSame( 403, $refused->get_error_data()['status'] );
+		$this->assertSame( array(), $this->kit->closed, 'a refused call closes nothing' );
+
+		$this->caps = array( 'affibloom_products', 'manage_options' );
+		$allowed    = $this->act( 'dismiss-product-alert', $input );
+		$this->assertSame( array( 'dismiss_until' => gmmktime( 0, 0, 0, 1, 1, 2030 ) ), $allowed );
+		$this->assertSame( array( "$id:broken" => gmmktime( 0, 0, 0, 1, 1, 2030 ) ), $this->kit->closed );
+
+		$time = $this->act( 'dismiss-product-alert', array( 'until' => '2030-01-01T10:30:00Z' ) + $input );
+		$this->assertSame( gmmktime( 10, 30, 0, 1, 1, 2030 ), $time['dismiss_until'] );
+
+		$bad = $this->act( 'dismiss-product-alert', array( 'until' => 'not a date' ) + $input );
+		$this->assertInstanceOf( WP_Error::class, $bad );
+		$this->assertSame( 'affibloom_invalid_input', $bad->get_error_code() );
+		$this->assertSame( 400, $bad->get_error_data()['status'] );
+	}
+
+	public function test_dismiss_product_alert_acts_on_any_status_and_refuses_a_missing_product(): void {
+		$trashed = (int) $this->product()->id;
+		$this->kit->products->trash( $trashed );
+
+		$this->assertSame( self::NOW + 7 * 86400, $this->act( 'dismiss-product-alert', array( 'id' => $trashed, 'type' => 'broken' ) )['dismiss_until'] );
+
+		$missing = $this->act( 'dismiss-product-alert', array( 'id' => 999, 'type' => 'broken' ) );
+		$this->assertInstanceOf( WP_Error::class, $missing );
+		$this->assertSame( 'affibloom_not_found', $missing->get_error_code() );
+		$this->assertSame( 404, $missing->get_error_data()['status'] );
+		$this->assertCount( 1, $this->kit->touched );
 	}
 }

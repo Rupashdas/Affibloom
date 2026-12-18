@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Extension;
 
+use Affibloom\Application\Variants\VariantInput;
 use Affibloom\Application\Variants\VariantService;
 use Affibloom\Domain\InvalidField;
 use Affibloom\Domain\Product\ProductRepository;
@@ -63,15 +64,7 @@ final class VariantAccess {
 		if ( null === $found ) {
 			throw new InvalidArgumentException( esc_html( "No product $product." ) );
 		}
-		$permalink = VariantKind::Permalink === VariantKind::of( $found );
-		$clean     = array();
-		foreach ( $rows as $row ) {
-			$key     = trim( (string) ( $row['key'] ?? '' ) );
-			$clean[] = array(
-				'name' => trim( wp_kses_post( (string) ( $row['name'] ?? '' ) ) ),
-				'key'  => $permalink ? sanitize_title( $key ) : sanitize_text_field( $key ),
-			);
-		}
+		$clean = VariantInput::clean( $rows, VariantKind::of( $found ) );
 		try {
 			$this->variants->replace( $found, $clean );
 		} catch ( InvalidField $refused ) {

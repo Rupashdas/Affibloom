@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Fields\FieldsService;
-use Affibloom\Domain\Fields\ProductField;
+use Affibloom\Application\Products\ProductFieldRowsInput;
 use Affibloom\Domain\Fields\ProductFields;
 use Affibloom\Domain\InvalidField;
 use Affibloom\Interface\Admin\Capabilities;
@@ -137,19 +137,7 @@ final class ProductFieldsController implements Module {
 	 * @phpstan-param WP_REST_Request<array{id: int, rows: list<array{field?: int, value?: string, visible?: bool, show_name?: bool}>}> $request
 	 */
 	public function update( WP_REST_Request $request ): WP_REST_Response|WP_Error {
-		$library = $this->fields->all();
-		$rows    = array();
-		foreach ( (array) $request['rows'] as $row ) {
-			$field     = $library->find( (int) ( $row['field'] ?? 0 ) );
-			$multiline = null !== $field && $field->type->is_multiline();
-			$value     = (string) ( $row['value'] ?? '' );
-			$rows[]    = new ProductField(
-				(int) ( $row['field'] ?? 0 ),
-				$multiline ? sanitize_textarea_field( $value ) : sanitize_text_field( $value ),
-				(bool) ( $row['visible'] ?? true ),
-				(bool) ( $row['show_name'] ?? false ),
-			);
-		}
+		$rows = ProductFieldRowsInput::clean( (array) $request['rows'], ProductFieldRowsInput::by_id( $this->fields->all()->all() ) );
 
 		try {
 			$fields = $this->fields->update( (int) $request['id'], $rows );

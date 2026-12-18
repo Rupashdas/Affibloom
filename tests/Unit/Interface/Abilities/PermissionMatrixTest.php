@@ -80,6 +80,9 @@ final class PermissionMatrixTest extends TestCase {
 		'affibloom/restore-products'           => 'P',
 		'affibloom/delete-product'             => 'P',
 		'affibloom/repoint-product'            => 'P',
+		'affibloom/set-product-variants'       => 'P',
+		'affibloom/set-product-fields'         => 'P',
+		'affibloom/dismiss-product-alert'      => 'P',
 		'affibloom/preview-location'           => 'P',
 		'affibloom/get-dashboard-summary'      => 'P',
 		'affibloom/get-click-report'           => 'P',
@@ -123,6 +126,14 @@ final class PermissionMatrixTest extends TestCase {
 		self::AUTHOR => array( 'publish_posts', 'edit_posts', 'read' ),
 	);
 
+	/**
+	 * The input an ability's permission callback needs to answer at all: dismiss-product-alert also asks for the right to
+	 * edit the product, so it names a post every person in the matrix may edit (the Author's own).
+	 */
+	private const INPUT = array(
+		'affibloom/dismiss-product-alert' => array( 'id' => self::AUTHORS_POST ),
+	);
+
 	/** @var array<string, bool> What the acting user holds. */
 	private array $held = array();
 
@@ -154,6 +165,16 @@ final class PermissionMatrixTest extends TestCase {
 	private function act_as( int $user, string $permission = 'administrator' ): void {
 		$this->user = $user;
 		$this->held = ( new PermissionCaps( new InMemorySettingsRepository( array( 'permission' => $permission ) ) ) )->grant( array_fill_keys( self::ROLES[ $user ], true ) );
+	}
+
+	/**
+	 * What to call an ability's permission callback with.
+	 *
+	 * @param string $name The ability.
+	 * @return array<string, mixed>
+	 */
+	private static function input( string $name ): array {
+		return self::INPUT[ $name ] ?? array();
 	}
 
 	/**
@@ -189,7 +210,7 @@ final class PermissionMatrixTest extends TestCase {
 
 		$this->assertSame( array(), array_values( array_diff( $names, array_keys( self::MATRIX ) ) ), 'An ability with no row in the permission matrix' );
 		$this->assertSame( array(), array_values( array_diff( array_keys( self::MATRIX ), $names ) ), 'A row for an ability that is not registered' );
-		$this->assertCount( 46, $names );
+		$this->assertCount( 49, $names );
 		foreach ( self::MATRIX as $name => $level ) {
 			$this->assertArrayHasKey( $level, self::LEVELS, $name );
 		}
@@ -202,18 +223,18 @@ final class PermissionMatrixTest extends TestCase {
 			$this->assertNotNull( $level, "$name has no row in the permission matrix" );
 			foreach ( self::LEVELS[ $level ] as $user => $expected ) {
 				$this->act_as( $user );
-				$this->assertSame( $expected, ( $ability->permission )( array() ), "$name ($level) for user $user" );
+				$this->assertSame( $expected, ( $ability->permission )( self::input( $name ) ), "$name ($level) for user $user" );
 				++$checked;
 			}
 		}
-		$this->assertSame( 46 * 3, $checked );
+		$this->assertSame( 49 * 3, $checked );
 	}
 
 	public function test_a_person_with_no_right_at_all_is_refused_everything(): void {
 		$this->user = 9;
 		$this->held = array( 'read' => true );
 		foreach ( self::registered() as $name => $ability ) {
-			$this->assertFalse( ( $ability->permission )( array() ), $name );
+			$this->assertFalse( ( $ability->permission )( self::input( $name ) ), $name );
 		}
 	}
 
@@ -221,15 +242,15 @@ final class PermissionMatrixTest extends TestCase {
 		$all = self::registered();
 		$this->act_as( self::EDITOR, 'editor' );
 		foreach ( $all as $name => $ability ) {
-			$this->assertTrue( ( $ability->permission )( array() ), "$name for an Editor when Permission is Editor" );
+			$this->assertTrue( ( $ability->permission )( self::input( $name ) ), "$name for an Editor when Permission is Editor" );
 		}
 		$this->act_as( self::AUTHOR, 'editor' );
 		foreach ( $all as $name => $ability ) {
-			$this->assertSame( self::LEVELS[ self::MATRIX[ $name ] ][ self::AUTHOR ], ( $ability->permission )( array() ), "$name for an Author when Permission is Editor" );
+			$this->assertSame( self::LEVELS[ self::MATRIX[ $name ] ][ self::AUTHOR ], ( $ability->permission )( self::input( $name ) ), "$name for an Author when Permission is Editor" );
 		}
 		$this->act_as( self::AUTHOR, 'author' );
 		foreach ( $all as $name => $ability ) {
-			$this->assertTrue( ( $ability->permission )( array() ), "$name for an Author when Permission is Author" );
+			$this->assertTrue( ( $ability->permission )( self::input( $name ) ), "$name for an Author when Permission is Author" );
 		}
 	}
 
@@ -270,6 +291,21 @@ final class PermissionMatrixTest extends TestCase {
 				}
 			}
 		}
+	}
+
+	/**
+	 * dismiss-product-alert also asks for the right to edit the product: an Author who holds P (Permission = Author) may not
+	 * close the bar of a product someone else's post stands for, and an ID that names no post is refused for everyone.
+	 */
+	public function test_dismiss_product_alert_also_asks_for_the_right_to_edit_the_product(): void {
+		$ability = self::registered()['affibloom/dismiss-product-alert'];
+
+		$this->act_as( self::AUTHOR, 'author' );
+		$this->assertTrue( ( $ability->permission )( array( 'id' => self::AUTHORS_POST ) ) );
+		$this->assertFalse( ( $ability->permission )( array( 'id' => self::OTHERS_POST ) ) );
+		$this->assertFalse( ( $ability->permission )( array() ) );
+		$this->act_as( self::ADMIN );
+		$this->assertTrue( ( $ability->permission )( array( 'id' => self::OTHERS_POST ) ) );
 	}
 
 	/**

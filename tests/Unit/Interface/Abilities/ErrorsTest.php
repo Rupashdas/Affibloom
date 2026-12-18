@@ -60,6 +60,14 @@ final class ErrorsTest extends TestCase {
 		$this->assertSame( 'You cannot view this.', $failure->getMessage() );
 	}
 
+	public function test_variants_not_saved_is_the_500_the_variants_route_answers_with(): void {
+		$failure = Errors::variants_not_saved();
+
+		$this->assertSame( 'affibloom_variants_not_saved', $failure->error_code );
+		$this->assertSame( 500, $failure->status );
+		$this->assertSame( 'Could not save variants.', $failure->getMessage() );
+	}
+
 	public function test_confirm_required_keeps_its_code_and_status_and_merges_data(): void {
 		$plain = Errors::confirm_required();
 		$full  = Errors::confirm_required( array( 'would_remove' => array( array( 'id' => 4 ) ) ) );
