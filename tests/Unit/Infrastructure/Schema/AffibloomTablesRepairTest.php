@@ -29,6 +29,8 @@ final class AffibloomTablesRepairTest extends TestCase {
 		Functions\when( 'dbDelta' )->alias(
 			function ( string $sql ): array {
 				$this->statements[] = $sql;
+				// What a failing dbDelta leaves in wpdb; the next query clears it, as real wpdb::query() does.
+				$GLOBALS['wpdb']->last_error = 'Disk full';
 
 				return array();
 			}
@@ -36,7 +38,7 @@ final class AffibloomTablesRepairTest extends TestCase {
 		$GLOBALS['wpdb'] = new class( $this ) {
 			public string $prefix     = 'wp_';
 			public string $posts      = 'wp_posts';
-			public string $last_error = 'Disk full';
+			public string $last_error = '';
 			/** @var list<string> */
 			public array $queries = array();
 			public function __construct( private AffibloomTablesRepairTest $test ) {}
@@ -48,6 +50,7 @@ final class AffibloomTablesRepairTest extends TestCase {
 			}
 			public function get_var( string $query ): ?string {
 				$this->queries[] = $query;
+				$this->last_error = '';
 				if ( str_contains( $query, 'TABLE_COLLATION' ) ) {
 					return 'utf8mb4_unicode_520_ci';
 				}
@@ -80,6 +83,7 @@ final class AffibloomTablesRepairTest extends TestCase {
 		}
 	}
 
+	/** What this checks is the statement handed to dbDelta; what dbDelta itself runs from it is WordPress's. */
 	public function test_it_only_creates_or_adds_and_never_drops(): void {
 		( new AffibloomTables() )->repair();
 
@@ -101,5 +105,15 @@ final class AffibloomTablesRepairTest extends TestCase {
 		$this->assertSame( '', $rows[0]['error'] );
 		$this->assertSame( '', $rows[6]['error'] );
 		$this->assertCount( 7, $this->statements );
+	}
+
+	public function test_a_table_that_cannot_be_made_without_a_database_reason_still_says_so(): void {
+		$first         = 'wp_' . AffibloomTables::all()[0]->name();
+		$this->missing = array( $first );
+		Functions\when( 'dbDelta' )->justReturn( array() );
+
+		$rows = ( new AffibloomTables() )->repair();
+
+		$this->assertSame( "The table {$first} could not be created.", $rows[0]['error'] );
 	}
 }

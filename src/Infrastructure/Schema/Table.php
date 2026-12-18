@@ -51,10 +51,12 @@ final class Table {
 
 		$table   = $wpdb->prefix . $this->name;
 		$changes = dbDelta( "CREATE TABLE {$table} (\n{$this->columns}\n) {$this->collation()};" );
+		// Read before the next query: wpdb::query() empties last_error first, so the check below would lose the reason.
+		$reason = trim( (string) $wpdb->last_error );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a schema check, once per step.
 		if ( $table !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $table ) ) ) ) {
-			$failure = new RuntimeException( "The table {$table} could not be created: {$wpdb->last_error}" );
+			$failure = new RuntimeException( '' === $reason ? "The table {$table} could not be created." : "The table {$table} could not be created: {$reason}" );
 			throw $failure;
 		}
 

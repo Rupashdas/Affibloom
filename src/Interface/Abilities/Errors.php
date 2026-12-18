@@ -78,20 +78,22 @@ final class Errors {
 	/**
 	 * A step of the database upgrade failed (Task AG51): 500 `affibloom_upgrade_failed`, with the step's number and its
 	 * error as `step` and `message`. The error is the exception's own message, made safe to hand to an agent: the quoted
-	 * values, anything after `query:`, file paths and secrets are taken out, and it is cut at 200 characters. Steps before
+	 * values, anything after `query:` or `for query`, file paths and secrets are taken out, and it is cut at 200 characters. Steps before
 	 * the failed one stay recorded; the next run starts at it.
 	 *
 	 * @param int    $step    The failed step's number.
 	 * @param string $message What the step threw.
 	 */
 	public static function upgrade_failed( int $step, string $message ): AbilityFailure {
-		$safe = self::safe_upgrade_message( $message );
+		$safe = self::safe_reason( $message );
+		// The sentence supplies its own full stop, so a message that ends in one (or in the "..." of a cut) gives it up there.
+		$said = rtrim( $safe, '. ' );
 
 		return self::answer(
 			new WP_Error(
 				'affibloom_upgrade_failed',
 				/* translators: 1: the step's number, 2: its error. */
-				sprintf( __( 'Step %1$d failed: %2$s. Steps before it are kept; the next run starts at step %1$d.', 'affibloom' ), $step, $safe ),
+				sprintf( __( 'Step %1$d failed: %2$s. Steps before it are kept; the next run starts at step %1$d.', 'affibloom' ), $step, '' === $said ? 'The step failed' : $said ),
 				array(
 					'status'  => 500,
 					'result'  => 'failed',
@@ -103,22 +105,54 @@ final class Errors {
 	}
 
 	/**
-	 * What a step's error says, with nothing in it an agent should not be handed: SQL after `query:`, quoted values (a
-	 * duplicate entry, a bad value), file paths, and a secret, password, token or key given as `name=value`.
+	 * What a database error says, with nothing in it an agent should not be handed (a step's error, a table's reason):
+	 * SQL after `query:` or WordPress's `for query` (it holds the data), quoted values (a duplicate entry, a bad value, the
+	 * user and host of a denied login), file paths to the end of the line or the next quote, comma, semicolon or bracket (a
+	 * directory may have spaces in its name), and a secret, password, token or key given as `name=value`, or a bearer
+	 * token. A quote inside a word (`doesn't`) is no quote. MySQL's own `"..." from storage engine` reason holds no data
+	 * and is kept. Plain text is kept, on one line, at most 200 characters.
 	 *
-	 * @param string $message The exception's message.
+	 * @param string $message  The exception's message or the database's.
+	 * @param string $fallback What to answer when nothing is left.
 	 */
-	private static function safe_upgrade_message( string $message ): string {
-		$message = (string) preg_replace( '/\bquery\s*:.*$/is', '', $message );
-		$message = (string) preg_replace( '/(?i)\b(secret|password|passwd|token|api[_-]?key|credentials?)\b\s*[=:]\s*\S+/', '$1=[hidden]', $message );
-		$message = (string) preg_replace( array( "/'[^']*'/", '/"[^"]*"/', '/`[^`]*`/' ), array( "'...'", '"..."', '`...`' ), $message );
-		$message = (string) preg_replace( array( '#[A-Za-z]:[\\\\/]\S*#', '#(?<![\w.])(?:/[\w.\-@]+){2,}/?#' ), '[path]', $message );
+	public static function safe_reason( string $message, string $fallback = 'The step failed.' ): string {
+		// The rest of the line from "query:" or "for query" is SQL, which holds the data.
+		$message = (string) preg_replace( '/(?:\bquery\s*:|\bfor\s+query\b).*$/is', '', $message );
+
+		// A secret named by name=value or name: value; the name may sit in a longer one (access_token, AWS_SECRET_ACCESS_KEY), and a quoted value is taken whole.
+		$secret  = 'secret|password|passwd|token|api[_-]?key|access[_-]?key|private[_-]?key|credentials?';
+		$message = (string) preg_replace( '/(?<![A-Za-z0-9])([A-Za-z0-9_\-]*(?:' . $secret . ')[A-Za-z0-9_\-]*)["\']?\s*[=:]\s*(?:"[^"]*"|\'[^\']*\'|\S+)/i', '$1=[hidden]', $message );
+		$message = (string) preg_replace( '/(?<![A-Za-z0-9])Bearer\s+\S+/i', 'Bearer [hidden]', $message );
+
+		// Quoted values. A single quote starts one only when it is not inside a word and ends it only when no letter or digit follows ("doesn't" is no quote).
+		$message = (string) preg_replace(
+			array(
+				'/(?<![A-Za-z0-9])\'(?:[^\']|\'(?=[A-Za-z0-9]))*\'(?![A-Za-z0-9])/',
+				'/"[^"]*"\s+from storage engine(*SKIP)(*FAIL)|"[^"]*"/i', // MySQL's own reason, "Foreign key constraint is incorrectly formed" from storage engine, is kept.
+				'/`[^`]*`/',
+			),
+			array( "'...'", '"..."', '`...`' ),
+			$message
+		);
+
+		// Paths: everything to the next quote (not one inside a word), comma, semicolon or bracket, or the end of the line.
+		$tail    = '(?:[^\r\n"`,;)\']|(?<=[A-Za-z0-9])\'(?=[A-Za-z0-9]))*';
+		$message = (string) preg_replace(
+			array(
+				'#(?<![A-Za-z0-9])[A-Za-z]:[\\\\/]' . $tail . '#',
+				'#(?<![\w\\\\])\\\\\\\\[\w.\-]+\\\\' . $tail . '#',
+				'#(?<![\w.:/\\\\])/[\w.\-@]+/' . $tail . '#',
+			),
+			'[path]',
+			$message
+		);
+
 		$message = trim( (string) preg_replace( '/\s+/', ' ', $message ) );
 		if ( '' === $message ) {
-			return 'The step failed.';
+			return $fallback;
 		}
 
-		return strlen( $message ) > 200 ? rtrim( substr( $message, 0, 197 ) ) . '...' : $message;
+		return mb_strlen( $message ) > 200 ? rtrim( mb_substr( $message, 0, 197 ) ) . '...' : $message;
 	}
 
 	/**

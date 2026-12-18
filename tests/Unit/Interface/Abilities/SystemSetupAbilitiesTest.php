@@ -253,6 +253,21 @@ final class SystemSetupAbilitiesTest extends TestCase {
 		$this->assertContains( 'Agent admin affibloom/repair-database ok', $this->log_lines );
 	}
 
+	public function test_a_failed_tables_reason_goes_through_the_cleaner_and_the_others_lines_are_untouched(): void {
+		$this->rows = array(
+			array( 'table' => 'wp_affibloom_clicks', 'changes' => array( "Added column `x` to wp_affibloom_clicks" ), 'error' => '' ),
+			array( 'table' => 'wp_affibloom_issues', 'changes' => array(), 'error' => "The table wp_affibloom_issues could not be created: CREATE command denied to user 'wp'@'localhost' for table 'wp_affibloom_issues'" ),
+			array( 'table' => 'wp_affibloom_variants', 'changes' => array(), 'error' => "The table wp_affibloom_variants could not be created: cannot write /home/john/My Sites/db/x.ibd" ),
+		);
+
+		$answer = $this->call( 'repair-database' );
+
+		$this->assertSame( array( 'Added column `x` to wp_affibloom_clicks' ), $answer['tables'][0]['lines'] );
+		$this->assertSame( array( "The table wp_affibloom_issues could not be created: CREATE command denied to user '...'@'...' for table '...'" ), $answer['tables'][1]['lines'] );
+		$this->assertSame( array( 'The table wp_affibloom_variants could not be created: cannot write [path]' ), $answer['tables'][2]['lines'] );
+		$this->assertFitsOutput( 'repair-database', $answer );
+	}
+
 	public function test_a_failed_table_is_still_an_answer_and_not_an_error(): void {
 		$answer = $this->call( 'repair-database' );
 

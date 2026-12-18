@@ -207,7 +207,7 @@ final class SystemWriteAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/repair-database',
 			__( 'Repair Affibloom\'s database tables', 'affibloom' ),
-			__( 'Creates every Affibloom database table that is missing and adds the columns and keys a table lacks, as loading the DB Status page does: each table\'s definition is given to WordPress\'s dbDelta, which never drops a table, a column or a row and changes no stored data. It makes no outside call and spends no Amazon quota. It answers tables: one row per table, in a fixed order, with table (its full name, with the site\'s prefix), result and lines. result is unchanged (the table was already as defined; nothing was changed and lines is empty), changed (the table was created, or columns or keys were added; lines says what dbDelta did) or failed (the table could not be made; lines holds the database\'s reason). A table that fails does not stop the others, and the call still succeeds, so read every row\'s result. A repeat call changes nothing more. Use get-system-status first to see which tables are missing; to run pending upgrade steps, which also create tables, use run-upgrade. It takes no input and needs the settings right.', 'affibloom' ),
+			__( 'Creates every Affibloom database table that is missing and adds the columns and keys a table lacks, as loading the DB Status page does: each table\'s definition is given to WordPress\'s dbDelta, which never drops a table, a column or a row; where a column\'s type differs from the definition (a column widened by hand, say) it may change the type back to the definition, which can cut values that no longer fit. It makes no outside call and spends no Amazon quota. It answers tables: one row per table, in a fixed order, with table (its full name, with the site\'s prefix), result and lines. result is unchanged (the table was already as defined; nothing was changed and lines is empty), changed (the table was created, or columns or keys were added; lines says what dbDelta did) or failed (the table could not be made; lines holds the database\'s reason, with any user, host, value or file path in it taken out). A table that fails does not stop the others, and the call still succeeds, so read every row\'s result. A repeat call changes nothing more. Use get-system-status first to see which tables are missing; to run pending upgrade steps, which also create tables, use run-upgrade. It takes no input and needs the settings right.', 'affibloom' ),
 			Category::System,
 			new Annotations( false, false, true, false ),
 			array(
@@ -242,7 +242,15 @@ final class SystemWriteAbilities implements AbilityDefinitions {
 				'required'   => array( 'tables' ),
 			),
 			Permissions::settings(),
-			fn(): array => array( 'tables' => ( $this->table_setup )()->repair() ),
+			fn(): array => array(
+				'tables' => array_map(
+					// The database's reason may name a user, a host or a path: a failed row's line is cleaned as run-upgrade's message is.
+					static fn( array $row ): array => TableSetup::FAILED === $row['result']
+						? array_merge( $row, array( 'lines' => array_map( static fn( string $line ): string => Errors::safe_reason( $line, 'The table could not be made.' ), $row['lines'] ) ) )
+						: $row,
+					( $this->table_setup )()->repair()
+				),
+			),
 			array( 'screen:db-status' )
 		);
 	}
@@ -254,7 +262,7 @@ final class SystemWriteAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/run-upgrade',
 			__( 'Run Affibloom\'s pending database upgrade now', 'affibloom' ),
-			__( 'Runs the numbered database steps the site has not run yet, now, as the next admin page and wp affibloom upgrade would. The steps are Affibloom\'s own: they create or extend its tables (nothing is dropped), fill derived data (each product\'s base domain, the index of its buttons\' links) and remove the stored values of settings Affibloom retired, which nothing reads. They are not wrapped in a transaction. It runs one at a time behind a lock that a request that died gives up after five minutes. It answers result: nothing (no step is pending, so nothing was run or changed, and no lock was taken), locked (another upgrade holds the lock; nothing was run, and a later call may run: this is an answer, not an error) or done (with steps, the numbers of the steps that ran, in order; each is recorded as soon as it finishes). get-system-status says whether one is pending (upgrade_pending). If a step fails the call is refused with 500 affibloom_upgrade_failed: step is its number and message its error, made safe to show (quoted values, SQL after "query:", file paths and secrets are taken out, and it is cut at 200 characters), also as data.step and data.message. The steps before it stay done and recorded; the failed step may have changed part of what it was doing before it failed, and the next call, or the next admin page, starts again at it, so its steps are written to be run again. It takes no input, makes no outside call and spends no Amazon quota. It needs manage_options (an administrator), which is more than the settings right.', 'affibloom' ),
+			__( 'Runs the numbered database steps the site has not run yet, now, as the next admin page and wp affibloom upgrade would. The steps are Affibloom\'s own: they create or extend its tables (nothing is dropped), rebuild derived data (the index of its buttons\' links, and every product\'s domain, which is set again from the product\'s own link, so a domain that came from a redirect\'s destination is replaced by the link\'s own) and remove the stored values of settings Affibloom retired, which nothing reads. They are not wrapped in a transaction. It runs one at a time behind a lock that a request that died gives up after five minutes. It answers result: nothing (no step is pending, so nothing was run or changed, and no lock was taken), locked (another upgrade holds the lock; nothing was run, and a later call may run: this is an answer, not an error) or done (with steps, the numbers of the steps that ran, in order; each is recorded as soon as it finishes). get-system-status says whether one is pending (upgrade_pending). If a step fails the call is refused with 500 affibloom_upgrade_failed: step is its number and message its error, made safe to show (quoted values, SQL after "query:" or "for query", file paths and secrets are taken out, and it is cut at 200 characters), also as data.step and data.message. The steps before it stay done and recorded; the failed step may have changed part of what it was doing before it failed, and the next call, or the next admin page, starts again at it, so its steps are written to be run again. It takes no input, makes no outside call and spends no Amazon quota. It needs manage_options (an administrator), which is more than the settings right.', 'affibloom' ),
 			Category::System,
 			new Annotations( false, false, false, false ),
 			array(
