@@ -71,6 +71,15 @@ final class AmazonStatusTest extends TestCase {
 		);
 	}
 
+	public function test_the_shared_cleaning_gives_what_the_card_shows(): void {
+		$kit                       = new AmazonStatusKit( new Credentials( 'cred-id', 'cred-secret', 'shop-20', '3.1' ) );
+		$refusal                   = new Refusal( 'invalid_client for cred-id and cred-secret ' . str_repeat( 'x', 300 ), '2026-12-01 10:00:00' );
+		$kit->credentials->refusal = $refusal;
+
+		$this->assertSame( $kit->status()->read( 7 )['credentials']['refusal'], AmazonStatus::clean_refusal( $refusal, array( 'cred-id', 'cred-secret' ) ) );
+		$this->assertStringStartsWith( 'invalid_client for [redacted] and [redacted] ', AmazonStatus::clean_refusal( $refusal, array( 'cred-id', 'cred-secret' ) )['reason'] );
+	}
+
 	public function test_a_long_refusal_is_cut(): void {
 		$kit                       = new AmazonStatusKit( new Credentials( 'cred-id', 'cred-secret', 'shop-20', '3.1' ) );
 		$kit->credentials->refusal = new Refusal( str_repeat( 'x', 500 ), 'now' );

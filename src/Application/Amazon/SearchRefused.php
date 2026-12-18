@@ -25,9 +25,10 @@ final class SearchRefused extends RuntimeException {
 	/**
 	 * Builds the refusal.
 	 *
-	 * @param string $reason One of the constants.
+	 * @param string $reason      One of the constants.
+	 * @param int    $retry_after For UNAVAILABLE after a throttled request, the seconds Amazon asked to wait; else 0.
 	 */
-	public function __construct( public readonly string $reason ) {
+	public function __construct( public readonly string $reason, public readonly int $retry_after = 0 ) {
 		parent::__construct( "Amazon search refused: {$reason}" );
 	}
 }

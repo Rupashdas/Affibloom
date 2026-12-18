@@ -107,7 +107,7 @@ final class FieldLibrary {
 	}
 
 	/**
-	 * The library from storage. A row that is not a valid field, or that claims a built-in ID, is skipped; so is a
+	 * The library from storage. A row that is not a valid field, or that claims a built-in ID or one above MAX_ID, is skipped; so is a
 	 * title for a field that is not built in, or that is not a valid title.
 	 *
 	 * @param array<mixed> $stored Rows as to_array() writes them (the fields created here).
@@ -119,7 +119,7 @@ final class FieldLibrary {
 		foreach ( $stored as $row ) {
 			$type = is_array( $row ) && is_string( $row['type'] ?? null ) ? FieldType::tryFrom( $row['type'] ) : null;
 			$id   = is_array( $row ) && is_int( $row['id'] ?? null ) ? $row['id'] : 0;
-			if ( null === $type || $id < self::FIRST_ID ) {
+			if ( null === $type || $id < self::FIRST_ID || $id > self::MAX_ID ) {
 				continue;
 			}
 			try {

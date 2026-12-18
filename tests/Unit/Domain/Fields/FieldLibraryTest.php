@@ -250,6 +250,19 @@ final class FieldLibraryTest extends TestCase {
 		self::assertSame( FieldLibrary::MAX_ID + 1, FieldLibrary::from_array( array() )->with_floor( FieldLibrary::MAX_ID )->next() );
 	}
 
+	public function test_a_stored_field_above_the_ceiling_is_skipped_so_the_counter_cannot_overflow(): void {
+		$rows    = array(
+			array( 'id' => PHP_INT_MAX, 'name' => 'Huge', 'type' => 'text', 'description' => '' ),
+			array( 'id' => FieldLibrary::MAX_ID + 1, 'name' => 'Over', 'type' => 'text', 'description' => '' ),
+			array( 'id' => FieldLibrary::MAX_ID, 'name' => 'Last', 'type' => 'text', 'description' => '' ),
+		);
+		$library = FieldLibrary::from_array( $rows );
+
+		self::assertSame( array( FieldLibrary::MAX_ID ), array_column( $library->to_array(), 'id' ) );
+		self::assertSame( FieldLibrary::MAX_ID + 1, $library->with_floor( 0 )->next() );
+		self::assertSame( 100, FieldLibrary::from_array( array( $rows[0] ) )->with_floor( 0 )->next() );
+	}
+
 	public function test_a_stored_counter_above_the_ceiling_is_no_counter(): void {
 		self::assertNull( FieldLibrary::from_array( array(), array(), PHP_INT_MAX )->next() );
 		self::assertNull( FieldLibrary::from_array( array(), array(), FieldLibrary::MAX_ID + 1 )->next() );

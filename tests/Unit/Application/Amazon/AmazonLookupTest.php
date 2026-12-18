@@ -149,6 +149,6 @@ final class AmazonLookupTest extends TestCase {
 		$this->assertSame( 'B0CACHED01', $live['asin'] );
 		$this->assertFalse( $live['in_stock'] );
 		$this->assertTrue( $stored['in_stock'] );
-		$this->assertSame( array( 'last_updated' => '2026-12-18 10:00:00', 'stored_source' => 'creators' ), array_slice( $stored, -2, null, true ) );
+		$this->assertSame( array( 'last_updated' => '2026-12-18 10:00:00', 'stored_source' => 'creators', 'monetized_url' => 'https://www.amazon.com/dp/B0CACHED01?tag=x-20', 'is_prime' => true ), array_slice( $stored, -4, null, true ) );
 	}
 }

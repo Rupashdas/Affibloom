@@ -615,7 +615,38 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->assertSame( $extension['features'], $answer['features'] );
 		$this->assertSame( $extension['last_updated'], $answer['last_updated'] );
 		$this->assertSame( $extension['source'], $answer['stored_source'] );
+		$this->assertSame( $extension['monetized_url'], $answer['monetized_url'] );
+		$this->assertSame( $extension['is_prime'], $answer['is_prime'] );
+		$this->assertSame( array_diff( AmazonAccess::FIELDS, array( 'name', 'base_url', 'image', 'out_of_stock', 'savings_amount', 'savings_basis', 'savings_percent', 'features', 'price', 'currency', 'monetized_url', 'is_prime', 'last_updated', 'source' ) ), array(), 'Every Extension field is in the cached item' );
 		$this->assertSame( array(), OutputSchema::violations( $this->ability( 'lookup-amazon-item' )->output_schema, $this->call( 'lookup-amazon-item', array( 'asin' => 'B0CACHED01', 'cached_only' => true ) ) ) );
+	}
+
+	public function test_the_cached_item_declares_the_extension_fields_the_live_item_cannot_give(): void {
+		$item = $this->ability( 'lookup-amazon-item' )->output_schema['properties']['item'];
+
+		$this->assertSame( 'string', $item['properties']['monetized_url']['type'] );
+		$this->assertSame( 'boolean', $item['properties']['is_prime']['type'] );
+		$this->assertNotContains( 'monetized_url', $item['required'] );
+		$this->assertNotContains( 'is_prime', $item['required'] );
+		$this->known();
+		$live = $this->call( 'lookup-amazon-item', array( 'asin' => 'B0LIVE0001' ) )['item'];
+		$this->assertArrayNotHasKey( 'monetized_url', $live );
+		$this->assertArrayNotHasKey( 'is_prime', $live );
+	}
+
+	public function test_the_lookup_description_explains_prices_currency_and_availability_of_stored_items(): void {
+		$lookup = $this->ability( 'lookup-amazon-item' )->description;
+		foreach ( array( 'display strings', 'defaults to USD', 'availability is always empty', 'monetized_url', 'is_prime', 'live item' ) as $words ) {
+			$this->assertStringContainsString( $words, $lookup, $words );
+		}
+	}
+
+	public function test_the_search_description_is_exact_about_blank_keywords_and_refused_credentials(): void {
+		$search = $this->ability( 'search-amazon' )->description;
+		$this->assertStringNotContainsString( 'Keywords that are empty once cleaned ask Amazon nothing, spend no quota and answer no items.', $search );
+		foreach ( array( 'without credentials they are still a 409 affibloom_search_not_configured', 'get-amazon-status' ) as $words ) {
+			$this->assertStringContainsString( $words, $search, $words );
+		}
 	}
 
 	public function test_a_cached_call_for_an_item_the_site_does_not_store_answers_null_for_that_store_only(): void {
@@ -710,13 +741,37 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->assertSame( 0, $this->catalog->asked );
 	}
 
-	public function test_credentials_amazon_refused_are_409_with_the_time_and_reason(): void {
+	public function test_credentials_amazon_refused_are_409_with_the_time_and_reason_in_data(): void {
 		$this->credentials->refusal = new Refusal( 'HTTP 401, invalid_client', '2026-12-19 10:00:00' );
 
 		$answer = $this->assertRefused( $this->call( 'lookup-amazon-item', array( 'asin' => 'B0LIVE0001' ) ), 'affibloom_amazon_refused', 409 );
 
-		$this->assertStringContainsString( '2026-12-19 10:00:00 UTC (HTTP 401, invalid_client)', $answer->get_error_message() );
+		$this->assertStringNotContainsString( 'invalid_client', $answer->get_error_message() );
+		$this->assertSame( 'HTTP 401, invalid_client', $answer->get_error_data()['reason'] );
+		$this->assertSame( '2026-12-19 10:00:00', $answer->get_error_data()['at'] );
 		$this->assertSame( 0, $this->catalog->asked );
+	}
+
+	public function test_a_refusal_reason_that_echoes_the_credentials_is_cleaned_everywhere(): void {
+		$this->credentials->refusal = new Refusal( 'invalid_client for ' . self::CREDENTIAL_ID . ' with ' . self::SECRET, '2026-12-19 10:00:00' );
+
+		$answer = $this->assertRefused( $this->call( 'lookup-amazon-item', array( 'asin' => 'B0LIVE0001' ) ), 'affibloom_amazon_refused', 409 );
+
+		$text = json_encode( array( $answer->get_error_code(), $answer->get_error_message(), $answer->get_error_data() ) );
+		$this->assertStringNotContainsString( self::CREDENTIAL_ID, $text );
+		$this->assertStringNotContainsString( self::SECRET, $text );
+		$this->assertStringContainsString( '[redacted]', $answer->get_error_data()['reason'] );
+	}
+
+	public function test_a_throttled_search_says_how_long_to_wait_in_data_only_when_amazon_did(): void {
+		$this->catalog->throttled = 30;
+		$answer                   = $this->assertRefused( $this->call( 'search-amazon', array( 'keywords' => 'kettle' ) ), 'affibloom_search_unavailable', 503 );
+		$this->assertSame( 30, $answer->get_error_data()['retry_after'] );
+
+		$this->catalog->throttled = 0;
+		$this->catalog->failing   = true;
+		$answer                   = $this->assertRefused( $this->call( 'search-amazon', array( 'keywords' => 'kettle' ) ), 'affibloom_search_unavailable', 503 );
+		$this->assertArrayNotHasKey( 'retry_after', $answer->get_error_data() );
 	}
 
 	public function test_amazons_failures_are_404_503_and_502(): void {

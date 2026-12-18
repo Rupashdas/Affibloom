@@ -61,7 +61,7 @@ final class AmazonSearchService {
 			$found = $this->catalog->search( $credentials, $keywords, max( 1, min( SearchPage::LAST, $page ) ), $this->country() );
 		} catch ( CatalogError $error ) {
 			// Lasso: HttpError and AuthFailed are "temporarily unavailable" (R68); a throttled request is the same here.
-			$failure = new SearchRefused( CatalogError::API_ERROR === $error->kind ? SearchRefused::FAILED : SearchRefused::UNAVAILABLE );
+			$failure = new SearchRefused( CatalogError::API_ERROR === $error->kind ? SearchRefused::FAILED : SearchRefused::UNAVAILABLE, $error->retry_after );
 			throw $failure;
 		}
 		$this->results->remember( $user, $found->items );

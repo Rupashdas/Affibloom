@@ -110,6 +110,8 @@ final class AmazonResults {
 			'url'             => $product->base_url,
 			'last_updated'    => $product->last_updated,
 			'stored_source'   => $product->source,
+			'monetized_url'   => $product->monetized_url,
+			'is_prime'        => $product->is_prime,
 		);
 	}
 

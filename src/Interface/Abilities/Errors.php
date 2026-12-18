@@ -106,16 +106,18 @@ final class Errors {
 	/**
 	 * A lookup of one Amazon item refused before Amazon was asked (AmazonLookup, the checks of `wp affibloom amazon get`): a
 	 * bad ASIN or store is 400 `affibloom_invalid_input`; credentials that are not set up are 409 `affibloom_amazon_not_configured`,
-	 * as the refresh route answers it; credentials Amazon refused are 409 `affibloom_amazon_refused`, with the command's sentence.
+	 * as the refresh route answers it; credentials Amazon refused are 409 `affibloom_amazon_refused`, in this sentence, with
+	 * Amazon's cleaned reason and the time as `reason` and `at` (never the command's sentence, which holds the raw reason).
 	 *
-	 * @param LookupRefused $e The refusal.
+	 * @param LookupRefused                          $e       The refusal.
+	 * @param array{reason: string, at: string}|null $refusal The stored refusal, cleaned (`AmazonLookup::cleaned_refusal()`).
 	 */
-	public static function lookup_refused( LookupRefused $e ): AbilityFailure {
+	public static function lookup_refused( LookupRefused $e, ?array $refusal = null ): AbilityFailure {
 		return match ( $e->reason ) {
 			LookupRefused::INVALID_ASIN => self::invalid_input( __( 'That is not an ASIN: send its letters and digits (up to 20).', 'affibloom' ) ),
 			LookupRefused::UNKNOWN_STORE => self::invalid_input( __( 'That is not one of the Amazon stores Affibloom knows.', 'affibloom' ) ),
 			LookupRefused::NOT_SET_UP => self::answer( new WP_Error( 'affibloom_amazon_not_configured', __( 'Needs the Amazon API', 'affibloom' ), array( 'status' => 409 ) ) ),
-			default => self::answer( new WP_Error( 'affibloom_amazon_refused', $e->getMessage(), array( 'status' => 409 ) ) ),
+			default => self::answer( new WP_Error( 'affibloom_amazon_refused', __( 'Amazon refused the saved credentials. Check them and Validate them again in Settings, Amazon; reason and at say what Amazon answered and when.', 'affibloom' ), array( 'status' => 409 ) + ( $refusal ?? array() ) ) ),
 		};
 	}
 
@@ -405,7 +407,7 @@ final class Errors {
 			default                       => array( 502, __( 'Amazon search failed. Try again.', 'affibloom' ) ),
 		};
 
-		return self::answer( new WP_Error( 'affibloom_search_' . $e->reason, $message, array( 'status' => $status ) ) );
+		return self::answer( new WP_Error( 'affibloom_search_' . $e->reason, $message, array( 'status' => $status ) + ( $e->retry_after > 0 ? array( 'retry_after' => $e->retry_after ) : array() ) ) );
 	}
 
 	/**

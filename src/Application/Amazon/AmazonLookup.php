@@ -110,6 +110,22 @@ final class AmazonLookup {
 	}
 
 	/**
+	 * Why and when Amazon refused the saved credentials, cleaned as the status card cleans it (no stored value, no secret
+	 * look-alike, cut), or null when it has not.
+	 *
+	 * @return array{reason: string, at: string}|null
+	 */
+	public function cleaned_refusal(): ?array {
+		$refusal = $this->credentials->refusal();
+		if ( null === $refusal ) {
+			return null;
+		}
+		$stored = $this->credentials->stored();
+
+		return AmazonStatus::clean_refusal( $refusal, array( $stored->credential_id, $stored->secret ) );
+	}
+
+	/**
 	 * The credentials Amazon may be asked with.
 	 *
 	 * @throws LookupRefused NOT_SET_UP, or REFUSED_BY_AMAZON while the saved ones are marked refused.

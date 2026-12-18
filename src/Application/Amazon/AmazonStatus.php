@@ -12,6 +12,7 @@ namespace Affibloom\Application\Amazon;
 use Affibloom\Application\Logs\Redactor;
 use Affibloom\Application\Monetize\AmazonImportStatusService;
 use Affibloom\Domain\Amazon\Marketplace;
+use Affibloom\Domain\Amazon\Refusal;
 
 /**
  * Everything the Amazon screens know, read and never changed (Phase A, Task AG25): the credentials' state without their
@@ -140,9 +141,19 @@ final class AmazonStatus {
 	 */
 	private function refusal( array $secrets ): ?array {
 		$refusal = $this->credentials->refusal();
-		if ( null === $refusal ) {
-			return null;
-		}
+
+		return null === $refusal ? null : self::clean_refusal( $refusal, $secrets );
+	}
+
+	/**
+	 * A refusal as it may be shown: Amazon's words with the stored values taken out should it have echoed them, then
+	 * anything else that looks like a secret (Redactor), then cut. The status card and the lookup ability both use it.
+	 *
+	 * @param Refusal      $refusal The stored refusal.
+	 * @param list<string> $secrets The stored credential values.
+	 * @return array{reason: string, at: string}
+	 */
+	public static function clean_refusal( Refusal $refusal, array $secrets ): array {
 		$reason = $refusal->reason;
 		foreach ( $secrets as $secret ) {
 			if ( '' !== $secret ) {
