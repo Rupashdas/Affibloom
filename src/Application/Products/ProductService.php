@@ -14,6 +14,7 @@ use Affibloom\Domain\LinkHealth\AlertListing;
 use Affibloom\Domain\LinkIndex\LinkLocationRepository;
 use Affibloom\Application\Amazon\AmazonDataService;
 use Affibloom\Domain\Amazon\AmazonUrl;
+use Affibloom\Domain\Amazon\Asin;
 use Affibloom\Domain\InvalidField;
 use Affibloom\Domain\Opportunity\BaseDomain;
 use Affibloom\Domain\Product\ProductSlug;
@@ -146,8 +147,9 @@ final class ProductService {
 	}
 
 	/**
-	 * Whether saving this product may make the link check ask Amazon about it: it is an Amazon product with an ASIN and the
-	 * product API can be asked (the cases `LinkCheckService::check` sends to Amazon). The save schedules that check, which
+	 * Whether saving this product may make the link check ask Amazon about it: it is an Amazon product with an ASIN Amazon
+	 * can be asked about (a stored ASIN that is not one is never asked: the refresh refuses it and the link check files it
+	 * as a broken link without asking) and the product API can be asked (the cases `LinkCheckService::check` sends to Amazon). The save schedules that check, which
 	 * runs a few seconds later and spends a call, so a caller that keeps the quota reserve asks first. Unlike get(), it
 	 * renames nothing and stores nothing.
 	 *
@@ -156,7 +158,7 @@ final class ProductService {
 	public function may_check_amazon( int $id ): bool {
 		$product = $id > 0 ? $this->products->get( $id ) : null;
 
-		return null !== $product && ProductType::Amazon === $product->type && '' !== $product->asin && $this->amazon->can_ask_amazon();
+		return null !== $product && ProductType::Amazon === $product->type && null !== Asin::from( $product->asin ) && $this->amazon->can_ask_amazon();
 	}
 
 	/**

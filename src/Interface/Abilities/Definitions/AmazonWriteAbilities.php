@@ -32,6 +32,7 @@ use Affibloom\Interface\Abilities\Permissions;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Admin\Capabilities;
 use Closure;
+use WP_Error;
 
 /**
  * Asking Amazon (Phase A design 5.8; Task AG43): `search-amazon` is the Amazon tab of Add A New Link, and
@@ -289,7 +290,7 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/refresh-product-amazon',
 			__( 'Refresh an Amazon product from Amazon', 'affibloom' ),
-			__( 'Refreshes one Amazon product from Amazon now, as the Refresh button on the product page does. Send the product id. It always asks Amazon for the item, even when the site already stores data for it, and stores Amazon\'s answer; it then sets the product\'s image link, replaces its Features with Amazon\'s bullet points when Amazon gives some (the description is not touched) and, only when its name is a placeholder such as "Amazon", takes Amazon\'s title as its name (renamed says so; a name someone wrote is kept). It answers name, renamed, image_url, features, price, out_of_stock, last_updated (UTC; when the stored Amazon data was fetched) and quota_left_today. Amazon\'s answer is also filed with link health for every published product with that ASIN in that store, as the link check files it: an item Amazon gives clears an open issue (an out-of-stock one files out of stock) and one it does not know files a broken link. The stored Amazon data (price, stock, name, image) is kept only when Amazon\'s item is complete, that is has a title and an image link. When Amazon gives no https image link the answer is a 502 affibloom_amazon_no_image ("Could not fetch Amazon product image."): with no image link at all nothing is stored, and with an http or data: image link the Amazon data is stored but the product\'s image, features and name are left as they were. Other refusals, with REST\'s words: an id that is not a published product is a 404 affibloom_not_found; a product that is not an Amazon product with an ASIN is a 422 affibloom_not_amazon; credentials that are not set up, or that Amazon has refused, are a 409 affibloom_amazon_not_configured; an error from Amazon is a 502 affibloom_amazon_failed whose message names the error\'s kind, such as "Amazon fetch failed (Throttled).". It asks Amazon, so every call counts towards the 30 outside calls a minute a user may make (more is refused with 429 affibloom_rate_limited and retry_after, in seconds). It spends one of the day\'s requests only when it asks Amazon, that is for an Amazon product with an ASIN while the Amazon API is set up: that call is refused with 429 affibloom_quota_low once the day\'s quota is down to the reserve kept for people on the screens (quota_left_today says what is left). A call that cannot ask Amazon (an unknown product, one that is not an Amazon product, or the API not set up) spends nothing, so it is answered by its own refusal above even at the reserve. A missing id, an unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the products right.', 'affibloom' ),
+			__( 'Refreshes one Amazon product from Amazon now, as the Refresh button on the product page does. Send the product id. It always asks Amazon for the item, even when the site already stores data for it, and stores Amazon\'s answer; it then sets the product\'s image link, replaces its Features with Amazon\'s bullet points when Amazon gives some (the description is not touched) and, only when its name is a placeholder such as "Amazon", takes Amazon\'s title as its name (renamed says so; a name someone wrote is kept). It answers name, renamed, image_url, features, price, out_of_stock, last_updated (UTC; when the Amazon data in this answer was fetched; it is stored only when the item has a title and an image) and quota_left_today. Amazon\'s answer is also filed with link health for every published product with that ASIN in that store, as the link check files it: an item Amazon gives clears an open issue (an out-of-stock one files out of stock) and one it does not know files a broken link. The stored Amazon data (price, stock, name, image) is kept only when Amazon\'s item is complete, that is has a title and an image link. When Amazon gives no https image link the answer is a 502 affibloom_amazon_no_image ("Could not fetch Amazon product image."): with no image link at all nothing is stored, and with an http or data: image link the Amazon data is stored but the product\'s image, features and name are left as they were. Other refusals, with REST\'s words: an id that is not a published product is a 404 affibloom_not_found; a product that is not an Amazon product with an ASIN is a 422 affibloom_not_amazon; credentials that are not set up, or that Amazon has refused, are a 409 affibloom_amazon_not_configured; an error from Amazon is a 502 affibloom_amazon_failed whose message names the error\'s kind, such as "Amazon fetch failed (Throttled).". It asks Amazon, so every call counts towards the 30 outside calls a minute a user may make (more is refused with 429 affibloom_rate_limited and retry_after, in seconds). It spends one of the day\'s requests only when it asks Amazon, that is for an Amazon product with an ASIN while the Amazon API is set up: that call is refused with 429 affibloom_quota_low once the day\'s quota is down to the reserve kept for people on the screens (quota_left_today says what is left). A call that cannot ask Amazon (an unknown product, one that is not an Amazon product, or the API not set up) spends nothing, so it is answered by its own refusal above even at the reserve. A missing id, an unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the products right.', 'affibloom' ),
 			Category::Amazon,
 			new Annotations( false, false, false, true ),
 			array(
@@ -332,7 +333,7 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 					'out_of_stock'     => array( 'type' => 'boolean' ),
 					'last_updated'     => array(
 						'type'        => 'string',
-						'description' => __( 'When the stored Amazon data was fetched (UTC, Y-m-d H:i:s).', 'affibloom' ),
+						'description' => __( 'When the Amazon data in this answer was fetched (UTC, Y-m-d H:i:s); it is stored only when the item has a title and an image.', 'affibloom' ),
 					),
 					'quota_left_today' => array( 'type' => 'integer' ),
 				),
@@ -368,7 +369,7 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/start-amazon-bulk-sync',
 			__( 'Start a bulk Amazon sync', 'affibloom' ),
-			__( 'Starts the background sync of Amazon data for the Amazon products that have none, as the Start button of the bulk Amazon sync banner does, and answers at once with the new run\'s status while the products are synced afterwards, one a second, by WP-Cron. A run takes the products that still need syncing, lowest id first, at most 500 (the rest wait for the next run); an Amazon link with no ASIN is followed first. It answers running, percent, total (the run\'s size), counts (succeeded, skipped, failed), failures (id and message), completed, pending (how many products still need syncing), dry_run false and quota_left_today; follow the run with get-amazon-status. Send dry_run: true, or nothing. With dry_run: true nothing is started, saved or asked of Amazon, and it is not counted towards the rate limit, nor refused at the quota reserve or for full job slots; it answers pending (the products that need syncing), would_sync (the run\'s size, at most 500), quota_needed (the most Amazon requests the run can spend, one for each product; it asks up to ten products in one request where it can, so usually far fewer), running (whether a run is going: a start would be a 409), configured (whether the Amazon API is set up: without it a start would be a 409) and quota_left_today. Nothing pending is a pending of 0, not an error. Refusals when starting, each before anything starts: 429 affibloom_rate_limited with retry_after (seconds) past 30 outside calls a minute; 429 affibloom_quota_low once the day\'s quota is down to the reserve kept for people on the screens (quota_left_today says what is left); 429 affibloom_busy when both of Affibloom\'s background slots are taken by other jobs; 409 affibloom_bulk_sync_running while a run is going; 409 affibloom_bulk_sync_not_configured when the Amazon API is not set up or Amazon has refused the credentials; 400 affibloom_bulk_sync_nothing when no product needs syncing. An unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the products right.', 'affibloom' ),
+			__( 'Starts the background sync of Amazon data for the Amazon products that have none, as the Start button of the bulk Amazon sync banner does, and answers at once with the new run\'s status while the products are synced afterwards, one a second, by WP-Cron. A run takes the products that still need syncing, lowest id first, at most 500 (the rest wait for the next run); an Amazon link with no ASIN is followed first. It answers running, percent, total (the run\'s size), counts (succeeded, skipped, failed), failures (id and message), completed, pending (how many products still need syncing), dry_run false and quota_left_today; follow the run with get-amazon-status. Send dry_run: true, or nothing. With dry_run: true nothing is started, saved or asked of Amazon, and it is not counted towards the rate limit, nor refused at the quota reserve or for full job slots; it answers pending (the products that need syncing), would_sync (the run\'s size, at most 500), quota_needed (about one Amazon request per product at most while Amazon answers normally; the run asks for up to ten products at a time, so usually far fewer; failed or throttled requests cost more), running (whether a run is going: a start would be a 409), configured (whether the Amazon API is set up: without it a start would be a 409) and quota_left_today. Nothing pending is a pending of 0, not an error. Refusals when starting, each before anything starts: 429 affibloom_rate_limited with retry_after (seconds) past 30 outside calls a minute; 429 affibloom_quota_low once the day\'s quota is down to the reserve kept for people on the screens (quota_left_today says what is left), and also when the reserve would not still hold after the run\'s upper bound (the refusal\'s data holds quota_needed and quota_left_today, the figures the dry run shows): a start is refused unless the reserve still holds after the run\'s upper bound, and a run can still spend more than that when Amazon fails requests; 429 affibloom_busy when both of Affibloom\'s background slots are taken by other jobs; 409 affibloom_bulk_sync_running while a run is going; 409 affibloom_bulk_sync_not_configured when the Amazon API is not set up or Amazon has refused the credentials; 400 affibloom_bulk_sync_nothing when no product needs syncing. An unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the products right.', 'affibloom' ),
 			Category::Amazon,
 			new Annotations( false, false, false, true ),
 			array(
@@ -421,7 +422,7 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 					),
 					'quota_needed'     => array(
 						'type'        => 'integer',
-						'description' => __( 'A dry run only: the most Amazon requests the run can spend, one for each product.', 'affibloom' ),
+						'description' => __( 'A dry run only: about one Amazon request per product at most while Amazon answers normally (the run asks for up to ten at a time, so usually far fewer); failed or throttled requests cost more.', 'affibloom' ),
 					),
 					'configured'       => array(
 						'type'        => 'boolean',
@@ -433,8 +434,10 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 			),
 			Permissions::products(),
 			function (): array {
+				$sync = ( $this->sync )();
+				$this->keep_the_reserve( $sync );
 				// A BulkSyncRefused is mapped by the Runner as the REST route answers it.
-				$status = ( $this->sync )()->start();
+				$status = $sync->start();
 
 				return array_merge(
 					AmazonStatus::sync_answer( $status ),
@@ -454,6 +457,38 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 			true,
 			true
 		);
+	}
+
+	/**
+	 * Refuses a start whose upper bound would spend into the reserve people keep for the screens (the guard checked the
+	 * reserve once, before the run). A run that start() would refuse anyway (one going, or the API not set up) is left to
+	 * start()'s own answer, and the screens' start is not touched. A run can still spend more than its bound when Amazon
+	 * fails requests; that is accepted.
+	 *
+	 * @param BulkSyncService $sync The bulk sync.
+	 * @throws AbilityFailure When quota_needed is more than what is left above the reserve.
+	 */
+	private function keep_the_reserve( BulkSyncService $sync ): void {
+		$preview = $sync->preview();
+		if ( $preview['running'] || ! $preview['configured'] ) {
+			return;
+		}
+		$left = ( $this->quota )()->left_today();
+		if ( $preview['quota_needed'] > $left - GuardedCatalog::RESERVE ) {
+			// The code and words of RateGuard's background refusal at the reserve (a `new WP_Error(` line keeps the code out of the stored names).
+			$error = new WP_Error(
+				'affibloom_quota_low',
+				__( 'Amazon\'s request quota for today is nearly used up, and what is left is kept for people adding and refreshing products. Try again tomorrow (UTC), or use the Affibloom screens.', 'affibloom' ),
+				array(
+					'status'           => 429,
+					'quota_needed'     => $preview['quota_needed'],
+					'quota_left_today' => $left,
+				)
+			);
+			$data  = (array) $error->get_error_data();
+			unset( $data['status'] );
+			$this->refuse( new AbilityFailure( $error->get_error_code(), $error->get_error_message(), 429, $data ) );
+		}
 	}
 
 	/**

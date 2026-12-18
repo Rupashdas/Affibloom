@@ -141,8 +141,8 @@ final class BulkSyncService {
 	/**
 	 * What start() would do now, without doing it (Phase A: the start-amazon-bulk-sync ability's dry run): a read that
 	 * saves nothing, wakes no job and asks Amazon nothing. `would_sync` is the run's size (at most BulkSyncRun::LIMIT);
-	 * `quota_needed` is the most Amazon requests the run can spend, one for each product (the run asks for up to ten
-	 * products in one request where it can, so it is usually far fewer). Refusals are not thrown: `running` and
+	 * `quota_needed` is about one Amazon request per product at most while Amazon answers normally (the run asks for up
+	 * to ten products in one request where it can, so it is usually far fewer; failed or throttled requests cost more). Refusals are not thrown: `running` and
 	 * `configured` say whether start() would be refused, and `pending` of 0 that nothing would start.
 	 *
 	 * @return array{pending: int, would_sync: int, quota_needed: int, running: bool, configured: bool}

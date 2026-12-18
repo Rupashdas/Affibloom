@@ -860,6 +860,9 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 			$this->assertStringContainsString( $words, $refresh, $words );
 		}
 		$sync = $this->ability( 'start-amazon-bulk-sync' )->description;
+		$this->assertStringNotContainsString( 'the most Amazon requests', $sync );
+		$this->assertStringContainsString( 'refused unless the reserve still holds', $sync );
+		$this->assertStringContainsString( 'it is stored only when the item has a title and an image', $refresh );
 		foreach ( array( 'dry_run', 'would_sync', 'quota_needed', 'affibloom_bulk_sync_running', 'affibloom_bulk_sync_not_configured', 'affibloom_bulk_sync_nothing', '409', '400', '500', 'affibloom_quota_low', 'affibloom_busy', '429', 'affibloom_rate_limited', 'retry_after', 'ability_invalid_input', 'quota_left_today', 'get-amazon-status' ) as $words ) {
 			$this->assertStringContainsString( $words, $sync, $words );
 		}
@@ -1006,6 +1009,16 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->assertSame( 1, $this->catalog->asked );
 	}
 
+	public function test_a_malformed_stored_asin_is_422_even_at_the_reserve(): void {
+		$id         = $this->amazon_product( 'My own words', 'bad!' );
+		$this->left = GuardedCatalog::RESERVE;
+
+		$this->assertFalse( $this->product_service()->may_check_amazon( $id ), 'A malformed ASIN can never be asked of Amazon' );
+		$this->assertRefused( $this->call( 'refresh-product-amazon', array( 'id' => $id ) ), 'affibloom_not_amazon', 422 );
+		$this->assertSame( 0, $this->catalog->asked );
+		$this->assertTrue( $this->product_service()->may_check_amazon( $this->amazon_product( 'Other', 'B0LIVE0002' ) ) );
+	}
+
 	public function test_the_rate_limit_stops_a_refresh_before_anything_is_asked(): void {
 		$this->known( 'B0LIVE0001' );
 		$id                                           = $this->amazon_product();
@@ -1080,6 +1093,34 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->assertSame( 0, $this->woken );
 		$this->left = GuardedCatalog::RESERVE + 1;
 		$this->assertIsArray( $this->call( 'start-amazon-bulk-sync', array() ) );
+	}
+
+	public function test_a_start_that_could_spend_into_the_reserve_is_refused_before_anything_starts(): void {
+		$this->pending = array( 4, 9, 12 );
+		$this->left    = GuardedCatalog::RESERVE + 2; // The run's bound is 3, the room above the reserve 2.
+
+		$answer = $this->assertRefused( $this->call( 'start-amazon-bulk-sync', array() ), 'affibloom_quota_low', 429 );
+
+		$this->assertSame( 3, $answer->get_error_data()['quota_needed'] );
+		$this->assertSame( GuardedCatalog::RESERVE + 2, $answer->get_error_data()['quota_left_today'] );
+		$this->assertNull( $this->run );
+		$this->assertSame( 0, $this->run_saves, 'No run was saved' );
+		$this->assertSame( 0, $this->woken, 'The job was not woken' );
+
+		$this->left = GuardedCatalog::RESERVE + 3; // The run can spend its whole bound and the reserve still holds.
+		$this->assertIsArray( $this->call( 'start-amazon-bulk-sync', array() ) );
+		$this->assertSame( 1, $this->run_saves );
+	}
+
+	public function test_the_screens_start_is_not_held_to_the_upper_bound(): void {
+		$this->pending = array( 4, 9, 12 );
+		$this->left    = GuardedCatalog::RESERVE + 2;
+
+		// BulkSyncService::start() is what POST /amazon/bulk-sync calls: it keeps no reserve, as before.
+		$status = $this->sync_service()->start();
+
+		$this->assertTrue( $status['running'] );
+		$this->assertSame( 1, $this->run_saves );
 	}
 
 	public function test_a_start_with_both_slots_taken_is_refused_before_anything_starts(): void {
