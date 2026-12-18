@@ -25,6 +25,7 @@ use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductPage;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Domain\Product\ProductType;
+use Affibloom\Domain\Product\RemovedStatus;
 use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Domain\Product\TableFilter;
 use InvalidArgumentException;
@@ -496,6 +497,109 @@ final class PostTypeProductRepository implements ProductRepository {
 		delete_post_meta( $id, '_affibloom_repointed_to' );
 
 		return $product;
+	}
+
+	/**
+	 * Whether this ID is an Affibloom product in any status but auto-draft (Task AG32).
+	 *
+	 * @param int $id A post ID.
+	 */
+	public function is_product( int $id ): bool {
+		$post = $id > 0 ? get_post( $id ) : null;
+
+		return $post instanceof WP_Post && ProductPostType::NAME === $post->post_type && 'auto-draft' !== $post->post_status;
+	}
+
+	/**
+	 * Brings a trashed product back (Task AG32): through wp_untrash_post(), so `untrashed_post` fires and the link index
+	 * reads the product again, with the status forced to publish (WordPress would restore a draft: the Dashboard's trash
+	 * writes no `_wp_trash_meta_status`). The slug is put back as revive() does: the trash gave it a __trashed suffix and
+	 * kept the old one in _wp_desired_post_slug, which is read first and set if WordPress has not already.
+	 *
+	 * @param int $id A product's ID.
+	 * @return bool False when it is not a trashed product, or WordPress refused it.
+	 */
+	public function untrash( int $id ): bool {
+		$post = $id > 0 ? get_post( $id ) : null;
+		if ( ! $post instanceof WP_Post || ProductPostType::NAME !== $post->post_type || 'trash' !== $post->post_status ) {
+			return false;
+		}
+		$slug    = (string) get_post_meta( $id, '_wp_desired_post_slug', true );
+		$publish = static fn(): string => 'publish';
+		add_filter( 'wp_untrash_post_status', $publish );
+		try {
+			$result = wp_untrash_post( $id );
+		} finally {
+			remove_filter( 'wp_untrash_post_status', $publish );
+		}
+		if ( ! $result ) {
+			return false;
+		}
+		// WordPress puts the desired slug back itself when a post leaves the trash; this makes sure, as revive() does.
+		if ( '' !== $slug && (string) get_post_field( 'post_name', $id ) !== $slug ) {
+			$named = wp_update_post(
+				wp_slash(
+					array(
+						'ID'        => $id,
+						'post_name' => $slug,
+					)
+				),
+				true
+			);
+			if ( is_wp_error( $named ) ) {
+				return false;
+			}
+		}
+		delete_post_meta( $id, '_wp_desired_post_slug' );
+
+		return true;
+	}
+
+	/**
+	 * One page of the trashed or the retired products, most recently changed first (Task AG32).
+	 *
+	 * @param RemovedStatus $status   Trashed or retired.
+	 * @param int           $page     Page number, from 1.
+	 * @param int           $per_page Products per page.
+	 */
+	public function removed( RemovedStatus $status, int $page, int $per_page ): ProductPage {
+		$per_page = max( 1, $per_page );
+		$list     = array(
+			'post_type'              => ProductPostType::NAME,
+			'post_status'            => RemovedStatus::Trash === $status ? 'trash' : ProductPostType::RETIRED,
+			'orderby'                => array(
+				'modified' => 'DESC',
+				'ID'       => 'DESC',
+			),
+			'ignore_sticky_posts'    => true,
+			'update_post_term_cache' => false,
+		);
+		// The total from a one-row query on the first page, which is never past the end (see page()).
+		$counter = new WP_Query(
+			array(
+				'fields'         => 'ids',
+				'posts_per_page' => 1,
+			) + $list
+		);
+		$total   = (int) $counter->found_posts;
+		$wanted  = min( max( 1, $page ), max( 1, (int) ceil( $total / $per_page ) ) );
+		$items   = array();
+		if ( $total > 0 ) {
+			$query = new WP_Query(
+				$list + array(
+					'posts_per_page' => $per_page,
+					'paged'          => $wanted,
+					'no_found_rows'  => true,
+				)
+			);
+			foreach ( $query->posts as $post ) {
+				if ( $post instanceof WP_Post ) {
+					$items[] = $this->hydrate( $post );
+				}
+			}
+		}
+
+		return new ProductPage( $items, $total, $wanted, $per_page );
 	}
 
 	/**

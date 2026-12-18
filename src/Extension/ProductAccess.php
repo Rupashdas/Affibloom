@@ -265,13 +265,14 @@ final class ProductAccess {
 	}
 
 	/**
-	 * Moves a product to the trash.
+	 * Moves a product to the trash. A post that is not an Affibloom product is refused (Task AG32): the repository
+	 * trashes any post it is given.
 	 *
 	 * @param int $id The product.
-	 * @throws InvalidArgumentException When it could not be trashed.
+	 * @throws InvalidArgumentException When it is not a product, or could not be trashed.
 	 */
 	public function trash( int $id ): void {
-		if ( ! $this->products->trash( $id ) ) {
+		if ( ! $this->products->is_product( $id ) || ! $this->products->trash( $id ) ) {
 			throw new InvalidArgumentException( esc_html( "Could not trash product $id." ) );
 		}
 	}

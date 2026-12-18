@@ -775,14 +775,14 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 42 of 106 built (39 reads, 3 of 67 writes). Next: C.2, AG32.**
+**Abilities: 46 of 106 built (39 reads, 7 of 67 writes). Next: C.2, AG33.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
 | Batch | Status | Tasks done | Abilities built | Commits | Tests (`composer test:unit`) |
 |---|---|---|---|---|---|
 | C.1 Cleanup and write groundwork | Done, approved 2026-12-18 | 3 of 3 (AG58 steps 1–2, AG28, AG29) | — (no abilities) | `2a956f2`, `47be517`, `aa33bb3`, `5b21537` | 2,328 pass, 60 skipped; lint and analyse clean |
-| C.2 Products | In progress | 2 of 4 (AG30, AG31) | 3 of 10 | `ed08d3b` (AG30), AG31 (hash in the next commit) | 2,452 pass, 60 skipped; lint and analyse clean |
+| C.2 Products | In progress | 3 of 4 (AG30–AG32) | 7 of 10 | `ed08d3b` (AG30), `a7489d7` (AG30 review fixes), `d905294` (AG31), AG32 (hash in the next commit) | 2,540 pass, 60 skipped; lint and analyse clean |
 | C.3 Groups, fields, views | Not started | 0 of 3 | 0 of 12 | — | — |
 | C.4 Tables | Not started | 0 of 4 | 0 of 14 | — | — |
 | C.5 Content and link health | Not started | 0 of 2 | 0 of 5 | — | — |
@@ -1064,11 +1064,13 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
   - **Output:** `total`, `quota_left_today`.
   - 409 `affibloom_bulk_running`. Progress is the existing `get-bulk-add-status`.
 
+**As built (differences from the text above):** an existing link is saved again (so it becomes newest) and renamed only when its stored name is an Amazon error-page title; the description says exactly that. An empty `selections` falls back to the link branch, so the characterization test is `test_an_empty_selection_falls_back_to_the_link_and_is_422` (an unknown ASIN is the 400). More than 10 bulk links is a 422 checked in code; the schema allows 50, because core's schema check answers 400. `affibloom_busy` refuses background spenders only: interactive calls run inline and take no job slot. `ProductAdd::from_selections` has a `stop_at_first_failure` flag: REST stops at the first failure as today; the ability tries every selection and reports `failed`. `cron:affibloom_bulk_add` is covered by `start-bulk-add`.
+
 **Commit:** "Let AI agents add products, one by one or in bulk, within the Amazon quota"
 
 ## Task AG32: `trash-products`, `restore-products`, `delete-product`, `repoint-product` (`ProductRestore`)
 
-- [ ] Done
+- [x] Done
 
 **Files:** new `src/Application/Products/ProductRestore.php`; `ProductService` (`trash`, `delete`, `repoint` unchanged); `PostTypeProductRepository` (an `untrash( int $id )` that publishes and re-indexes through the existing `untrashed_post` hook); `ProductAccess::trash` refuses an ID that is not an Affibloom product through a new `ProductRepository::is_product( int $id ): bool` (post type `affibloom_product`, any status but `auto-draft`), with today's message "Could not trash product N."; `list-products` gains `status` (`published` default, `trash`, `retired`; P); tests `ProductRestoreTest`, `ProductAccessTest::test_trash_refuses_a_post_that_is_not_a_product`, `ProductWriteAbilitiesTest`, `ListProductsStatusTest`.
 
@@ -1098,6 +1100,8 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
   - 400 `affibloom_repoint_refused`.
 
 **Ledger:** adds `new:restore-products` to `covers`.
+
+**As built (differences from the text above):** no `dry_run` on the three `Always` abilities: the 409 for products in use and the 400 without `confirm` already stop the write. `repoint-product` takes no `url`: it uses the target product's own stored link. `delete-product` acts on published products only (404 otherwise), as REST does. `trash-products` skips IDs that are not published products, as REST does, and answers only what it trashed. `list-products` with `status: trash` or `retired` accepts only `page` and `per_page` (other filters are refused, not ignored) and reports no clicks, places or alerts for those rows. `untrash` forces `publish`, because the Dashboard's trash stores no earlier status. `ProductRepository` also gains `removed()` for that listing.
 
 **Commit:** "Let AI agents trash, restore, delete and repoint products"
 

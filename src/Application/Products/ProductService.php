@@ -27,6 +27,7 @@ use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductPage;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Domain\Product\ProductType;
+use Affibloom\Domain\Product\RemovedStatus;
 use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Domain\Product\TableFilter;
 use Affibloom\Domain\Settings\Settings;
@@ -87,6 +88,18 @@ final class ProductService {
 	 */
 	public function list( SearchTerm $term, LinkKind $link_kind, int $page, int $per_page, int $group = 0, int $post_id = 0, ?AlertListing $alerts = null, Placement $placement = Placement::Any, ListOrder $order = new ListOrder(), TableFilter $tables = TableFilter::Any ): ProductPage {
 		return $this->products->page( $term, $link_kind, $page, $per_page, $group, $post_id, $alerts, $placement, $order, $tables );
+	}
+
+	/**
+	 * One page of the trashed or the retired products, most recently changed first (list-products with a status). They
+	 * are not the Dashboard's list: no search, filter or sort applies.
+	 *
+	 * @param RemovedStatus $status   Trashed or retired.
+	 * @param int           $page     Page number, from 1.
+	 * @param int           $per_page Products per page.
+	 */
+	public function list_removed( RemovedStatus $status, int $page, int $per_page ): ProductPage {
+		return $this->products->removed( $status, $page, $per_page );
 	}
 
 	/**

@@ -96,7 +96,7 @@ final class ProductWriteAbilitiesTest extends TestCase {
 			throw new LogicException( 'Not used by update-product.' );
 		};
 
-		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => self::NOW, $never, $never, $never, $never, $never, static fn() => $save, static fn() => $quota, $never ) )->abilities();
+		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => self::NOW, $never, $never, $never, $never, $never, static fn() => $save, static fn() => $quota, $never, $never, $never ) )->abilities();
 	}
 
 	private function ability(): Ability {
@@ -123,7 +123,7 @@ final class ProductWriteAbilitiesTest extends TestCase {
 	 * @param mixed                $value  The value.
 	 * @return list<string> What is wrong; empty when the value is accepted.
 	 */
-	private static function problems( array $schema, mixed $value, string $at = '$' ): array {
+	public static function problems( array $schema, mixed $value, string $at = '$' ): array {
 		$out   = array();
 		$types = (array) ( $schema['type'] ?? array() );
 		if ( array() !== $types ) {

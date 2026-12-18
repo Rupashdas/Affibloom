@@ -109,7 +109,7 @@ final class LibraryReadAbilitiesGuardTest extends TestCase {
 		$abilities = array_merge(
 			( new GroupAbilities( static fn() => $groups ) )->abilities(),
 			( new FieldAbilities( static fn() => $fields ) )->abilities(),
-			( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => self::NOW, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder(), static fn() => $query, static fn() => new HiddenHosts( static fn( int $limit ): array => array(), static fn(): array => array() ), static fn() => null, static fn() => null, static fn() => null ) )->abilities()
+			( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => self::NOW, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder(), static fn() => $query, static fn() => new HiddenHosts( static fn( int $limit ): array => array(), static fn(): array => array() ), static fn() => null, static fn() => null, static fn() => null, static fn() => null, static fn() => null ) )->abilities()
 		);
 		$named     = array();
 		foreach ( $abilities as $ability ) {

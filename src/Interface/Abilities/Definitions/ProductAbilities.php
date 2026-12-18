@@ -17,6 +17,7 @@ use Affibloom\Application\Products\DuplicateLink;
 use Affibloom\Application\Products\ProductAdd;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductNotFound;
+use Affibloom\Application\Products\ProductRestore;
 use Affibloom\Application\Products\ProductSave;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Interface\Abilities\Ability;
@@ -36,6 +37,7 @@ use Affibloom\Domain\Product\LinkKind;
 use Affibloom\Domain\Product\ListOrder;
 use Affibloom\Domain\Product\Placement;
 use Affibloom\Domain\Product\Product;
+use Affibloom\Domain\Product\RemovedStatus;
 use Affibloom\Domain\Product\TableFilter;
 use Affibloom\Interface\Messages;
 use Affibloom\Interface\Preview\ProductPreviewBuilder;
@@ -62,8 +64,10 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @param Closure(): ProductSave           $save      Builds the product save when an ability runs.
 	 * @param Closure(): GuardedCatalog        $quota     Builds the Amazon quota guard when an ability runs.
 	 * @param Closure(): ProductAdd            $add       Builds Add A New Link when an ability runs.
+	 * @param Closure(): ProductService        $products  Builds the product service when an ability runs.
+	 * @param Closure(): ProductRestore        $restore   Builds the restore from the trash when an ability runs.
 	 */
-	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview, private Closure $dashboard, private Closure $hidden, private Closure $save, private Closure $quota, private Closure $add ) {}
+	public function __construct( private Closure $lookup, private Closure $view, private Closure $now, private Closure $locations, private Closure $bulk, private Closure $preview, private Closure $dashboard, private Closure $hidden, private Closure $save, private Closure $quota, private Closure $add, private Closure $products, private Closure $restore ) {}
 
 	/**
 	 * The abilities.
@@ -71,7 +75,7 @@ final class ProductAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->list_products(), $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status(), $this->preview_product(), $this->update_product(), $this->create_products(), $this->start_bulk_add() );
+		return array( $this->list_products(), $this->get_product(), $this->list_product_locations(), $this->get_bulk_add_status(), $this->preview_product(), $this->update_product(), $this->create_products(), $this->start_bulk_add(), $this->trash_products(), $this->restore_products(), $this->delete_product(), $this->repoint_product() );
 	}
 
 	/**
@@ -84,7 +88,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/list-products',
 			__( 'List products', 'affibloom' ),
-			__( 'Lists the products in the library as the Dashboard does, one page at a time, most recently changed first unless orderby says otherwise. Each row has the product\'s fields (id, name, url, type, asin, button, display and disclosure settings, slug, public_link, groups) plus alerts (kind: broken, out-of-stock, checked, pending or none; since; days), locations (how many places use it; 0 may only mean the link index has not finished yet, see locations_known), clicks_30d and opportunity_count (link opportunities; posts on the opportunities filter, rows elsewhere). Also answers total (products matching), library (all products), counts (products with broken links, out of stock and with opportunities among the matches) and the page, per_page and pages. Filters: search (name, link or button link; spaces match anything), link_type, group (0 all, -1 in no group, otherwise a group id; an unknown group means all), placements, comparison_table, post_id (one product), filter (the alert tab) and orderby with order (opportunity_count sorts the opportunities filter only; elsewhere the default order is kept). The answer says the sort and tab it used (orderby, order, filter) and sort_downgraded, true when the opportunities sort was asked outside its filter and the default order was used instead. Read-only: it never changes the page size the Dashboard remembers, and asks Amazon for nothing. Use get-product for one product in full.', 'affibloom' ),
+			__( 'Lists the products in the library as the Dashboard does, one page at a time, most recently changed first unless orderby says otherwise. Each row has the product\'s fields (id, name, url, type, asin, button, display and disclosure settings, slug, public_link, groups) plus alerts (kind: broken, out-of-stock, checked, pending or none; since; days), locations (how many places use it; 0 may only mean the link index has not finished yet, see locations_known), clicks_30d and opportunity_count (link opportunities; posts on the opportunities filter, rows elsewhere). Also answers total (products matching), library (all products), counts (products with broken links, out of stock and with opportunities among the matches) and the page, per_page and pages. Filters: search (name, link or button link; spaces match anything), link_type, group (0 all, -1 in no group, otherwise a group id; an unknown group means all), placements, comparison_table, post_id (one product), filter (the alert tab) and orderby with order (opportunity_count sorts the opportunities filter only; elsewhere the default order is kept). The answer says the sort and tab it used (orderby, order, filter) and sort_downgraded, true when the opportunities sort was asked outside its filter and the default order was used instead. Read-only: it never changes the page size the Dashboard remembers, and asks Amazon for nothing. status lists products that are no longer in the library: "trash" (restore-products brings them back) or "retired" (repointed to another product), most recently changed first, with page and per_page only (any other filter or sort is refused with a 400); their alerts, locations, clicks_30d and opportunity_count are 0 and counts are 0, not worked out. Use get-product for one product in full.', 'affibloom' ),
 			Category::Products,
 			Annotations::read(),
 			array(
@@ -92,6 +96,12 @@ final class ProductAbilities implements AbilityDefinitions {
 				'additionalProperties' => false,
 				'default'              => array(),
 				'properties'           => array(
+					'status'           => array(
+						'type'        => 'string',
+						'enum'        => array( 'published', RemovedStatus::Trash->value, RemovedStatus::Retired->value ),
+						'default'     => 'published',
+						'description' => __( 'published (the default) lists the library as the Dashboard does; trash or retired list those products only, with page and per_page.', 'affibloom' ),
+					),
 					'search'           => array(
 						'type'        => 'string',
 						'maxLength'   => 200,
@@ -177,6 +187,10 @@ final class ProductAbilities implements AbilityDefinitions {
 			),
 			Permissions::products(),
 			function ( array $input ): array {
+				$status = RemovedStatus::tryFrom( is_string( $input['status'] ?? null ) ? $input['status'] : '' );
+				if ( null !== $status ) {
+					return $this->removed_page( $status, $input );
+				}
 				$text_of = static fn( string $key ): string => is_string( $input[ $key ] ?? null ) ? $input[ $key ] : '';
 				$query   = ( $this->dashboard )();
 				$filters = $query->filters(
@@ -230,6 +244,61 @@ final class ProductAbilities implements AbilityDefinitions {
 				);
 			},
 			array( 'rest:GET /dashboard/products', 'rest:GET /products' )
+		);
+	}
+
+	/**
+	 * The list-products answer for trashed or retired products: the same shape as the Dashboard's, with the columns that
+	 * are about live products (alerts, places, clicks, opportunities, the tabs' counts) not worked out.
+	 *
+	 * @param RemovedStatus        $status Trashed or retired.
+	 * @param array<string, mixed> $input  What the agent sent.
+	 * @return array<string, mixed>
+	 * @throws AbilityFailure With 400 when a filter or sort is sent: they only apply to the Dashboard's list.
+	 */
+	private function removed_page( RemovedStatus $status, array $input ): array {
+		foreach ( array( 'search', 'link_type', 'group', 'placements', 'comparison_table', 'post_id', 'orderby', 'order', 'filter' ) as $key ) {
+			if ( array_key_exists( $key, $input ) && ! in_array( $input[ $key ], array( '', 0, null ), true ) ) {
+				$failure = Errors::invalid_input( __( 'Only page and per_page apply to the trash and retired lists; leave the filters and the sort out.', 'affibloom' ) );
+				throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			}
+		}
+		$per_page = min( 50, max( 1, (int) ( $input['per_page'] ?? ProductService::PER_PAGE_DEFAULT ) ) );
+		$service  = ( $this->products )();
+		$page     = $service->list_removed( $status, max( 1, (int) ( $input['page'] ?? 1 ) ), $per_page );
+		$items    = array();
+		foreach ( $page->items as $product ) {
+			$items[] = ProductView::fields( $product, array(), null ) + array(
+				'alerts'            => array(
+					'kind'  => AlertState::NONE,
+					'since' => '',
+					'days'  => 0,
+				),
+				'locations'         => 0,
+				'clicks_30d'        => 0,
+				'opportunity_count' => 0,
+			);
+		}
+
+		return array(
+			'items'           => $items,
+			'total'           => $page->total,
+			'page'            => $page->current(),
+			'per_page'        => $per_page,
+			'pages'           => $page->pages(),
+			'library'         => $service->count(),
+			'counts'          => array(
+				'broken'        => 0,
+				'out_of_stock'  => 0,
+				'opportunities' => 0,
+				'warm_up'       => false,
+				'amazon_api'    => false,
+			),
+			'locations_known' => true,
+			'orderby'         => '',
+			'order'           => '',
+			'filter'          => '',
+			'sort_downgraded' => false,
 		);
 	}
 
@@ -800,6 +869,215 @@ final class ProductAbilities implements AbilityDefinitions {
 			true,
 			true
 		);
+	}
+
+	/**
+	 * The trash-products ability.
+	 */
+	private function trash_products(): Ability {
+		return new Ability(
+			'affibloom/trash-products',
+			__( 'Trash products', 'affibloom' ),
+			__( 'Moves products to the trash, as the Dashboard\'s Delete does: they leave the library and every list, and keep everything stored on them; restore-products undoes it. Send ids (1 to 50) and confirm: true after the user agreed (without it nothing is changed and the answer is a 400). It is all or nothing: when a post or page still uses any of the products the answer is a 409 that lists those ids in ids, and nothing is trashed. An id that is not a published product (already trashed, retired, another kind of post, or missing) is skipped, so compare trashed with ids. Answers trashed, the ids moved to the trash. delete-product removes one product for good.', 'affibloom' ),
+			Category::Products,
+			new Annotations( false, true, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'ids'     => Schemas::ids( 50 ) + array( 'description' => __( 'The ids of the products to move to the trash.', 'affibloom' ) ),
+					'confirm' => Schemas::confirm(),
+				),
+				'required'             => array( 'ids' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'trashed' => array(
+						'type'        => 'array',
+						'items'       => array( 'type' => 'integer' ),
+						'description' => __( 'The ids moved to the trash, in the order sent.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'trashed' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				return array( 'trashed' => ( $this->products )()->trash( self::ids( $input ) ) );
+			},
+			array( 'rest:DELETE /products', 'ext:Api::trash_product' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The restore-products ability.
+	 */
+	private function restore_products(): Ability {
+		return new Ability(
+			'affibloom/restore-products',
+			__( 'Restore products', 'affibloom' ),
+			__( 'Brings products back from the trash: they are published again with the address they had and everything stored on them, and appear in list-products. Send ids (1 to 50). It undoes trash-products, so it asks for no confirmation. It acts only on trashed products: any other id is skipped with a reason, "not_a_product" (no such product) or "not_trashed" (it is published or retired, so there is nothing to restore). Answers restored (the ids brought back) and skipped. list-products with status "trash" shows what can be restored. A product deleted for good cannot come back.', 'affibloom' ),
+			Category::Products,
+			new Annotations( false, false, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'ids' => Schemas::ids( 50 ) + array( 'description' => __( 'The ids of the trashed products to bring back.', 'affibloom' ) ),
+				),
+				'required'             => array( 'ids' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'restored' => array(
+						'type'        => 'array',
+						'items'       => array( 'type' => 'integer' ),
+						'description' => __( 'The ids brought back, in the order sent.', 'affibloom' ),
+					),
+					'skipped'  => array(
+						'type'        => 'array',
+						'items'       => array(
+							'type'       => 'object',
+							'properties' => array(
+								'id'     => array( 'type' => 'integer' ),
+								'reason' => array(
+									'type' => 'string',
+									'enum' => array( 'not_a_product', 'not_trashed' ),
+								),
+							),
+							'required'   => array( 'id', 'reason' ),
+						),
+						'description' => __( 'The ids left as they were, each with why.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'restored', 'skipped' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				return ( $this->restore )()->restore( self::ids( $input ) );
+			},
+			array( 'new:restore-products' )
+		);
+	}
+
+	/**
+	 * The delete-product ability.
+	 */
+	private function delete_product(): Ability {
+		return new Ability(
+			'affibloom/delete-product',
+			__( 'Delete a product for good', 'affibloom' ),
+			__( 'Deletes one product permanently, as the product page\'s Delete This Link does, skipping the trash: it also removes the product from every comparison table and deletes its variants, and it cannot be restored (trash-products is the reversible one). Send the product id and confirm: true after the user agreed (without it nothing is changed and the answer is a 400). Only a published product can be deleted, as on the screen: a trashed or retired one is a 404, and so is an unknown id. A post or page that still uses the product refuses it with a 409 listing it in ids. Answers id and deleted: true.', 'affibloom' ),
+			Category::Products,
+			new Annotations( false, true, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'      => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( "The product's id.", 'affibloom' ),
+					),
+					'confirm' => Schemas::confirm(),
+				),
+				'required'             => array( 'id' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'id'      => array( 'type' => 'integer' ),
+					'deleted' => array( 'type' => 'boolean' ),
+				),
+				'required'   => array( 'id', 'deleted' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$id = (int) ( $input['id'] ?? 0 );
+				( $this->products )()->delete( $id );
+
+				return array(
+					'id'      => $id,
+					'deleted' => true,
+				);
+			},
+			array( 'rest:DELETE /products/(?P<id>\d+)' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The repoint-product ability.
+	 */
+	private function repoint_product(): Ability {
+		return new Ability(
+			'affibloom/repoint-product',
+			__( 'Retire a product in favour of another', 'affibloom' ),
+			__( 'Retires one product in favour of another that already has the link, as "This Product Already Exists" does on the screen (update-product answers 409 with both products when a new link belongs to another one): the product id is retired, its boxes draw the product to instead, and its places and cloaked address keep working; no post is changed. Send id (the product to retire), to (the product that keeps the link) and confirm: true after the user agreed (without it nothing is changed and the answer is a 400). It is refused with a 400 and nothing changed when the two are the same, either is not a published product, or to has no link of its own. Answers retired (the id retired) and to.', 'affibloom' ),
+			Category::Products,
+			new Annotations( false, true, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'      => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'The id of the product to retire.', 'affibloom' ),
+					),
+					'to'      => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'The id of the product that has the link and takes its place.', 'affibloom' ),
+					),
+					'confirm' => Schemas::confirm(),
+				),
+				'required'             => array( 'id', 'to' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'retired' => array( 'type' => 'integer' ),
+					'to'      => array( 'type' => 'integer' ),
+				),
+				'required'   => array( 'retired', 'to' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				$from    = (int) ( $input['id'] ?? 0 );
+				$to      = (int) ( $input['to'] ?? 0 );
+				$service = ( $this->products )();
+				// The screen sends the link the person typed; here it is the link of the product that keeps it, which that product owns by definition.
+				$target = $service->get( $to );
+				$kept   = $service->repoint( $from, $to, null === $target ? '' : $target->url->value() );
+
+				return array(
+					'retired' => $from,
+					'to'      => (int) $kept->id,
+				);
+			},
+			array( 'rest:POST /products/(?P<id>\d+)/repoint' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The ids an ability was sent, as integers.
+	 *
+	 * @param array<string, mixed> $input What the agent sent.
+	 * @return list<int>
+	 */
+	private static function ids( array $input ): array {
+		return array_values( array_map( 'intval', is_array( $input['ids'] ?? null ) ? $input['ids'] : array() ) );
 	}
 
 	/**

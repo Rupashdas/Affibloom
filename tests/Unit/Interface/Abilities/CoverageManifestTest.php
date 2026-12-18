@@ -57,7 +57,8 @@ final class CoverageManifestTest extends TestCase {
 		$inventory = array_flip( self::inventory() );
 		$unknown   = array();
 		foreach ( array_merge( array_keys( self::covered() ), array_keys( $ledger['excluded'] ), array_keys( $ledger['pending'] ) ) as $key ) {
-			if ( ! isset( $inventory[ $key ] ) ) {
+			// `new:<ability>` marks an ability that covers no existing entry point (restore-products undoes a trash REST never could).
+			if ( ! isset( $inventory[ $key ] ) && ! str_starts_with( $key, 'new:' ) ) {
 				$unknown[] = $key;
 			}
 		}

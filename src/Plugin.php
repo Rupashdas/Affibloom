@@ -122,6 +122,7 @@ use Affibloom\Application\Products\OfflinePages;
 use Affibloom\Application\Products\PageFetcher;
 use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductAdd;
+use Affibloom\Application\Products\ProductRestore;
 use Affibloom\Application\Products\ProductSave;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Settings\LinkDefaultsService;
@@ -1131,6 +1132,8 @@ final class Plugin {
 					product_save: static fn(): ProductSave => new ProductSave( $products, $groups, static fn( string $slug ): ?array => ( new WpSlugConflicts() )->used_by( $slug ) ),
 					amazon_quota: fn(): GuardedCatalog => $this->catalog(),
 					product_add: static fn(): ProductAdd => new ProductAdd( $products, $search ),
+					product_service: static fn(): ProductService => $products,
+					product_restore: static fn(): ProductRestore => new ProductRestore( new PostTypeProductRepository() ),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 				) )->create(),
 				new AbilityRunner(

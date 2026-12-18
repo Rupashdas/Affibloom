@@ -97,7 +97,7 @@ final class ProductAbilitiesTest extends TestCase {
 
 		$query = $this->dashboard()->query();
 
-		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder(), static fn() => $query, fn() => new HiddenHosts( fn( int $limit ): array => $this->candidates, fn(): array => array() === $this->candidates ? array() : array( 'post' => true ) ), static fn() => null, static fn() => null, static fn() => null ) )->abilities();
+		return ( new ProductAbilities( static fn() => $lookup, static fn() => $view, static fn(): int => 1797588000, static fn() => $places, static fn() => $bulk, fn() => $this->preview->builder(), static fn() => $query, fn() => new HiddenHosts( fn( int $limit ): array => $this->candidates, fn(): array => array() === $this->candidates ? array() : array( 'post' => true ) ), static fn() => null, static fn() => null, static fn() => null, static fn() => null, static fn() => null ) )->abilities();
 	}
 
 	private function dashboard(): DashboardKit {
@@ -128,7 +128,7 @@ final class ProductAbilitiesTest extends TestCase {
 	public function test_the_ability_and_what_it_covers(): void {
 		$ability = $this->ability();
 
-		$this->assertCount( 8, $this->abilities() );
+		$this->assertCount( 12, $this->abilities() );
 		$this->assertSame( 'affibloom/get-product', $ability->name );
 		$this->assertSame( Category::Products, $ability->category );
 		$this->assertTrue( $ability->annotations->readonly );
@@ -274,9 +274,9 @@ final class ProductAbilitiesTest extends TestCase {
 			++$built;
 			throw new LogicException( 'built' );
 		};
-		$abilities = ( new ProductAbilities( $fail, $fail, static fn(): int => 0, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail ) )->abilities();
+		$abilities = ( new ProductAbilities( $fail, $fail, static fn(): int => 0, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail, $fail ) )->abilities();
 
-		$this->assertCount( 8, $abilities );
+		$this->assertCount( 12, $abilities );
 		$this->assertSame( 0, $built );
 	}
 
@@ -536,7 +536,7 @@ final class ProductAbilitiesTest extends TestCase {
 		$this->assertFalse( $schema['additionalProperties'] );
 		$this->assertSame( array(), $schema['default'] );
 		$this->assertArrayNotHasKey( 'required', $schema );
-		$this->assertSame( array( 'search', 'link_type', 'group', 'placements', 'comparison_table', 'post_id', 'orderby', 'order', 'filter', 'page', 'per_page' ), array_keys( $props ) );
+		$this->assertSame( array( 'status', 'search', 'link_type', 'group', 'placements', 'comparison_table', 'post_id', 'orderby', 'order', 'filter', 'page', 'per_page' ), array_keys( $props ) );
 		$this->assertSame( 200, $props['search']['maxLength'] );
 		$this->assertSame( array( '', 'amazon', 'non_amazon' ), $props['link_type']['enum'] );
 		$this->assertSame( -1, $props['group']['minimum'] );

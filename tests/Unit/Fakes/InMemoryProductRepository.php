@@ -265,7 +265,47 @@ final class InMemoryProductRepository implements ProductRepository {
 		}
 		$this->deleted[] = $id;
 		$this->saved     = array_values( array_filter( $this->saved, static fn( Product $saved ): bool => $saved->id !== $id ) );
+		unset( $this->gone[ $id ], $this->retired[ $id ] );
+		if ( null !== $this->on_delete ) {
+			( $this->on_delete )( $id );
+		}
 		return true;
+	}
+
+	/** What WordPress's `deleted_post` hooks do once a post is gone: called with the ID, after the delete. */
+	public ?\Closure $on_delete = null;
+
+	/** A product has any status but auto-draft: published, trashed or retired, not deleted or never saved. */
+	public function is_product( int $id ): bool {
+		return null !== $this->get( $id ) || isset( $this->gone[ $id ] );
+	}
+
+	/** Trashed products come back published, as untrash() does; a retired or published one is not in the trash. */
+	public function untrash( int $id ): bool {
+		if ( ! isset( $this->gone[ $id ] ) || isset( $this->retired[ $id ] ) ) {
+			return false;
+		}
+		$this->saved[] = $this->gone[ $id ];
+		unset( $this->gone[ $id ] );
+		$this->untrashed[] = $id;
+		return true;
+	}
+
+	/** @var list<int> Restored product IDs, in order. */
+	public array $untrashed = array();
+
+	/** Trashed or retired products, newest first, as the real repository lists them. */
+	public function removed( \Affibloom\Domain\Product\RemovedStatus $status, int $page, int $per_page ): ProductPage {
+		$all = array();
+		foreach ( $this->gone as $id => $product ) {
+			if ( ( \Affibloom\Domain\Product\RemovedStatus::Retired === $status ) === isset( $this->retired[ $id ] ) ) {
+				$all[ $id ] = $product;
+			}
+		}
+		krsort( $all );
+		$all = array_values( $all );
+
+		return new ProductPage( array_values( array_slice( $all, ( max( 1, $page ) - 1 ) * $per_page, $per_page ) ), count( $all ), max( 1, $page ), $per_page );
 	}
 
 	/** @var list<int> Trashed product IDs, in order. */

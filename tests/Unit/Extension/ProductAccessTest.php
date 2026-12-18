@@ -210,4 +210,20 @@ final class ProductAccessTest extends TestCase {
 		self::assertNull( $this->access->fields( 999 ) );
 		self::assertSame( array( '2024-05-06 07:08:09', '2024-06-07 08:09:10' ), $this->dates[ $gone ] );
 	}
+
+	/** Task AG32: the Extension API refuses an ID that is no Affibloom product, with the message it always had. */
+	public function test_trash_refuses_a_post_that_is_not_a_product(): void {
+		$product = $this->access->import( array( 'name' => 'Real', 'url' => 'https://a.example/' ), '', '' );
+
+		try {
+			$this->access->trash( 555 );
+			self::fail( 'An ID that is not a product must be refused.' );
+		} catch ( InvalidArgumentException $refused ) {
+			self::assertSame( 'Could not trash product 555.', $refused->getMessage() );
+		}
+		self::assertSame( array(), $this->products->trashed, 'Nothing was trashed.' );
+
+		$this->access->trash( $product );
+		self::assertSame( array( $product ), $this->products->trashed );
+	}
 }

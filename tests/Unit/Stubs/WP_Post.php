@@ -15,10 +15,11 @@ if ( ! class_exists( 'WP_Post', false ) ) {
 		public $post_content = '';
 		public $post_author  = 0;
 		public $post_title   = '';
+		public $post_status  = 'publish';
 
 		/** @param object $post The properties to keep. */
 		public function __construct( $post ) {
-			foreach ( array( 'ID', 'post_type', 'post_content', 'post_author', 'post_title' ) as $key ) {
+			foreach ( array( 'ID', 'post_type', 'post_content', 'post_author', 'post_title', 'post_status' ) as $key ) {
 				if ( isset( $post->$key ) ) {
 					$this->$key = $post->$key;
 				}

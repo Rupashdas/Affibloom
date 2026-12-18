@@ -32,9 +32,6 @@ return array(
 		'rest:POST /settings/display'                     => 'affibloom/update-display-settings',
 		'rest:POST /settings/display/reset'               => 'affibloom/reset-display-settings',
 		'rest:POST /settings/tracking-id'                 => 'affibloom/set-default-tracking-id',
-		'rest:DELETE /products'                           => 'affibloom/trash-products',
-		'rest:DELETE /products/(?P<id>\d+)'               => 'affibloom/delete-product',
-		'rest:POST /products/(?P<id>\d+)/repoint'         => 'affibloom/repoint-product',
 		'rest:POST /products/(?P<id>\d+)/variants'        => 'affibloom/set-product-variants',
 		'rest:PUT /products/(?P<id>\d+)/variants'         => 'affibloom/set-product-variants',
 		'rest:PATCH /products/(?P<id>\d+)/variants'       => 'affibloom/set-product-variants',
@@ -147,6 +144,5 @@ return array(
 		'ext:Api::set_original_link'                      => 'affibloom/set-original-link',
 		'ext:Api::tie_link'                               => 'affibloom/assign-opportunity-product',
 		'ext:Api::untie_link'                             => 'affibloom/assign-opportunity-product',
-		'ext:Api::trash_product'                          => 'affibloom/trash-products',
 	),
 );

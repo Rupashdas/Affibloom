@@ -108,7 +108,7 @@ final class ProductAddAbilitiesTest extends TestCase {
 			throw new LogicException( 'Not used by these abilities.' );
 		};
 
-		return ( new ProductAbilities( $never, $never, static fn(): int => self::NOW, $never, static fn() => $bulk, $never, $never, $never, $never, static fn() => $quota, static fn() => $add ) )->abilities();
+		return ( new ProductAbilities( $never, $never, static fn(): int => self::NOW, $never, static fn() => $bulk, $never, $never, $never, $never, static fn() => $quota, static fn() => $add, $never, $never ) )->abilities();
 	}
 
 	public function current_run(): ?BulkRun {

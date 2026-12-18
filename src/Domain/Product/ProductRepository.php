@@ -264,6 +264,33 @@ interface ProductRepository {
 	public function trash( int $id ): bool;
 
 	/**
+	 * Whether a product with this ID exists, in any status but auto-draft: published, draft, trashed or retired. Another
+	 * post type, a missing ID and an auto-draft are not products (Task AG32).
+	 *
+	 * @param int $id A post ID.
+	 */
+	public function is_product( int $id ): bool;
+
+	/**
+	 * Brings a trashed product back, published, with the slug it had before the trash (Task AG32: restore-products).
+	 * Everything stored on it stays. False when it is not a product in the trash, or WordPress refused it; nothing is
+	 * changed then.
+	 *
+	 * @param int $id A product's ID.
+	 */
+	public function untrash( int $id ): bool;
+
+	/**
+	 * One page of the products that are trashed, or retired, most recently changed first (Task AG32: list-products with
+	 * a status).
+	 *
+	 * @param RemovedStatus $status   Trashed or retired.
+	 * @param int           $page     Page number, from 1.
+	 * @param int           $per_page Products per page.
+	 */
+	public function removed( RemovedStatus $status, int $page, int $per_page ): ProductPage;
+
+	/**
 	 * The trashed or retired product a link belongs to, or null (Task 17D; Lasso's is_lasso_url_exist matches records of
 	 * any status). The arms are the published lookups' (a link's key, an Amazon ASIN on its store, an Amazon search key),
 	 * tried in that order; within an arm the newest product wins. An empty key or ASIN skips its arm.

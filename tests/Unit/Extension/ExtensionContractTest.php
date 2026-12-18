@@ -790,20 +790,19 @@ final class ExtensionContractTest extends TestCase {
 	}
 
 	/**
-	 * AG32/AG33/AG53/AG54 will change this to a refusal on purpose.
+	 * Changed by AG32, on purpose (plan AG58, the `trash_product` row): a post that is not an Affibloom product is refused.
 	 *
-	 * Through the real repository: trash_product runs wp_update_post() on any ID, with no check that it is a product.
+	 * Through the real repository: trash_product used to run wp_update_post() on any ID.
 	 *
 	 * @dataProvider contexts
 	 */
-	public function test_today_trash_product_on_a_non_product_id( bool $cron ): void {
+	public function test_trash_product_refuses_a_post_that_is_not_a_product( bool $cron ): void {
 		$this->run_as( $cron );
-		Functions\expect( 'wp_update_post' )->once()->with( array( 'ID' => 555, 'post_status' => 'trash' ), true )->andReturn( 555 );
+		Functions\when( 'get_post' )->justReturn( null );
+		Functions\expect( 'wp_update_post' )->never();
 		$api = $this->build( new PostTypeProductRepository() );
 
-		$api->trash_product( 555 );
-
-		self::assertTrue( true, 'Accepted: a post that is no product is trashed, with no refusal.' );
+		self::assertSame( 'Could not trash product 555.', $this->refusal( fn () => $api->trash_product( 555 ) ) );
 	}
 
 	/**
