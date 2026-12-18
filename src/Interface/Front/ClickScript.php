@@ -10,7 +10,9 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Front;
 
 use Affibloom\Domain\Analytics\GaSettings;
+use Affibloom\Domain\Settings\Settings;
 use Affibloom\Domain\Settings\SettingsRepository;
+use Affibloom\Infrastructure\WordPress\BoxDetector;
 use Affibloom\Module;
 
 /**
@@ -97,7 +99,7 @@ final class ClickScript implements Module {
 		$site  = $this->settings->get();
 		$count = $site->bool( 'click_tracking' );
 		$ga    = GaSettings::of( $site )->clicks;
-		if ( ( ! $count && ! $ga ) || ! self::tracking_allowed() ) {
+		if ( ! $this->tracking_on( $site ) ) {
 			return;
 		}
 		wp_enqueue_script( self::HANDLE, $this->url . 'assets/front/clicks.js', array(), $this->version, true );
@@ -108,6 +110,38 @@ final class ClickScript implements Module {
 			'ga'    => $ga,
 		);
 		wp_add_inline_script( self::HANDLE, 'window.affibloomClicks = ' . wp_json_encode( $settings ) . ';', 'before' );
+	}
+
+	/**
+	 * Whether a page with this content would load the script, as the `the_content` step and the boxes' enqueue() would
+	 * decide it, without enqueueing or registering anything (Task AG21): a tied link (stamped with its product) or a box in
+	 * the content, or in the post's Elementor data, with tracking on and not in the admin.
+	 *
+	 * @param string $html The content, as readers get it (links stamped, shortcodes not drawn).
+	 * @param int    $post The post; 0 for none.
+	 */
+	public function would_load( string $html, int $post ): bool {
+		if ( is_admin() || ! $this->tracking_on( $this->settings->get() ) ) {
+			return false;
+		}
+		if ( str_contains( $html, 'data-affibloom-id' ) || BoxDetector::holds_box( $html ) ) {
+			return true;
+		}
+		$elementor = $post > 0 ? get_post_meta( $post, '_elementor_data', true ) : '';
+
+		return is_string( $elementor ) && BoxDetector::holds_box( $elementor );
+	}
+
+	/**
+	 * Whether the settings and site code ask for click tracking: Page and Link-Level Tracking or GA Click Tracking is on,
+	 * and `affibloom_event_tracking` does not say no.
+	 *
+	 * @param Settings $site The site's settings.
+	 */
+	private function tracking_on( Settings $site ): bool {
+		$wanted = $site->bool( 'click_tracking' ) || GaSettings::of( $site )->clicks;
+
+		return $wanted && self::tracking_allowed();
 	}
 
 	/**

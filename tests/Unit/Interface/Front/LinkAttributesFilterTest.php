@@ -112,4 +112,29 @@ final class LinkAttributesFilterTest extends TestCase {
 		self::assertStringContainsString( 'rel="noopener"', $html );
 		unset( $shoe );
 	}
+
+	/**
+	 * Task AG21: a link the index ties to a product is printed with the product's rel, New Window and click attributes.
+	 */
+	public function test_a_tied_link_gets_rel_target_and_id(): void {
+		Functions\when( 'get_the_ID' )->justReturn( 5 );
+		Functions\when( 'home_url' )->justReturn( 'https://site.test' );
+		Functions\when( 'wp_has_noncharacters' )->justReturn( false );
+		Functions\when( 'esc_attr' )->alias( 'htmlspecialchars' );
+		Functions\when( 'wp_kses_uri_attributes' )->justReturn( array( 'href', 'src' ) );
+		Functions\when( 'esc_url' )->returnArg();
+		$products = new InMemoryProductRepository();
+		$shoe     = $products->save( Product::draft( 'Shoe', AffiliateUrl::from_string( 'https://www.example.com/shoe' ), Settings::from_array( array() ) ) );
+		$url      = 'https://www.example.com/shoe';
+		$rows     = new InMemoryLinkLocations();
+		$rows->replace_host( 5, array( self::row( 'content', $url, 1, (int) $shoe->id ) ) );
+		$filter = new LinkAttributesFilter( new RenderedLinks( $rows, $products ), new PublicLinks( new InMemorySettingsRepository() ) );
+
+		$html = $filter->content( '<p><a href="' . $url . '" rel="nofollow">Shoe</a></p>' );
+
+		self::assertMatchesRegularExpression( '#<a [^>]*data-affibloom-id="' . $shoe->id . '"#', $html );
+		self::assertStringContainsString( 'data-affibloom-location="1"', $html );
+		self::assertStringContainsString( 'target="_blank"', $html );
+		self::assertMatchesRegularExpression( '#rel="[^"]*noopener[^"]*"#', $html );
+	}
 }

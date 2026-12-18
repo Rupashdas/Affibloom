@@ -78,7 +78,7 @@ final class BoxDetector {
 	 * @param int    $id      The post.
 	 * @param string $content Its content, as the caller already has it.
 	 */
-	private function post_holds_box( int $id, string $content ): bool {
+	public function post_holds_box( int $id, string $content ): bool {
 		if ( self::holds_box( $content ) ) {
 			return true;
 		}

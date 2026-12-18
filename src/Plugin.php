@@ -295,6 +295,7 @@ use Affibloom\Interface\Rest\ProductsExportController;
 use Affibloom\Interface\Rest\LocationPreviewController;
 use Affibloom\Interface\Rest\LocationsController;
 use Affibloom\Interface\Preview\DisplayRenderer;
+use Affibloom\Interface\Preview\PostLinkInspector;
 use Affibloom\Interface\Preview\TablePreview;
 use Affibloom\Interface\Rest\TablesController;
 use Affibloom\Interface\Rest\VariantsController;
@@ -920,24 +921,27 @@ final class Plugin {
 		$catalog = $this->catalog();
 		$data    = $this->amazon_data();
 		// A post's tied links, read once per request for both render-time filters (Tasks 35H, 35J).
-		$rendered   = new RenderedLinks( new TableLinkLocationRepository(), new PostTypeProductRepository() );
-		$cloaked    = $this->cloaked_redirect();
-		$products   = $this->product_service();
-		$variants   = new VariantService( new TableVariantRepository(), new WpSlugTaken( new PostTypeProductRepository() ) );
-		$bulk       = new BulkAddService( $products, new OptionBulkRunRepository(), new WpCronBackgroundJob( BulkAddCron::HOOK ) );
-		$genius     = new GeniusCleanupService( new PostTypeProductRepository(), $products, new WpCronGeniusCleanupSchedule( GeniusCleanupCron::HOOK ) );
-		$per_page   = $this->per_page();
-		$views      = $this->saved_views();
-		$icons      = new IconService( new OptionIconRepository(), new SiteCssIcons() );
-		$choices    = new IconChoices( $icons );
-		$icon_css   = new IconStyles( $icons );
-		$fields     = $this->fields_service();
-		$groups     = $this->group_service();
-		$amazon     = new CredentialsService( new OptionCredentialsRepository(), $catalog, $this->settings_repository() );
-		$search     = new AmazonSearchService( $data, $catalog, $this->settings_repository(), new TransientSearchResults() );
-		$upgrader   = self::upgrader();
-		$click_js   = new ClickScript( plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $this->settings_repository() );
-		$box_assets = new BoxAssets( plugin_dir_path( $this->file ), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $display, $this->settings_repository(), new BoxDetector(), $click_js );
+		$rendered = new RenderedLinks( new TableLinkLocationRepository(), new PostTypeProductRepository() );
+		$cloaked  = $this->cloaked_redirect();
+		// The same two steps run on the page and in the inspect-post-links ability (Task AG21).
+		$link_filter    = new LinkAttributesFilter( $rendered, $this->public_links() );
+		$sitestripe_fil = new DisplayRenderFilter( $rendered, $this->settings_repository() );
+		$products       = $this->product_service();
+		$variants       = new VariantService( new TableVariantRepository(), new WpSlugTaken( new PostTypeProductRepository() ) );
+		$bulk           = new BulkAddService( $products, new OptionBulkRunRepository(), new WpCronBackgroundJob( BulkAddCron::HOOK ) );
+		$genius         = new GeniusCleanupService( new PostTypeProductRepository(), $products, new WpCronGeniusCleanupSchedule( GeniusCleanupCron::HOOK ) );
+		$per_page       = $this->per_page();
+		$views          = $this->saved_views();
+		$icons          = new IconService( new OptionIconRepository(), new SiteCssIcons() );
+		$choices        = new IconChoices( $icons );
+		$icon_css       = new IconStyles( $icons );
+		$fields         = $this->fields_service();
+		$groups         = $this->group_service();
+		$amazon         = new CredentialsService( new OptionCredentialsRepository(), $catalog, $this->settings_repository() );
+		$search         = new AmazonSearchService( $data, $catalog, $this->settings_repository(), new TransientSearchResults() );
+		$upgrader       = self::upgrader();
+		$click_js       = new ClickScript( plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $this->settings_repository() );
+		$box_assets     = new BoxAssets( plugin_dir_path( $this->file ), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $display, $this->settings_repository(), new BoxDetector(), $click_js );
 		// The display modal's assets: the block editor's, the Classic editor's and Elementor's (ED2) share them.
 		$editor_assets = new EditorAssets( plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, $this->template(), $box_assets, $choices->listing( ... ) );
 
@@ -1010,8 +1014,8 @@ final class Plugin {
 			new RevisionLimit( $this->settings_repository() ),
 			new KadenceFaqSchema(),
 			$cloaked,
-			new LinkAttributesFilter( $rendered, $this->public_links() ),
-			new DisplayRenderFilter( $rendered, $this->settings_repository() ),
+			$link_filter,
+			$sitestripe_fil,
 			new SchemaMarkup( new RepointResolver( new PostTypeProductRepository() ), new PostTypeProductRepository(), new TableAmazonProductRepository(), $this->settings_repository(), $box_builder, $editor_schema ),
 			// F37 R31-R35 (Task TL6): Affibloom's capabilities for the roles the Permissions setting allows.
 			new PermissionCaps( $this->settings_repository() ),
@@ -1044,7 +1048,7 @@ final class Plugin {
 			),
 			// Phase A (Task AG2): Affibloom's abilities for AI agents, behind the agent switch.
 			new AbilitiesModule(
-				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time(), static fn(): PostsUsingAffibloom => $posts_using, fn(): NetworkDetection => $this->network_detection(), fn(): CloakTargetPreview => $this->cloak_target_preview() ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
+				new AbilityCatalog( array( new SystemAbilities( fn() => $this->system_status() ), new GroupAbilities( static fn() => $groups ), new FieldAbilities( static fn() => $fields ), new ProductAbilities( fn(): ProductLookup => $this->product_lookup(), fn(): ProductView => $this->product_view(), static fn(): int => time(), fn(): LocationService => $this->location_service(), static fn(): BulkAddService => $bulk, static fn(): ProductPreviewBuilder => $ability_preview, fn(): DashboardQuery => $this->dashboard_query() ), new ReportAbilities( fn(): DashboardQuery => $this->dashboard_query(), static fn(): int => time(), fn(): ClickReport => $this->click_report(), static fn(): ImportedClicks => new TableClickStore(), fn(): SavedViewService => $this->saved_views(), fn(): JobBoard => $this->job_board(), fn(): IssueLinksExport => $this->issue_links_export(), fn(): ContentExport => $this->content_export(), fn(): CsvBuilder => $this->csv_builder() ), new TableAbilities( fn(): TableData => $this->table_data(), static fn(): TablePreview => $table_preview ), new ContentAbilities( static fn(): LocationPreviewBuilder => $location_preview, fn(): OpportunityQueryBuilder => new OpportunityQueryBuilder( $this->opportunity_service() ), static fn(): int => time(), static fn(): PostsUsingAffibloom => $posts_using, fn(): NetworkDetection => $this->network_detection(), fn(): CloakTargetPreview => $this->cloak_target_preview(), static fn(): PostLinkInspector => new PostLinkInspector( $link_filter, $sitestripe_fil, $click_js, new BoxDetector(), $public_links ) ), new DisplayAbilities( fn(): ShortcodeCodec => $this->shortcode_codec(), static fn(): DisplayRenderer => $display_renderer, static fn(): EditorSchema => $editor_schema, static fn(): DateTimeImmutable => new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) ) ) ),
 				new AbilityRunner(
 					new OptionAgentSwitch(),
 					new AgentLog(

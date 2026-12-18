@@ -251,7 +251,7 @@ final class PostAndNetworkAbilitiesTest extends TestCase {
 	public function test_the_services_are_built_only_when_called(): void {
 		$abilities = ( new ContentAbilities( static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ), static fn(): int => 0, static fn() => throw new LogicException( 'not built' ), static fn() => throw new LogicException( 'not built' ) ) )->abilities();
 
-		$this->assertCount( 5, $abilities );
+		$this->assertCount( 6, $abilities );
 		$this->assertSame( array( 'affibloom/list-posts-using-affibloom', 'affibloom/detect-affiliate-network' ), array( $abilities[2]->name, $abilities[3]->name ) );
 	}
 }

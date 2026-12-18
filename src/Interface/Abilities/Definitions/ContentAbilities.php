@@ -26,11 +26,12 @@ use Affibloom\Interface\Abilities\Toolset;
 use Affibloom\Interface\HostAccess;
 use Affibloom\Interface\Preview\HostNotReadable;
 use Affibloom\Interface\Preview\LocationPreviewBuilder;
+use Affibloom\Interface\Preview\PostLinkInspector;
 use Closure;
 
 /**
- * Reading Affibloom in the content (Phase A design 5.6; Tasks AG13, AG17, AG19, AG20): a link in its paragraph, or a display, as the
- * Locations tab previews it, the lists of the Opportunities screen, the posts that use Affibloom, a link's network, and where a cloaked link goes.
+ * Reading Affibloom in the content (Phase A design 5.6; Tasks AG13, AG17, AG19, AG20, AG21): a link in its paragraph, or a display, as the
+ * Locations tab previews it, the lists of the Opportunities screen, the posts that use Affibloom, a link's network, where a cloaked link goes, and a post's links as readers get them.
  */
 final class ContentAbilities implements AbilityDefinitions {
 
@@ -43,8 +44,9 @@ final class ContentAbilities implements AbilityDefinitions {
 	 * @param Closure(): PostsUsingAffibloom     $posts         Builds the list of posts that use Affibloom when an ability runs.
 	 * @param Closure(): NetworkDetection        $detection     Builds the network detection when an ability runs.
 	 * @param Closure(): CloakTargetPreview|null $cloak         Builds the cloaked-link answer when an ability runs.
+	 * @param Closure(): PostLinkInspector|null  $inspector     Builds the post-link inspector when an ability runs.
 	 */
-	public function __construct( private Closure $preview, private Closure $opportunities, private Closure $now, private Closure $posts, private Closure $detection, private ?Closure $cloak = null ) {}
+	public function __construct( private Closure $preview, private Closure $opportunities, private Closure $now, private Closure $posts, private Closure $detection, private ?Closure $cloak = null, private ?Closure $inspector = null ) {}
 
 	/**
 	 * The abilities.
@@ -52,7 +54,7 @@ final class ContentAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->preview_location(), $this->list_opportunities(), $this->list_posts_using_affibloom(), $this->detect_affiliate_network(), $this->resolve_cloaked_link() );
+		return array( $this->preview_location(), $this->list_opportunities(), $this->list_posts_using_affibloom(), $this->detect_affiliate_network(), $this->resolve_cloaked_link(), $this->inspect_post_links() );
 	}
 
 	/**
@@ -426,6 +428,104 @@ final class ContentAbilities implements AbilityDefinitions {
 			}
 		);
 	}
+
+	/**
+	 * The inspect-post-links ability.
+	 */
+	private function inspect_post_links(): Ability {
+		$text = array( 'type' => 'string' );
+		$int  = array( 'type' => 'integer' );
+		$bool = array( 'type' => 'boolean' );
+
+		return new Ability(
+			'affibloom/inspect-post-links',
+			__( 'Inspect a post\'s links as readers get them', 'affibloom' ),
+			__( 'Runs the two steps Affibloom applies to a post\'s content for readers over its stored content, without drawing the page: each link\'s href, rel and target as printed, the product it is tied to (0 for none), original_url (the address the post stores when readers get another one, else empty) and whether it is a cloaked address; the SiteStripe embeds converted (from the stored src, to the shortcode or image address a reader gets, when the SiteStripe scan setting is on); whether the box stylesheet (box_css) and the click script (click_script) would load. It does not run other plugins\' content filters or expand shortcodes and blocks, so links inside them are not listed. It enqueues, counts, logs and writes nothing. At most 500 links and 500 conversions are answered: total_links is the full count and truncated says when the lists were cut. A draft, private or password-protected post can be inspected by someone who may edit it; a post you may not edit is refused (403) and an unknown post is a 404. Read-only.', 'affibloom' ),
+			Category::Content,
+			Toolset::Main,
+			Annotations::read(),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'post' => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'The post, by id.', 'affibloom' ),
+					),
+				),
+				'required'             => array( 'post' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'links'        => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'href'         => $text,
+								'rel'          => $text,
+								'target'       => $text,
+								'product'      => $int,
+								'original_url' => $text,
+								'cloaked'      => $bool,
+							),
+							'required'   => array( 'href', 'rel', 'target', 'product', 'original_url', 'cloaked' ),
+						),
+					),
+					'sitestripe'   => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'from' => $text,
+								'to'   => $text,
+							),
+							'required'   => array( 'from', 'to' ),
+						),
+					),
+					'box_css'      => $bool,
+					'click_script' => $bool,
+					'total_links'  => $int,
+					'truncated'    => $bool,
+				),
+				'required'   => array( 'links', 'sitestripe', 'box_css', 'click_script', 'total_links', 'truncated' ),
+			),
+			Permissions::products(),
+			function ( array $input ): array {
+				return $this->inspected( (int) ( $input['post'] ?? 0 ) );
+			},
+			array( 'ext:Api::original_link', 'ext:Api::link_ties' )
+		);
+	}
+
+	// phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing -- the Errors factories build the AbilityFailure the tag names.
+	/**
+	 * What inspect-post-links answers. The products check has already passed, so a missing post is a 404 only to someone who
+	 * manages products; whoever may not edit the post is refused before anything is read from it.
+	 *
+	 * @param int $id The post.
+	 * @return array<string, mixed>
+	 * @throws AbilityFailure When the post does not exist (404) or the user may not edit it (403).
+	 */
+	private function inspected( int $id ): array {
+		$post = $id > 0 ? get_post( $id ) : null;
+		if ( ! is_object( $post ) ) {
+			throw Errors::not_found( 'affibloom_not_found', __( 'This post does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		}
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			throw Errors::forbidden( __( 'You cannot edit this post.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		}
+		if ( null === $this->inspector ) {
+			throw Errors::invalid_input( __( 'Post links are not available.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		}
+
+		return ( $this->inspector )()->inspect( $id );
+	}
+
+	// phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
 
 	// phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.Missing -- the Errors factories build the AbilityFailure the tag names.
 	/**

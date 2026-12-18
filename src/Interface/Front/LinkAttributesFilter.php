@@ -96,7 +96,7 @@ final class LinkAttributesFilter implements Module {
 	 * @param int    $host_id The post it belongs to, 0 for none.
 	 * @param string $source  Where in the post it is stored.
 	 */
-	private function printed( string $html, int $host_id, string $source ): string {
+	public function printed( string $html, int $host_id, string $source = 'content' ): string {
 		if ( false === stripos( $html, '<a' ) ) {
 			return $html;
 		}

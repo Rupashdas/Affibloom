@@ -14,6 +14,7 @@ use Affibloom\Domain\LinkIndex\LocationKey;
 use Affibloom\Domain\LinkIndex\SiteStripe;
 use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Module;
+use Closure;
 use WP_HTML_Tag_Processor;
 
 /**
@@ -49,10 +50,22 @@ final class DisplayRenderFilter implements Module {
 	 * @return mixed
 	 */
 	public function content( mixed $html ): mixed {
-		if ( ! is_string( $html ) || ! str_contains( $html, 'amazon-adsystem.com' ) || ! $this->settings->get()->bool( 'scan_sitestripe_in_post_content' ) ) {
+		return is_string( $html ) ? $this->drawn( $html, (int) get_the_ID(), static fn( string $text ): string => do_shortcode( $text ) ) : $html;
+	}
+
+	/**
+	 * The HTML with its tied SiteStripe embeds converted. The front end passes `do_shortcode` as the drawer; an inspection
+	 * passes one that leaves the text alone and reads `$changes`, so nothing is drawn, counted or logged (Task AG21).
+	 *
+	 * @param string                                $html    The content.
+	 * @param int                                   $host    The post the content belongs to.
+	 * @param Closure(string): string               $draw    Turns an iframe's shortcode text into what replaces it.
+	 * @param list<array{from: string, to: string}> $changes Filled with each embed converted: its `src`, and the shortcode text or image address it becomes.
+	 */
+	public function drawn( string $html, int $host, Closure $draw, array &$changes = array() ): string {
+		if ( ! str_contains( $html, 'amazon-adsystem.com' ) || ! $this->settings->get()->bool( 'scan_sitestripe_in_post_content' ) ) {
 			return $html;
 		}
-		$host = (int) get_the_ID();
 		$tied = $host > 0 ? $this->links->for_host( $host ) : array();
 		if ( array() === $tied ) {
 			return $html;
@@ -61,7 +74,7 @@ final class DisplayRenderFilter implements Module {
 		$seen = array();
 		$done = preg_replace_callback(
 			'#<iframe\b[^>]*>.*?</iframe>|<img\b[^>]*>#is',
-			static function ( array $found ) use ( $tied, $host, &$seen ): string {
+			static function ( array $found ) use ( $tied, $host, $draw, &$seen, &$changes ): string {
 				$tags = new WP_HTML_Tag_Processor( $found[0] );
 				$tags->next_tag();
 				$src = trim( (string) $tags->get_attribute( 'src' ) );
@@ -75,11 +88,21 @@ final class DisplayRenderFilter implements Module {
 					return $found[0];
 				}
 				if ( 'IFRAME' === $tags->get_tag() ) {
-					return do_shortcode( sprintf( '[affibloom id="%d" sitestripe="true"]', (int) $product->id ) );
+					$text      = sprintf( '[affibloom id="%d" sitestripe="true"]', (int) $product->id );
+					$changes[] = array(
+						'from' => $src,
+						'to'   => $text,
+					);
+
+					return $draw( $text );
 				}
 				if ( '' === $product->image_url ) {
 					return $found[0];
 				}
+				$changes[] = array(
+					'from' => $src,
+					'to'   => $product->image_url,
+				);
 				$tags->set_attribute( 'src', $product->image_url );
 
 				return $tags->get_updated_html();
