@@ -14,7 +14,7 @@ use Affibloom\Domain\Variant\SlugTaken;
 use Affibloom\Domain\Variant\VariantKind;
 
 /**
- * F27 R15, D7 against the stores: the variants table, posts and pages (published or drafts, as Lasso's check), and
+ * F27 R15, D7 against the stores: the variants table, posts of any status in any public post type, WordPress's own paths, and
  * products' slugs and old slugs (`_affibloom_old_slugs`, F24 N1), the saved product left out.
  */
 final class WpSlugTaken implements SlugTaken {
@@ -42,22 +42,76 @@ final class WpSlugTaken implements SlugTaken {
 	}
 
 	/**
-	 * Whether a post or a page, published or a draft, has this slug.
+	 * Whether WordPress already answers at this slug: a post of any status (published, scheduled, draft, pending,
+	 * private, attachment) in any public post type, a feed name, the REST prefix, one of WordPress's own bases, or a file
+	 * or folder in the site's root. Trashed posts and auto-drafts answer nothing. The reserved words are
+	 * VariantRules::is_reserved's.
 	 *
 	 * @param string $key The key.
 	 */
 	public function by_post( string $key ): bool {
-		return array() !== get_posts(
-			array(
-				'post_type'        => array( 'post', 'page' ),
-				'post_status'      => array( 'publish', 'draft' ),
-				'name'             => $key,
-				'fields'           => 'ids',
-				'posts_per_page'   => 1,
-				'no_found_rows'    => true,
-				'suppress_filters' => true, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.SuppressFilters_suppress_filters -- the store as it is: a filter that hides a post would let two addresses answer as one.
-			)
-		);
+		global $wpdb, $wp_rewrite;
+
+		$objects = get_post_types( array( 'public' => true ), 'objects' );
+		unset( $objects[ ProductPostType::NAME ] );
+		$types = array_map( 'strval', array_keys( $objects ) );
+
+		$is_dots = '' === trim( $key, '.' );
+		$base    = is_object( $wp_rewrite ) ? (string) ( $wp_rewrite->pagination_base ?? '' ) : '';
+		if ( '' !== $base && 1 === preg_match( '/^' . preg_quote( $base, '/' ) . '\d+$/', $key ) ) {
+			return true; // A page number, as the site's pagination base names it (VariantRules leaves it, being free of settings).
+		}
+		if ( in_array( $key, $this->wordpress_paths( $wp_rewrite, $objects ), true ) || ( ! $is_dots && false === strpbrk( $key, '/\\' ) && defined( 'ABSPATH' ) && file_exists( ABSPATH . $key ) ) ) {
+			return true;
+		}
+
+		if ( array() === $types ) {
+			return false;
+		}
+		$statuses = array( 'publish', 'future', 'draft', 'pending', 'private', 'inherit' );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.UnsupportedPlaceholder, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- the store as it is, so a filter that hides a post cannot let two addresses answer as one; the IN lists are only placeholders.
+		return null !== $wpdb->get_var( $wpdb->prepare( 'SELECT ID FROM %i WHERE post_name = %s AND post_status IN (' . implode( ',', array_fill( 0, count( $statuses ), '%s' ) ) . ') AND post_type IN (' . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ') LIMIT 1', $wpdb->posts, $key, ...$statuses, ...$types ) );
+	}
+
+	/**
+	 * The paths this site's rewrite settings answer at before any post.
+	 *
+	 * @param mixed                    $rewrite WordPress's rewrite object.
+	 * @param array<int|string, mixed> $types   The public post types as objects.
+	 * @return list<string>
+	 */
+	private function wordpress_paths( mixed $rewrite, array $types ): array {
+		$paths = array( rest_get_url_prefix() );
+		if ( is_object( $rewrite ) ) {
+			$paths = array_merge( $paths, (array) ( $rewrite->feeds ?? array() ) );
+			foreach ( array( 'author_base', 'search_base', 'comments_base', 'pagination_base', 'comments_pagination_base', 'category_base', 'tag_base' ) as $base ) {
+				$paths[] = $rewrite->$base ?? '';
+			}
+		}
+		foreach ( $types as $type ) {
+			$paths[] = $this->archive_slug( $type );
+		}
+
+		return array_values( array_filter( array_map( 'strval', $paths ), static fn( string $path ): bool => '' !== $path ) );
+	}
+
+	/**
+	 * Where a post type's archive answers: its rewrite slug (or its name) when `has_archive` is true, `has_archive` itself
+	 * when it is a string, nothing for a type without an archive.
+	 *
+	 * @param mixed $type The post type object.
+	 */
+	private function archive_slug( mixed $type ): string {
+		$archive = is_object( $type ) ? ( $type->has_archive ?? false ) : false;
+		if ( true === $archive ) {
+			$rewrite = $type->rewrite ?? false;
+			$slug    = is_array( $rewrite ) ? ( $rewrite['slug'] ?? '' ) : '';
+
+			return '' !== (string) $slug ? (string) $slug : (string) ( $type->name ?? '' );
+		}
+
+		return is_string( $archive ) ? $archive : '';
 	}
 
 	/**

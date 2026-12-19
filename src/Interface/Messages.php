@@ -76,7 +76,8 @@ final class Messages {
 			'variant_key_too_long'      => __( 'Permalink and Tracking ID can be at most 191 characters.', 'affibloom' ),
 			'variant_key_own_slug'      => __( 'Variant permalink cannot match this link’s primary permalink.', 'affibloom' ),
 			'variant_key_other_variant' => __( 'That permalink is already used by another link’s variant.', 'affibloom' ),
-			'variant_key_post'          => __( 'That slug is already used by another page or link.', 'affibloom' ),
+			'variant_key_reserved'      => __( 'WordPress already uses that word for its own addresses. Choose another permalink.', 'affibloom' ),
+			'variant_key_post'          => __( 'That slug is already used by another page, post or link, or by a WordPress address.', 'affibloom' ),
 			'variant_key_product'       => __( 'That slug is already a product\'s link.', 'affibloom' ),
 			default       => __( 'This value is not valid.', 'affibloom' ),
 		};
