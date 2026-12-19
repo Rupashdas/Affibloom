@@ -4,7 +4,7 @@ Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1.4
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.0.13
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,7 @@ Affibloom keeps your affiliate products in one library and draws them in your po
 * **Where used:** a link index of every post that uses a product, and the opportunities to monetize links you already have.
 * **Amazon:** your tracking ID in every Amazon link, automatic products for Amazon links in your content, and product data, prices and stock through the Amazon Creators API (credentials from your Associates account).
 * **Cloaked links** on your own domain, groups, URL variants, saved Dashboard views and a Ctrl+Shift+L product search.
+* **AI agents:** 106 abilities let an AI assistant manage Affibloom through any MCP connector that supports the WordPress Abilities API, within the permissions of the user it signs in as.
 
 No account is needed. Affibloom itself has no cloud: nothing is sent to its author, and the services below are only the ones you ask for.
 
@@ -148,7 +149,7 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 
 = Can AI agents manage Affibloom? =
 
-Yes. Affibloom registers its operations with the WordPress Abilities API, so any AI assistant connected through an MCP connector that supports that API can read and change your products, groups, fields, tables, settings and links. An assistant signs in as one of your users and can do only what that user is allowed to do; the Settings → General → Permissions setting applies to it as it does to people. Affibloom adds no external service and no switch of its own, and sends nothing anywhere new. Changes that delete or replace something need an explicit confirmation from the agent: for a change that cannot be undone, the agent must name what will change, say it cannot be undone and wait for your answer, because your request alone is not agreement (a clear request is enough for a change that can be undone, such as moving a product to the trash). The agent sends that confirmation itself, so it is not proof that you approved; for a guaranteed check, use your connector's approval step or your AI app's tool permissions. Every agent call that reaches Affibloom (run, refused or failed) is written to the AI Agents log.
+Yes. Affibloom registers 106 abilities (39 that read, 67 that change) with the WordPress Abilities API, so any AI assistant connected through an MCP connector that supports that API can read and change your products, groups, fields, tables, settings and links. An assistant signs in as one of your users and can do only what that user is allowed to do; the Settings → General → Permissions setting applies to it as it does to people. Affibloom adds no external service and no switch of its own, and sends nothing anywhere new. Changes that delete or replace something need an explicit confirmation from the agent: for a change that cannot be undone, the agent must name what will change, say it cannot be undone and wait for your answer, because your request alone is not agreement (a clear request is enough for a change that can be undone, such as moving a product to the trash). The agent sends that confirmation itself, so it is not proof that you approved; for a guaranteed check, use your connector's approval step or your AI app's tool permissions. Every agent call that reaches Affibloom (run, refused or failed) is written to the AI Agents log.
 
 If your permalinks are set to Plain, give your AI client the connector's `?rest_route=` address, because `/wp-json/` addresses do not work there. For example, use `https://your-site/?rest_route=/mcp/mcp-adapter-default-server` for the MCP Adapter, or `https://your-site/?rest_route=/easy-mcp-ai/v1/mcp` for Easy MCP AI.
 
@@ -161,6 +162,15 @@ If your permalinks are set to Plain, give your AI client the connector's `?rest_
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.1.0 =
+* AI agents: AI assistants can now use Affibloom through any MCP connector that supports the WordPress Abilities API, such as the MCP Adapter or Easy MCP AI. 106 abilities (39 that read, 67 that change) cover products, groups, fields, comparison tables, displays, settings, links, Amazon, opportunities, migration and the system tools. Each one checks the permissions of the user the assistant signs in as, and every call is written to the AI Agents log.
+* Fixed: since 1.0.13, links in product boxes had lost their address, boxes had lost their buttons, List displays stopped with an error, and comparison table cells were empty. All four are back.
+* A URL variant's key can no longer take an address WordPress already answers at: a feed, `wp-json`, a file such as `robots.txt`, a page or post of any status, a post type's archive, or one of WordPress's reserved words. A key saved earlier that now clashes is refused the next time that product's variants are saved, and the message names it.
+* The Fields screen refuses to delete a field that a comparison table shows, and names the tables, instead of quietly dropping that column.
+* Automatic products for detected links: a link that keeps failing no longer holds back newer ones. It is tried again after a pause that grows to at most a week, every link gets its turn, and two runs can no longer hold the same lock at once.
+* For AI agents, a change that cannot be undone now needs your answer, not just your request: the agent must name what will change, say it cannot be undone and wait. A change that can be undone, such as moving a product to the trash, only needs a clear request. The agent sends that confirmation itself, so for a guaranteed check use your connector's approval step or your AI app's tool permissions.
+* `confirm` and `dry_run` are read the way WordPress 7.2 reads true and false (`true`, `false`, `1`, `0`, as text or numbers) on every supported WordPress version. Anything else is refused.
 
 = 1.0.13 =
 * Every database query in the link-opportunity screens is now one prepared statement: the table and column names go through `%i`, and the search, filters and sort through placeholders, so no value is ever written into SQL.

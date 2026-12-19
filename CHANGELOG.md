@@ -4,6 +4,43 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
+### AI agents
+
+AI assistants can now use Affibloom through any MCP connector that supports the WordPress Abilities API, such as the
+MCP Adapter or Easy MCP AI. Affibloom registers 106 abilities: 39 that read and 67 that change products, groups,
+fields, comparison tables, displays, settings, links, Amazon data, opportunities, migration data and the system tools.
+Each ability checks the permissions of the user the assistant signs in as, has its own input and output schema, and
+writes every call (run, refused or failed) to the AI Agents log. Affibloom adds no external service and no switch of
+its own; the connector decides who may connect.
+
+A change that cannot be undone needs the user's answer, not just their request: the agent must name what will change,
+say it cannot be undone and wait. A change that can be undone, such as moving a product to the trash, only needs a
+clear request. `confirm` is sent by the agent, so it is not proof that a person approved; for a guaranteed check, use
+the connector's approval step or the AI app's own tool permissions. `confirm` and `dry_run` are read the way WordPress
+7.2 reads true and false (`true`, `false`, `1`, `0`, as text or numbers) on every supported WordPress version, and
+anything else is refused.
+
+### Front end: links, buttons, lists and table cells are back
+
+Giving template variables the plugin prefix in 1.0.13 renamed what the callers set but not what four shared files
+read. Links in product boxes lost their `href`, `rel` and `target`, boxes lost their buttons, List displays stopped
+with an error, and comparison table cells came out empty. The four files now read the prefixed names.
+
+### Fixes
+
+- A URL variant's key can no longer take an address WordPress already answers at: a feed, `wp-json`, a file such as
+  `robots.txt`, a page or post of any status, a post type's archive, or one of WordPress's reserved words. The
+  Variants screen, REST, the Extension API and the abilities share the rule. A key saved earlier that now clashes is
+  refused on the next save of that product's variants, and the message names it.
+- The Fields screen and REST refuse to delete a field that a comparison table shows (409 `affibloom_field_in_table`),
+  naming the tables, instead of dropping that column without a word.
+- Automatic products for detected links: a link that keeps failing is tried again after a pause that grows from an
+  hour to at most a week, and a rotating starting point gives every link its turn, so failing links no longer hold
+  back newer ones. A run renews its lock between links, and a lock is released or renewed only by the run that holds
+  it.
+
 ## [1.0.13] - 2026-12-14
 
 ### Template variables carry the prefix
