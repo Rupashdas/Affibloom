@@ -39,8 +39,16 @@ final class ProductBoxBlock implements Module {
 	/** The block's name. */
 	public const NAME = 'affibloom/product-box';
 
-	/** The shortcode that carries a drawn box past wptexturize (Task 29A). */
+	/** The shortcode that holds a drawn box's place past wptexturize (Task 29A). */
 	public const RAW = 'affibloom_box_html';
+
+	/**
+	 * The boxes drawn in this request that wait for their place in the content, by number. The shortcode answers only
+	 * with one of these, which Affibloom's own templates escaped as they printed it; it never returns text from a post.
+	 *
+	 * @var array<int, string>
+	 */
+	private static array $drawn = array();
 
 	/**
 	 * Builds the block.
@@ -79,19 +87,19 @@ final class ProductBoxBlock implements Module {
 	}
 
 	/**
-	 * The drawn box, back from its wrapper as it was drawn (Task 29A).
+	 * The drawn box whose place this is, as it was drawn (Task 29A); '' for a number no box of this request has, so the
+	 * shortcode typed into a post prints nothing.
 	 *
-	 * @param mixed $attributes Unused.
-	 * @param mixed $content    The box's HTML.
+	 * @param mixed $attributes The shortcode's attributes: `box`, the box's number.
 	 */
-	public static function raw( mixed $attributes, mixed $content = '' ): string {
-		unset( $attributes );
+	public static function raw( mixed $attributes ): string {
+		$box = is_array( $attributes ) && is_numeric( $attributes['box'] ?? null ) ? (int) $attributes['box'] : 0;
 
-		return is_string( $content ) ? $content : '';
+		return self::$drawn[ $box ] ?? '';
 	}
 
 	/**
-	 * The wrapper's content is left as drawn by wptexturize, as a shortcode's output is.
+	 * The placeholder is left alone by wptexturize.
 	 *
 	 * @param mixed $shortcodes The shortcodes wptexturize skips.
 	 * @return list<string>|mixed
@@ -105,7 +113,7 @@ final class ProductBoxBlock implements Module {
 	 */
 	public function register_block(): void {
 		register_block_type( $this->block_dir, array( 'render_callback' => array( $this, 'render' ) ) );
-		// What carries a drawn box past wptexturize (Task 29A).
+		// What holds a drawn box's place past wptexturize (Task 29A).
 		add_shortcode( self::RAW, array( self::class, 'raw' ) );
 		add_filter( 'no_texturize_shortcodes', array( self::class, 'untextured' ) );
 	}
@@ -122,8 +130,8 @@ final class ProductBoxBlock implements Module {
 	/**
 	 * A drawn box as the content should carry it. Lasso's block drew its box through its shortcode, after WordPress's
 	 * wptexturize (the_content 10), so its quotes and dashes stayed as typed; a block draws at do_blocks (9), before it.
-	 * Inside the_content, with do_shortcode (11) still to come, the box goes through a shortcode wptexturize skips and
-	 * do_shortcode unwraps (Task 29A); anywhere else (the editor's preview, REST) it is returned as drawn.
+	 * Inside the_content, with do_shortcode (11) still to come, the box is kept here and a numbered shortcode holds its
+	 * place until do_shortcode puts it back (Task 29A); anywhere else (the editor's preview, REST) it is returned as drawn.
 	 *
 	 * @param string $html The drawn box.
 	 */
@@ -132,7 +140,10 @@ final class ProductBoxBlock implements Module {
 			return $html;
 		}
 
-		return '[' . self::RAW . ']' . $html . '[/' . self::RAW . ']';
+		$box                 = count( self::$drawn ) + 1;
+		self::$drawn[ $box ] = $html;
+
+		return '[' . self::RAW . ' box="' . $box . '"]';
 	}
 
 	/**

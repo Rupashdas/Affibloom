@@ -47,6 +47,7 @@ final class LinkAttributesFilterTest extends TestCase {
 		Functions\when( 'esc_attr' )->alias( 'htmlspecialchars' );
 		Functions\when( 'wp_kses_uri_attributes' )->justReturn( array( 'href', 'src' ) );
 		Functions\when( 'esc_url' )->returnArg();
+		Functions\when( 'esc_url_raw' )->returnArg();
 		$products = new InMemoryProductRepository();
 		$shoe     = $products->save( Product::draft( 'Shoe', AffiliateUrl::from_string( 'https://www.example.com/shoe' ), Settings::from_array( array() ) ) );
 		$url      = 'https://old.example/shoe';
@@ -73,6 +74,7 @@ final class LinkAttributesFilterTest extends TestCase {
 		Functions\when( 'esc_attr' )->alias( 'htmlspecialchars' );
 		Functions\when( 'wp_kses_uri_attributes' )->justReturn( array( 'href', 'src' ) );
 		Functions\when( 'esc_url' )->returnArg();
+		Functions\when( 'esc_url_raw' )->returnArg();
 		$products = new InMemoryProductRepository();
 		$shoe     = $products->save( Product::draft( 'Shoe', AffiliateUrl::from_string( 'https://www.example.com/shoe' ), Settings::from_array( array() ) ) );
 		$url      = 'https://old.example/shoe';
@@ -97,6 +99,7 @@ final class LinkAttributesFilterTest extends TestCase {
 		Functions\when( 'esc_attr' )->alias( 'htmlspecialchars' );
 		Functions\when( 'wp_kses_uri_attributes' )->justReturn( array( 'href', 'src' ) );
 		Functions\when( 'esc_url' )->returnArg();
+		Functions\when( 'esc_url_raw' )->returnArg();
 		$products = new InMemoryProductRepository();
 		$shoe     = $products->save( Product::draft( 'Shoe', AffiliateUrl::from_string( 'https://www.example.com/shoe' ), Settings::from_array( array() ) ) );
 		$cloaked  = 'https://site.test/go/shoe/';
@@ -123,6 +126,7 @@ final class LinkAttributesFilterTest extends TestCase {
 		Functions\when( 'esc_attr' )->alias( 'htmlspecialchars' );
 		Functions\when( 'wp_kses_uri_attributes' )->justReturn( array( 'href', 'src' ) );
 		Functions\when( 'esc_url' )->returnArg();
+		Functions\when( 'esc_url_raw' )->returnArg();
 		$products = new InMemoryProductRepository();
 		$shoe     = $products->save( Product::draft( 'Shoe', AffiliateUrl::from_string( 'https://www.example.com/shoe' ), Settings::from_array( array() ) ) );
 		$url      = 'https://www.example.com/shoe';
@@ -136,5 +140,27 @@ final class LinkAttributesFilterTest extends TestCase {
 		self::assertStringContainsString( 'data-affibloom-location="1"', $html );
 		self::assertStringContainsString( 'target="_blank"', $html );
 		self::assertMatchesRegularExpression( '#rel="[^"]*noopener[^"]*"#', $html );
+	}
+
+	/**
+	 * 1.1.1: an address WordPress's protocol check empties is never printed; the link keeps the one it was written with.
+	 */
+	public function test_an_address_with_a_protocol_not_allowed_is_never_printed(): void {
+		Functions\when( 'get_the_ID' )->justReturn( 5 );
+		Functions\when( 'home_url' )->justReturn( 'https://site.test' );
+		Functions\when( 'wp_has_noncharacters' )->justReturn( false );
+		Functions\when( 'esc_attr' )->alias( 'htmlspecialchars' );
+		Functions\when( 'wp_kses_uri_attributes' )->justReturn( array( 'href', 'src' ) );
+		Functions\when( 'esc_url' )->returnArg();
+		Functions\expect( 'esc_url_raw' )->once()->andReturn( '' );
+		$products = new InMemoryProductRepository();
+		$shoe     = $products->save( Product::draft( 'Shoe', AffiliateUrl::from_string( 'https://www.example.com/new' ), Settings::from_array( array() ) ) );
+		$rows     = new InMemoryLinkLocations();
+		$rows->replace_host( 5, array( self::row( 'content', 'https://www.example.com/shoe', 1, (int) $shoe->id ) ) );
+
+		$html = ( new LinkAttributesFilter( new RenderedLinks( $rows, $products ), new PublicLinks( new InMemorySettingsRepository() ) ) )->content( '<a href="https://www.example.com/shoe">Shoe</a>' );
+
+		self::assertStringContainsString( 'href="https://www.example.com/shoe"', $html );
+		self::assertStringContainsString( 'data-affibloom-id="' . $shoe->id . '"', $html );
 	}
 }

@@ -73,13 +73,43 @@ test.describe( 'C3 Google Analytics click events', () => {
 		await page.goto( newPostWith( boxBlock( id ) ) );
 		await expect( page.locator( '.affibloom-box' ) ).toBeVisible(); // Affibloom is on the page
 		// Affibloom's own tag: the site's theme and other plugins print theirs.
-		await expect( page.locator( 'script#affibloom-gtag-js, script#affibloom-gtag-js-before' ) ).toHaveCount( 0 );
+		await expect( page.locator( 'script#affibloom-gtag-js, script#affibloom-analytics-js' ) ).toHaveCount( 0 );
 	} );
 
-	test( 'AC10 with Click Tracking on and IDs, gtag.js loads for the first ID and every ID is configured', async ( { page } ) => {
+	/** Plays the WP Consent API with a banner that asks first; `answer` is the visitor's earlier answer, '' for none. */
+	const consentApi = ( page: Page, answer: string ) =>
+		page.addInitScript( ( given ) => {
+			const w = window as unknown as { wp_consent_type: string; consent: string; wp_has_consent: ( category: string ) => boolean };
+			w.wp_consent_type = 'optin';
+			w.consent = given;
+			w.wp_has_consent = ( category ) => 'statistics' === category && 'allow' === w.consent;
+		}, answer );
+	const answer = ( page: Page, value: string ) =>
+		page.evaluate( ( given ) => {
+			( window as unknown as { consent: string } ).consent = given;
+			document.dispatchEvent( new CustomEvent( 'wp_listen_for_consent_change', { detail: { statistics: given } } ) );
+		}, value );
+
+	test( 'AC10 gtag.js loads only after the visitor agrees, for the first ID, and every ID is configured', async ( { page } ) => {
 		setSettings( { ga_tracking_id: 'G-FIRST1, G-SECOND2', ga_click_tracking: true, ga_pageview: false, ga_anonymize_ip: true } );
-		await page.goto( newPostWith( '<p>Any page.</p>' ) );
-		await expect( page.locator( 'script#affibloom-gtag-js[src*="googletagmanager.com/gtag/js?id=G-FIRST1"]' ) ).toHaveCount( 1 );
+		const url = newPostWith( '<p>Any page.</p>' );
+		const script = page.locator( 'script#affibloom-gtag-js' );
+
+		// No consent tool on the site: nothing of Google's.
+		await page.goto( url );
+		await expect( page.locator( 'script#affibloom-analytics-js' ) ).toHaveCount( 1 );
+		await expect( script ).toHaveCount( 0 );
+
+		// A banner, and no answer, then a refusal.
+		await consentApi( page, '' );
+		await page.goto( url );
+		await expect( script ).toHaveCount( 0 );
+		await answer( page, 'deny' );
+		await expect( script ).toHaveCount( 0 );
+
+		// The visitor agrees.
+		await answer( page, 'allow' );
+		await expect( script ).toHaveAttribute( 'src', 'https://www.googletagmanager.com/gtag/js?id=G-FIRST1' );
 		// Affibloom's IDs: the site's own snippet configures its own.
 		const configs = await page.evaluate( () =>
 			( ( window as unknown as { dataLayer: unknown[] } ).dataLayer ).map( ( entry ) => Array.from( entry as ArrayLike< unknown > ) ).filter( ( entry ) => 'config' === entry[ 0 ] && [ 'G-FIRST1', 'G-SECOND2' ].includes( entry[ 1 ] as string ) )
@@ -88,6 +118,10 @@ test.describe( 'C3 Google Analytics click events', () => {
 			[ 'config', 'G-FIRST1', { send_page_view: false, anonymize_ip: true } ],
 			[ 'config', 'G-SECOND2', { send_page_view: false, anonymize_ip: true } ],
 		] );
+
+		// Withdrawn: Google's own switch stops it.
+		await answer( page, 'deny' );
+		expect( await page.evaluate( () => ( window as unknown as Record< string, unknown > )[ 'ga-disable-G-FIRST1' ] ) ).toBe( true );
 		setSettings( { ga_tracking_id: '', ga_click_tracking: false, ga_anonymize_ip: false } );
 	} );
 

@@ -401,31 +401,21 @@ test.describe( 'F5 Box design', () => {
 		} );
 	}
 
-	test( 'AC5 the stylesheets, the colour block and the Custom CSS reach the page', async ( { page } ) => {
+	test( 'AC5 the stylesheets and the colour block reach the page', async ( { page } ) => {
 		useSiteDisplay();
-		setSettings( { custom_css: '.affibloom-title { letter-spacing: 3px; }' } );
 		await page.goto( newPostWith( boxBlock( createProduct( { name: 'F5 AC5 box' } ) ) ) );
 
 		const sheets = await page.evaluate( () => [ ...document.querySelectorAll< HTMLLinkElement >( 'link[rel="stylesheet"]' ) ].map( ( l ) => l.href ) );
 		expect( sheets.some( ( href ) => href.includes( 'affibloom/assets/front/box.css' ) ) ).toBe( true );
 		expect( sheets.some( ( href ) => href.includes( 'affibloom/assets/front/box-layout.css' ) ) ).toBe( true );
 
-		try {
-			// One style element in <head>: the :root block of the Single type, each value `!important` as Lasso prints
-			// it (R43), then the Custom CSS.
-			const head = await rootBlocks( page, 'head style' );
-			expect( head ).toHaveLength( 1 );
-			expect( head[ 0 ] ).toContain( '--affibloom-button: #5e3f8c !important;' );
-			expect( head[ 0 ] ).toContain( '}\n.affibloom-title { letter-spacing: 3px; }' );
+		// One style element in <head>: the :root block of the Single type, each value `!important` as Lasso prints it (R43).
+		const head = await rootBlocks( page, 'head style' );
+		expect( head ).toHaveLength( 1 );
+		expect( head[ 0 ] ).toContain( '--affibloom-button: #5e3f8c !important;' );
 
-			const title = page.locator( '.affibloom-title' );
-			await expect( title ).toHaveCSS( 'letter-spacing', '3px' );
-			await expect( title ).toHaveCSS( 'color', 'rgb(0, 0, 0)' );
-			await expect( page.locator( '.affibloom-button-1' ) ).toHaveCSS( 'background-color', 'rgb(94, 63, 140)' );
-		} finally {
-			// Never left behind: it would change every box drawn after it (AC1's titles).
-			setSettings( { custom_css: '' } );
-		}
+		await expect( page.locator( '.affibloom-title' ) ).toHaveCSS( 'color', 'rgb(0, 0, 0)' );
+		await expect( page.locator( '.affibloom-button-1' ) ).toHaveCSS( 'background-color', 'rgb(94, 63, 140)' );
 	} );
 
 	// AC6 (Task 18C): Lasso's loading rules. AC2 above is Smart CSS Loading on, the default (decision C5).
@@ -769,7 +759,7 @@ test.describe( 'F5 Box design', () => {
 		// the settings stay untouched otherwise (same text in every type is not a customisation).
 		const label = { primary_button_text: '<span class="amazon-icon"></span> Buy Now' };
 		wp( 'option', 'update', 'affibloom_display', JSON.stringify( { single: { palette: label }, grid: { palette: label }, list: { palette: label } } ), '--format=json' );
-		setSettings( { show_price: true, show_disclosure: true, link_from_display_title: true, custom_css: '' } );
+		setSettings( { show_price: true, show_disclosure: true, link_from_display_title: true } );
 		try {
 			const id = themeProduct( 'plain' );
 			// Lasso's capture had no price for this ASIN; Local's Amazon table may hold a fresh one (C1), so the product's own

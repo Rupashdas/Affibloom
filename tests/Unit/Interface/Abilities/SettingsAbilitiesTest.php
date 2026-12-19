@@ -874,8 +874,8 @@ final class SettingsAbilitiesTest extends TestCase {
 	}
 
 	public function test_get_logs_answers_cleaned_lines_newest_first_and_whether_logging_is_on(): void {
-		$this->log_file = sys_get_temp_dir() . '/affibloom-ability-' . uniqid() . '.log.php';
-		file_put_contents( $this->log_file, "<?php exit; ?>\n[a] older\n[b] call ?secret=SENTINEL42 failed for jane@example.com\n" );
+		$this->log_file = sys_get_temp_dir() . '/affibloom-ability-' . uniqid() . '.log';
+		file_put_contents( $this->log_file, "[a] older\n[b] call ?secret=SENTINEL42 failed for jane@example.com\n" );
 		$this->stored = array( 'enable_logs' => true );
 		$ability      = $this->ability( 'affibloom/get-logs' );
 

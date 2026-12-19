@@ -4,7 +4,7 @@ For whoever builds, tests or releases Affibloom. The owner's and editors' guide 
 This file names every entry point and every stored name; `tests/Unit/Docs/DocsCoverageTest.php` fails when the code
 gains a REST route, WP-CLI command, hook, shortcode, cron hook or stored name that is not written here.
 
-- **Requires:** WordPress 7.1.4 or later and PHP 8.3 or later (production: WP 7.1.4, PHP 8.3, MariaDB 10.11).
+- **Requires:** WordPress 7.1 or later and PHP 8.3 or later (production: WP 7.1.4, PHP 8.3, MariaDB 10.11).
   `affibloom.php` checks both versions before loading anything and shows an admin notice instead of failing.
 - **Repository:** private, `https://github.com/Rupashdas/Affibloom`. Work happens on `main`, one commit per task.
 - **Text domain** `affibloom`; prefix `affibloom_` for options, hooks and tables; constants `AFFIBLOOM_`; namespace
@@ -469,8 +469,9 @@ when `src/` gains a stored name that is not in it. Uninstalling deletes nothing 
 
 ### Files
 
-Logs live in `wp-content/uploads/affibloom-logs/`, one file a day and type, each a `.log.php` that starts with a PHP
-`exit` so the web server never shows it. Logging is off until Logs → "Enable logs" is switched on.
+Logs live in `wp-content/uploads/affibloom-logs/`, one file a day and type, named `<Y_m_d>_<type>-<hash>.log`. The
+hash is WordPress's `wp_hash()`, so nobody can guess a file's address; an `index.html` and a deny-all `.htaccess` guard
+the folder. Affibloom writes no PHP file (until 1.1.1 logs were `.log.php`; those are deleted). Logging is off until Logs → "Enable logs" is switched on.
 
 ### Browser storage
 

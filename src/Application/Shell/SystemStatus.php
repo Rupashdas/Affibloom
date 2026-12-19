@@ -26,7 +26,7 @@ final class SystemStatus {
 	public const MIN_PHP = '8.3';
 
 	/** The WordPress version Affibloom needs (`Requires at least` in affibloom.php). */
-	public const MIN_WP = '7.1.4';
+	public const MIN_WP = '7.1';
 
 	/**
 	 * Builds the report.

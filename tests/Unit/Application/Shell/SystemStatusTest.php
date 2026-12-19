@@ -166,14 +166,15 @@ final class SystemStatusTest extends TestCase {
 	 */
 	public static function boundaries(): array {
 		return array(
-			'exact minimums'         => array( '8.3.0', '7.1.4', true ),
+			'exact minimums'         => array( '8.3.0', '7.1', true ),
+			'a patch of the minimum' => array( '8.3.0', '7.1.4', true ),
 			'newer'                  => array( '8.4.1', '7.2.0', true ),
-			'wp one patch short'     => array( '8.3.0', '7.1.3', false ),
+			'wp one major short'     => array( '8.3.0', '7.0.9', false ),
 			'php one minor short'    => array( '8.2.99', '7.1.4', false ),
-			'both short'             => array( '8.2.99', '7.1.3', false ),
+			'both short'             => array( '8.2.99', '7.0.9', false ),
 			'wp beta of next minor'  => array( '8.3.0', '7.2-beta1', true ),
-			'wp beta of the minimum' => array( '8.3.0', '7.1.4-beta1', false ),
-			'wp rc of the minimum'   => array( '8.3.0', '7.1.4-RC1', false ),
+			'wp beta of the minimum' => array( '8.3.0', '7.1-beta1', false ),
+			'wp rc of the minimum'   => array( '8.3.0', '7.1-RC1', false ),
 			'php distro suffix'      => array( '8.3.6-1ubuntu1', '7.1.4', true ),
 		);
 	}

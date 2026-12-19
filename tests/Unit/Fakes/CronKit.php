@@ -214,7 +214,7 @@ final class CronKit {
 	public int $old_clicks = 4;
 
 	/** @var list<string> The log files older than 14 days. */
-	public array $old_logs = array( '2026_11_01_amazon.log.php', '2026_11_02_amazon.log.php' );
+	public array $old_logs = array( '2026_11_01_amazon-ab12.log', '2026_11_02_amazon-ab12.log' );
 
 	/** How many times the logs were pruned. */
 	public int $pruned = 0;

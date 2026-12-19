@@ -57,6 +57,7 @@ final class PostLinkInspectorTest extends TestCase {
 		Functions\when( 'esc_attr' )->alias( 'htmlspecialchars' );
 		Functions\when( 'wp_kses_uri_attributes' )->justReturn( array( 'href', 'src' ) );
 		Functions\when( 'esc_url' )->returnArg();
+		Functions\when( 'esc_url_raw' )->returnArg();
 		Functions\when( 'is_admin' )->justReturn( false );
 		Functions\when( 'get_post_meta' )->justReturn( '' );
 		Functions\when( 'get_post_field' )->alias( fn(): string => $this->content );

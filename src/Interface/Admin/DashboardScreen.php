@@ -70,7 +70,7 @@ final class DashboardScreen {
 	 * Prints the page. WordPress has already checked the capability (Capabilities::PRODUCTS, in AdminMenu).
 	 */
 	public function render(): void {
-		$per_page = $this->per_page->choose( AdminRequest::int( 'per_page', 0 ) );
+		$per_page = $this->per_page->shown( AdminRequest::int( 'per_page', 0 ) );
 		$filters  = DashboardFilters::from_input(
 			array(
 				's'                => AdminRequest::text( 's' ),

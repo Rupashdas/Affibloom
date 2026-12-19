@@ -19,6 +19,7 @@ $affibloom_clicks   = $affibloom_has_id && $affibloom_settings->bool( 'ga_click_
 	<div class="affibloom-card__head">
 		<h2 class="affibloom-card__title"><?php esc_html_e( 'Google Analytics', 'affibloom' ); ?></h2>
 		<p class="affibloom-card__intro"><?php esc_html_e( 'Send click tracking data to Google Analytics.', 'affibloom' ); ?></p>
+		<p class="affibloom-card__intro"><?php esc_html_e( 'Google\'s script loads only for visitors who accept statistics cookies. Your site needs a cookie banner that supports the WP Consent API, and the WP Consent API plugin; without them, Affibloom loads nothing from Google.', 'affibloom' ); ?></p>
 	</div>
 	<div class="affibloom-card__body affibloom-card__body--fields">
 		<div class="affibloom-field">

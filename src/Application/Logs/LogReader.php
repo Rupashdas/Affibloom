@@ -32,9 +32,6 @@ final class LogReader {
 	/** The most characters of one line. */
 	public const LINE_LIMIT = 2000;
 
-	/** The first line of every log file (see FileLog). */
-	private const GUARD = '<?php exit; ?>';
-
 	/**
 	 * Builds the reader.
 	 *
@@ -84,8 +81,7 @@ final class LogReader {
 	}
 
 	/**
-	 * The lines in the last WINDOW bytes of a file, newest first, without the guard line and without a first line the
-	 * window cut in half.
+	 * The lines in the last WINDOW bytes of a file, newest first, without a first line the window cut in half.
 	 *
 	 * @param string $file The log file, or '' for none.
 	 * @return list<string>
@@ -110,7 +106,7 @@ final class LogReader {
 		$rows = array_values(
 			array_filter(
 				$rows,
-				static fn( string $row ): bool => '' !== trim( $row ) && self::GUARD !== trim( $row )
+				static fn( string $row ): bool => '' !== trim( $row )
 			)
 		);
 

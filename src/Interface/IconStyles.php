@@ -55,7 +55,7 @@ final class IconStyles implements Module {
 	/**
 	 * The icon CSS for a preview frame (the product page's and Display's), which shows the box alone in an admin page:
 	 * the site's Additional CSS, which draws the imported icons (and the rest of the site's box rules) as the site's
-	 * pages print it, then the added icons' rules. Cleaned as the Custom CSS is, so it cannot close the style element.
+	 * pages print it, then the added icons' rules. Cleaned (CustomCss), so it cannot close the style element.
 	 * Reads the set with IconService::peek(), so a preview (an agent's render-display or preview-product, the editor's
 	 * frame) never stores the icon set on a site that has none yet; the front end (enqueue()) and the Display tab store it.
 	 */

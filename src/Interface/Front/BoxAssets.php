@@ -1,6 +1,6 @@
 <?php
 /**
- * The product box's stylesheets and scripts, where and when they load, and the page's colour and Custom CSS block.
+ * The product box's stylesheets and scripts, where and when they load, and the page's colour block.
  *
  * @package Affibloom
  */
@@ -12,7 +12,6 @@ namespace Affibloom\Interface\Front;
 use Affibloom\Application\Display\DisplayPresentation;
 use Affibloom\Application\Display\DisplaySettingsService;
 use Affibloom\Domain\Display\DisplayType;
-use Affibloom\Domain\Settings\CustomCss;
 use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Infrastructure\WordPress\BoxDetector;
 use Affibloom\Module;
@@ -22,7 +21,7 @@ use Affibloom\Module;
  *
  * - `assets/front/box.css`, then `box-layout.css` (the advanced box's rules) and the phone-layout script
  *   `box-layout.js`, versioned by their file times as Lasso's are; in `<head>` one style element with the `:root`
- *   colours and density of the Single type, then the editor's Custom CSS.
+ *   colours and density of the Single type.
  * - Smart CSS Loading (`smart_css`, on by default; decision C5): a page the detector finds no box on gets none of
  *   that; off, every front-end page gets it. Every box drawn enqueues it as a safety net (a widget, a theme template),
  *   printed in the footer when late, with the `<head>` block added inline when it was skipped; once per request.
@@ -193,8 +192,7 @@ final class BoxAssets implements Module {
 	}
 
 	/**
-	 * AMP's legacy templates take CSS only inline (R50): the `:root` block without `!important`, the Custom CSS and
-	 * `box-amp.css`, its image addresses made absolute; once.
+	 * AMP's legacy templates take CSS only inline (R50): the `:root` block without `!important` and `box-amp.css`, its image addresses made absolute; once.
 	 */
 	public function print_amp_css(): void {
 		if ( $this->amp_printed ) {
@@ -206,24 +204,10 @@ final class BoxAssets implements Module {
 		$amp     = (string) file_get_contents( $this->dir . 'assets/front/box-amp.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file of the plugin's own.
 
 		$css = DisplayPresentation::root( $display->config( DisplayType::single() ), $display->columns(), false )
-			. CustomCss::clean( $this->settings->get()->string( 'custom_css' ) )
 			. str_replace( "url('images/", "url('" . esc_url_raw( $this->url . 'assets/front/images/' ), $amp );
 
 		// CSS, printed inside AMP's own style element: no tag can be in it.
 		echo wp_strip_all_tags( $css ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_strip_all_tags() removes every tag; CSS has no other context to escape for.
-	}
-
-	/**
-	 * The `<head>` block's CSS: the `:root` block, each value `!important` as Lasso prints it, then, after a line break,
-	 * the Custom CSS, cleaned again here so nothing in it can close the style element.
-	 *
-	 * @param string $root   The `:root{…}` block.
-	 * @param string $custom The stored Custom CSS.
-	 */
-	public static function head_style( string $root, string $custom ): string {
-		$custom = CustomCss::clean( $custom );
-
-		return '' === $custom ? $root : $root . "\n" . $custom;
 	}
 
 	/**
@@ -276,15 +260,12 @@ final class BoxAssets implements Module {
 	}
 
 	/**
-	 * The `<head>` block's CSS for this site (also a table preview's frame, F25 Task T15).
+	 * The `<head>` block's CSS for this site: the `:root` block, each value `!important` as Lasso prints it (also a table preview's frame, F25 Task T15).
 	 */
 	public function head_css(): string {
 		$display = $this->display->current();
 
-		return self::head_style(
-			DisplayPresentation::root( $display->config( DisplayType::single() ), $display->columns(), true ),
-			$this->settings->get()->string( 'custom_css' )
-		);
+		return DisplayPresentation::root( $display->config( DisplayType::single() ), $display->columns(), true );
 	}
 
 	/**

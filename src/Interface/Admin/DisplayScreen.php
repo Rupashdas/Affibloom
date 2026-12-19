@@ -24,7 +24,7 @@ final class DisplayScreen {
 	 *
 	 * @param Template               $template Template renderer.
 	 * @param DisplaySettingsService $display  Display use cases.
-	 * @param SettingsService        $settings The site-wide display settings (disclosure, Show Price, Custom CSS).
+	 * @param SettingsService        $settings The site-wide display settings (disclosure, Show Price).
 	 * @param Notice                 $notice   The toast after a save.
 	 * @param IconChoices            $icons    The button icons: the "Button icons" card and the pickers (F28).
 	 */

@@ -209,9 +209,14 @@ final class SystemWriteAbilitiesTest extends TestCase {
 		$this->kit->clock = CronKit::NOW;
 	}
 
-	/** @return list<string> The log files in the folder. */
+	/** A log file's name without the part no one can guess. */
+	private static function day_and_type( string $file ): string {
+		return (string) preg_replace( '/-[a-f0-9]{32}\.log$/', '', basename( $file ) );
+	}
+
+	/** @return list<string> The log files in the folder, by day and type. */
 	private function log_files(): array {
-		$names = array_map( 'basename', (array) glob( $this->dir . '/*.log.php' ) );
+		$names = array_map( self::day_and_type( ... ), (array) glob( $this->dir . '/*.log' ) );
 		sort( $names );
 
 		return $names;
@@ -445,7 +450,7 @@ final class SystemWriteAbilitiesTest extends TestCase {
 		$this->assertSame( array( 'deleted' => 2 ), $logs );
 		$this->assertFitsOutput( 'run-cleanup-task', $clicks );
 		$this->assertFitsOutput( 'run-cleanup-task', $logs );
-		$this->assertSame( array( gmdate( 'Y_m_d', CronKit::NOW - 86400 ) . '_amazon.log.php' ), $this->log_files(), 'The two logs older than 14 days went, the recent one stayed' );
+		$this->assertSame( array( gmdate( 'Y_m_d', CronKit::NOW - 86400 ) . '_amazon' ), $this->log_files(), 'The two logs older than 14 days went, the recent one stayed' );
 		$this->assertCount( 1, array_filter( $this->queries, static fn( string $sql ): bool => str_starts_with( $sql, 'DELETE FROM' ) ) );
 		$this->assertContains( 'Agent admin affibloom/run-cleanup-task ok', $this->log_lines );
 	}
@@ -465,7 +470,7 @@ final class SystemWriteAbilitiesTest extends TestCase {
 			$clicks
 		);
 		$this->assertSame( array( 'would_delete', 'files', 'dry_run' ), array_keys( $logs ) );
-		$this->assertSame( array( 2, array( '2026_11_01_amazon.log.php', '2026_11_02_amazon.log.php' ), true ), array( $logs['would_delete'], $logs['files'], $logs['dry_run'] ) );
+		$this->assertSame( array( 2, array( '2026_11_01_amazon', '2026_11_02_amazon' ), true ), array( $logs['would_delete'], array_map( self::day_and_type( ... ), $logs['files'] ), $logs['dry_run'] ) );
 		$this->assertFitsOutput( 'run-cleanup-task', $clicks );
 		$this->assertFitsOutput( 'run-cleanup-task', $logs );
 		$this->assertSame( array(), array_filter( $this->queries, static fn( string $sql ): bool => ! str_starts_with( $sql, 'SELECT COUNT(*)' ) ), 'Only the COUNT ran: no DELETE query' );
@@ -483,7 +488,7 @@ final class SystemWriteAbilitiesTest extends TestCase {
 
 		$this->assertSame( 4, $clicks->get_error_data()['would_delete'] );
 		$this->assertSame( 2, $logs->get_error_data()['would_delete'] );
-		$this->assertSame( array( '2026_11_01_amazon.log.php', '2026_11_02_amazon.log.php' ), $logs->get_error_data()['files'] );
+		$this->assertSame( array( '2026_11_01_amazon', '2026_11_02_amazon' ), array_map( self::day_and_type( ... ), $logs->get_error_data()['files'] ) );
 		$this->assertSame( array(), array_filter( $this->queries, static fn( string $sql ): bool => ! str_starts_with( $sql, 'SELECT COUNT(*)' ) ), 'Nothing was deleted' );
 		$this->assertCount( 3, $this->log_files() );
 		$this->assertContains( 'Agent admin affibloom/run-cleanup-task refused affibloom_confirm_required', $this->log_lines );

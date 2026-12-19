@@ -17,19 +17,20 @@ use Closure;
 // phpcs:disable WordPress.WP.AlternativeFunctions -- appending to and pruning log files: WP_Filesystem has no append, and this runs in cron and REST requests without its credentials.
 
 /**
- * Affibloom's logs as files (F37 R3-R6, D3; Task TL3): `<Y_m_d>_<type>.log.php` in `uploads/affibloom-logs`, one line
- * `[d/M/Y:H:i:s] <message>` per entry, times in UTC, as Lasso's `logs/<Y_m_d>_<type>.log` but outside the plugin folder
- * (Lasso's are public and lost on every update). Kept from the web three ways: each file opens with a PHP exit, so a
- * request for it prints nothing on any server (nginx ignores .htaccess); the folder has a deny-all `.htaccess` and an
- * empty `index.php`. Nothing to download or clear, as Lasso.
+ * Affibloom's logs as files (F37 R3-R6, D3; Task TL3): `<Y_m_d>_<type>-<token>.log` in `uploads/affibloom-logs`, one
+ * line `[d/M/Y:H:i:s] <message>` per entry, times in UTC, as Lasso's `logs/<Y_m_d>_<type>.log` but outside the plugin
+ * folder (Lasso's are public and lost on every update). Plain text, never PHP. Kept from the web three ways: the token
+ * is a keyed hash of the name with the site's own salts, so no one can guess a file's address on any server (nginx
+ * ignores .htaccess); the folder has a deny-all `.htaccess`; and an empty `index.html` stops a listing. Nothing to
+ * download or clear, as Lasso.
  */
 final class FileLog implements Logger, LogFiles {
 
-	/** The first line of every file: a request for it ends there. */
-	private const GUARD = "<?php exit; ?>\n";
-
 	/** The file name's ending. */
-	private const SUFFIX = '.log.php';
+	private const SUFFIX = '.log';
+
+	/** The ending of the files Affibloom wrote before 1.1.1, which opened with a line of PHP. They are deleted. */
+	private const OLD_SUFFIX = '.log.php';
 
 	/**
 	 * Builds the log.
@@ -67,24 +68,20 @@ final class FileLog implements Logger, LogFiles {
 			return;
 		}
 		$now  = (int) ( $this->now )();
-		$file = $this->folder() . '/' . gmdate( 'Y_m_d', $now ) . '_' . $type->value . self::SUFFIX;
+		$name = gmdate( 'Y_m_d', $now ) . '_' . $type->value;
 		$line = '[' . gmdate( 'd/M/Y:H:i:s', $now ) . '] ' . str_replace( array( "\r", "\n" ), ' ', $message ) . "\n";
-		file_put_contents( $file, ( is_file( $file ) ? '' : self::GUARD ) . $line, FILE_APPEND | LOCK_EX );
+		file_put_contents( $this->folder() . '/' . $name . '-' . wp_hash( 'affibloom-log-' . $name ) . self::SUFFIX, $line, FILE_APPEND | LOCK_EX );
 	}
 
 	/**
-	 * The newest log of a type, as text (the guard line left out), or ''.
+	 * The newest log of a type, as text, or ''.
 	 *
 	 * @param LogType $type Which log.
 	 */
 	public function newest( LogType $type ): string {
 		$file = $this->newest_file( $type );
-		if ( '' === $file ) {
-			return '';
-		}
-		$text = (string) file_get_contents( $file );
 
-		return str_starts_with( $text, self::GUARD ) ? substr( $text, strlen( self::GUARD ) ) : $text;
+		return '' === $file ? '' : (string) file_get_contents( $file );
 	}
 
 	/**
@@ -93,8 +90,8 @@ final class FileLog implements Logger, LogFiles {
 	 * @param LogType $type Which log.
 	 */
 	public function newest_file( LogType $type ): string {
-		$files = glob( $this->folder() . '/*_' . $type->value . self::SUFFIX );
-		$files = array_values( array_filter( false === $files ? array() : $files, static fn( string $file ): bool => 1 === preg_match( '/\/\d{4}_\d{2}_\d{2}_' . preg_quote( $type->value, '/' ) . '\.log\.php$/', $file ) ) );
+		$files = glob( $this->folder() . '/*_' . $type->value . '-*' . self::SUFFIX );
+		$files = array_values( array_filter( false === $files ? array() : $files, static fn( string $file ): bool => 1 === preg_match( '/\/\d{4}_\d{2}_\d{2}_' . preg_quote( $type->value, '/' ) . '-[a-f0-9]+\.log$/', $file ) ) );
 		if ( array() === $files ) {
 			return '';
 		}
@@ -121,6 +118,7 @@ final class FileLog implements Logger, LogFiles {
 	 */
 	public function prune( int $now ): int {
 		$gone = 0;
+		$this->remove_old();
 		foreach ( $this->expired_paths( $now ) as $file ) {
 			wp_delete_file( $file );
 			clearstatcache( true, $file );
@@ -143,12 +141,24 @@ final class FileLog implements Logger, LogFiles {
 		$limit = gmdate( 'Y_m_d', $now - self::KEEP_DAYS * 86400 );
 		$old   = array();
 		foreach ( false === $files ? array() : $files as $file ) {
-			if ( 1 === preg_match( '/\/(\d{4}_\d{2}_\d{2})_[a-z_]+\.log\.php$/', $file, $day ) && $day[1] < $limit ) {
+			if ( 1 === preg_match( '/\/(\d{4}_\d{2}_\d{2})_[a-z_]+-[a-f0-9]+\.log$/', $file, $day ) && $day[1] < $limit ) {
 				$old[] = $file;
 			}
 		}
 
 		return $old;
+	}
+
+	/**
+	 * Deletes the PHP files Affibloom kept here before 1.1.1: the logs of the old ending and the folder's `index.php`.
+	 */
+	private function remove_old(): void {
+		$files = glob( $this->folder() . '/*' . self::OLD_SUFFIX );
+		foreach ( array_merge( false === $files ? array() : $files, array( $this->folder() . '/index.php' ) ) as $file ) {
+			if ( is_file( $file ) ) {
+				wp_delete_file( $file );
+			}
+		}
 	}
 
 	/**
@@ -158,8 +168,9 @@ final class FileLog implements Logger, LogFiles {
 		if ( ! is_dir( $this->folder() ) && ! wp_mkdir_p( $this->folder() ) && ! is_dir( $this->folder() ) ) {
 			return false;
 		}
-		if ( ! is_file( $this->folder() . '/index.php' ) ) {
-			file_put_contents( $this->folder() . '/index.php', "<?php\n// Silence is golden.\n" );
+		if ( ! is_file( $this->folder() . '/index.html' ) ) {
+			$this->remove_old();
+			file_put_contents( $this->folder() . '/index.html', '' );
 		}
 		if ( ! is_file( $this->folder() . '/.htaccess' ) ) {
 			file_put_contents( $this->folder() . '/.htaccess', "Require all denied\n<IfModule !mod_authz_core.c>\n\tDeny from all\n</IfModule>\n" );

@@ -2,22 +2,22 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Content-Transfer-Encoding: 8bit\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"MIME-Version: 1.0\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-19T13:13:42+00:00\n"
-"Project-Id-Version: Affibloom 1.1.0\n"
+"Project-Id-Version: Affibloom 1.1.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/Affibloom\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-19T17:22:43+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: affibloom\n"
-"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: affibloom.php:3
-#: src/Interface/Admin/AdminMenu.php:140
-#: src/Interface/Admin/AdminMenu.php:141
+#: affibloom.php
+#: src/Interface/Admin/AdminMenu.php:155
+#: src/Interface/Admin/AdminMenu.php:156
 #: src/Interface/Editor/ElementorDisplayWidget.php:62
 #: templates/admin/partials/header.php:26
 #: templates/admin/partials/header.php:32
@@ -26,22 +26,22 @@ msgid "Affibloom"
 msgstr ""
 
 #. Description of the plugin
-#: affibloom.php:4
+#: affibloom.php
 msgid "An affiliate product library: product boxes, buttons, grids, lists and comparison tables, with link checks and click counts."
 msgstr ""
 
 #. Author of the plugin
-#: affibloom.php:8
+#: affibloom.php
 msgid "Defer Studio"
 msgstr ""
 
 #. Author URI of the plugin
-#: affibloom.php:9
+#: affibloom.php
 msgid "https://profiles.wordpress.org/deferstudio/"
 msgstr ""
 
 #: affibloom.php:36
-msgid "Affibloom needs PHP 8.3 and WordPress 7.1.4 or newer. It has not started."
+msgid "Affibloom needs PHP 8.3 and WordPress 7.1 or newer. It has not started."
 msgstr ""
 
 #: src/Application/Amazon/AmazonResults.php:171
@@ -113,87 +113,87 @@ msgid "The kind is not one Affibloom draws. See shortcode-reference for the kind
 msgstr ""
 
 #. translators: %s: attribute names
-#: src/Application/Shortcode/ShortcodeCodec.php:186
+#: src/Application/Shortcode/ShortcodeCodec.php:187
 #, php-format
 msgid "Unknown attributes: %s. See shortcode-reference for every attribute the shortcode reads."
 msgstr ""
 
 #. translators: %s: attribute names
-#: src/Application/Shortcode/ShortcodeCodec.php:189
+#: src/Application/Shortcode/ShortcodeCodec.php:191
 #, php-format
 msgid "Give %s as kind, product, group or table, not as attributes."
 msgstr ""
 
 #. translators: 1: the kind asked for, 2: the kind the attributes draw
-#: src/Application/Shortcode/ShortcodeCodec.php:208
+#: src/Application/Shortcode/ShortcodeCodec.php:211
 #, php-format
 msgid "These attributes draw a %2$s display, not a %1$s one. Remove the attribute that changes the kind (such as a style of image or a prompt)."
 msgstr ""
 
 #. translators: %s: attribute name
-#: src/Application/Shortcode/ShortcodeCodec.php:268
+#: src/Application/Shortcode/ShortcodeCodec.php:272
 #, php-format
 msgid "The value of %s must be text or a whole number."
 msgstr ""
 
 #. translators: %s: attribute name
-#: src/Application/Shortcode/ShortcodeCodec.php:273
+#: src/Application/Shortcode/ShortcodeCodec.php:278
 #, php-format
 msgid "The value of %s holds a double quote, a closing bracket, a backslash or an HTML comment mark, which a shortcode cannot carry. Leave it out or reword it."
 msgstr ""
 
 #. translators: 1: attribute name, 2: allowed values
-#: src/Application/Shortcode/ShortcodeCodec.php:289
+#: src/Application/Shortcode/ShortcodeCodec.php:295
 #, php-format
 msgid "The value of %1$s must be one of: %2$s."
 msgstr ""
 
 #. translators: %s: attribute name
-#: src/Application/Shortcode/ShortcodeCodec.php:292
+#: src/Application/Shortcode/ShortcodeCodec.php:299
 #, php-format
 msgid "The value of %s must be a whole number."
 msgstr ""
 
 #. translators: 1: kind, 2: what it takes, 3: what was given
-#: src/Application/Shortcode/ShortcodeCodec.php:310
+#: src/Application/Shortcode/ShortcodeCodec.php:318
 #, php-format
 msgid "A %1$s display takes a %2$s, not a %3$s."
 msgstr ""
 
 #. translators: %s: product or table
-#: src/Application/Shortcode/ShortcodeCodec.php:319
+#: src/Application/Shortcode/ShortcodeCodec.php:328
 #, php-format
 msgid "Give the %s (its id, from the matching list ability)."
 msgstr ""
 
-#: src/Application/Shortcode/ShortcodeCodec.php:325
+#: src/Application/Shortcode/ShortcodeCodec.php:335
 msgid "The group holds a double quote, a closing bracket, a backslash or an HTML comment mark, which a shortcode cannot carry."
 msgstr ""
 
-#: src/Application/Shortcode/ShortcodeCodec.php:329
+#: src/Application/Shortcode/ShortcodeCodec.php:340
 msgid "Give the group by a slug that exists (from list-groups)."
 msgstr ""
 
-#: src/Application/Shortcode/ShortcodeCodec.php:332
+#: src/Application/Shortcode/ShortcodeCodec.php:344
 msgid "An AI text display needs its prompt as an attribute."
 msgstr ""
 
 #. translators: %s: display kind
-#: src/Application/Shortcode/ShortcodeCodec.php:387
+#: src/Application/Shortcode/ShortcodeCodec.php:400
 #, php-format
 msgid "The Product box block cannot draw a %s display, so it is added as a Shortcode block."
 msgstr ""
 
-#: src/Application/Shortcode/ShortcodeCodec.php:391
+#: src/Application/Shortcode/ShortcodeCodec.php:404
 msgid "The Product box block cannot hold this display, so it is added as a Shortcode block."
 msgstr ""
 
-#: src/Application/Shortcode/ShortcodeCodec.php:392
+#: src/Application/Shortcode/ShortcodeCodec.php:405
 msgid "The Product box block holds a product by its id only, so a display that names it another way is added as a Shortcode block."
 msgstr ""
 
 #. translators: %s: attribute names
-#: src/Application/Shortcode/ShortcodeCodec.php:395
+#: src/Application/Shortcode/ShortcodeCodec.php:408
 #, php-format
 msgid "The Product box block would lose these attributes, so the display is added as a Shortcode block: %s."
 msgstr ""
@@ -213,7 +213,7 @@ msgid "Every five minutes"
 msgstr ""
 
 #: src/Infrastructure/WordPress/GroupTaxonomy.php:38
-#: src/Plugin.php:1798
+#: src/Plugin.php:1802
 #: templates/admin/groups.php:23
 #: templates/admin/partials/groups-list.php:76
 #: templates/admin/partials/product-list.php:37
@@ -238,7 +238,7 @@ msgid "Products"
 msgstr ""
 
 #: src/Infrastructure/WordPress/TablePostType.php:47
-#: src/Plugin.php:1797
+#: src/Plugin.php:1801
 #: templates/admin/partials/tables-list.php:99
 #: templates/admin/tables.php:26
 msgid "Tables"
@@ -558,73 +558,74 @@ msgstr ""
 msgid "You cannot view the post this location is in."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:107
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:108
 msgid "This location is no longer in the index."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:138
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:140
 msgid "List link and content opportunities"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:139
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:141
 msgid "Lists what the Opportunities screen lists, 10 a page. kind \"links\" (the default): untied links to a domain a product covers, each with the post it is in, its address and anchor, and the product that could monetize it (dismissed ones are left out). \"domains\": linked domains with how many links each has and whether a product could monetize them. \"domain_links\": the links to one domain (domain is required). \"content\": posts with their link counts, filterable by show (all or unmonetized), content_type (post or page), category and min_clicks (clicks in the last 30 days). \"post_links\": one post's links (post is required). Inputs that belong to another kind are ignored; orderby must be one of the kind's own columns (links: url, post_title, suggestion; domains: domain, count; domain_links: url, post_title; content: post_modified, detection_title, detection_slug, count; post_links: none) and takes that column's usual direction when order is left out. A post you may not read is left out of every list (rows, total, search, sort and domain counts), and post_links for one is refused (403); if too many posts are unreadable to leave out, the list is refused (403). Read-only. Answers the page, total, per_page and pages."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:151
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:153
 msgid "Which list."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:156
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:158
 msgid "Part of an address, domain, anchor or post title (as the list searches); spaces match anything."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:167
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:169
 msgid "Links only: the suggested product, by id."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:173
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:175
 msgid "The domain, lower case. Required for domain_links."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:175
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:177
 msgid "The post, by id. Required for post_links."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:184
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:186
 msgid "Content only: a category, by id."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:188
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:190
 msgid "Content only: posts whose links drew at least this many clicks in the last 30 days."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:241
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:243
 msgid "List the posts that use Affibloom"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:242
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:244
 msgid "Lists the posts, pages and other content whose Affibloom boxes, displays or product links would stop drawing if Affibloom's data were removed (the Uninstall card's list), newest first, per_page 1 to 50 (default 10). Each item answers its id, type, status, title, address and edit_url. Drafts and private posts are listed only if you may read them: a post you may not read is left out, with the counts and paging (if too many are unreadable to leave out, the list is refused with a 403). edit_url is blank unless you may edit it. Read-only. Answers the page, total, per_page and pages."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:330
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:332
 msgid "The domain_links list needs a domain."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:334
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:337
 msgid "The post_links list needs a post."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:337
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:341
 msgid "You cannot view this post."
 msgstr ""
 
 #. translators: %s: the columns this list sorts by, or "none".
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:342
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:347
 #, php-format
 msgid "This list cannot be sorted by that column. It sorts by: %s."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ContentAbilities.php:342
+#. translators: %s: the columns this list sorts by, or "none".
+#: src/Interface/Abilities/Definitions/ContentAbilities.php:347
 msgid "none"
 msgstr ""
 
@@ -696,107 +697,107 @@ msgstr ""
 msgid "That is not exactly one [affibloom …] shortcode. Give the text from the opening [affibloom to the closing ]."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:162
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:163
 msgid "Write an Affibloom shortcode"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:163
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:164
 msgid "Writes the [affibloom …] shortcode for a display, and the block markup to put in a post. Give the kind (single, button, image, link, field, grid, list, gallery, table or ai-text), its target (product id for the product kinds, group slug for grid, list and gallery, table id for table; an ai-text display names its prompt as an attribute) and attributes by name (see shortcode-reference; the target names type, id, group, categories, category and table_id come from kind, product, group and table, never from attributes). Answers the shortcode text, block_markup, form (\"block\": the Product box block holds every attribute; \"shortcode\": a Shortcode block, because the block cannot draw this kind or would lose some attribute, with the reason) and dropped (names given that do not apply to this kind, left out). An unknown attribute name, a value outside what an attribute takes, or a value holding a double quote, a closing bracket or a backslash is a 400 naming it. Read-only: nothing is saved or inserted; put the markup in the post with WordPress's own tools."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:174
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:175
 msgid "What to draw."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:179
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:180
 msgid "The product's id, for single, button, image, link and field. A product can be named by slug, amazon_url or geni_url in attributes instead, but the block then cannot hold it."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:184
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:185
 msgid "The group's slug, for grid, list and gallery."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:189
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:190
 msgid "The table's id, for table."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:198
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:199
 msgid "Attribute name to value, e.g. {\"badge\": \"Best value\", \"theme\": \"Lab\"}. The names are the ones shortcode-reference lists."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:240
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:242
 msgid "Affibloom shortcode reference"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:241
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:243
 msgid "Every attribute the [affibloom …] shortcode reads, and every kind of display. For each attribute: its name, the kinds it applies to, its type (string, integer, url, enum, or toggle), the values it takes (all of them for an enum; the one that switches a toggle), and whether the Product box block can keep it (block, and the kinds it keeps it for). Rows with target true (type, id, group, categories, category, table_id) name the target of the display and are read by parse-shortcode for older shortcode text; build-shortcode takes them from kind, product, group and table, never from attributes; alias_of names the target a row stands for (categories and category: group). For each kind: what names its target (product, group, table or prompt) and whether the block draws it. Read-only; it never changes with the site, only with the plugin."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:305
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:307
 msgid "Draw an Affibloom display"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:306
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:308
 msgid "Draws any Affibloom display as the page would draw it, and answers its html with what a frame needs to show it apart from the page: styles (stylesheet addresses), script (the phone-layout script address) and root (the :root and icon CSS). Give exactly one of shortcode (the [affibloom …] text, any kind, including link, field and ai-text) or block (a Product box block's attributes: type, productId, groupId, tableId, overrides). Answers the display as shortcode text too, and edit_url, the page that edits its product or table (empty unless you manage products, and for displays that have none). post_id draws it as if inside that post (a button that links to the post itself is left out) and needs permission to edit that post. A display that draws nothing (a product that is gone) answers an empty html. Read-only: nothing is saved and no address is looked up; a geni.us button shows the address as stored. Neither, both, or a display that names nothing is a 400."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:317
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:319
 msgid "One [affibloom …] shortcode, e.g. [affibloom id=\"12\" type=\"button\"]."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:331
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:333
 msgid "The kind of display; empty is a single box."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:349
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:351
 msgid "Attribute name to value, the names shortcode-reference lists."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:352
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:354
 msgid "A Product box block's attributes, as parse-shortcode answers them."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:357
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:359
 msgid "Draw the display as if inside this post; needs permission to edit it."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:382
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:384
 msgid "Give exactly one of shortcode (the [affibloom …] text) or block (a Product box block's attributes)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:392
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:395
 msgid "That names no display Affibloom can draw. A shortcode must be exactly one [affibloom …]; a block needs a product (single, button, image), a group (grid, list, gallery) or a table."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:413
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:417
 msgid "Preview a product's review schema"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:414
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:418
 msgid "Shows what the review schema of a product's box says, as the editor's Schema panel and the page's head read it: author (the post's author; empty without post), price (two decimals; empty when the product shows none), currency (Amazon's for an Amazon product with stored data, else USD), rating, pros and cons, and json_ld, the exact structured data a box with Review and Pro/Con schema on prints in the head (null when the box would print nothing). The JSON-LD names the post's author, so post needs permission to edit that post. A product that is not published is a 404. Read-only: nothing is saved and no address is looked up."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:425
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:429
 #: src/Interface/Abilities/Definitions/ProductAbilities.php:369
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:443
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:554
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:612
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1010
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:445
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:557
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:616
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1016
 #: src/Interface/Abilities/Definitions/ProductDataAbilities.php:85
 #: src/Interface/Abilities/Definitions/ProductDataAbilities.php:194
 #: src/Interface/Abilities/Definitions/ProductDataAbilities.php:302
 msgid "The product's id."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:430
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:434
 msgid "The post the box sits in, for the review's author; needs permission to edit it."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/DisplayAbilities.php:458
+#: src/Interface/Abilities/Definitions/DisplayAbilities.php:462
 #: src/Interface/Abilities/Definitions/LinkHealthAbilities.php:109
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:403
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:478
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:577
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:404
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:480
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:580
 #: src/Interface/Abilities/Errors.php:347
 #: src/Interface/Rest/EditorController.php:169
 #: src/Interface/Rest/EditorController.php:186
@@ -833,7 +834,7 @@ msgid "Reads one field: its name, type, description, whether it is built in, and
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/FieldAbilities.php:138
-#: src/Interface/Abilities/Definitions/FieldAbilities.php:336
+#: src/Interface/Abilities/Definitions/FieldAbilities.php:337
 #: src/Interface/Abilities/Definitions/ProductDataAbilities.php:207
 msgid "The field's id, from list-fields."
 msgstr ""
@@ -846,39 +847,39 @@ msgstr ""
 msgid "That field does not exist."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/FieldAbilities.php:190
+#: src/Interface/Abilities/Definitions/FieldAbilities.php:191
 msgid "The field's name, 1 to 80 characters."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/FieldAbilities.php:195
+#: src/Interface/Abilities/Definitions/FieldAbilities.php:196
 msgid "What the field holds."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/FieldAbilities.php:200
+#: src/Interface/Abilities/Definitions/FieldAbilities.php:201
 msgid "What the field is for, at most 1,000 characters."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/FieldAbilities.php:232
+#: src/Interface/Abilities/Definitions/FieldAbilities.php:233
 msgid "Create a field"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/FieldAbilities.php:233
+#: src/Interface/Abilities/Definitions/FieldAbilities.php:234
 msgid "Makes a new custom field in the library, as the Fields screen's Create Field does. Send name and type (required) and, if you like, description. The name is trimmed and may be at most 80 characters; the description may be at most 1,000. A name that is blank once cleaned is refused with 422 (code affibloom_invalid_field, the message under name) and nothing is made. The input schema checks the length limits first: a longer name or description is a 400 (code ability_invalid_input) that names the input. The field is not added to any product: do that with set-product-fields. Answers the new field as list-fields shows it."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/FieldAbilities.php:261
+#: src/Interface/Abilities/Definitions/FieldAbilities.php:262
 msgid "Change a field"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/FieldAbilities.php:262
+#: src/Interface/Abilities/Definitions/FieldAbilities.php:263
 msgid "Changes a field's name, type, description, or any of them. A key you leave out keeps what the field has; a description sent as an empty string clears it. Changing the type does not rewrite any stored value; after a change to the rating kind, values that are not numbers become 1.0 the next time that product's fields are saved. A built-in field takes only a new name: sending its type or description is refused with 422 (code affibloom_invalid_field) and nothing is changed. A name that is blank once cleaned is refused the same way (422 under name); a name over 80 characters or a description over 1,000 is a 400 (code ability_invalid_input) from the input schema. An unknown field is a 404. Answers the field as list-fields shows it."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/FieldAbilities.php:291
+#: src/Interface/Abilities/Definitions/FieldAbilities.php:292
 msgid "Delete a field"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/FieldAbilities.php:292
+#: src/Interface/Abilities/Definitions/FieldAbilities.php:293
 msgid "Deletes a field from the library for good, as the Fields screen does. A built-in field cannot be deleted: the call is refused with 409 (code affibloom_field_built_in). A field any product has is refused with 409 (code affibloom_field_in_use), trashed products included, so take it off those products first. A field used by comparison tables is refused with 409 (code affibloom_field_in_table) and data.tables lists those tables, each with its id and title: remove the field from those comparison tables first, because deleting it would drop that column. This check runs after confirm, so a call without confirm: true hears about the confirmation first. Nothing is changed when it is refused. Without confirm: true the call is refused with a 400 and deletes nothing. An unknown field is a 404. Answers the id it deleted."
 msgstr ""
 
@@ -903,7 +904,7 @@ msgid "Reads one group: its name, slug and description, and its published produc
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/GroupAbilities.php:114
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:174
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:175
 msgid "The group's id, from list-groups."
 msgstr ""
 
@@ -913,95 +914,95 @@ msgstr ""
 msgid "This group does not exist."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:189
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:190
 msgid "The name, at most 200 characters. It may not be blank or another group's name."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:194
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:195
 msgid "The description, at most 2,000 characters; may be empty."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:240
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:241
 msgid "Send group_ids, new_group_names, or both: there is no group to add the products to."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:249
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:250
 msgid "Create a group"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:250
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:251
 msgid "Makes a new group of products, as the Groups screen's Add New does. Send name (required) and, if you like, description. The name is trimmed; a blank name, or one another group already has, is refused with 422 (code affibloom_invalid_field, the message under name) and nothing is made. A name may be at most 200 characters (an & or < counts as several, and a longer one is refused with 422 under name) and a description 2,000. Answers the new group's id. Put products in it with add-group-products or set-group-products."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:286
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:287
 msgid "Change a group's name or description"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:287
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:288
 msgid "Changes a group's name, its description, or both. A key you leave out keeps what the group has; a description sent as an empty string clears it. The slug is kept. A name that is blank, or that another group already has, is refused with 422 (code affibloom_invalid_field, the message under name) and nothing is changed. A name may be at most 200 characters (an & or < counts as several) and a description 2,000. An unknown group is a 404. Answers the group as get-group shows it (id, name, slug, description and the number of published products)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:330
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:331
 msgid "Delete a group"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:331
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:332
 msgid "Deletes a group for good, as the Groups screen does; the products in it stay. A group that has published products cannot be deleted: the call is refused with 409 (code affibloom_group_in_use) and nothing is changed, so take its products out first with remove-group-products or set-group-products. Only published products block it: products in it that are drafts or in the trash do not, and simply stop being in the group. Without confirm: true the call is refused with a 400 and deletes nothing. An unknown group is a 404. Answers the id it deleted."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:376
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:377
 msgid "Add products to a group"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:377
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:378
 msgid "Puts published products in a group, each last, in the order you send them. A product already in the group is not an error: it is left where it is and listed under already. Send 1 to 50 product ids. An unknown group, or a product that does not exist or is not published, is a 404 (code affibloom_not_found) and nothing is added. Answers added (the ids put in the group) and already (the ids that were in it)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:386
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:387
 msgid "The ids of the products to add, 1 to 50, from list-products."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:410
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:411
 msgid "Take products out of a group"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:411
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:412
 msgid "Takes products out of a group; the products themselves stay. Send 1 to 50 product ids. An id that is not in the group is ignored and not listed. An unknown group is a 404. Answers removed, the ids that were in the group and have been taken out."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:420
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:421
 msgid "The ids of the products to take out, 1 to 50."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:446
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:447
 msgid "Set a group's products and their order"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:447
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:448
 msgid "Replaces the whole list of a group's published products and their order, as the group page's Move buttons and drag and drop do, and as the Extension API's set_group_members does: send every product you want the group to have, in the order to show them; a published product it has now that you leave out is taken out (the product itself stays), and one you add comes in. Send 0 to 500 product ids, each once; an empty list empties the group. An unknown group, or a product that does not exist or is not published, is a 404 (code affibloom_not_found) and nothing is changed. When the new list drops a product the group has now, the call is refused with a 400 that lists the dropped ones (id and name) in would_remove, and nothing is changed; repeat it with confirm: true as the first sentence says. A list that only adds products or reorders needs no confirmation. Products in the group that are drafts or in the trash are left alone. Answers members, the product ids now in the group, in order."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:464
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:465
 msgid "The whole list the group should have, in order; leave out a product to take it out."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:510
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:511
 msgid "Add products to several groups at once"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:511
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:512
 msgid "Adds published products to groups, as the Dashboard's bulk Add to Group does, and keeps the groups they already have. Name the groups apart: group_ids are the ids of groups that exist, and new_group_names are names, each the group of that name or a new group made for it; a name made of digits is a name, never an id. Send at least one of the two. Send 1 to 50 product ids, up to 20 group ids and up to 20 names. An unknown group id, or a product that does not exist or is not published, is a 404 (code affibloom_not_found) and nothing is added or made. A product already in a group stays where it is in it; one that joins goes last. A name that is blank once cleaned is left out; a new name longer than 200 characters once stored (an & or < counts as several) refuses the whole call with 422 (code affibloom_invalid_field, under name) and nothing is added or made. If no group is left to add to (no group_ids and every name blank or refused by WordPress) the call is refused with a 400 and nothing is written. Answers groups (the ids of the groups the products joined, new ones included) and updated (how many products were given)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:519
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:520
 msgid "The ids of the products, 1 to 50, from list-products."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:528
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:529
 msgid "The ids of groups that exist, from list-groups."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/GroupAbilities.php:538
+#: src/Interface/Abilities/Definitions/GroupAbilities.php:539
 msgid "Group names: the group of that name, or a new one. Digits are a name, not an id."
 msgstr ""
 
@@ -1049,7 +1050,7 @@ msgstr ""
 msgid "The class of the icon that was removed."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/IconAbilities.php:203
+#: src/Interface/Abilities/Definitions/IconAbilities.php:204
 msgid "There is no icon with this class. list-icons lists them."
 msgstr ""
 
@@ -1105,23 +1106,23 @@ msgstr ""
 msgid "This post does not exist."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/LinkAbilities.php:250
+#: src/Interface/Abilities/Definitions/LinkAbilities.php:251
 msgid "You cannot edit this post."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/LinkAbilities.php:270
+#: src/Interface/Abilities/Definitions/LinkAbilities.php:272
 msgid "Give exactly one of url and slug."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/LinkAbilities.php:281
+#: src/Interface/Abilities/Definitions/LinkAbilities.php:284
 msgid "The url must be an address on this site, or a path on it."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/LinkAbilities.php:292
+#: src/Interface/Abilities/Definitions/LinkAbilities.php:296
 msgid "No cloaked link answers at that address."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/LinkAbilities.php:311
+#: src/Interface/Abilities/Definitions/LinkAbilities.php:316
 msgid "The url must be a full http or https address, such as https://example.com/offer."
 msgstr ""
 
@@ -1178,7 +1179,7 @@ msgid "Migration: skips the checks the screens make. Makes a new published produ
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/MigrationAbilities.php:124
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1237
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1245
 msgid "The name; not empty."
 msgstr ""
 
@@ -1198,453 +1199,453 @@ msgstr ""
 msgid "The new product's id."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:202
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:203
 msgid "Migrate a product's address, dates, domain and retirement"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:203
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:204
 msgid "Migration: skips the checks the screens make. Sets the parts of a product that a migration from another plugin carries over, as a helper plugin does through Affibloom's Extension API. Send id and only what to change; a key you leave out keeps what it has. slug, old_slugs and cloak are the cloaked address: the slug, the old slugs that keep answering and the cloaking switch (a product another one answers at is refused, so no address changes hands; the product keeps its dates; a retired product stays retired). Changing only slug drops the old address: the current slug keeps answering only if you list it in old_slugs, because that list is replaced, not added to. A slug WordPress would change on save (a reserved one such as feed, or one another post holds) is refused as \"slug: taken (...)\" before anything is written. domain is the base domain Link Opportunities matches the product by, and needs a published product. created and modified are the date created and date changed, both \"Y-m-d H:i:s\" in the site's time, sent together; they are written last, so a status change in the same call does not stamp now over them, and they work on a trashed or retired product too. retire_to needs a published product (a retired or trashed one is a 422 \"retire_to: product_not_published\") and retires it, as a merge does: a product id it points at (any status), or 0 to retire it with no pointer; its boxes then draw the product it points at, and its address keeps working. It is the plain retire a migration needs, so it does not check ownership of the link or move the product's places: use repoint-product for the screen's repoint. It may overwrite the product's slug, old slugs, cloak, domain, both dates and its published status (a retired product is no longer shown); it deletes no product and no post, and a retire is not undone by this ability. The call is checked as a whole first: when any key is refused (an id that is no product, a retire_to that is the product itself or no product, a slug another product answers at, a date that is no date or one sent without the other, a domain that is no domain or for a product that is not published) it is a 422 affibloom_invalid_input naming the key, and nothing is written. The keys are then written one after the other, so a rare save failure part-way (a 500, not a 422) may leave the earlier keys written; read the product with get-product before you repeat the call. Answers id and changed, the keys written, in the order slug, old_slugs, cloak, domain, retire_to, created, modified. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing changes: the refusal carries no preview, so say to the user what will change and send confirm: true only after they agreed. There is no dry run."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:214
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:215
 msgid "The product, in any status but auto-draft."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:220
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:221
 msgid "The slug of the cloaked address, in WordPress's form. Refused when another product answers at it."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:230
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:231
 msgid "The old slugs that keep answering; replaces the whole list (the current slug keeps answering only if it is listed here)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:234
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:235
 msgid "The cloaking switch."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:239
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:240
 msgid "The date created, \"Y-m-d H:i:s\" in the site's time. Send it with modified."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:244
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:245
 msgid "The date changed, \"Y-m-d H:i:s\" in the site's time. Send it with created."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:250
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:251
 msgid "The base domain Link Opportunities matches the product by, such as usa.mizuno.com. Needs a published product."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:255
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:256
 msgid "Retire the product (it must be published), pointing at this product (any status, not itself); 0 retires it with no pointer."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:266
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:546
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:267
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:552
 msgid "The product."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:271
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:272
 msgid "The keys written: slug, old_slugs, cloak, domain, retire_to, created, modified."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:361
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:366
 msgid "Import cached Amazon data for an ASIN"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:362
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:367
 msgid "Migration: skips the checks the screens make. Stores the cached Amazon data of one ASIN in one store, as a helper plugin does through Affibloom's Extension API, marked source \"imported\", so the product boxes show it until Affibloom's own refresh replaces it. It stores the row as given, with no check that it is complete (no name or image is needed; a refresh fills what is missing), makes no request and spends no quota. Send asin (ten capital letters and digits) and country (two lower-case letters, such as \"us\"), and any of name, price, currency, base_url, monetized_url, image, out_of_stock, savings_amount, savings_percent, savings_basis, features, is_prime and last_updated (\"Y-m-d H:i:s\", UTC; left out it is stored empty). It REPLACES the whole stored row for that ASIN and store, including one a real Amazon refresh stored (source \"creators\"): every field you leave out is stored empty, false or 0 and the source becomes \"imported\", whatever the row held before, except that an empty price keeps the stored price (the price's number, price_amount, is replaced only when a price is sent, and the was-price's number, basis_amount, always goes, so the box shows no discount until Affibloom's refresh), an empty image keeps the stored image and is_prime keeps the stored value (no refresh sets it); a refresh later on replaces the row again. It deletes no row and touches no other ASIN or store. The answer says whether a row was replaced and its source, so say that to the user. An asin or country that is not one is a 422 affibloom_invalid_input (\"Not an ASIN and store: ...\"), and so is a last_updated that is no date; nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not say what is stored now, so look at it first with lookup-amazon-item with cached_only, say to the user what will be replaced, and send confirm: true only after they agreed. There is no dry run."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:373
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:378
 msgid "The ASIN: ten capital letters and digits. Anything else is a 422."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:378
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:383
 msgid "The store as two lower-case letters, such as \"us\". Anything else is a 422."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:383
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:388
 msgid "Amazon's title."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:388
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:393
 msgid "The display price, such as \"$89.99\". Empty keeps the stored price."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:393
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:398
 msgid "The price's ISO currency, such as \"USD\"."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:398
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:403
 msgid "The product's page on the store, without a tag. Kept as given."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:403
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:408
 msgid "The link a product stores for it. Kept as given; no tracking-tag rule is applied."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:408
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:413
 msgid "The image link. Never downloaded. Empty keeps the stored image."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:412
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:417
 msgid "Whether Amazon cannot sell it now."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:417
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:422
 msgid "The display saving."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:423
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:428
 msgid "The saving in per cent."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:428
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:433
 msgid "The display price the saving is from."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:437
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:442
 msgid "The feature lines, in order."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:441
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:446
 msgid "The Prime flag another plugin had, history only. A row stored over an older one keeps the older one's value."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:446
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:451
 msgid "When the data was fetched, \"Y-m-d H:i:s\" in UTC. Left out it is stored empty."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:457
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:462
 msgid "The ASIN stored."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:461
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:466
 msgid "The store."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:465
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:470
 msgid "Whether a row for this ASIN and store was stored before and is now replaced."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:469
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:474
 msgid "The replaced row's source (\"creators\" or \"imported\"); empty when there was none."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:508
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:514
 msgid "Import a product's link-health row"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:509
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:515
 msgid "Migration: skips the checks the screens make. Stores a product's link-health row as another plugin had it, as a helper plugin does through Affibloom's Extension API, so the Alert column shows it before Affibloom's own first check. Send product (a published product), issue (the row's code: \"200\" for a link that never failed, \"000\" for Amazon out of stock, or an HTTP status such as \"404\"), checked (when the link was last checked) and, for any issue other than \"200\", since (when it began; without it the call is a 422 \"since: required\" and nothing is stored, because an open issue with no start date would be counted by the Broken tab but show no Alert); both times are \"Y-m-d H:i:s\" in UTC (not the site's time, unlike the product dates). A \"200\" row is stored as resolved; any other code is stored as an open issue. It checks nothing and makes no request. It REPLACES the product's whole stored row, including one Affibloom's own link check wrote: the code, the checked address (stored empty), both dates, the resolved flag, the resolved date (resolved_at, which becomes empty) and the failure waiting for confirmation (failures, which becomes 0) are all overwritten, and a failure that was waiting for its second check is forgotten. It writes no other table and does not touch the closed issue bars. It deletes no row. The answer says whether a row was replaced. A product that is not a published product (a trashed or retired product, a page, an id with nothing behind it) is a 422 affibloom_invalid_input (\"No product N.\"), and so is a time that is no time; nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not show the stored row, so read it with get-product first, say to the user what will be replaced, and send confirm: true only after they agreed. There is no dry run."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:520
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:526
 msgid "The product; it must be published."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:525
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:531
 msgid "The row's code: \"200\" never failed (stored as resolved), \"000\" Amazon out of stock, or an HTTP status such as \"404\"."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:530
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:536
 msgid "When the issue began, \"Y-m-d H:i:s\" in UTC. Required for every code but \"200\" (a 422 \"since: required\" without it); leave it out for \"200\"."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:535
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:541
 msgid "When the link was last checked, \"Y-m-d H:i:s\" in UTC."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:550
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:556
 msgid "Whether the product had a stored row, now replaced."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:603
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:612
 msgid "Import a product's click figure"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:604
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:613
 msgid "Migration: skips the checks the screens make. Gives a product another plugin's click total for its last 30 days, as a helper plugin does through Affibloom's Extension API: one row dated today, which the Dashboard's Clicks columns count for the next 30 days (it stays in the table until the click-retention clean-up removes old rows). Send product (any Affibloom product, in any status) and clicks (a whole number, 0 or more). It REPLACES today's imported figure for that product (the row marked \"imported\", whatever day it is dated), it does not add to it, and 0 removes it; a repeat with the same figure on the same day changes nothing more, but the row is dated again today, so a repeat on a later day restarts its 30 days. It never touches the clicks readers made (the other rows of that product) and no other product. The answer is the figure now stored and the one it replaced. An id that is not an Affibloom product (a page, an id with nothing behind it) is a 422 affibloom_invalid_input (\"No product N.\"); nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not show the figure stored now, so say to the user which figure will replace which and send confirm: true only after they agreed. There is no dry run."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:615
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:624
 msgid "The product, in any status."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:621
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:630
 msgid "The other plugin's clicks of the last 30 days. 0 removes the imported figure."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:632
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:641
 msgid "The imported figure now stored; 0 when it was removed."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:636
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:645
 msgid "The imported figure that was stored before; 0 when there was none."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:671
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:681
 msgid "Give a post's link its original URL"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:672
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:682
 msgid "Migration: skips the checks the screens make. Gives a link in a post the URL it had before another plugin rewrote it, as a helper plugin does through Affibloom's Extension API, so the link's Monetize switch in Opportunities can turn it back to that URL when the page is drawn. Send post (the post the link is in), url (the link as the post's content has it now) and original (the link before it was rewritten). It writes one column, the original URL, of the link index's rows for that post and that link, and only of a row that has none yet: a row that was given an original before keeps it (so a repeat changes nothing), and it does not switch any link back, change the post or its content, or touch another post. It never creates or deletes a row: a post or link the link index does not hold (not indexed yet, a post that does not exist) is not an error, it answers updated 0. original must be a web link (http or https) or a path starting with / (not //): anything else (javascript: or data:, a path with no leading /, a link with a space, tab, line break or other control character) is a 422 affibloom_invalid_input and nothing is written; an empty original answers updated 0. It checks no other right on the post: manage_options (administrator) already allows editing any post, and the index only holds rows of posts that exist. Answers updated, the number of rows given the original. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is written: the refusal carries no preview, so say to the user what will be set and send confirm: true only after they agreed. There is no dry run."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:683
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:693
 msgid "The post the link is in."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:689
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:699
 msgid "The link as the post's content has it now; a trailing slash does not matter."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:695
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:705
 msgid "The link before it was rewritten: a web link (http or https) or a path starting with /."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:706
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:716
 msgid "How many rows of the link index were given the original; 0 when the index has no such row or each already had one."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:734
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:745
 msgid "The format of the text, as the AI text display's format attribute: html (the default) or text. Not for list."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:739
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:750
 msgid "List, read or store AI display texts"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:740
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:751
 msgid "Migration: skips the checks the screens make. Lists, reads or stores the texts the AI text display ([affibloom prompt=\"...\"]) shows, kept by prompt and format in one site option (affibloom_ai_texts), as a helper plugin does through Affibloom's Extension API; Affibloom never asks an AI service for one. action is list, get or store. list answers items, every text kept as { key, text } (the key is the format and a hash of the trimmed prompt, so it does not give the prompt back); send no other key. get answers the text kept for prompt (and format, html when left out), or 404 affibloom_not_found when none is kept; send prompt, no text. store keeps text for prompt and format; send prompt and text. list and get write nothing, and store changes only the one text for that prompt and format: it REPLACES the text already kept for the same trimmed prompt and format (the answer says replaced), adds one when there was none, and never touches another prompt or format or any other option. The text is cleaned as it is when drawn (what a post may hold, so a script or style block is removed) before it is kept, and the answer carries the cleaned text. A blank prompt, or a text with no words left once cleaned and stripped of tags, is refused with 400 affibloom_invalid_input and nothing is stored; so is a key that does not belong to the action. prompt may be 10,000 characters and text 65,535. There is one list for the whole site, so a very long list answers a very long list. It needs manage_options (administrator), whatever Settings, Permissions allows, and every action, list and get too, needs confirm: true: without it the call is refused with 400 affibloom_confirm_required and nothing is read or written. The refusal carries no preview, so for store say to the user which prompt and text you will keep (and that an earlier text for it is replaced) and send confirm: true only after they agreed. There is no dry run."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:751
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:762
 msgid "list every kept text, get the text of one prompt, or store one."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:756
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:767
 msgid "The prompt, as the display's prompt attribute has it; spaces at both ends do not matter. For get and store."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:762
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:773
 msgid "The text to keep (basic HTML; a script or style block is removed). For store only."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:773
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:784
 msgid "The action that was done."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:777
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:788
 msgid "For list: every kept text."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:783
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:794
 msgid "The format and a hash of the prompt."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:787
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:798
 msgid "The text as kept."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:795
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:806
 msgid "For get and store: the key of the text."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:799
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:810
 msgid "For get: the kept text. For store: the cleaned text now kept."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:803
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:814
 msgid "For store: whether a text was kept for that prompt and format before, now replaced."
 msgstr ""
 
 #. translators: 1: a key, 2: an action
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:822
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:833
 #, php-format
 msgid "%1$s is not for the %2$s action."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:826
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:838
 msgid "Send a prompt that is not blank."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:829
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:842
 msgid "Send the text to keep."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:842
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:856
 msgid "No text is kept for that prompt and format. List the kept texts with action list."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:853
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:868
 msgid "The text has no words left once it is cleaned, so nothing was kept."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:885
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:901
 msgid "The cell, as stored: a button cell is its JSON."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:888
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:904
 msgid "One product's cells: the field id → the value."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:893
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:909
 msgid "Replace a whole table, or make one"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:894
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:910
 msgid "Migration: skips the checks the screens make. Stores a whole comparison table in one call, as a helper plugin does through Affibloom's Extension API: a new table when id is 0, else in place of the table with that id, which keeps its id, its post and every shortcode or block that shows it. It replaces the whole table, whole list by whole list, with no revision check: the table is overwritten by what you send, whatever its revision is now. Everything the table has is replaced: its name, style, theme and both header switches, its products (a product you leave out is taken out, with its badge), its rows and the fields in them (a row or field you leave out is removed), and every cell (a product's value for a field you leave out is deleted, and so is the cell of a product that is no longer in the table). That is why every part is required, in this shape: { id, name, style, theme, show_headers, show_field_name, products: [{ id, badge }], groups: [{ id, fields }], values: { product: { field: value } }, buttons: { product: { field: { button_text, url } } } }. get-table's answer does not go back unchanged; change it like this: its title is name; its rows are groups, each with fields as the field ids only (not { id, name, kind }); drop revision (put-table has no revision check); in products keep id and badge only (drop name and amazon_price); send values as given, and buttons as given: a button cell is its text in values and its text and address in buttons, and put-table stores the two as the cell's JSON. A part sent empty empties the table. A table that someone has open in the builder at the same time is overwritten without warning, and their next save is refused as changed in another window (409 affibloom_table_changed) and loses what they did; a table you replaced after reading it loses whatever was changed in between. Each call raises the revision by one (a new table starts at 0, the builder starts at 1). Cells are kept as you send them, not cleaned as the builder cleans them (the page cleans them when it draws the table), with these exceptions: each product's badge is cleaned as the builder cleans it (icon spans only), and each button cell is cleaned (its text as the builder cleans it, its address as an http or https address, else empty) and stored as JSON. A cell of a button field (the Primary and Secondary Button fields) that is neither listed in buttons nor valid button JSON ({\"button_text\", \"url\"}) is refused as \"values: button_cell (product, field)\" (422) and nothing is written, so a button is never lost silently. It also checks what the Extension API checks: the name may not be blank (422 affibloom_invalid_input, \"name: table_title_blank\"), every product must exist, in any status (\"products: product_invalid (N)\"), every field in a row must exist (\"groups: field_invalid (N)\"), and the table to replace must exist (\"No table N.\"); nothing is written then. It does not check that a product is in the table for its cells, that a row or product is listed once, or that a field is in one row only. Limits of this ability: 500 products, 100 rows, 500 fields a row, 10,000 characters for a name, badge or cell. Use create-table, update-table and the other table abilities for the screens' own rules and revision check. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is written: the refusal carries no preview and does not show the table that would be replaced, so read it with get-table, say to the user which table will be replaced by what, and send confirm: true only after they agreed. There is no dry run. Answers id and the new revision."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:905
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:921
 msgid "The table to replace; 0 makes a new table."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:910
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:926
 msgid "The name; blank is refused."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:915
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:931
 msgid "column (Vertical) or row (Horizontal)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:920
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:936
 msgid "The theme."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:924
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:940
 msgid "Show Headers (horizontal tables)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:928
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:944
 msgid "Show the field names."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:933
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:949
 msgid "The products, in order; the table has exactly these."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:953
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:969
 msgid "The rows (field groups), in order, the heading row first; the table has exactly these."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:981
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:997
 msgid "Every cell: the product id → the field id → the value. Send {} for none."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1011
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1027
 msgid "Optional. The button cells, as get-table answers them: the product id → the field id → { button_text, url }. Each is stored as the cell's JSON in place of that cell's value."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1022
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1038
 msgid "The table's id."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1026
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1042
 msgid "The table's revision now."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1201
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1239
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1220
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1247
 msgid "The text of the main button."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1202
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1240
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1221
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1248
 msgid "The box theme's name; \"\" for the default."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1203
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1241
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1222
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1249
 msgid "The image's address; ignored when image_id names a media item."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1204
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1242
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1223
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1250
 msgid "The badge text."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1205
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1243
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1224
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1251
 msgid "The price as shown."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1206
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1244
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1225
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1252
 msgid "The description (basic HTML)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1207
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1245
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1226
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1253
 msgid "The disclosure text."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1208
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1246
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1227
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1254
 msgid "The slug of the cloaked link."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1209
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1247
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1228
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1255
 msgid "Whether the link opens in a new tab."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1210
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1248
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1229
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1256
 msgid "Whether the link carries rel=\"nofollow\"."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1211
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1249
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1230
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1257
 msgid "Whether the link carries rel=\"sponsored\"."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1212
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1250
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1231
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1258
 msgid "Whether the disclosure is shown."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1213
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1251
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1232
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1259
 msgid "Whether the Prime badge is shown."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1214
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1252
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1233
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1260
 msgid "Whether the price is shown."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1215
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1253
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1234
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1261
 msgid "Whether the features list is shown."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1216
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1254
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1235
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1262
 msgid "Whether the public link is the cloaked address."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1217
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1255
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1236
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1263
 msgid "Whether posts are scanned for link opportunities for this product."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1218
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1256
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1237
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1264
 msgid "A media library item; 0 for none. It wins over image_url."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1219
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1257
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1238
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1265
 msgid "Where the main button sits among buttons, from 0; counts only when buttons is sent."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1220
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1239
 msgid "The feature bullets, in order."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1221
+#: src/Interface/Abilities/Definitions/MigrationAbilities.php:1240
 msgid "The buttons after the main one, in order."
 msgstr ""
 
@@ -1677,27 +1678,27 @@ msgid "notice is not one Affibloom can dismiss."
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/ProductAbilities.php:98
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:796
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:800
 msgid "Part of a name or link; spaces match anything."
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/ProductAbilities.php:104
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:802
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:806
 msgid "Only Amazon products (\"amazon\"), only other merchants (\"non_amazon\"), or all (\"\")."
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/ProductAbilities.php:110
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:808
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:812
 msgid "0 for all products, -1 for products in no group, otherwise a group id."
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/ProductAbilities.php:116
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:814
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:818
 msgid "Products used in posts, or not used anywhere; \"\" for all."
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/ProductAbilities.php:122
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:820
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:824
 msgid "Products in a comparison table, or in none; \"\" for all."
 msgstr ""
 
@@ -1706,7 +1707,7 @@ msgid "The column to sort by; \"\" for most recently changed first. Needs order.
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/ProductAbilities.php:134
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:832
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:836
 msgid "asc or desc, with orderby."
 msgstr ""
 
@@ -1778,191 +1779,191 @@ msgstr ""
 msgid "Give exactly one of id, url, slug or asin (country only with asin)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:431
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:433
 msgid "List where a product is used"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:432
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:434
 msgid "Lists the places on the site that use one product, ten posts a page, one row to a place: its id, the post it is in (post_id, title, address), how it appears (text, image, single, grid, list, gallery or table) and its clicks in the last 30 days. total and pages count posts, not places: items has one row for each place, so a post that uses the product twice has two rows. Sorted by post title, Z to A by default; order \"asc\" sorts A to Z. search matches post titles, link anchor text and link URLs. A post you may not read has an empty title and address. Reading a product named \"Amazon\" renames it to the name stored from Amazon, as opening it in the admin does. Read-only. An unknown product is a 404."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:448
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:450
 msgid "Part of a post title, of a link's text, or of a link's address."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:454
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:456
 msgid "Post title order: \"asc\" for A to Z, otherwise Z to A."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:502
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:505
 msgid "Get the bulk add status"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:503
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:506
 msgid "Says how the latest bulk add of links is going: whether it is still running, the percent done, and how many of its links are done and in total. A run that has finished, or none, is not running at 100 percent. Read-only; unlike the Dashboard, asking never nudges the background job along."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:542
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:545
 msgid "Preview a product box"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:543
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:546
 msgid "Draws a product's real box as the site shows it, with changes that are not saved: send the id and any of the fields the product page saves (name, button_text, price, description, features, buttons and so on; the link and groups are not drawn). Answers html (the box), styles (stylesheet addresses), script (the phone-layout script) and root (the CSS block the box needs). Nothing is saved, and an Amazon product is drawn with its stored Amazon data, nothing asked of Amazon. Changes that would not save (an empty name) draw the stored product. A link in buttons is kept as typed, never followed. Reading a product named \"Amazon\" renames it to the name stored from Amazon, as opening it in the admin does. Read-only. An unknown product is a 404."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:600
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:604
 msgid "Update a product"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:601
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:605
 msgid "Changes a product as the product page's Save Changes does, with the same rules. Send the id and only the fields to change: a field you leave out keeps what it has. Lists replace the whole list: features and buttons (with primary_position, which only counts when buttons is sent) are the full list you want, and groups (ids of groups, and names, which become new groups when none has that name) are all the groups the product ends up in, so send groups with empty lists to take it out of all of them. Everything is checked first and nothing is saved when a field is refused (422 with a message for each field). A new link that another product already has is refused with 409 and nothing is saved: the answer names both products as from and to, and repoint-product retires this one in favour of the other. A product named exactly \"Amazon\" is renamed to the name stored from Amazon first, as opening it in the admin does. A new Amazon link may ask Amazon for the item, and saving an Amazon product (with an ASIN, while the Amazon API is set up) schedules a link check that asks Amazon about it; both spend the day's request quota (quota_left_today says what is left). A call with such a link, or any call that changes an Amazon product, is refused with 429 affibloom_quota_low once the day's quota is down to the reserve kept for the screens (a product that is not an Amazon product, or any product while the Amazon API is not set up, is not), and every call is refused with 429 affibloom_rate_limited (retry_after seconds) past 30 outside calls a minute; changing the link also schedules a link check. Answers the saved product (as get-product), warnings (for example that a post or page already uses the product's permalink, which then opens that post) and quota_left_today. With dry_run: true nothing is saved and nothing is asked of Amazon: it answers valid and, for each refused field, fields (the message), follows no link (a geni.us button is kept as typed), and checks only the fields (not the groups, nor whether the link belongs to another product). An unknown product is a 404."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:617
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:621
 msgid "All the groups the product should be in, replacing its groups now; leave it out to keep them."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:627
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:631
 msgid "Ids of existing groups."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:638
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:642
 msgid "Names of groups; one that does not exist is made."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:658
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:662
 msgid "A dry run only: whether every field would be accepted."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:663
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:667
 msgid "A dry run only: the message for each refused field, by field name."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:718
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:723
 msgid "Add products"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:719
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:724
 msgid "Adds products as Add A New Link does, with the same rules. Send exactly one of url (a link, or a bare Amazon ASIN, which becomes the product link in the Default Tracking ID's store) or search_selections (1 to 10 ASINs from this user's last Amazon search, made on the Products screen or with search-amazon; one that is not a result you were shown is a 400 and nothing is added). Neither or both is a 400. A new Amazon link may ask Amazon for the item, which spends the day's request quota (quota_left_today says what is left); at the reserve kept for the screens it is refused with 429 affibloom_quota_low, and past 30 outside calls a minute with 429 affibloom_rate_limited (retry_after seconds). A link the site already has makes no new product: duplicate is true and ids holds the existing product, which is saved again so it becomes the most recently changed one (as the screen does; its name changes only when Amazon's error-page title was stored as the name, such as \"Sorry!\"). Several search_selections are added one by one: failed lists each ASIN that was refused with the reason, ids lists the products added or found, and what was added before a refusal stays added (the adds are not atomic). A link that is not a link is a 422 on url. Answers ids, duplicate (url only; always false for search_selections), failed and quota_left_today. Use update-product to change a product afterwards."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:730
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:735
 msgid "One link, or a bare Amazon ASIN. Leave it out when you send search_selections."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:742
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:747
 msgid "ASINs of results from this user's last Amazon search (made on the Products screen, or with search-amazon). Leave it out when you send url."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:774
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:779
 msgid "Send exactly one of url or search_selections."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:803
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:809
 msgid "The product could not be saved."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:828
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:834
 msgid "Start a bulk add"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:829
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:835
 msgid "Starts a background run that adds up to 10 links, one by one, as the Dashboard's Bulk Add does, and answers at once with total (how many links the run has) while the links are added afterwards. Send urls: 1 to 10 links or bare Amazon ASINs, one per item; blank items are ignored, and more than 10 links is refused with a 422 and nothing is started (the screen would silently drop the rest); over 50 items the input schema refuses it with a 400 first, and at the quota reserve the answer is the 429 below before anything else. A line that is not a link counts in the total and is skipped later; a link the site already has makes no new product. Amazon links may ask Amazon for the item, which spends the day's request quota; as background work it is refused with a 429 when the day's quota is down to the reserve kept for people (quota_left_today says what is left) or when other background jobs fill both of Affibloom's slots. Only one run goes at a time: while one is going this is a 409. Follow the run with get-bulk-add-status. With dry_run: true nothing is started or asked of Amazon: it answers total and amazon_links, the number of links that may spend quota: Amazon links, bare ASINs and geni.us links (when Keep geni.us formatting is off); other short links that redirect to Amazon are not counted, and a link the site already has costs none."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:846
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:852
 msgid "The links or bare ASINs to add, 1 to 10 once blank items are left out."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:858
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:864
 msgid "How many links the run has (or would have)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:863
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:869
 msgid "A dry run only: how many of the links are Amazon links, bare ASINs or geni.us links that may spend request quota."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:903
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:909
 msgid "Trash products"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:904
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:910
 msgid "Moves products to the trash, as the Dashboard's Delete does: they leave the library and every list, and keep everything stored on them; restore-products undoes it. Send ids (1 to 50) and confirm: true (see the first sentence; without it nothing is changed and the answer is a 400). It is all or nothing: when a post or page still uses any of the products the answer is a 409 that lists those ids in ids, and nothing is trashed. An id that is not a published product (already trashed, retired, another kind of post, or missing) is skipped, so compare trashed with ids. Answers trashed, the ids moved to the trash. delete-product removes one product for good."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:912
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:918
 msgid "The ids of the products to move to the trash."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:923
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:929
 msgid "The ids moved to the trash, in the order sent."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:945
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:951
 msgid "Restore products"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:946
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:952
 msgid "Brings products back from the trash: they are published again with the address they had and everything stored on them, and appear in list-products. Send ids (1 to 50). It undoes trash-products, so it asks for no confirmation. It acts only on trashed products: any other id is skipped with a reason, \"not_a_product\" (no such product) or \"not_trashed\" (it is published or retired, so there is nothing to restore). Answers restored (the ids brought back) and skipped. list-products with status \"trash\" shows what can be restored. A product deleted for good cannot come back."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:954
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:960
 msgid "The ids of the trashed products to bring back."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:964
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:970
 msgid "The ids brought back, in the order sent."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:979
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:985
 msgid "The ids left as they were, each with why."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:998
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1004
 msgid "Delete a product for good"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:999
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1005
 msgid "Deletes one product permanently, as the product page's Delete This Link does, skipping the trash: it also removes the product from every comparison table and deletes its variants, and it cannot be restored (trash-products is the reversible one). Send the product id and confirm: true (see the first sentence; without it nothing is changed and the answer is a 400). Only a published product can be deleted, as on the screen: a trashed or retired one is a 404, and so is an unknown id. A post or page that still uses the product refuses it with a 409 listing it in ids. Answers id and deleted: true."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1055
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1062
 msgid "Retire a product in favour of another"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1056
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1063
 msgid "Retires one product in favour of another that already has the link, as \"This Product Already Exists\" does on the screen (update-product answers 409 with both products when a new link belongs to another one): the product id is retired, its boxes draw the product to instead, and its places and cloaked address keep working; no post is changed. Send id (the product to retire), to (the product that keeps the link) and confirm: true (see the first sentence; without it nothing is changed and the answer is a 400). It is refused with a 400 and nothing changed when the two are the same, either is not a published product, or to has no link of its own. It is also refused with a 400 when two published products share a link: the link belongs to the one with the lower id, so a repoint toward the higher one is refused. Answers retired (the id retired) and to."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1067
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1074
 msgid "The id of the product to retire."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1072
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1079
 msgid "The id of the product that has the link and takes its place."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1101
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1108
 msgid "Another product owns the target's link, so this repoint cannot be done."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1141
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1149
 msgid "A bulk add takes at most 10 links. Send fewer, or start another run once this one is done."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1207
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1215
 msgid "This Product Already Exists: another product has this link, so nothing was saved. To retire this product in favour of that one, use repoint-product."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1238
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1246
 msgid "The product's primary link. A link another product has is refused (409)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1258
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1266
 msgid "The feature bullets, in order; replaces the whole list."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ProductAbilities.php:1259
+#: src/Interface/Abilities/Definitions/ProductAbilities.php:1267
 msgid "The buttons after the main one, in order; replaces the whole list. A toggle left out is on."
 msgstr ""
 
@@ -2102,85 +2103,85 @@ msgstr ""
 msgid "name is required when no id is sent."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:425
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:426
 msgid "Delete a Dashboard view"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:426
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:427
 msgid "Deletes one of the acting user's saved Dashboard views, as the pill's x does. No product or group is touched. Without confirm: true the call is refused with a 400 and deletes nothing. An id the user has no view under, including another user's view, is a 404 (code affibloom_not_found) and nothing is changed. Answers the id it deleted."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:438
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:439
 msgid "The id of one of the user's views, from list-saved-views."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:473
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:474
 msgid "List running background jobs"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:474
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:475
 msgid "The background jobs running now (bulk add, the link index, the link check), each with name, done, total and a text line, and their count. Read-only: it reads stored state, never starts or nudges a job. An empty list means nothing is running."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:525
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:526
 msgid "List products with broken or out-of-stock links"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:526
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:527
 msgid "The Dashboard's broken-links or out-of-stock list, one page at a time, as the Export CSV button writes it: every row is a product with the 24 columns of the WP All Import file under their names (title, slug, categories, fields, custom_redirect, custom_thumbnail, buy_btn_text, open_new_tab, enable_nofollow, second_btn_url, second_btn_text, open_new_tab2, enable_nofollow2, custom_theme, badge_text, price, show_price, affiliate_desc, disclosure_text, show_disclosure, enable_sponsored, amazon_asin, alert_status, location_count). Switches are \"1\" or \"0\"; fields is each custom field as \"type >> name >> value\", joined by \"||\"; alert_status is \"Broken (<code>)\", \"Out of stock\", \"Checked\" or \"\". filter says which list (broken or out_of_stock). The Dashboard filters are search (name, link or button link), link_type, group (0 all, -1 in no group, otherwise a group id), placements and comparison_table; orderby alert with order sorts by the alert, as the list does. Read-only: it reads the last link checks and asks nobody for a fresh one. Use list-products for the Dashboard's own rows, and export-data for the same rows as a CSV."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:537
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:538
 msgid "Which list: products with broken links, or out of stock."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:570
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:571
 msgid "The filter must be broken or out_of_stock."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:586
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:588
 msgid "Export data"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:587
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:589
 msgid "One page of what the Export CSV buttons write, as json (items, one object per row) or csv (the file's text with its header row on every page). dataset: products (every published product with every field, as the library export writes it), broken-links and out-of-stock (the Dashboard lists, with the 24 WP All Import columns; see list-link-issues), content-opportunities (one row per unmonetized anchor of the posts Content Opportunities lists, with post_title, post_url, post_id, post_type, post_categories, post_modified, content_link_clicks, anchor_text, anchor_context, destination_url, link_domain, link_type, display_type, link_location_id, unmonetized_link_count and the suggested product). Filters: the Dashboard's (search, link_type, group, placements, comparison_table, orderby alert, order) for the two Dashboard lists; the Content list's (search, orderby, order, show, content_type, category, min_clicks) for content-opportunities; products takes none. Page with page and per_page (1 to 50, 10 by default); total counts the rows of all pages. In csv, cells a spreadsheet would run as a formula start with a tab, as in the download. A content-opportunities row in a post you may not read keeps its place and ids but leaves out the post's title, address, categories, modified date and click count and the link's address, domain, type, text and suggested product title. Read-only: it reads stored state and asks nobody for anything. Use list-products, list-link-issues or list-opportunities to read rows without a file."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:598
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:600
 msgid "What to export."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:604
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:606
 msgid "json answers items; csv answers the file's text."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:609
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:611
 msgid "content-opportunities only: all posts, or only those with unmonetized links."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:614
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:616
 msgid "content-opportunities only: posts or pages."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:619
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:621
 msgid "content-opportunities only: a category, by id."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:624
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:626
 msgid "content-opportunities only: posts whose links drew at least this many clicks in the last 30 days."
 msgstr ""
 
 #. translators: %s: the columns this list sorts by.
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:683
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:685
 #, php-format
 msgid "This dataset cannot be sorted by that column. It sorts by: %s."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:696
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:699
 msgid "This dataset can only be sorted by alert."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/ReportAbilities.php:826
+#: src/Interface/Abilities/Definitions/ReportAbilities.php:830
 msgid "The column to sort by; \"\" for the default order. The Dashboard lists sort by alert only; content-opportunities by its own columns."
 msgstr ""
 
@@ -2209,7 +2210,7 @@ msgid "The values to try for the chosen type. Name only what changes; everything
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/SettingsAbilities.php:433
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:237
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:230
 msgid "The grid's column count, one for every grid on the site."
 msgstr ""
 
@@ -2218,7 +2219,7 @@ msgid "Colours (hex, rgb(), hsl() or a colour name) and the button and badge lab
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/SettingsAbilities.php:447
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:251
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:244
 msgid "Which parts of the box show; a part left out keeps what is saved."
 msgstr ""
 
@@ -2275,163 +2276,163 @@ msgid "Change the Affibloom settings"
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:85
-msgid "Saves some of the settings of one Settings tab (general, display, amazon, logs or import), as that tab's Save Changes does (logs and import are the hidden Logs page's switch and the Extension API's keys, saved as they are there), but changes only what you send: a switch, a text or a list that is left out keeps its value (the screen posts every field, so a switch it leaves out is turned off; here it is not). Send tab and values, an object of setting => value; read the names, types, allowed values and ranges with get-settings first. A switch is on for true, 1, \"1\", \"on\", \"true\" or \"yes\" and off for any other value; a list (tracking IDs, post types and the like) is the whole list, and replaces the saved one. Each value is cleaned and checked by the same rules as the screen: a value that is not valid keeps its old value and its key is in refused. A key that is not a setting of that tab is not saved either and is also in refused, nothing else is lost, and everything valid is saved; saved lists the keys sent that were saved, and a key sent with its stored value is in saved. The display tab holds only the site-wide Display settings (disclosure text, Show Price and the like); how each display type looks is update-display-settings. The logs tab is one switch, enable_logs (Enable Logs: whether Affibloom writes its log files; the agent log is written either way). The import tab holds three keys no Settings screen shows, saved as the Extension API's save_settings saves them: tracking_id_blacklist (a list of Amazon tracking IDs of the form shop-20, sorted, each once, and one invalid ID refuses the whole list; the link rewriter replaces these IDs, and an ID taken off the amazon tab's whitelist is added here), default_thumbnail (a web address, or an empty string for Affibloom's own picture; the picture a box shows for a product that has none) and education_hidden (the Opportunities intro boxes closed for good, a list of links, domains and content; a name that is not one of the three refuses the list, and an empty list brings every box back). Neither tab needs confirm or the administrator right. The setup wizard's own tabs (setup_display, setup_amazon, setup_analytics) are not offered: each repeats keys of the general, display and amazon tabs. The Amazon credentials (Credential ID, Secret, Partner tag, Version) are not settings of any tab: send them with validate-amazon-credentials, and a key such as secret here is refused and its value is not read. Two keys of the general tab, permission (who may use Affibloom) and delete_data_on_uninstall, are the administrators' to change: a caller who does not hold manage_options and names either of them, even with the stored value, is refused with 403 affibloom_admin_only and nothing is saved. An administrator who changes either to a value that differs from the stored one needs the user's agreement: without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is saved, and data.would_change lists each change as key, from and to; send confirm: true as the first sentence says. Sending the stored value needs no confirm. Saving also does what the screen's save does: a change of scan_post_types or scan_custom_fields starts a background rebuild of the link index; a change of link_prefix keeps the addresses under the old prefix answering; Click Tracking needs a Google Analytics ID, and Pageview and IP Anonymization need Click Tracking, or they are saved off; removing a tracking ID from the whitelist adds it to the blacklist; turning keep_genius_formatting off queues the job that re-saves geni.us products, and on clears it; and the affibloom_settings_saved action fires once for site code. On the amazon tab it also does what the screen's save does with the stored credentials, and so can reach Amazon: when they are saved but not validated for the Default Tracking ID's store (after a change of default_country, for one), it asks Amazon for an access token (not a catalogue request, so no quota is spent). Valid credentials are then validated, and credentials Amazon refuses are kept and marked refused, as the screen does; amazon_unverified in the answer says it (refused, or kept when Amazon was unavailable), and is left out otherwise. The settings themselves are saved either way; the stored credentials are never changed by the values you send. Because it can reach Amazon it counts towards the 30 outside calls a minute a user may make (more is refused with 429 affibloom_rate_limited and retry_after, in seconds); a call refused for a missing confirm does not count. A repeat of the same call changes nothing more. A missing tab or values, a tab that is not one of the five, an empty values, a text over 20,000 characters (custom_css: 100,000, as the screen has no limit on it), a list over 200 items or an item over 200 characters, more than 40 keys, a key of the call itself that is not tab, values or confirm, or a value of the wrong type is core's 400 ability_invalid_input. It needs the settings right."
+msgid "Saves some of the settings of one Settings tab (general, display, amazon, logs or import), as that tab's Save Changes does (logs and import are the hidden Logs page's switch and the Extension API's keys, saved as they are there), but changes only what you send: a switch, a text or a list that is left out keeps its value (the screen posts every field, so a switch it leaves out is turned off; here it is not). Send tab and values, an object of setting => value; read the names, types, allowed values and ranges with get-settings first. A switch is on for true, 1, \"1\", \"on\", \"true\" or \"yes\" and off for any other value; a list (tracking IDs, post types and the like) is the whole list, and replaces the saved one. Each value is cleaned and checked by the same rules as the screen: a value that is not valid keeps its old value and its key is in refused. A key that is not a setting of that tab is not saved either and is also in refused, nothing else is lost, and everything valid is saved; saved lists the keys sent that were saved, and a key sent with its stored value is in saved. The display tab holds only the site-wide Display settings (disclosure text, Show Price and the like); how each display type looks is update-display-settings. The logs tab is one switch, enable_logs (Enable Logs: whether Affibloom writes its log files; the agent log is written either way). The import tab holds three keys no Settings screen shows, saved as the Extension API's save_settings saves them: tracking_id_blacklist (a list of Amazon tracking IDs of the form shop-20, sorted, each once, and one invalid ID refuses the whole list; the link rewriter replaces these IDs, and an ID taken off the amazon tab's whitelist is added here), default_thumbnail (a web address, or an empty string for Affibloom's own picture; the picture a box shows for a product that has none) and education_hidden (the Opportunities intro boxes closed for good, a list of links, domains and content; a name that is not one of the three refuses the list, and an empty list brings every box back). Neither tab needs confirm or the administrator right. The setup wizard's own tabs (setup_display, setup_amazon, setup_analytics) are not offered: each repeats keys of the general, display and amazon tabs. The Amazon credentials (Credential ID, Secret, Partner tag, Version) are not settings of any tab: send them with validate-amazon-credentials, and a key such as secret here is refused and its value is not read. Two keys of the general tab, permission (who may use Affibloom) and delete_data_on_uninstall, are the administrators' to change: a caller who does not hold manage_options and names either of them, even with the stored value, is refused with 403 affibloom_admin_only and nothing is saved. An administrator who changes either to a value that differs from the stored one needs the user's agreement: without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is saved, and data.would_change lists each change as key, from and to; send confirm: true as the first sentence says. Sending the stored value needs no confirm. Saving also does what the screen's save does: a change of scan_post_types or scan_custom_fields starts a background rebuild of the link index; a change of link_prefix keeps the addresses under the old prefix answering; Click Tracking needs a Google Analytics ID, and Pageview and IP Anonymization need Click Tracking, or they are saved off; removing a tracking ID from the whitelist adds it to the blacklist; turning keep_genius_formatting off queues the job that re-saves geni.us products, and on clears it; and the affibloom_settings_saved action fires once for site code. On the amazon tab it also does what the screen's save does with the stored credentials, and so can reach Amazon: when they are saved but not validated for the Default Tracking ID's store (after a change of default_country, for one), it asks Amazon for an access token (not a catalogue request, so no quota is spent). Valid credentials are then validated, and credentials Amazon refuses are kept and marked refused, as the screen does; amazon_unverified in the answer says it (refused, or kept when Amazon was unavailable), and is left out otherwise. The settings themselves are saved either way; the stored credentials are never changed by the values you send. Because it can reach Amazon it counts towards the 30 outside calls a minute a user may make (more is refused with 429 affibloom_rate_limited and retry_after, in seconds); a call refused for a missing confirm does not count. A repeat of the same call changes nothing more. A missing tab or values, a tab that is not one of the five, an empty values, a text over 20,000 characters, a list over 200 items or an item over 200 characters, more than 40 keys, a key of the call itself that is not tab, values or confirm, or a value of the wrong type is core's 400 ability_invalid_input. It needs the settings right."
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:96
 msgid "The Settings tab to save: general, display, amazon, or the hidden logs (enable_logs) and import (tracking_id_blacklist, default_thumbnail, education_hidden)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:118
-msgid "Setting => value, only the settings to change (names from get-settings). A key that is not a setting of the tab is refused. A text is at most 20,000 characters (custom_css 100,000), a list at most 200 items of at most 200 characters."
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:111
+msgid "Setting => value, only the settings to change (names from get-settings). A key that is not a setting of the tab is refused. A text is at most 20,000 characters, a list at most 200 items of at most 200 characters."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:130
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:123
 msgid "The keys sent that were saved."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:135
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:128
 msgid "The keys that kept their value: not valid, or not a setting of the tab."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:140
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:133
 msgid "Only on the amazon tab, when the stored credentials could not be validated: kept (Amazon was unavailable) or refused (Amazon refused them)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:227
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:220
 msgid "The parts of the type to change; a part left out keeps what is saved."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:244
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:237
 msgid "Colours (hex, rgb(), hsl() or a colour name) and the button and badge labels; one left out keeps its value."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:286
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:279
 msgid "Phone overrides; these are set on top of the saved ones (use clear_phone_overrides to remove those first)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:295
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:288
 msgid "Change how one display type looks"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:296
-msgid "Saves some of how one display type (single, grid or list) looks, as the Save of Settings → Display does for that type, but changes only what you send. Send type and values, an object of any of theme (one of the eight themes), columns (1 to 3, the grid's column count, saved for the whole site whichever type is sent), palette (colours and the button and badge labels, each key on its own), elements (element => true or false), density (a preset, and values for single measures) and layout (desktop values, and phone overrides). Everything left out is kept: the screen posts the whole form, so an element its form leaves out is hidden and the phone layout is replaced by what the form carries; here an element you do not name keeps its state (naming price also stops it following Show Price, as saving the screen does), and the phone overrides you send are set on top of the saved ones. clear_phone_overrides true removes the saved phone overrides first (\"Use desktop layout\"), and then sets the ones sent in layout.phone, if any; with it you may send no values. Send values with something in it, or clear_phone_overrides true; neither is a 400 affibloom_invalid_input. A density preset sets every density value to the preset's first, and the values you send then change single ones; without a preset only the values sent change. The shape of layout here is the shape preview-display takes (desktop and phone), not as get-display-settings answers it (mobile); a phone orientation for a grid is ignored, as the screen ignores it, and a desktop layout value is kept in line with the others as the screen keeps it (the grid stays stacked, and an image position fits the orientation). A colour that is not a hex, rgb(), hsl() or colour name keeps its old value and its key is in refused (only the palette can be refused: every other value is checked by the call's schema). saved lists the parts of values that were saved (a palette whose every key was refused is not in it), and layout when clear_phone_overrides was true. The site-wide Display fields (disclosure_text, show_price, show_disclosure_grid and the like, custom_css) are not saved here: they are the display tab of update-settings. The affibloom_settings_saved action fires for the display tab. Read the current values with get-display-settings and try a change first with preview-display, but note that preview-display replaces the saved phone overrides with the layout.phone you send, while this call merges them with the saved ones: to preview what this call would save, send the saved phone overrides (get-display-settings's layout.mobile) in layout.phone too. A repeat of the same call changes nothing more. A missing type, an unknown key, a type that is not single, grid or list, or a value of the wrong type or outside its range is core's 400 ability_invalid_input. It needs the settings right."
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:289
+msgid "Saves some of how one display type (single, grid or list) looks, as the Save of Settings → Display does for that type, but changes only what you send. Send type and values, an object of any of theme (one of the eight themes), columns (1 to 3, the grid's column count, saved for the whole site whichever type is sent), palette (colours and the button and badge labels, each key on its own), elements (element => true or false), density (a preset, and values for single measures) and layout (desktop values, and phone overrides). Everything left out is kept: the screen posts the whole form, so an element its form leaves out is hidden and the phone layout is replaced by what the form carries; here an element you do not name keeps its state (naming price also stops it following Show Price, as saving the screen does), and the phone overrides you send are set on top of the saved ones. clear_phone_overrides true removes the saved phone overrides first (\"Use desktop layout\"), and then sets the ones sent in layout.phone, if any; with it you may send no values. Send values with something in it, or clear_phone_overrides true; neither is a 400 affibloom_invalid_input. A density preset sets every density value to the preset's first, and the values you send then change single ones; without a preset only the values sent change. The shape of layout here is the shape preview-display takes (desktop and phone), not as get-display-settings answers it (mobile); a phone orientation for a grid is ignored, as the screen ignores it, and a desktop layout value is kept in line with the others as the screen keeps it (the grid stays stacked, and an image position fits the orientation). A colour that is not a hex, rgb(), hsl() or colour name keeps its old value and its key is in refused (only the palette can be refused: every other value is checked by the call's schema). saved lists the parts of values that were saved (a palette whose every key was refused is not in it), and layout when clear_phone_overrides was true. The site-wide Display fields (disclosure_text, show_price, show_disclosure_grid and the like) are not saved here: they are the display tab of update-settings. The affibloom_settings_saved action fires for the display tab. Read the current values with get-display-settings and try a change first with preview-display, but note that preview-display replaces the saved phone overrides with the layout.phone you send, while this call merges them with the saved ones: to preview what this call would save, send the saved phone overrides (get-display-settings's layout.mobile) in layout.phone too. A repeat of the same call changes nothing more. A missing type, an unknown key, a type that is not single, grid or list, or a value of the wrong type or outside its range is core's 400 ability_invalid_input. It needs the settings right."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:307
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:300
 msgid "The display type to change."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:312
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:305
 msgid "Remove the saved phone overrides first, so phones follow the desktop layout; layout.phone is then set on top of nothing."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:323
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:316
 msgid "The parts of values that were saved."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:328
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:321
 msgid "The palette keys that kept their value because it was not a valid colour or label."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:338
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:331
 msgid "Send values with something in it, or clear_phone_overrides: true."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:353
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:347
 msgid "Reset the Display settings"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:354
-msgid "Puts the whole Display screen back to its factory defaults, as Settings → Display's Reset Settings does, and answers reset: true. It resets every display type (single, grid and list: theme, colours and button and badge labels, elements, density and layout, the phone overrides included), the grid's column count (back to 3), and every field of the display tab: disclosure_text, show_price, show_disclosure, show_disclosure_grid, show_disclosure_table, link_from_display_title, keep_site_stripe_ui and custom_css. show_disclosure is also the General tab's Show Disclosure link default (one setting, shared by both tabs), so it is reset there too. Every other setting is left as it is (the rest of the General tab, the amazon tab, the credentials, the products and their own switches); the affibloom_settings_saved action does not fire, as it does not for the screen's reset. This overwrites what the person chose, so without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is changed. There is no dry run. A repeat of the same call changes nothing more. A key of the call itself that is not confirm, or a value of the wrong type, is core's 400 ability_invalid_input. It needs the settings right."
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:348
+msgid "Puts the whole Display screen back to its factory defaults, as Settings → Display's Reset Settings does, and answers reset: true. It resets every display type (single, grid and list: theme, colours and button and badge labels, elements, density and layout, the phone overrides included), the grid's column count (back to 3), and every field of the display tab: disclosure_text, show_price, show_disclosure, show_disclosure_grid, show_disclosure_table, link_from_display_title and keep_site_stripe_ui. show_disclosure is also the General tab's Show Disclosure link default (one setting, shared by both tabs), so it is reset there too. Every other setting is left as it is (the rest of the General tab, the amazon tab, the credentials, the products and their own switches); the affibloom_settings_saved action does not fire, as it does not for the screen's reset. This overwrites what the person chose, so without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is changed. There is no dry run. A repeat of the same call changes nothing more. A key of the call itself that is not confirm, or a value of the wrong type, is core's 400 ability_invalid_input. It needs the settings right."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:370
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:364
 msgid "Always true: the Display settings are back to their factory defaults."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:399
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:393
 msgid "Set a link default on every product"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:400
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:394
 msgid "Sets one link switch on every product at once, as the Update Link Settings dialog of Settings → General does, and answers updated. key is one of new_tab, nofollow, sponsored, show_disclosure, link_cloaking and detect_opportunities, and on is true or false. It writes every product of any status (published, draft, in the trash or retired), and adds the switch where a product has none; link_cloaking sets the product's own cloak flag (Amazon products included) and detect_opportunities its own switch. Nothing else on a product changes, its modified date included, and the site-wide default in Settings is not changed (that is update-settings with tab general). updated is how many products hold the value afterwards, as POST /settings/link-defaults/apply answers it: every product, those that already held it too. This overwrites what each product had, so without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is changed; data.would_update says how many products it would change (the ones that do not hold the value now), to put to the user, and you repeat the call with confirm: true as the first sentence says. Send dry_run: true to see that count without writing anything: it answers dry_run: true and would_update, needs no confirm, and the dry run wins when confirm: true is sent with it. A repeat of the same call changes nothing more. A key that is not one of the six, a missing key or on, an unknown key of the call itself or a value of the wrong type is core's 400 ability_invalid_input. It needs the settings right."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:411
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:405
 msgid "The link switch to set on every product."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:415
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:409
 msgid "The value to set: true for on, false for off."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:425
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:419
 msgid "How many products hold the value afterwards (every product, those that already held it too). Not in a dry run."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:426
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:420
 msgid "A dry run only: how many products would change (those that do not hold the value now)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:429
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:522
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:423
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:518
 msgid "True for a dry run, which writes nothing."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:473
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:469
 msgid "1 when the post is indexed, 0 when it is not indexed, such as a post of a type that is not scanned."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:474
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:470
 msgid "Links and displays found in the post."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:475
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:471
 msgid "Of them, the ones tied to a product."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:476
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:472
 msgid "The distinct products they are tied to."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:480
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:476
 msgid "Links by type (product, internal, external, sitestripe and the like); a type with none is left out."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:488
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:484
 msgid "Rebuild the link index"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:489
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:485
 msgid "Rebuilds the link index, the table of every link and display Affibloom found in posts, as Settings, General, Rebuild Database does for the whole site and wp affibloom links rebuild does for all posts or one. scope all starts a rebuild of every indexed post in the background, as Rebuild Database does, and answers started: true at once: nothing is indexed when the call answers. The posts are indexed in batches by WP-Cron, so the index fills over the next minutes (follow it with get-link-index-status); it is refused with 409 affibloom_rebuild_running, in the words \"A rebuild is already running.\", while a rebuild is running, one the site started included, and nothing changes. scope post indexes one post now, in this call, as wp affibloom links rebuild --post does, and needs post_id: it stores the post's links in place of its old ones (a post that is not indexed, such as one of a post type that is not scanned, loses its stored links), never changes the post itself, and answers indexed, the post's figures: hosts (1, or 0 when the post is not indexed), links, tied (the links tied to a product), products (the distinct products tied) and by_type (links by type). It works while a background rebuild runs and does not touch that run. dry_run: true with scope post shows the same figures without writing: it answers dry_run: true and would_index, and stores no link, removes none (not even for a post that is not indexed), fires no affibloom_link_index_indexed action and starts nothing; it needs no confirm (the call needs none, a dry run or not). dry_run with scope all is refused with 422 affibloom_dry_run_needs_post, because only one post can be previewed; nothing is started. Send post_id only with scope post, and always with it: post_id with scope all, or scope post without post_id, is 400 affibloom_invalid_input and nothing is done. It needs the settings right, and with scope post also the right to edit that post: a post that does not exist, or that you may not edit, is a 403, even for a dry run. The call itself asks no outside site and spends no Amazon quota, so it is not counted in the 30 outside calls a minute and is never refused at the quota reserve. Indexing a post fires affibloom_link_index_indexed, as saving the post does: its links may be recorded for Auto-Detect, which may then make products in the background, and Amazon tracking IDs may be learned into the whitelist. A dry run fires nothing. A repeat of scope post stores the same links. A missing scope, a scope that is not all or post, a post_id that is not a whole number from 1, or a key of the call itself that is not scope, post_id or dry_run (confirm included: the schema has none) is core's 400 ability_invalid_input."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:500
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:496
 msgid "all starts a background rebuild of every indexed post; post indexes the one post post_id names, now."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:505
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:501
 msgid "The post to index. Send it with scope post, and only with it."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:516
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:512
 msgid "scope all only: always true, the background rebuild is queued and has not indexed anything yet."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:518
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:514
 msgid "scope post only: what indexing the post stored."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:519
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:515
 msgid "A dry run only: what indexing the post would store; nothing was written."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:582
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:578
 msgid "Send scope \"post\" with a post_id (a whole number from 1) to index one post, or scope \"all\" with no post_id to rebuild every post."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:658
+#: src/Interface/Abilities/Definitions/SettingsWriteAbilities.php:655
 msgid "Only an administrator (the manage_options right) may change who can use Affibloom (permission) or whether deleting Affibloom removes its data (delete_data_on_uninstall). Nothing was saved. Leave these keys out, or ask an administrator."
 msgstr ""
 
@@ -2552,15 +2553,15 @@ msgid "Reads one comparison table as the builder holds it: title, layout, theme,
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/TableAbilities.php:138
-#: src/Interface/Abilities/Definitions/TableAbilities.php:237
-#: src/Interface/Abilities/Definitions/TableAbilities.php:276
-#: src/Interface/Abilities/Definitions/TableAbilities.php:330
+#: src/Interface/Abilities/Definitions/TableAbilities.php:238
+#: src/Interface/Abilities/Definitions/TableAbilities.php:278
+#: src/Interface/Abilities/Definitions/TableAbilities.php:333
 msgid "The table's id, from list-tables."
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/TableAbilities.php:215
-#: src/Interface/Abilities/Definitions/TableAbilities.php:258
-#: src/Interface/Abilities/Definitions/TableAbilities.php:297
+#: src/Interface/Abilities/Definitions/TableAbilities.php:259
+#: src/Interface/Abilities/Definitions/TableAbilities.php:299
 #: src/Interface/Abilities/TableRevision.php:79
 #: src/Interface/Rest/TablesController.php:365
 #: src/Interface/Rest/TablesController.php:571
@@ -2568,296 +2569,296 @@ msgstr ""
 msgid "That table does not exist."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:228
+#: src/Interface/Abilities/Definitions/TableAbilities.php:229
 msgid "List where a table is shown"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:229
+#: src/Interface/Abilities/Definitions/TableAbilities.php:230
 msgid "Lists the posts a comparison table is shown in, six a page, each with its post id, title, edit address and public address. A post you may not read keeps its row, with no title or addresses; the edit address is only given for a post you may edit. A page past the end answers the last page. Read-only. An unknown table id is a 404."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:267
+#: src/Interface/Abilities/Definitions/TableAbilities.php:269
 msgid "Preview a comparison table"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:268
+#: src/Interface/Abilities/Definitions/TableAbilities.php:270
 msgid "Draws a comparison table as readers see it, the same drawing the builder's Preview Table shows. Answers its html, the stylesheet addresses (styles), the :root and icon CSS (root) and the phone script address (script) a frame needs to show it. Read-only. An unknown id is a 404."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:343
+#: src/Interface/Abilities/Definitions/TableAbilities.php:346
 msgid "The table's title, at most 10,000 characters. Tags are stripped; it may not be blank."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:353
+#: src/Interface/Abilities/Definitions/TableAbilities.php:356
 msgid "Create a comparison table"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:354
+#: src/Interface/Abilities/Definitions/TableAbilities.php:357
 msgid "Makes a new, empty comparison table, as the Tables screen's Create Table does. Send title (required) and, if you like, style: column (the default) or row. The title is cleaned as the screen cleans it (tags, line breaks and percent codes removed, spaces collapsed and trimmed); a title that is blank once cleaned is refused with 422 (code affibloom_invalid_field, the message under title) and nothing is made. A title may be at most 10,000 characters, and a longer one is refused with 400 (code ability_invalid_input). Answers the new table's id and its revision. Add products with add-table-products."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:400
+#: src/Interface/Abilities/Definitions/TableAbilities.php:403
 msgid "column (products side by side) or row (products one under another); a table made without one is column."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:412
+#: src/Interface/Abilities/Definitions/TableAbilities.php:415
 msgid "Change a table's settings"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:413
+#: src/Interface/Abilities/Definitions/TableAbilities.php:416
 msgid "Changes a comparison table's settings: any of title, style, theme, show_headers and show_field_name. A key you leave out keeps what the table has; send at least one, or the call is refused with 400 (code affibloom_invalid_input) and nothing is written. Send the revision from get-table: a table that was changed since is refused with 409 (code affibloom_table_changed), data.revision holds the current revision, and nothing is written; read the table again and repeat the call. A blank title is refused with 422 (code affibloom_invalid_field, the message under title), an unknown table with 404. A value outside style or theme, or a title over 10,000 characters, is refused with 400 (code ability_invalid_input). Answers the table's settings (id, title, style, theme, show_headers, show_field_name) and its new revision."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:428
+#: src/Interface/Abilities/Definitions/TableAbilities.php:431
 msgid "The look of the table."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:430
+#: src/Interface/Abilities/Definitions/TableAbilities.php:433
 msgid "Whether the table shows its column or row headers."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:431
+#: src/Interface/Abilities/Definitions/TableAbilities.php:434
 msgid "Whether the table shows the field names."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:452
+#: src/Interface/Abilities/Definitions/TableAbilities.php:455
 msgid "Send at least one of title, style, theme, show_headers and show_field_name: there is nothing to change."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:481
+#: src/Interface/Abilities/Definitions/TableAbilities.php:485
 msgid "Copy a comparison table"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:482
+#: src/Interface/Abilities/Definitions/TableAbilities.php:486
 msgid "Makes a copy of a comparison table with everything in it (products, badges, fields, values and settings), titled with \" - Copy\" added to the original's title. The original is not changed, and the copy is not placed in any content. An unknown table is a 404. Answers the id of the copy."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:520
+#: src/Interface/Abilities/Definitions/TableAbilities.php:524
 msgid "Delete a comparison table"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:521
+#: src/Interface/Abilities/Definitions/TableAbilities.php:525
 msgid "Deletes a comparison table for good, with its products, fields and values; this cannot be undone. Without confirm: true the call is refused with a 400 and deletes nothing. A table that is placed in content (shown in any post) is refused with 409 (code affibloom_table_in_use) and nothing is deleted: take it out of that content first (list-table-locations shows where). An unknown table is a 404. Answers the id it deleted."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:566
+#: src/Interface/Abilities/Definitions/TableAbilities.php:570
 msgid "The product's id: one that is in the table, from get-table."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:593
+#: src/Interface/Abilities/Definitions/TableAbilities.php:597
 msgid "Add a product or a group to a table"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:594
+#: src/Interface/Abilities/Definitions/TableAbilities.php:598
 msgid "Adds one product to a comparison table, last, or every published product of one group in the group's order, as the builder's Add Product and Add Group do. Send id, revision (from get-table) and exactly one of product or group; both or neither is refused with 400 (code affibloom_invalid_input) and nothing is written. The first product brings the table's starting layout, and each product starts with its own badge and its own values. A group's products that are in the table already are not added twice: their ids are listed in skipped (a product sent alone answers an empty skipped), and a group call that adds nothing (a group with no published products, or one whose products are all in the table already) is not refused and still moves the revision. A product that is not a published product is refused with 422 (code affibloom_table_product_invalid), one that is in the table with 409 (code affibloom_table_product_exists), a group that does not exist with 422 (code affibloom_table_group_invalid) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. A wrong type, or a product or group below 1, is refused with 400 (code ability_invalid_input). Answers the new revision, product_count (the products now in the table) and skipped."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:607
+#: src/Interface/Abilities/Definitions/TableAbilities.php:611
 msgid "One product to add, by its id. Send this or group, not both."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:612
+#: src/Interface/Abilities/Definitions/TableAbilities.php:616
 msgid "A group, by its id: all its published products are added. Send this or product, not both."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:622
+#: src/Interface/Abilities/Definitions/TableAbilities.php:626
 msgid "The group's products that were in the table already and so were not added."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:631
+#: src/Interface/Abilities/Definitions/TableAbilities.php:635
 msgid "Send exactly one of product or group, not both and not neither."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:662
+#: src/Interface/Abilities/Definitions/TableAbilities.php:667
 msgid "Take a product out of a table"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:663
+#: src/Interface/Abilities/Definitions/TableAbilities.php:668
 msgid "Takes one product out of a comparison table, with its cells (every value and button it has there); this cannot be undone. When it is the last product, the table's whole layout (its rows and fields) goes too, and the next product brings the starting layout again. The product itself is not deleted and stays in other tables. Without confirm: true the call is refused with a 400 (code affibloom_confirm_required) and changes nothing. A product that is not in the table is refused with 404 (code affibloom_table_product_missing) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. A wrong type is refused with 400 (code ability_invalid_input). Answers the new revision and product_count."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:705
+#: src/Interface/Abilities/Definitions/TableAbilities.php:710
 msgid "Set a product's badge in a table"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:706
+#: src/Interface/Abilities/Definitions/TableAbilities.php:711
 msgid "Sets the badge of one product in one comparison table: the label on its header, such as \"Best value\". A badge is text or icon markup, cleaned as the builder cleans it: <script> and <style> blocks go with their content, of the HTML only <span> tags with a class (the site's icons) stay, and the text is trimmed. Send an empty badge to clear it. It may be at most 10,000 characters; a longer one is refused with 400 (code ability_invalid_input), which is a limit of this ability, as the builder sets none. Only this product's badge in this table changes, not the product's own badge or any other cell. A product that is not in the table is refused with 404 (code affibloom_table_product_missing) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. Answers the new revision and the badge as stored."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:720
+#: src/Interface/Abilities/Definitions/TableAbilities.php:725
 msgid "The badge: text or icon markup (span tags with a class); an empty string clears it."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:782
+#: src/Interface/Abilities/Definitions/TableAbilities.php:787
 msgid "The field's id, from list-fields (get-table shows the ids of the fields a table has)."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:803
+#: src/Interface/Abilities/Definitions/TableAbilities.php:808
 msgid "A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. An unknown table is refused with 404 (code affibloom_table_not_found). A wrong type, a row id with other characters than letters, digits, _ and -, or a number below its minimum is refused with 400 (code ability_invalid_input)."
 msgstr ""
 
 #. translators: %s: a row id.
-#: src/Interface/Abilities/Definitions/TableAbilities.php:815
+#: src/Interface/Abilities/Definitions/TableAbilities.php:820
 #, php-format
 msgid "The row \"%s\" is the first row, which holds the product headers and cannot be removed."
 msgstr ""
 
 #. translators: %s: a row id.
-#: src/Interface/Abilities/Definitions/TableAbilities.php:818
+#: src/Interface/Abilities/Definitions/TableAbilities.php:823
 #, php-format
 msgid "The row \"%s\" is not in this table. Read the table with get-table for its rows."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:880
+#: src/Interface/Abilities/Definitions/TableAbilities.php:886
 msgid "Add an empty row to a table"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:881
+#: src/Interface/Abilities/Definitions/TableAbilities.php:887
 msgid "Adds an empty row last to a comparison table, as the builder's Add Row does (a column in a table whose style is row; get-table calls both rows). It shows nothing until a field is added to it with add-table-row-field. Send id and revision (from get-table). A table with no product yet is refused with 409 (code affibloom_table_no_products), and so is one that already has an empty row waiting (code affibloom_table_empty_group): add a field to that one first. Answers row (the new row's id) and the new revision."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:927
+#: src/Interface/Abilities/Definitions/TableAbilities.php:933
 msgid "Remove a row from a table"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:928
+#: src/Interface/Abilities/Definitions/TableAbilities.php:934
 msgid "Takes one row out of a comparison table, with the fields it shows, for every product (a column in a table whose style is row). The row itself cannot be brought back: its place in the table and its ID are gone for good, and a row you add later is a new row with a new ID, put last. The values the products have for those fields are kept: add-table-row and then add-table-row-field put a field into the new row with its values again. The products and the other rows are not changed. The first row (the one that holds the product headers) cannot be removed and is refused as a row that is not there. Without confirm: true the call is refused with a 400 (code affibloom_confirm_required) and changes nothing. A row the table does not have is refused with 404 (code affibloom_table_row_missing). Answers the new revision."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:938
+#: src/Interface/Abilities/Definitions/TableAbilities.php:944
 msgid "The row's id, from get-table. The first row cannot be removed."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:966
+#: src/Interface/Abilities/Definitions/TableAbilities.php:972
 msgid "Add a field to a table row"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:967
+#: src/Interface/Abilities/Definitions/TableAbilities.php:973
 msgid "Adds one field last to a row of a comparison table, for every product: each product's cell gets the value it had in this table before if any, else the value the product has for the field. A field may be in a table once. Send id, revision, row and field. A field that is in the table already (in any row) is refused with 409 (code affibloom_table_field_exists), a table with no product with 409 (code affibloom_table_no_products), a field that does not exist with 422 (code affibloom_table_field_invalid) and a row the table does not have with 404 (code affibloom_table_row_missing). Answers the new revision."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:977
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1013
+#: src/Interface/Abilities/Definitions/TableAbilities.php:983
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1019
 msgid "The row's id, from get-table."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1002
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1008
 msgid "Remove a field from a table row"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1003
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1009
 msgid "Takes one field out of a row of a comparison table, for every product. The values the products have for it are kept, so adding the field back brings them back; the field itself and its values elsewhere are not changed. A row left empty by this goes too, except the first row. Send id, revision, row and field. A field the row does not hold is refused with 404 (code affibloom_table_field_missing), a row the table does not have with 404 (code affibloom_table_row_missing). Answers the new revision."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1038
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1044
 msgid "Move a field to another table row"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1039
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1045
 msgid "Moves one field from a row of a comparison table to another row, for every product, with its values. position is its place in the new row from 0 (the default, first); a number past the end puts it last. A row left empty by this goes too, except the first row. Send id, revision, row (where the field is now), field, to_row and, if you like, position. A to_row that is the same as row is refused with 409 (code affibloom_table_field_exists), a field that row does not hold with 404 (code affibloom_table_field_missing) and a row the table does not have (row or to_row) with 404 (code affibloom_table_row_missing). To change a field's place inside its row use reorder-table with cell. Answers the new revision."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1049
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1055
 msgid "The id of the row the field is in now, from get-table."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1051
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1057
 msgid "The id of the row it goes to; not the row it is in."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1055
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1061
 msgid "Its place in the new row, from 0; left out it is 0 (first). A number past the end puts it last."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1071
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1077
 msgid "to_row is the same as row: send a different row, or use reorder-table with cell to change a field's place in its row."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1088
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1095
 msgid "Put a table's products, rows or a row's fields in a new order"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1089
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1096
 msgid "Changes the order inside a comparison table: send exactly one of products (every product id the table has, in the new order), rows (every row id, in the new order; the first row always stays first, so it may be listed or left out) or cell ({row, fields}: every field id that row holds, in the new order, for every product). Each list must hold exactly what the table has now, each once, and no more. Two of the three, or none, is refused with 400 (code affibloom_invalid_input) and nothing is written; a list that is not the table's own with 409 (code affibloom_table_invalid_order), and a cell of a row the table does not have with 404 (code affibloom_table_row_missing). Send id and revision. Answers the new revision."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1106
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1113
 msgid "Every product id the table has, in the new order. Send this, rows or cell, only one."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1110
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1117
 msgid "A row's id."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1112
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1119
 msgid "Every row id the table has, in the new order; the first row stays first. Send this, products or cell, only one."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1118
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1125
 msgid "The row whose fields are put in a new order."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1126
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1133
 msgid "Every field id that row holds, in the new order."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1130
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1137
 msgid "One row and its fields in a new order. Send this, products or rows, only one."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1140
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1147
 msgid "Send exactly one of products, rows or cell, not two and not none."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1159
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1167
 msgid "The list is not what the table has now: it must hold every product, row or field of that row the table has, each once, and no other. Read the table again with get-table."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1174
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1183
 msgid "That cell is not in this table: the product must be in the table and the field must be in one of its rows. Read the table with get-table."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1183
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1192
 msgid "Set a cell of a table"
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1184
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1193
 msgid "Sets one cell of a comparison table: what one product shows for one field. Send id, revision (from get-table), product (one in the table), field (one that is in a row of the table) and exactly one of value or button. Both or neither is refused with 400 (code affibloom_invalid_input), and so is value for a button field (a Primary Button or Secondary Button; get-table gives their kind as button) or button for any other kind; nothing is written. value is cleaned as the builder cleans it, by the field's kind, and trimmed: a rating becomes a number from 1 to 5 with one decimal (what is not a number becomes empty); a Number loses its tags and extra spaces; an image becomes an address; a Price keeps only the price tags (b, strong, i, em, u, s, strike, p, br and span, with style and class) with <script> and <style> blocks removed and rgb colours turned to hex; long text and lists lose their empty lines; any other kind keeps the HTML a post may hold. An empty value clears the cell. A value may be at most 10,000 characters, a limit of this ability, and a longer one is refused with 400 (code ability_invalid_input). button is {text, url}: text is required and keeps the HTML a post may hold; url is an address, required for a Secondary Button, for a Primary Button url is the address the cell keeps, and readers always go to the product's current link. A button with no text, or a Secondary Button with no address, is refused with 422 (code affibloom_invalid_field, the message under button_text or button_url), as the builder refuses it. The field, the shape of value or button, and a button's text and address are checked before the table is looked up: with an unknown table, or a table that has changed, a call whose field or shape is wrong is refused with that 400 or 422 rather than 404 (code affibloom_table_not_found) or 409. A cell the table does not have (the product is not in the table, or the field is in no row or does not exist) is refused with 404 (code affibloom_table_cell_missing). Only this cell changes. A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. An unknown table is refused with 404 (code affibloom_table_not_found), and a wrong type or a number below its minimum with 400 (code ability_invalid_input). Answers the new revision and the value as stored; for a button, value is its text and url its address."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1199
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1208
 msgid "The value, cleaned for the field's kind; an empty string clears the cell. Send this or button, not both; not for a button field."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1208
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1217
 msgid "The button's text; required, and not blank."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1213
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1222
 msgid "The address of a Secondary Button (required for it). For a Primary Button it is the address the cell keeps; readers always go to the product's current link."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1217
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1226
 msgid "For a button field only: its text and address. Send this or value, not both."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1228
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1237
 msgid "The value as stored; for a button, its text."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1232
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1241
 msgid "A button's address as stored; only a button cell answers it."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1242
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1251
 msgid "Send exactly one of value or button, not both and not neither."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1251
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1261
 msgid "This field is a button: send button {text, url}, not value."
 msgstr ""
 
-#: src/Interface/Abilities/Definitions/TableAbilities.php:1254
+#: src/Interface/Abilities/Definitions/TableAbilities.php:1265
 msgid "This field is not a button: send value, not button."
 msgstr ""
 
@@ -3163,35 +3164,35 @@ msgstr ""
 msgid "The table's revision, from get-table (or the one the last write on it answered). A table that has changed since is refused with 409 (code affibloom_table_changed) and data.revision holds the current revision; nothing is written."
 msgstr ""
 
-#: src/Interface/Admin/AdminMenu.php:157
+#: src/Interface/Admin/AdminMenu.php:172
 msgid "Link Details"
 msgstr ""
 
-#: src/Interface/Admin/AdminMenu.php:158
+#: src/Interface/Admin/AdminMenu.php:173
 #: templates/admin/partials/filters-panel.php:80
 msgid "Group"
 msgstr ""
 
-#: src/Interface/Admin/AdminMenu.php:159
+#: src/Interface/Admin/AdminMenu.php:174
 #: templates/admin/partials/table-builder.php:164
 msgid "Field"
 msgstr ""
 
-#: src/Interface/Admin/AdminMenu.php:161
+#: src/Interface/Admin/AdminMenu.php:176
 #: templates/editor/display-modal.php:22
 msgid "Table"
 msgstr ""
 
-#: src/Interface/Admin/AdminMenu.php:165
+#: src/Interface/Admin/AdminMenu.php:180
 #: templates/admin/logs.php:34
 msgid "Logs"
 msgstr ""
 
-#: src/Interface/Admin/AdminMenu.php:168
+#: src/Interface/Admin/AdminMenu.php:183
 msgid "Setup"
 msgstr ""
 
-#: src/Interface/Admin/AdminMenu.php:171
+#: src/Interface/Admin/AdminMenu.php:186
 #: templates/admin/db-status.php:23
 msgid "DB Status"
 msgstr ""
@@ -3348,7 +3349,7 @@ msgid "Locations"
 msgstr ""
 
 #: src/Interface/Admin/ProductScreen.php:359
-#: src/Plugin.php:1796
+#: src/Plugin.php:1800
 #: templates/admin/partials/dashboard-tiles.php:50
 #: templates/admin/partials/opportunity-links-list.php:72
 msgid "Opportunities"
@@ -3930,14 +3931,6 @@ msgstr ""
 msgid "See the progress"
 msgstr ""
 
-#. translators: 1: number of products; %%s stays: the "See broken URLs" link.
-#: src/Interface/NoticeText.php:60
-#, php-format
-msgid "%1$s product link looks broken. %%s"
-msgid_plural "%1$s product links look broken. %%s"
-msgstr[0] ""
-msgstr[1] ""
-
 #: src/Interface/NoticeText.php:63
 #: templates/admin/partials/dashboard-tiles.php:48
 msgid "See broken URLs"
@@ -3979,7 +3972,7 @@ msgstr ""
 msgid "Table is not found"
 msgstr ""
 
-#: src/Plugin.php:1795
+#: src/Plugin.php:1799
 #: templates/admin/dashboard.php:29
 #: templates/admin/product-locations.php:30
 #: templates/admin/product-opportunities.php:38
@@ -3988,13 +3981,13 @@ msgstr ""
 msgid "Dashboard"
 msgstr ""
 
-#: src/Plugin.php:1800
+#: src/Plugin.php:1804
 #: templates/admin/fields.php:24
 #: templates/admin/partials/fields-list.php:73
 msgid "Fields"
 msgstr ""
 
-#: src/Plugin.php:1801
+#: src/Plugin.php:1805
 #: templates/admin/partials/settings-band.php:32
 msgid "Settings"
 msgstr ""
@@ -4208,6 +4201,7 @@ msgstr ""
 msgid "Clear Selection"
 msgstr ""
 
+#. translators: %d: the bullet's place in the list, from 1.
 #. translators: %s: icon name.
 #: templates/admin/group.php:116
 #: templates/admin/group.php:164
@@ -4388,6 +4382,7 @@ msgstr ""
 msgid "Link Opportunities"
 msgstr ""
 
+#. translators: %s: product name.
 #: templates/admin/opportunities.php:37
 #, php-format
 msgid "Link › %s"
@@ -4415,6 +4410,7 @@ msgstr ""
 msgid "Content › %s"
 msgstr ""
 
+#. translators: %s: a post's title.
 #: templates/admin/opportunities.php:55
 #: templates/admin/partials/opportunity-content-filters.php:27
 msgid "All content"
@@ -4589,6 +4585,7 @@ msgstr ""
 msgid "Next page"
 msgstr ""
 
+#. translators: %s: a field's name.
 #: templates/admin/partials/add-modal.php:58
 #: templates/admin/partials/add-to-group-modal.php:22
 #: templates/admin/partials/amazon-enable-dialog.php:18
@@ -4680,6 +4677,7 @@ msgstr ""
 msgid "Reload"
 msgstr ""
 
+#. translators: %s: a field's name.
 #: templates/admin/partials/add-to-group-modal.php:14
 #: templates/admin/partials/field-modal.php:106
 #: templates/editor/display-modal.php:90
@@ -4689,6 +4687,7 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
+#. translators: %s: a field's name.
 #: templates/admin/partials/add-to-group-modal.php:14
 #: templates/admin/partials/field-modal.php:106
 #: templates/admin/partials/table-group-picker.php:19
@@ -4743,11 +4742,13 @@ msgid_plural "%d days"
 msgstr[0] ""
 msgstr[1] ""
 
+#. translators: %s: date, e.g. "Nov 16, 2026".
 #: templates/admin/partials/alert-cell.php:33
 #, php-format
 msgid "Broken since %s"
 msgstr ""
 
+#. translators: %s: date, e.g. "Nov 16, 2026".
 #: templates/admin/partials/alert-cell.php:35
 #, php-format
 msgid "Out of stock since %s"
@@ -5178,19 +5179,6 @@ msgstr ""
 msgid "This is the default disclosure text used with your displays."
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:69
-#: templates/admin/partials/display-behaviour-accordions.php:73
-msgid "Custom CSS"
-msgstr ""
-
-#: templates/admin/partials/display-behaviour-accordions.php:72
-msgid "Use this to add CSS to further customize your displays."
-msgstr ""
-
-#: templates/admin/partials/display-behaviour-accordions.php:75
-msgid "Enter CSS code here"
-msgstr ""
-
 #: templates/admin/partials/display-colors-accordion.php:14
 msgid "This is the color of your badge background."
 msgstr ""
@@ -5385,6 +5373,7 @@ msgstr ""
 msgid "side by side"
 msgstr ""
 
+#. translators: %d: grid columns.
 #: templates/admin/partials/display-layout-accordion.php:84
 #: templates/admin/partials/display-layout-accordion.php:93
 msgid "stacked"
@@ -5589,6 +5578,8 @@ msgstr ""
 msgid "Reorder Feature %d"
 msgstr ""
 
+#. translators: %d: the bullet's place in the list, from 1.
+#. translators: %s: a field's name.
 #: templates/admin/partials/feature-row.php:17
 #: templates/admin/partials/field-row.php:41
 #: templates/admin/partials/product-button.php:57
@@ -5751,6 +5742,7 @@ msgstr ""
 msgid "Page %1$s of %2$s"
 msgstr ""
 
+#. translators: 1: this page, 2: how many pages.
 #: templates/admin/partials/field-modal.php:112
 #: templates/admin/partials/tour.php:36
 msgid "Next"
@@ -5766,6 +5758,7 @@ msgstr ""
 msgid "Remove \"%s\"?"
 msgstr ""
 
+#. translators: %s: a field's name.
 #: templates/admin/partials/field-modal.php:130
 msgid "Remove this field?"
 msgstr ""
@@ -6043,6 +6036,7 @@ msgstr ""
 msgid "Create “%s”"
 msgstr ""
 
+#. translators: %s: the group name typed.
 #: templates/admin/partials/group-picker.php:22
 #: templates/admin/partials/group-picker.php:36
 msgid "Select a group"
@@ -6388,6 +6382,7 @@ msgstr ""
 msgid "Exported 1 anchor."
 msgstr ""
 
+#. translators: %s: number of anchors.
 #: templates/admin/partials/opportunity-content-filters.php:62
 #, php-format
 msgid "Exported %s anchors."
@@ -6528,6 +6523,7 @@ msgstr ""
 msgid "per page"
 msgstr ""
 
+#. translators: %s: the number of products, which is 0.
 #: templates/admin/partials/pager.php:60
 #, php-format
 msgid "%s of 0"
@@ -6823,6 +6819,7 @@ msgstr ""
 msgid "Exported 1 link."
 msgstr ""
 
+#. translators: %s: number of links.
 #: templates/admin/partials/product-list.php:55
 #, php-format
 msgid "Exported %s links."
@@ -6841,6 +6838,7 @@ msgstr ""
 msgid "Exported 1 product."
 msgstr ""
 
+#. translators: %s: number of products.
 #: templates/admin/partials/product-list.php:68
 #, php-format
 msgid "Exported %s products."
@@ -6890,6 +6888,7 @@ msgstr[1] ""
 msgid "Quick Edit"
 msgstr ""
 
+#. translators: %s: the field's name.
 #: templates/admin/partials/product-row.php:102
 #: templates/admin/partials/table-cell.php:86
 #: templates/admin/partials/variant-rows.php:35
@@ -6987,6 +6986,7 @@ msgstr ""
 msgid "View %s"
 msgstr ""
 
+#. translators: %s: Current Link or Existing Link.
 #: templates/admin/partials/save-modal.php:52
 msgid "View"
 msgstr ""
@@ -7057,41 +7057,45 @@ msgstr ""
 msgid "Send click tracking data to Google Analytics."
 msgstr ""
 
-#: templates/admin/partials/settings-general-analytics.php:26
-#: templates/admin/partials/settings-general-analytics.php:33
-#: templates/admin/partials/settings-general-analytics.php:39
+#: templates/admin/partials/settings-general-analytics.php:22
+msgid "Google's script loads only for visitors who accept statistics cookies. Your site needs a cookie banner that supports the WP Consent API, and the WP Consent API plugin; without them, Affibloom loads nothing from Google."
+msgstr ""
+
+#: templates/admin/partials/settings-general-analytics.php:27
+#: templates/admin/partials/settings-general-analytics.php:34
+#: templates/admin/partials/settings-general-analytics.php:40
 msgid "Tracking ID or Property ID"
 msgstr ""
 
-#: templates/admin/partials/settings-general-analytics.php:32
+#: templates/admin/partials/settings-general-analytics.php:33
 msgid "Enter a Tracking ID (UA-) or a Product ID (G-). Or, enter them both and separate them with a comma. You can find them in Google Analytics > Admin > Property Settings."
 msgstr ""
 
-#: templates/admin/partials/settings-general-analytics.php:41
+#: templates/admin/partials/settings-general-analytics.php:42
 msgid "Please Enter GA Tracking ID Before Enable Click Tracking"
 msgstr ""
 
-#: templates/admin/partials/settings-general-analytics.php:46
+#: templates/admin/partials/settings-general-analytics.php:47
 msgid "Click Tracking"
 msgstr ""
 
-#: templates/admin/partials/settings-general-analytics.php:46
+#: templates/admin/partials/settings-general-analytics.php:47
 msgid "Enable to begin tracking product clicks in Google Analytics."
 msgstr ""
 
-#: templates/admin/partials/settings-general-analytics.php:47
+#: templates/admin/partials/settings-general-analytics.php:48
 msgid "Pageview"
 msgstr ""
 
-#: templates/admin/partials/settings-general-analytics.php:47
+#: templates/admin/partials/settings-general-analytics.php:48
 msgid "If you have Google Analytics installed outside of Affibloom, keep this disabled."
 msgstr ""
 
-#: templates/admin/partials/settings-general-analytics.php:48
+#: templates/admin/partials/settings-general-analytics.php:49
 msgid "IP Anonymization"
 msgstr ""
 
-#: templates/admin/partials/settings-general-analytics.php:48
+#: templates/admin/partials/settings-general-analytics.php:49
 msgid "When enabled, we won't report visitors' IP addresses for GDPR compliance."
 msgstr ""
 
@@ -7443,6 +7447,7 @@ msgstr ""
 msgid "Column: %s"
 msgstr ""
 
+#. translators: %s: the fields of the row or column, e.g. "Product name, Price".
 #: templates/admin/partials/table-builder.php:77
 #, php-format
 msgid "Row: %s"
@@ -7462,10 +7467,12 @@ msgstr ""
 msgid "Move %s"
 msgstr ""
 
+#. translators: %s: the row or column.
 #: templates/admin/partials/table-builder.php:90
 msgid "Remove this column"
 msgstr ""
 
+#. translators: %s: the row or column.
 #: templates/admin/partials/table-builder.php:90
 msgid "Remove this row"
 msgstr ""
@@ -7494,6 +7501,7 @@ msgstr ""
 msgid "Click to add a Field"
 msgstr ""
 
+#. translators: %s: the field's name.
 #: templates/admin/partials/table-cell.php:45
 #: templates/admin/partials/table-inspector.php:109
 msgid "Remove from every product"
@@ -8152,6 +8160,7 @@ msgstr ""
 msgid "Select Tracking IDs"
 msgstr ""
 
+#. translators: %s: a tracking ID.
 #: templates/admin/settings-amazon.php:80
 msgid "Remove all tracking IDs"
 msgstr ""

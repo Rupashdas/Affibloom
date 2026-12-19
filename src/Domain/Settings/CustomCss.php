@@ -1,6 +1,6 @@
 <?php
 /**
- * The editor's Custom CSS, as it may reach a page.
+ * The site's own Additional CSS, as a preview may print it.
  *
  * @package Affibloom
  */
@@ -10,9 +10,9 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Settings;
 
 /**
- * Custom CSS through Lasso's own allowlist (Helper::format_css; F16 AC10): it is printed inside a style element, so
- * `<` is removed and `</style>` can never be written; the characters CSS needs stay. Used when the setting is saved
- * and again when it is printed (Task 18B), so a value that came in another way (the Lasso import) is cleaned too.
+ * The site's Additional CSS (Appearance → Customize) through Lasso's own allowlist (Helper::format_css), for the admin
+ * preview frames, which print it as the site's pages do: it goes inside a style element, so `<` is removed and
+ * `</style>` can never be written; the characters CSS needs stay. Affibloom keeps no CSS of its own (since 1.1.1).
  */
 final class CustomCss {
 

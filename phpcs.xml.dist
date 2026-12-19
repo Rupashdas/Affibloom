@@ -16,7 +16,7 @@
 	<arg name="cache" value=".local/phpcs-cache.json"/>
 
 	<config name="testVersion" value="8.3-"/>
-	<config name="minimum_wp_version" value="7.1.4"/>
+	<config name="minimum_wp_version" value="7.1"/>
 
 	<rule ref="WordPress">
 		<!-- PSR-4 file names (Plugin.php), not class-plugin.php. -->

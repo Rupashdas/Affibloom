@@ -4,6 +4,32 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-19
+
+WordPress.org's review of 1.0.13.
+
+### Privacy
+
+Google's gtag.js is loaded by Affibloom's own `assets/front/analytics.js`, and only once the visitor has accepted
+statistics cookies, as the site's banner tells the WP Consent API. With no consent tool, no answer or a refusal, nothing
+is asked of Google. A consent withdrawn later sets Google's `ga-disable-<ID>` switch.
+
+### Removed
+
+The Custom CSS setting. Schema step 15 moves a stored value to the end of the active theme's Additional CSS. The
+extension API's `save_settings()` returns a key the tab does not have, such as `custom_css`, among the refused ones.
+
+### Security
+
+- Logs are plain `.log` files with a `wp_hash()` in the name; no PHP file is written, and the old ones are deleted.
+- `the_content` filters pass the addresses they set through `esc_url_raw()`, and the internal `affibloom_box_html`
+  shortcode prints only a box drawn in the same request, never the text it encloses.
+- The Dashboard's `per_page` in the address only shows a size; the REST routes, which check the nonce, remember it.
+
+### Requirements
+
+WordPress 7.1 (was written as 7.1.4; the directory takes a major version).
+
 ## [1.1.0] - 2026-12-19
 
 ### AI agents

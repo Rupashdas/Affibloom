@@ -278,7 +278,7 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 
 	public function test_the_descriptions_say_what_is_true_by_code_and_status(): void {
 		$settings = $this->ability( 'update-settings' )->description;
-		foreach ( array( 'keeps its value', 'refused', 'affibloom_admin_only', '403', 'manage_options', 'affibloom_confirm_required', '400', 'would_change', 'confirm: true', 'permission', 'delete_data_on_uninstall', 'stored value needs no confirm', 'validate-amazon-credentials', 'can reach Amazon', 'amazon_unverified', 'access token', 'no quota is spent', 'affibloom_rate_limited', 'retry_after', '30 outside calls', 'ability_invalid_input', 'settings right', 'get-settings', 'scan_post_types', 'affibloom_settings_saved', 'logs', 'import', 'enable_logs', 'tracking_id_blacklist', 'default_thumbnail', 'education_hidden', 'setup_', '20,000 characters', '200 items', '200 characters', '100,000' ) as $words ) {
+		foreach ( array( 'keeps its value', 'refused', 'affibloom_admin_only', '403', 'manage_options', 'affibloom_confirm_required', '400', 'would_change', 'confirm: true', 'permission', 'delete_data_on_uninstall', 'stored value needs no confirm', 'validate-amazon-credentials', 'can reach Amazon', 'amazon_unverified', 'access token', 'no quota is spent', 'affibloom_rate_limited', 'retry_after', '30 outside calls', 'ability_invalid_input', 'settings right', 'get-settings', 'scan_post_types', 'affibloom_settings_saved', 'logs', 'import', 'enable_logs', 'tracking_id_blacklist', 'default_thumbnail', 'education_hidden', 'setup_', '20,000 characters', '200 items', '200 characters' ) as $words ) {
 			$this->assertStringContainsString( $words, $settings, $words );
 		}
 		$display = $this->ability( 'update-display-settings' )->description;
@@ -306,8 +306,7 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 		$this->assertSame( 20000, $limits['additionalProperties']['maxLength'] );
 		$this->assertSame( 200, $limits['additionalProperties']['maxItems'] );
 		$this->assertSame( 200, $limits['additionalProperties']['items']['maxLength'] );
-		$this->assertSame( 100000, $limits['properties']['custom_css']['maxLength'], 'The screen has no cap on Custom CSS, and a site\'s own stylesheet is longer than 20,000' );
-		$this->assertSame( 'string', $limits['properties']['custom_css']['type'] );
+		$this->assertArrayNotHasKey( 'properties', $limits, 'No setting has a limit of its own' );
 		$this->assertSame( 1, $settings->input_schema['properties']['values']['minProperties'], 'An empty values object is core\'s 400' );
 
 		$display = $this->ability( 'update-display-settings' );
@@ -762,7 +761,6 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 					'show_disclosure_table'   => false,
 					'link_from_display_title' => false,
 					'keep_site_stripe_ui'     => true,
-					'custom_css'              => '.a { color: red; }',
 					'new_tab'                 => false,
 				)
 			)
@@ -815,7 +813,7 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 
 	public function test_the_reset_and_link_default_descriptions_say_what_is_true(): void {
 		$reset = $this->ability( 'reset-display-settings' )->description;
-		foreach ( array( 'every display type', 'column count', 'disclosure_text', 'show_price', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'link_from_display_title', 'keep_site_stripe_ui', 'custom_css', 'General tab', 'Every other setting', 'affibloom_confirm_required', '400', 'confirm: true', 'reset: true', 'ability_invalid_input', 'settings right', 'repeat' ) as $words ) {
+		foreach ( array( 'every display type', 'column count', 'disclosure_text', 'show_price', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'link_from_display_title', 'keep_site_stripe_ui', 'General tab', 'Every other setting', 'affibloom_confirm_required', '400', 'confirm: true', 'reset: true', 'ability_invalid_input', 'settings right', 'repeat' ) as $words ) {
 			$this->assertStringContainsString( $words, $reset, $words );
 		}
 		$apply = $this->ability( 'apply-link-default-to-all' )->description;
@@ -861,7 +859,7 @@ final class SettingsWriteAbilitiesTest extends TestCase {
 		$after   = $this->settings->get()->to_array();
 		$changed = array_keys( array_filter( $before, static fn( $value, string $key ): bool => $value !== $after[ $key ], ARRAY_FILTER_USE_BOTH ) );
 		sort( $changed );
-		$this->assertSame( array( 'custom_css', 'disclosure_text', 'keep_site_stripe_ui', 'link_from_display_title', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'show_price' ), $changed );
+		$this->assertSame( array( 'disclosure_text', 'keep_site_stripe_ui', 'link_from_display_title', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'show_price' ), $changed );
 		foreach ( $changed as $key ) {
 			$this->assertSame( Settings::DEFAULTS[ $key ], $after[ $key ], $key );
 		}

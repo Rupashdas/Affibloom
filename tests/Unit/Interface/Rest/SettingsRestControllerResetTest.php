@@ -51,7 +51,6 @@ final class SettingsRestControllerResetTest extends TestCase {
 				'show_disclosure_table'   => false,
 				'link_from_display_title' => false,
 				'keep_site_stripe_ui'     => true,
-				'custom_css'              => '.a { color: red; }',
 			)
 		);
 		$this->display_store = new InMemoryDisplaySettingsRepository();
@@ -99,7 +98,7 @@ final class SettingsRestControllerResetTest extends TestCase {
 		$this->assertSame( DisplaySettings::defaults()->to_array(), $this->display_store->get()->to_array() );
 		$stored   = $this->settings->get()->to_array();
 		$defaults = Settings::DEFAULTS;
-		foreach ( array( 'disclosure_text', 'show_price', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'link_from_display_title', 'keep_site_stripe_ui', 'custom_css' ) as $key ) {
+		foreach ( array( 'disclosure_text', 'show_price', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'link_from_display_title', 'keep_site_stripe_ui' ) as $key ) {
 			$this->assertSame( $defaults[ $key ], $stored[ $key ], $key );
 		}
 	}
@@ -112,7 +111,7 @@ final class SettingsRestControllerResetTest extends TestCase {
 		$after   = $this->settings->get()->to_array();
 		$changed = array_keys( array_filter( $before, static fn( $value, string $key ): bool => $value !== $after[ $key ], ARRAY_FILTER_USE_BOTH ) );
 		sort( $changed );
-		$this->assertSame( array( 'custom_css', 'disclosure_text', 'keep_site_stripe_ui', 'link_from_display_title', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'show_price' ), $changed );
+		$this->assertSame( array( 'disclosure_text', 'keep_site_stripe_ui', 'link_from_display_title', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'show_price' ), $changed );
 		$this->assertSame( 'editor', $after['permission'] );
 		$this->assertFalse( $after['nofollow'] );
 	}

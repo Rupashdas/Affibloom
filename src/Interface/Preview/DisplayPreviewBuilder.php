@@ -99,7 +99,7 @@ final class DisplayPreviewBuilder {
 			'html'   => $html,
 			'styles' => $frame['styles'],
 			'script' => $frame['script'],
-			'root'   => BoxAssets::head_style( DisplayPresentation::root( $config, $preview->columns(), true ), $this->settings->get()->string( 'custom_css' ) ) . "\n" . $this->icons->preview_css(),
+			'root'   => DisplayPresentation::root( $config, $preview->columns(), true ) . "\n" . $this->icons->preview_css(),
 		);
 	}
 

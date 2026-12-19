@@ -75,13 +75,16 @@ final class SettingsServiceTest extends TestCase {
 		self::assertSame( 'vbvault-20', $repo->get()->string( 'tracking_id' ) );
 	}
 
-	public function test_custom_css_keeps_the_rules_and_loses_any_markup(): void {
+	public function test_custom_css_is_no_setting(): void {
 		$repo = $this->repository();
-		( new SettingsService( $repo ) )->update_tab( 'display', array( 'custom_css' => ".box { color: red; }</style><script>alert(1)</script>" ) );
+		( new SettingsService( $repo ) )->update_tab( 'display', array( 'custom_css' => '.box { color: red; }' ) );
 
-		$css = $repo->get()->string( 'custom_css' );
-		self::assertStringContainsString( '.box { color: red; }', $css );
-		self::assertStringNotContainsString( '<', $css ); // Lasso's format_css allowlist: "</style>" can never be written
+		self::assertArrayNotHasKey( 'custom_css', $repo->get()->to_array() ); // 1.1.1: Affibloom holds no CSS of its own
+
+		// Another plugin that still sends it is told, and its other values are saved.
+		$refused = ( new SettingsService( $repo ) )->import( 'display', array( 'custom_css' => 'a{}', 'show_price' => false ) );
+		self::assertSame( array( 'custom_css' ), $refused );
+		self::assertFalse( $repo->get()->bool( 'show_price' ) );
 	}
 
 	public function test_brag_mode_is_not_stored_even_when_it_is_sent(): void {
@@ -96,13 +99,12 @@ final class SettingsServiceTest extends TestCase {
 	public function test_resetting_the_display_tab_restores_its_defaults_only(): void {
 		$repo    = $this->repository();
 		$service = new SettingsService( $repo );
-		$service->update_tab( 'display', array( 'show_price' => '', 'custom_css' => 'a{}' ) ); // show_price off
+		$service->update_tab( 'display', array( 'show_price' => '' ) ); // show_price off
 		$service->update_tab( 'general', array( 'new_tab' => '' ) );                          // a General value
 
 		$service->reset_tab( 'display' );
 
 		self::assertTrue( $repo->get()->bool( 'show_price' ) );        // Lasso's default
-		self::assertSame( '', $repo->get()->string( 'custom_css' ) );
 		self::assertFalse( $repo->get()->bool( 'new_tab' ) );          // General untouched
 	}
 
@@ -457,7 +459,7 @@ final class SettingsServiceTest extends TestCase {
 		self::assertSame( array( 'general', 'display', 'amazon', 'logs', 'setup_display', 'setup_amazon', 'import', 'setup_analytics' ), array_keys( $fields ) );
 		self::assertSame( array( 'general', 'display', 'amazon' ), ( new SettingsService( $this->repository() ) )->tabs() );
 		self::assertSame(
-			array( 'disclosure_text', 'show_price', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'link_from_display_title', 'keep_site_stripe_ui', 'custom_css' ),
+			array( 'disclosure_text', 'show_price', 'show_disclosure', 'show_disclosure_grid', 'show_disclosure_table', 'link_from_display_title', 'keep_site_stripe_ui' ),
 			array_keys( $fields['display'] )
 		);
 		self::assertSame( 'permission', $fields['general']['permission'] );

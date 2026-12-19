@@ -141,6 +141,13 @@ final class LinkAttributesFilter implements Module {
 				$changes = RenderedAttributes::tied( $href, $this->public_links->for( $product ), $product->new_tab, $product->nofollow, $product->sponsored, (int) $product->id, $link['id'] );
 			}
 			foreach ( $changes as $name => $value ) {
+				if ( 'href' === $name ) {
+					// A stored address with a protocol WordPress does not allow (javascript:, data:) is never printed: the link stays as written.
+					$value = esc_url_raw( (string) $value );
+					if ( '' === $value ) {
+						continue;
+					}
+				}
 				$moved = true;
 				if ( null === $value ) {
 					$tags->remove_attribute( $name );

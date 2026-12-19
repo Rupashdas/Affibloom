@@ -7,7 +7,7 @@ use Brain\Monkey\Functions;
 
 /**
  * Task 29A: Lasso's box was never texturized (its block drew through its shortcode, after wptexturize); Affibloom's
- * block, drawn before it, goes past it in a shortcode wptexturize skips, only inside the_content with do_shortcode to come.
+ * block, drawn before it, waits behind a numbered shortcode, only inside the_content with do_shortcode to come.
  */
 final class ProductBoxBlockTextureTest extends TestCase {
 
@@ -17,9 +17,25 @@ final class ProductBoxBlockTextureTest extends TestCase {
 		Functions\when( 'doing_filter' )->justReturn( true );
 		Functions\when( 'has_filter' )->justReturn( 11 );
 
-		self::assertSame( '[affibloom_box_html]' . self::BOX . '[/affibloom_box_html]', ProductBoxBlock::past_texturize( self::BOX ) );
-		self::assertSame( self::BOX, ProductBoxBlock::raw( array(), self::BOX ) );
+		$first  = ProductBoxBlock::past_texturize( self::BOX );
+		$second = ProductBoxBlock::past_texturize( '<b>second</b>' );
+
+		self::assertMatchesRegularExpression( '/^\[affibloom_box_html box="\d+"\]$/', $first );
+		self::assertNotSame( $first, $second );
+		self::assertSame( self::BOX, ProductBoxBlock::raw( array( 'box' => (string) preg_replace( '/\D/', '', $first ) ) ) );
+		self::assertSame( '<b>second</b>', ProductBoxBlock::raw( array( 'box' => (string) preg_replace( '/\D/', '', $second ) ) ) );
 		self::assertSame( array( 'code', 'affibloom_box_html' ), ProductBoxBlock::untextured( array( 'code' ) ) );
+	}
+
+	/**
+	 * 1.1.1: the shortcode is registered for everyone, so one typed into a post prints nothing: no text it encloses, and
+	 * no box this request has not drawn.
+	 */
+	public function test_the_shortcode_typed_into_a_post_prints_nothing(): void {
+		self::assertSame( '', ProductBoxBlock::raw( '' ) );
+		self::assertSame( '', ProductBoxBlock::raw( array( 'box' => '99999' ) ) );
+		self::assertSame( '', ProductBoxBlock::raw( array( 'box' => '<script>' ) ) );
+		self::assertSame( 1, ( new \ReflectionMethod( ProductBoxBlock::class, 'raw' ) )->getNumberOfParameters(), 'The enclosed text is never read' );
 	}
 
 	public function test_elsewhere_or_without_do_shortcode_the_box_is_returned_as_drawn(): void {

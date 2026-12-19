@@ -154,6 +154,15 @@ if ( ! function_exists( 'wp_mkdir_p' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_hash' ) ) {
+	/**
+	 * @param string $data What to hash; the unit suite's site has no salts.
+	 */
+	function wp_hash( string $data ): string {
+		return hash_hmac( 'md5', $data, 'unit-suite-salt' );
+	}
+}
+
 if ( ! function_exists( 'wp_delete_file' ) ) {
 	/**
 	 * @param string $file The file to delete.

@@ -829,6 +829,10 @@ final class Plugin {
 			14 => static function (): void {
 				OptionSettingsRepository::remove_retired();
 			},
+			// 1.1.1: Affibloom holds no CSS of its own; a stored Custom CSS moves to the site's Additional CSS.
+			15 => static function (): void {
+				OptionSettingsRepository::move_custom_css();
+			},
 		);
 	}
 
@@ -1157,7 +1161,7 @@ final class Plugin {
 			$box_assets,
 			new ProductPreviewController( $product_preview ),
 			$click_js,
-			new GaTag( $this->settings_repository() ),
+			new GaTag( plugin_dir_url( $this->file ), AFFIBLOOM_VERSION, plugin_basename( $this->file ), $this->settings_repository() ),
 			new ClickRetentionCron( $this->run_now() ),
 			new ClicksController( new ClickTracker( new PostTypeProductRepository(), new WpPostDirectory(), new TableClickStore(), new TransientRepeatGuard(), $this->settings_repository() ) ),
 			new LocationPreviewController( $location_preview ),

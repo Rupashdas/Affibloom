@@ -96,14 +96,16 @@ final class DisplayRenderFilter implements Module {
 
 					return $draw( $text );
 				}
-				if ( '' === $product->image_url ) {
+				// Only an http or https address may become an image's source; anything else leaves the embed as it was.
+				$image = esc_url_raw( $product->image_url, array( 'http', 'https' ) );
+				if ( '' === $image ) {
 					return $found[0];
 				}
 				$changes[] = array(
 					'from' => $src,
-					'to'   => $product->image_url,
+					'to'   => $image,
 				);
-				$tags->set_attribute( 'src', $product->image_url );
+				$tags->set_attribute( 'src', $image );
 
 				return $tags->get_updated_html();
 			},

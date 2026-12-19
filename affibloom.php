@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Affibloom
  * Description:       An affiliate product library: product boxes, buttons, grids, lists and comparison tables, with link checks and click counts.
- * Version:           1.1.0
- * Requires at least: 7.1.4
+ * Version:           1.1.1
+ * Requires at least: 7.1
  * Requires PHP:      8.3
  * Author:            Defer Studio
  * Author URI:        https://profiles.wordpress.org/deferstudio/
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AFFIBLOOM_VERSION', '1.1.0' );
+define( 'AFFIBLOOM_VERSION', '1.1.1' );
 define( 'AFFIBLOOM_FILE', __FILE__ );
 
 /**
@@ -33,13 +33,13 @@ define( 'AFFIBLOOM_FILE', __FILE__ );
 function affibloom_requirements_notice() {
 	printf(
 		'<div class="notice notice-error"><p>%s</p></div>',
-		esc_html__( 'Affibloom needs PHP 8.3 and WordPress 7.1.4 or newer. It has not started.', 'affibloom' )
+		esc_html__( 'Affibloom needs PHP 8.3 and WordPress 7.1 or newer. It has not started.', 'affibloom' )
 	);
 }
 
 // WordPress checks the header's requirements before activation, but not after
 // a server is downgraded, so they are checked again on every load.
-if ( version_compare( PHP_VERSION, '8.3', '<' ) || version_compare( get_bloginfo( 'version' ), '7.1.4', '<' ) ) {
+if ( version_compare( PHP_VERSION, '8.3', '<' ) || version_compare( get_bloginfo( 'version' ), '7.1', '<' ) ) {
 	add_action( 'admin_notices', 'affibloom_requirements_notice' );
 	return;
 }

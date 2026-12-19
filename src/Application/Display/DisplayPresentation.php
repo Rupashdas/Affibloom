@@ -112,7 +112,7 @@ final class DisplayPresentation {
 
 	/**
 	 * The page's `:root` block (F5 R43; Lasso's Helper::build_lasso_display_css_root_block): the same properties as a
-	 * wrapper's, for the boxes' own CSS and the editor's Custom CSS, which key on them. Lasso takes the colours from
+	 * wrapper's, for the boxes' own CSS and the site's Additional CSS, which key on them. Lasso takes the colours from
 	 * the Single type, so this is called with the Single type's settings.
 	 *
 	 * @param DisplayConfig $config    The Single type's settings.

@@ -50,7 +50,7 @@ final class LogReaderTest extends TestCase {
 		);
 	}
 
-	public function test_the_newest_line_comes_first_and_the_guard_line_never_shows(): void {
+	public function test_the_newest_line_comes_first(): void {
 		$this->log()->write( LogType::Amazon, 'first' );
 		$this->log()->write( LogType::Amazon, 'second' );
 		$this->log()->write( LogType::SqlErrors, 'elsewhere' );
@@ -148,8 +148,7 @@ final class LogReaderTest extends TestCase {
 
 	public function test_a_big_log_is_read_from_its_end_in_bounded_memory(): void {
 		mkdir( $this->dir );
-		$file = $this->dir . '/2026_12_18_amazon.log.php';
-		file_put_contents( $file, "<?php exit; ?>\n" );
+		$file = $this->dir . '/2026_12_18_amazon-ab12.log';
 		$row = '[18/Dec/2026:09:00:00] ' . str_repeat( 'padding ', 12 ) . ' line ';
 		for ( $block = 0; $block < 100; $block++ ) {
 			$chunk = '';
@@ -194,7 +193,7 @@ final class LogReaderTest extends TestCase {
 
 	public function test_has_more_is_false_when_the_next_page_would_start_past_the_offset_cap(): void {
 		mkdir( $this->dir );
-		file_put_contents( $this->dir . '/2026_12_18_amazon.log.php', "<?php exit; ?>\n" . str_repeat( "x\n", 12000 ) );
+		file_put_contents( $this->dir . '/2026_12_18_amazon-ab12.log', str_repeat( "x\n", 12000 ) );
 
 		self::assertSame( 12000, $this->reader()->tail( LogType::Amazon, 1, 0 )['total'] );
 		self::assertTrue( $this->reader()->tail( LogType::Amazon, 200, 0 )['has_more'] );
@@ -214,9 +213,9 @@ final class LogReaderTest extends TestCase {
 
 	public function test_only_the_last_megabyte_is_read_and_a_line_the_window_cut_in_half_is_dropped(): void {
 		mkdir( $this->dir );
-		$file = $this->dir . '/2026_12_18_amazon.log.php';
+		$file = $this->dir . '/2026_12_18_amazon-ab12.log';
 		$row  = str_repeat( 'ab ', 33 );
-		$text = "<?php exit; ?>\n";
+		$text = '';
 		for ( $n = 1; $n <= 12000; $n++ ) {
 			$text .= sprintf( "%s%05d\n", $row, $n );
 		}

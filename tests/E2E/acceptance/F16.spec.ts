@@ -17,7 +17,6 @@ test.describe( 'F16 Display system', () => {
 		show_disclosure_table: true,
 		link_from_display_title: true,
 		keep_site_stripe_ui: false,
-		custom_css: '',
 	};
 
 	// The display option is written only by this screen, so removing it restores the defaults; the site-wide keys
@@ -363,31 +362,11 @@ test.describe( 'F16 Display system', () => {
 		}
 	} );
 
-	test( 'AC10 Custom CSS is kept, and cannot carry markup', async ( { page } ) => {
+	// AC10 is retired (1.1.1): Affibloom holds no CSS of its own; a site uses WordPress's Additional CSS.
+	test( 'AC10 the Display tab asks for no CSS', async ( { page } ) => {
 		await page.goto( `${ displayTab() }&panel=colors` );
-		await openAccordion( page, 'custom-css' );
-		await page.getByLabel( 'Custom CSS', { exact: true } ).fill( '.box { color: red; }</style><script>alert(1)</script>' );
-		await saveSettings( page );
-
-		const css = storedSettings().custom_css as string;
-		expect( css ).toContain( '.box { color: red; }' );
-		expect( css ).not.toContain( '<' );
-	} );
-
-	// AC10's front-end half (Task 18B): a value stored another way (Lasso's import) is cleaned again when printed.
-	test( 'AC10 Custom CSS reaches the front end, and cannot carry markup there', async ( { page } ) => {
-		const alerts: string[] = [];
-		page.on( 'dialog', ( dialog ) => {
-			alerts.push( dialog.message() );
-			void dialog.dismiss();
-		} );
-		setSettings( { custom_css: '.affibloom-title { letter-spacing: 5px; }</style><script>alert(1)</script>' } );
-		await page.goto( newPostWith( boxBlock( createProduct( { name: 'F16 AC10 box' } ) ) ) );
-
-		await expect( page.locator( '.affibloom-title' ) ).toHaveCSS( 'letter-spacing', '5px' );
-		expect( await page.locator( 'head script:has-text("alert(1)")' ).count() ).toBe( 0 );
-		expect( alerts ).toEqual( [] );
-		setSettings( { custom_css: '' } );
+		await expect( page.locator( '[name="settings[custom_css]"], [data-accordion="custom-css"]' ) ).toHaveCount( 0 );
+		expect( storedSettings() ).not.toHaveProperty( 'custom_css' );
 	} );
 
 	test( 'AC11 Reset Settings asks first, then restores every default', async ( { page } ) => {

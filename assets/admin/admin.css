@@ -997,7 +997,6 @@
 	background: var(--affibloom-subtle);
 }
 .affibloom-rail-save [data-reset-button] { margin-right: auto; }
-.affibloom-admin .affibloom-input--code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: 12px; }
 .affibloom-field--spaced { margin-top: 12px; }
 
 /* The colour picker beside a colour value (the text field is what gets saved) */

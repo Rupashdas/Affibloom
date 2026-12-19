@@ -123,7 +123,7 @@ final class PluginTest extends TestCase {
 
 		self::assertNotNull( $execute );
 		$execute( array() ); // The call fails (WordPress is not loaded here), and the failure is logged with the user's name.
-		$files = (array) glob( $dir . '/affibloom-logs/*_agent.log.php' );
+		$files = (array) glob( $dir . '/affibloom-logs/*_agent-*.log' );
 		self::assertCount( 1, $files );
 		self::assertStringContainsString( '] ' . $expected . ' affibloom/get-system-status ', (string) file_get_contents( (string) $files[0] ) );
 

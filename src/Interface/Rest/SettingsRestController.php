@@ -205,8 +205,8 @@ final class SettingsRestController implements Module {
 
 	/**
 	 * POST /settings/display: saves the Display screen, which edits two stores as Lasso's does: the per-type display
-	 * model (every type the screen sends), and the site-wide display settings (disclosure, Show Price, Site Stripe,
-	 * Custom CSS).
+	 * model (every type the screen sends), and the site-wide display settings (disclosure, Show Price, Site
+	 * Stripe).
 	 *
 	 * @param WP_REST_Request $request Request with the form's fields.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request

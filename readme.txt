@@ -1,10 +1,10 @@
 === Affibloom ===
 Contributors: deferstudio, rupash
 Tags: affiliate, amazon, product box, comparison table, affiliate links
-Requires at least: 7.1.4
+Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -56,8 +56,10 @@ Privacy policy: https://www.amazon.com/gp/help/customer/display.html?nodeId=4684
 What it does: records a Google Analytics event when a reader clicks one of your affiliate links, so you can see those
 clicks in your own Analytics property.
 
-When it is used: only when you enter a Measurement ID under Settings → Analytics. With no Measurement ID, nothing is
-loaded from Google and nothing is sent.
+When it is used: only when you enter a Measurement ID and switch on Click Tracking under Settings → General → Google
+Analytics, and then only for a visitor who has accepted statistics cookies. Affibloom reads that answer from the WP
+Consent API plugin and a cookie banner that supports it. With no Measurement ID, no such banner, no answer yet or a
+refusal, Affibloom loads nothing from Google and sends nothing.
 
 Where it sends: `www.googletagmanager.com`, from which the page loads Google's gtag.js; gtag.js then reports to
 Google Analytics.
@@ -162,6 +164,14 @@ If your permalinks are set to Plain, give your AI client the connector's `?rest_
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.1.1 =
+* Google Analytics now waits for the visitor's consent: Google's script loads only after a visitor accepts statistics cookies in a cookie banner that supports the WP Consent API. **If you use Affibloom's Google Analytics setting, install the WP Consent API plugin and such a banner**; without them nothing is loaded from Google. Affibloom's own click counts are not affected.
+* The Custom CSS setting is gone. CSS saved there is moved, once, to the end of your theme's Additional CSS (Appearance → Customize → Additional CSS), so your boxes look the same.
+* Log files are now plain text, with a name nobody can guess, and Affibloom no longer writes any PHP file. Logs from earlier versions are deleted.
+* Addresses that Affibloom writes into your posts are escaped before they are set, and the short code that carries a drawn box past WordPress's text formatting can no longer print text typed into a post.
+* The Dashboard remembers your products-per-page choice only through a request that carries a nonce, no longer from the page's address.
+* Requires at least is now 7.1.
 
 = 1.1.0 =
 * AI agents: AI assistants can now use Affibloom through any MCP connector that supports the WordPress Abilities API, such as the MCP Adapter or Easy MCP AI. 106 abilities (39 that read, 67 that change) cover products, groups, fields, comparison tables, displays, settings, links, Amazon, opportunities, migration and the system tools. Each one checks the permissions of the user the assistant signs in as, and every call is written to the AI Agents log.

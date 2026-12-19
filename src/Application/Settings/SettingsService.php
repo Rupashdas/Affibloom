@@ -15,7 +15,6 @@ use LogicException;
 use Affibloom\Application\Opportunities\IntroBoxes;
 use Affibloom\Domain\Cloak\CloakPrefix;
 use Affibloom\Domain\Amazon\Marketplace;
-use Affibloom\Domain\Settings\CustomCss;
 use Affibloom\Domain\Settings\Permission;
 use Affibloom\Domain\Settings\Settings;
 use Affibloom\Domain\Settings\SettingsRepository;
@@ -64,7 +63,6 @@ final class SettingsService {
 			'show_disclosure_table'   => 'bool',
 			'link_from_display_title' => 'bool',
 			'keep_site_stripe_ui'     => 'bool',
-			'custom_css'              => 'css',
 		),
 		'amazon'          => array(
 			'tracking_id'                     => 'tracking_id',
@@ -218,7 +216,8 @@ final class SettingsService {
 	/**
 	 * A tab saved from another plugin's values (the extension API's save_settings, Task 26C): the values given, and
 	 * every switch of the tab not given at its current value, so a switch is never turned off by being left out; the
-	 * support view's fields count as shown. A field that is not a switch and not given keeps its value.
+	 * support view's fields count as shown. A field that is not a switch and not given keeps its value. A key the tab does
+	 * not have (such as `custom_css`, a setting until 1.1.1) is refused, so the plugin that sent it can say so.
 	 *
 	 * @param string               $tab    A tab key, such as "general".
 	 * @param array<string, mixed> $values Setting => value.
@@ -239,7 +238,7 @@ final class SettingsService {
 			}
 		}
 
-		return $this->save_tab( $tab, $input );
+		return array_merge( $this->save_tab( $tab, $input ), array_keys( array_diff_key( $values, self::FIELDS[ $tab ] ) ) );
 	}
 
 	/**
@@ -567,7 +566,6 @@ final class SettingsService {
 			// A ticked checkbox sends "1"; an unticked one sends nothing. true/"true"/"on" cover other callers (Task 26).
 			'bool'       => self::is_on( $raw ),
 			'text'       => is_string( $raw ) && strlen( trim( $raw ) ) <= 500 ? sanitize_text_field( $raw ) : null,
-			'css'        => is_string( $raw ) ? CustomCss::clean( $raw ) : null,
 			'url'        => self::clean_url( $raw ),
 			'boxes'      => self::clean_boxes( $raw ),
 			'tracking_id'  => is_string( $raw ) && ( '' === trim( $raw ) || self::is_tracking_id( trim( $raw ) ) ) ? trim( $raw ) : null,

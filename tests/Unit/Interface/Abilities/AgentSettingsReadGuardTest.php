@@ -327,8 +327,8 @@ final class AgentSettingsReadGuardTest extends TestCase {
 		$this->log()->write( LogType::Amazon, 'plain amazon line' );
 		$decoy = $this->dir . '/decoy.txt';
 		file_put_contents( $decoy, "DECOY-CONTENT-NOT-A-LOG\n" );
-		$other = $this->dir . '/2026_01_01_amazon.log.php';
-		file_put_contents( $other, "<?php exit; ?>\n[x] an older day\n" );
+		$other = $this->dir . '/2026_01_01_amazon-ab12.log';
+		file_put_contents( $other, "[x] an older day\n" );
 
 		$schema = $this->ability( 'affibloom/get-logs' )->input_schema;
 		$this->assertSame( array( 'type', 'lines', 'offset' ), array_keys( $schema['properties'] ) );
@@ -364,12 +364,12 @@ final class AgentSettingsReadGuardTest extends TestCase {
 		$this->assertSame( $empty, $this->run_ability( 'affibloom/get-logs', array( 'type' => 'amazon' ) ), 'No log file at all' );
 
 		mkdir( $this->dir );
-		file_put_contents( $this->dir . '/2026_12_18_amazon.log.php', '' );
-		$this->assertSame( 0, filesize( $this->dir . '/2026_12_18_amazon.log.php' ) );
+		file_put_contents( $this->dir . '/2026_12_18_amazon-ab12.log', '' );
+		$this->assertSame( 0, filesize( $this->dir . '/2026_12_18_amazon-ab12.log' ) );
 		$this->assertSame( $empty, $this->run_ability( 'affibloom/get-logs', array( 'type' => 'amazon' ) ), 'A 0-byte file' );
 
-		file_put_contents( $this->dir . '/2026_12_18_amazon.log.php', "<?php exit; ?>\n" );
-		$this->assertSame( $empty, $this->run_ability( 'affibloom/get-logs', array( 'type' => 'amazon' ) ), 'A file holding only its guard line' );
+		file_put_contents( $this->dir . '/2026_12_18_amazon-ab12.log', "\n\n" );
+		$this->assertSame( $empty, $this->run_ability( 'affibloom/get-logs', array( 'type' => 'amazon' ) ), 'A file of blank lines' );
 	}
 
 	public function test_get_logs_clamps_a_page_that_a_validator_would_have_refused(): void {

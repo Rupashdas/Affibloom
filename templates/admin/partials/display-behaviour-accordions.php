@@ -1,6 +1,6 @@
 <?php
 /**
- * The rail's site-wide accordions under Colors & labels: Disclosure & behavior, and Custom CSS.
+ * The rail's site-wide accordion under Colors & labels: Disclosure & behavior.
  *
  * Lasso's controls, order and help texts (admin/views/settings/display.php 639-735). These settings are not per
  * display type; they post as `settings[…]` and are saved with the other site-wide settings. Help texts that name
@@ -61,17 +61,5 @@ $affibloom_toggles  = array(
 			);
 		}
 		?>
-	</div>
-</details>
-
-<details class="affibloom-accordion" data-accordion="custom-css">
-	<summary class="affibloom-accordion__toggle">
-		<span><?php esc_html_e( 'Custom CSS', 'affibloom' ); ?></span>
-	</summary>
-	<div class="affibloom-accordion__body">
-		<p class="affibloom-rail-hint" id="affibloom-setting-custom_css-help"><?php esc_html_e( 'Use this to add CSS to further customize your displays.', 'affibloom' ); ?></p>
-		<label class="screen-reader-text" for="affibloom-setting-custom_css"><?php esc_html_e( 'Custom CSS', 'affibloom' ); ?></label>
-		<textarea class="affibloom-input affibloom-input--area affibloom-input--code" id="affibloom-setting-custom_css" name="settings[custom_css]" rows="6"
-			placeholder="<?php esc_attr_e( 'Enter CSS code here', 'affibloom' ); ?>" aria-describedby="affibloom-setting-custom_css-help"><?php echo esc_textarea( $affibloom_settings->string( 'custom_css' ) ); ?></textarea>
 	</div>
 </details>

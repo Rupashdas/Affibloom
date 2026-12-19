@@ -47,6 +47,7 @@ final class DisplayRenderFilterTest extends TestCase {
 		Functions\when( 'esc_attr' )->alias( 'htmlspecialchars' );
 		Functions\when( 'wp_kses_uri_attributes' )->justReturn( array( 'href', 'src' ) );
 		Functions\when( 'esc_url' )->returnArg();
+		Functions\when( 'esc_url_raw' )->returnArg();
 		Functions\when( 'do_shortcode' )->alias( static fn( string $text ): string => '<drawn>' . $text . '</drawn>' );
 		$products = new InMemoryProductRepository();
 		$product  = $products->save( Product::draft( 'Shoe', AffiliateUrl::from_string( 'https://www.example.com/shoe' ), Settings::from_array( array() ) )->with( array( 'image_url' => 'https://img.test/shoe.jpg' ) ) );
@@ -77,6 +78,22 @@ final class DisplayRenderFilterTest extends TestCase {
 	public function test_the_setting_turns_it_off(): void {
 		[ $filter ] = $this->filter( self::IFRAME_SRC, array( 'scan_sitestripe_in_post_content' => false ) );
 		$content    = '<iframe src="' . self::IFRAME_SRC . '"></iframe>';
+
+		self::assertSame( $content, $filter->content( $content ) );
+	}
+
+	/**
+	 * 1.1.1: a stored picture address that is not http or https never becomes an image's source.
+	 */
+	public function test_an_image_address_with_another_protocol_leaves_the_embed(): void {
+		[ $filter ] = $this->filter( self::IMAGE_SRC );
+		Functions\when( 'esc_url_raw' )->alias(
+			static function ( string $url, array $protocols ): string {
+				self::assertSame( array( 'http', 'https' ), $protocols );
+				return '';
+			}
+		);
+		$content = '<img src="' . self::IMAGE_SRC . '" alt="x">';
 
 		self::assertSame( $content, $filter->content( $content ) );
 	}

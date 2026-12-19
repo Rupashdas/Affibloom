@@ -226,8 +226,14 @@ so any GA report, exploration or GA4 conversion built on them must be rebuilt on
 
 Each event carries the parameters `affibloom_title` (the product), `affibloom_href` (the destination),
 `affibloom_text` (the clicked text) and `affibloom_badge` (the badge, if any). GA's figures for these events also start
-from zero. **Pageview** loads Google's tag to count page views; leave it off if the site already loads GA another way.
+from zero. **Pageview** makes Affibloom's copy of Google's tag count page views; leave it off if the site already loads GA
+another way.
 **IP Anonymization** asks GA not to store full addresses.
+
+**Consent.** Affibloom loads Google's tag only for a visitor who has accepted statistics cookies. It learns the answer from
+the [WP Consent API](https://wordpress.org/plugins/wp-consent-api/), which common cookie banners support, so the site
+needs that plugin and such a banner. Without them, with no answer yet or after a refusal, Affibloom loads nothing from
+Google. Affibloom's own click counts need no consent tool: they hold no personal data.
 
 ## 10. Locations, the link index and Opportunities
 
@@ -300,7 +306,8 @@ Easy MCP AI signs clients in with its own key (Easy MCP AI → Connections) or a
 
 The defaults for each display type: **Single**, **Grid** and **List** switch in place, one save stores them all. Per
 type: the theme, colours, which elements show (price, disclosure, badge, rating, features), the disclosure text, **Link
-from Display Title**, **Keep Site Stripe UI** and custom CSS. **Disclosure in Tables** sets the comparison tables'
+from Display Title** and **Keep Site Stripe UI**. To style boxes with your own CSS, use WordPress's **Appearance →
+Customize → Additional CSS** (a Custom CSS saved in Affibloom before 1.1.1 was moved there). **Disclosure in Tables** sets the comparison tables'
 disclosure; a list shows each product's own. The preview shows the result at desktop (1280 px) and
 phone (390 px) width. **Reset Settings** returns to the defaults.
 

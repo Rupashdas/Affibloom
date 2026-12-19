@@ -373,7 +373,7 @@ final class RunNowTest extends TestCase {
 		$logs   = $this->now()->cleanup_count( 'log_prune' );
 
 		self::assertSame( array( 'would_delete' => 4 ), $clicks );
-		self::assertSame( array( 'would_delete' => 2, 'files' => array( '2026_11_01_amazon.log.php', '2026_11_02_amazon.log.php' ) ), $logs );
+		self::assertSame( array( 'would_delete' => 2, 'files' => array( '2026_11_01_amazon-ab12.log', '2026_11_02_amazon-ab12.log' ) ), $logs );
 		self::assertSame( array( array(), 0 ), array( $this->kit->clicks_deleted, $this->kit->pruned ), 'Nothing was deleted' );
 	}
 
