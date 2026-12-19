@@ -185,7 +185,8 @@ Registered on `wp_abilities_api_init` by `Interface\Abilities\AbilitiesModule` f
 schemas) and `…/<name>/run` (a readonly ability answers GET), and through WP-CLI 3.0's `wp ability`. Any MCP
 connector that supports the Abilities API lists every ability as a plain tool; Affibloom ships no MCP server and has no
 agent switch. Every call needs a signed-in user with the ability's capability (signed out: 401; without it: WordPress's
-permission error). Every call, refused or not, is a line in the AI Agents log. Checked on Local 2026-12-18 through REST
+permission error). Every call that reaches Affibloom, refused or not, is a line in the AI Agents log (core's own invalid-input refusals
+never reach it). Checked on Local 2026-12-18 through REST
 and WP-CLI 3.0.1 (Phase A, Task AG4).
 
 The catalog has 106 abilities: 39 reads (readonly) and 67 writes (Task AG56 lists the writes; generated from the

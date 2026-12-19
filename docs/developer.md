@@ -103,8 +103,9 @@ Amazon count, because they spend quota).
 - **Runner order** (`Runner`): core checks the input schema and the permission callback first. Then, in `execute`:
   `dry_run` answers the preview and stops (no `confirm` needed); `confirm` is checked (Always, or When the ability's
   check lists something); an `open_world` ability meets `RateGuard` (30 calls a minute per user, then the Amazon quota
-  reserve for a call that may spend quota, then the background job slots); then the ability runs. Every outcome, refused
-  or not, is a line in the AI Agents log (`AgentLog`).
+  reserve for a call that may spend quota, then the background job slots); then the ability runs. Every outcome that reaches
+  Affibloom, refused or not, is a line in the AI Agents log (`AgentLog`); a call core refuses for invalid input never
+  reaches it, and a signed-out caller's refusal is not logged.
 - **`CatalogRules`** (`tests/Unit/Interface/Abilities/CatalogRules.php`) holds the rules every ability follows: the name,
   the schemas (no `$ref`, `allOf`, `not`, `const`; `additionalProperties: false`; `default: []`), the meta, honest
   annotations, and the one rule for `confirm` and `dry_run` (in the input schema if and only if the ability has them).
