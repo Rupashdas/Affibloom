@@ -238,6 +238,7 @@ final class ExtensionContractTest extends TestCase {
 						}
 					}
 				},
+				$this->products,
 				static fn (): string => '2026-12-01'
 			)
 		);
@@ -940,18 +941,34 @@ final class ExtensionContractTest extends TestCase {
 	}
 
 	/**
-	 * AG32/AG33/AG53/AG54 will change this to a refusal on purpose.
-	 *
-	 * The click access takes no product repository: it writes a figure for any ID above 0.
+	 * AG54 made this a refusal on purpose (it was the test_today_ tripwire): the click access now takes the product
+	 * library, so an ID that is no Affibloom product (a page, an ID with nothing behind it) is refused as the other
+	 * Extension writes refuse it, and nothing is stored.
 	 *
 	 * @dataProvider contexts
 	 */
-	public function test_today_import_clicks_on_a_non_product_id( bool $cron ): void {
+	public function test_import_clicks_refuses_an_id_that_is_no_product( bool $cron ): void {
 		$this->run_as( $cron );
 
-		$this->api->import_clicks( 555, 7 );
+		self::assertSame( 'No product 555.', $this->refusal( fn () => $this->api->import_clicks( 555, 7 ) ) );
 
-		self::assertSame( 7, $this->api->imported_clicks( 555 ), 'Accepted and written for a post that is no product.' );
+		self::assertSame( 0, $this->api->imported_clicks( 555 ) );
+		self::assertSame( array(), $this->clicks->rows, 'Nothing was stored.' );
+	}
+
+	/**
+	 * A product of any status (the Migrator dates and moves trashed and retired ones) may be given clicks.
+	 *
+	 * @dataProvider contexts
+	 */
+	public function test_import_clicks_accepts_a_trashed_product( bool $cron ): void {
+		$this->run_as( $cron );
+		$id = $this->product();
+		$this->products->trash( $id );
+
+		$this->api->import_clicks( $id, 9 );
+
+		self::assertSame( 9, $this->api->imported_clicks( $id ) );
 	}
 
 	/** Without a click store the Api says so, and reads 0. */

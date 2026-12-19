@@ -11,6 +11,11 @@ namespace Affibloom\Interface\Abilities\Definitions;
 
 use Affibloom\Domain\Opportunity\BaseDomain;
 use Affibloom\Domain\Product\ProductRepository;
+use Affibloom\Domain\LinkHealth\IssueDefinitions;
+use Affibloom\Extension\AmazonAccess;
+use Affibloom\Extension\ClickAccess;
+use Affibloom\Extension\IssueAccess;
+use Affibloom\Extension\OpportunityAccess;
 use Affibloom\Extension\ProductAccess;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
@@ -42,9 +47,13 @@ final class MigrationAbilities implements AbilityDefinitions {
 	 * Builds the definitions.
 	 *
 	 * @param Closure(): ProductAccess     $access   Builds the Extension adapter for products when an ability runs.
-	 * @param Closure(): ProductRepository $products Builds the product library when an ability runs.
+	 * @param Closure(): ProductRepository $products      Builds the product library when an ability runs.
+	 * @param Closure(): AmazonAccess      $amazon        Builds the Extension adapter for the Amazon data when an ability runs.
+	 * @param Closure(): IssueAccess       $issues        Builds the Extension adapter for link issues when an ability runs.
+	 * @param Closure(): ClickAccess       $clicks        Builds the Extension adapter for imported clicks when an ability runs.
+	 * @param Closure(): OpportunityAccess $opportunities Builds the Extension adapter for the link index's original links when an ability runs.
 	 */
-	public function __construct( private Closure $access, private Closure $products ) {}
+	public function __construct( private Closure $access, private Closure $products, private Closure $amazon, private Closure $issues, private Closure $clicks, private Closure $opportunities ) {}
 
 	/**
 	 * The abilities.
@@ -52,7 +61,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->import_product(), $this->migrate_product_meta() );
+		return array( $this->import_product(), $this->migrate_product_meta(), $this->import_amazon_data(), $this->import_link_issue(), $this->import_clicks(), $this->set_original_link() );
 	}
 
 	/**
@@ -297,6 +306,371 @@ final class MigrationAbilities implements AbilityDefinitions {
 	}
 
 	/**
+	 * The import-amazon-data ability.
+	 */
+	private function import_amazon_data(): Ability {
+		return new Ability(
+			'affibloom/import-amazon-data',
+			__( 'Import cached Amazon data for an ASIN', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Stores the cached Amazon data of one ASIN in one store, as a helper plugin does through Affibloom\'s Extension API, marked source "imported", so the product boxes show it until Affibloom\'s own refresh replaces it. It stores the row as given, with no check that it is complete (no name or image is needed; a refresh fills what is missing), makes no request and spends no quota. Send asin (ten capital letters and digits) and country (two lower-case letters, such as "us"), and any of name, price, currency, base_url, monetized_url, image, out_of_stock, savings_amount, savings_percent, savings_basis, features, is_prime and last_updated ("Y-m-d H:i:s", UTC; left out it is stored empty). It REPLACES the whole stored row for that ASIN and store, including one a real Amazon refresh stored (source "creators"): every field you leave out is stored empty, false or 0 and the source becomes "imported", whatever the row held before, except that an empty price keeps the stored price, an empty image keeps the stored image and is_prime keeps the stored value (no refresh sets it); a refresh later on replaces the row again. It deletes no row and touches no other ASIN or store. The answer says whether a row was replaced and its source, so say that to the user. An asin or country that is not one is a 422 affibloom_invalid_input ("Not an ASIN and store: ..."), and so is a last_updated that is no date; nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not say what is stored now, so look at it first with lookup-amazon-item with cached_only, say to the user what will be replaced, and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
+			Category::Amazon,
+			new Annotations( false, true, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'asin'            => array(
+						'type'        => 'string',
+						'maxLength'   => 20,
+						'description' => __( 'The ASIN: ten capital letters and digits. Anything else is a 422.', 'affibloom' ),
+					),
+					'country'         => array(
+						'type'        => 'string',
+						'maxLength'   => 2,
+						'description' => __( 'The store as two lower-case letters, such as "us". Anything else is a 422.', 'affibloom' ),
+					),
+					'name'            => array(
+						'type'        => 'string',
+						'maxLength'   => 2000,
+						'description' => __( 'Amazon\'s title.', 'affibloom' ),
+					),
+					'price'           => array(
+						'type'        => 'string',
+						'maxLength'   => 32,
+						'description' => __( 'The display price, such as "$89.99". Empty keeps the stored price.', 'affibloom' ),
+					),
+					'currency'        => array(
+						'type'        => 'string',
+						'maxLength'   => 5,
+						'description' => __( 'The price\'s ISO currency, such as "USD".', 'affibloom' ),
+					),
+					'base_url'        => array(
+						'type'        => 'string',
+						'maxLength'   => 2000,
+						'description' => __( 'The product\'s page on the store, without a tag. Kept as given.', 'affibloom' ),
+					),
+					'monetized_url'   => array(
+						'type'        => 'string',
+						'maxLength'   => 2000,
+						'description' => __( 'The link a product stores for it. Kept as given; no tracking-tag rule is applied.', 'affibloom' ),
+					),
+					'image'           => array(
+						'type'        => 'string',
+						'maxLength'   => 2000,
+						'description' => __( 'The image link. Never downloaded. Empty keeps the stored image.', 'affibloom' ),
+					),
+					'out_of_stock'    => array(
+						'type'        => 'boolean',
+						'description' => __( 'Whether Amazon cannot sell it now.', 'affibloom' ),
+					),
+					'savings_amount'  => array(
+						'type'        => 'string',
+						'maxLength'   => 32,
+						'description' => __( 'The display saving.', 'affibloom' ),
+					),
+					'savings_percent' => array(
+						'type'        => 'integer',
+						'minimum'     => 0,
+						'maximum'     => 100,
+						'description' => __( 'The saving in per cent.', 'affibloom' ),
+					),
+					'savings_basis'   => array(
+						'type'        => 'string',
+						'maxLength'   => 32,
+						'description' => __( 'The display price the saving is from.', 'affibloom' ),
+					),
+					'features'        => array(
+						'type'        => 'array',
+						'items'       => array(
+							'type'      => 'string',
+							'maxLength' => 1000,
+						),
+						'maxItems'    => 50,
+						'description' => __( 'The feature lines, in order.', 'affibloom' ),
+					),
+					'is_prime'        => array(
+						'type'        => 'boolean',
+						'description' => __( 'The Prime flag another plugin had, history only. A row stored over an older one keeps the older one\'s value.', 'affibloom' ),
+					),
+					'last_updated'    => array(
+						'type'        => 'string',
+						'pattern'     => self::DATE_PATTERN,
+						'description' => __( 'When the data was fetched, "Y-m-d H:i:s" in UTC. Left out it is stored empty.', 'affibloom' ),
+					),
+					'confirm'         => Schemas::confirm(),
+				),
+				'required'             => array( 'asin', 'country' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'asin'            => array(
+						'type'        => 'string',
+						'description' => __( 'The ASIN stored.', 'affibloom' ),
+					),
+					'country'         => array(
+						'type'        => 'string',
+						'description' => __( 'The store.', 'affibloom' ),
+					),
+					'replaced'        => array(
+						'type'        => 'boolean',
+						'description' => __( 'Whether a row for this ASIN and store was stored before and is now replaced.', 'affibloom' ),
+					),
+					'replaced_source' => array(
+						'type'        => 'string',
+						'description' => __( 'The replaced row\'s source ("creators" or "imported"); empty when there was none.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'asin', 'country', 'replaced', 'replaced_source' ),
+			),
+			Permissions::admin(),
+			function ( array $input ): array {
+				$asin    = is_string( $input['asin'] ?? null ) ? $input['asin'] : '';
+				$country = is_string( $input['country'] ?? null ) ? $input['country'] : '';
+				$data    = array_diff_key( $input, array_flip( array( 'asin', 'country', 'confirm' ) ) );
+				self::date( $data['last_updated'] ?? '', 'last_updated' );
+				$access = ( $this->amazon )();
+				try {
+					$before = $access->product( $asin, $country );
+					$access->import( $asin, $country, $data );
+				} catch ( InvalidArgumentException $refused ) {
+					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+
+				return array(
+					'asin'            => $asin,
+					'country'         => $country,
+					'replaced'        => null !== $before,
+					'replaced_source' => null === $before ? '' : (string) ( $before['source'] ?? '' ),
+				);
+			},
+			array( 'ext:Api::import_amazon_product' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The import-link-issue ability.
+	 */
+	private function import_link_issue(): Ability {
+		return new Ability(
+			'affibloom/import-link-issue',
+			__( 'Import a product\'s link-health row', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Stores a product\'s link-health row as another plugin had it, as a helper plugin does through Affibloom\'s Extension API, so the Alert column shows it before Affibloom\'s own first check. Send product (a published product), issue (the row\'s code: "200" for a link that never failed, "000" for Amazon out of stock, or an HTTP status such as "404"), checked (when the link was last checked) and, for an issue, since (when it began); both times are "Y-m-d H:i:s" in UTC (not the site\'s time, unlike the product dates). A "200" row is stored as resolved; any other code is stored as an open issue. It checks nothing and makes no request. It REPLACES the product\'s whole stored row, including one Affibloom\'s own link check wrote: the code, the checked address (stored empty), both dates, the resolved flag and the confirmed-failure count are all overwritten, and a failure that was waiting for its second check is forgotten. It writes no other table and does not touch the closed issue bars. It deletes no row. The answer says whether a row was replaced. A product that is not a published product (a trashed or retired product, a page, an id with nothing behind it) is a 422 affibloom_invalid_input ("No product N."), and so is a time that is no time; nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not show the stored row, so read it with get-product first, say to the user what will be replaced, and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
+			Category::Products,
+			new Annotations( false, true, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'product' => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'The product; it must be published.', 'affibloom' ),
+					),
+					'issue'   => array(
+						'type'        => 'string',
+						'enum'        => self::issue_codes(),
+						'description' => __( 'The row\'s code: "200" never failed (stored as resolved), "000" Amazon out of stock, or an HTTP status such as "404".', 'affibloom' ),
+					),
+					'since'   => array(
+						'type'        => 'string',
+						'pattern'     => self::DATE_PATTERN,
+						'description' => __( 'When the issue began, "Y-m-d H:i:s" in UTC. Leave it out for "200".', 'affibloom' ),
+					),
+					'checked' => array(
+						'type'        => 'string',
+						'pattern'     => self::DATE_PATTERN,
+						'description' => __( 'When the link was last checked, "Y-m-d H:i:s" in UTC.', 'affibloom' ),
+					),
+					'confirm' => Schemas::confirm(),
+				),
+				'required'             => array( 'product', 'issue', 'checked' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'product'  => array(
+						'type'        => 'integer',
+						'description' => __( 'The product.', 'affibloom' ),
+					),
+					'replaced' => array(
+						'type'        => 'boolean',
+						'description' => __( 'Whether the product had a stored row, now replaced.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'product', 'replaced' ),
+			),
+			Permissions::admin(),
+			function ( array $input ): array {
+				$product = (int) ( $input['product'] ?? 0 );
+				$issue   = is_string( $input['issue'] ?? null ) ? $input['issue'] : '';
+				$since   = self::date( $input['since'] ?? '', 'since' );
+				$checked = self::date( $input['checked'] ?? '', 'checked' );
+				if ( ! in_array( $issue, self::issue_codes(), true ) ) {
+					throw self::refusal( 'issue: invalid' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$access = ( $this->issues )();
+				try {
+					$before = $access->get( $product );
+					$access->import(
+						$product,
+						array(
+							'issue_type'      => $issue,
+							'checked_url'     => '',
+							'detection_date'  => $since,
+							'resolved'        => '200' === $issue,
+							'resolved_at'     => '',
+							'last_checked_at' => $checked,
+						)
+					);
+				} catch ( InvalidArgumentException $refused ) {
+					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+
+				return array(
+					'product'  => $product,
+					'replaced' => null !== $before,
+				);
+			},
+			array( 'ext:Api::import_link_issue' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The import-clicks ability.
+	 */
+	private function import_clicks(): Ability {
+		return new Ability(
+			'affibloom/import-clicks',
+			__( 'Import a product\'s click figure', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Gives a product another plugin\'s click total for its last 30 days, as a helper plugin does through Affibloom\'s Extension API: one row dated today, which the Dashboard\'s Clicks columns count for the next 30 days (it stays in the table until the click-retention clean-up removes old rows). Send product (any Affibloom product, in any status) and clicks (a whole number, 0 or more). It REPLACES today\'s imported figure for that product (the row marked "imported", whatever day it is dated), it does not add to it, and 0 removes it; a repeat with the same figure changes nothing more. It never touches the clicks readers made (the other rows of that product) and no other product. The answer is the figure now stored and the one it replaced. An id that is not an Affibloom product (a page, an id with nothing behind it) is a 422 affibloom_invalid_input ("No product N."); nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not show the figure stored now, so say to the user which figure will replace which and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
+			Category::Reports,
+			new Annotations( false, true, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'product' => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'The product, in any status.', 'affibloom' ),
+					),
+					'clicks'  => array(
+						'type'        => 'integer',
+						'minimum'     => 0,
+						'maximum'     => 1000000000,
+						'description' => __( 'The other plugin\'s clicks of the last 30 days. 0 removes the imported figure.', 'affibloom' ),
+					),
+					'confirm' => Schemas::confirm(),
+				),
+				'required'             => array( 'product', 'clicks' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'clicks'   => array(
+						'type'        => 'integer',
+						'description' => __( 'The imported figure now stored; 0 when it was removed.', 'affibloom' ),
+					),
+					'previous' => array(
+						'type'        => 'integer',
+						'description' => __( 'The imported figure that was stored before; 0 when there was none.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'clicks', 'previous' ),
+			),
+			Permissions::admin(),
+			function ( array $input ): array {
+				$product = (int) ( $input['product'] ?? 0 );
+				$clicks  = (int) ( $input['clicks'] ?? 0 );
+				$access  = ( $this->clicks )();
+				try {
+					$before = $access->imported( $product );
+					$access->import( $product, $clicks );
+				} catch ( InvalidArgumentException $refused ) {
+					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+
+				return array(
+					'clicks'   => $access->imported( $product ),
+					'previous' => $before,
+				);
+			},
+			array( 'ext:Api::import_clicks' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The set-original-link ability.
+	 */
+	private function set_original_link(): Ability {
+		return new Ability(
+			'affibloom/set-original-link',
+			__( 'Give a post\'s link its original URL', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Gives a link in a post the URL it had before another plugin rewrote it, as a helper plugin does through Affibloom\'s Extension API, so the link\'s Monetize switch in Opportunities can turn it back to that URL when the page is drawn. Send post (the post the link is in), url (the link as the post\'s content has it now) and original (the link before it was rewritten). It writes one column, the original URL, of the link index\'s rows for that post and that link, and only of a row that has none yet: a row that was given an original before keeps it (so a repeat changes nothing), and it does not switch any link back, change the post or its content, or touch another post. It never creates or deletes a row: a post or link the link index does not hold (not indexed yet, a post that does not exist) is not an error, it answers updated 0. original must be a web link or a path: a link with another scheme (javascript: or data:, for instance) is a 422 affibloom_invalid_input and nothing is written; an empty original answers updated 0. It checks no other right on the post: manage_options (administrator) already allows editing any post, and the index only holds rows of posts that exist. Answers updated, the number of rows given the original. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is written: the refusal carries no preview, so say to the user what will be set and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
+			Category::Content,
+			new Annotations( false, true, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'post'     => array(
+						'type'        => 'integer',
+						'minimum'     => 1,
+						'description' => __( 'The post the link is in.', 'affibloom' ),
+					),
+					'url'      => array(
+						'type'        => 'string',
+						'minLength'   => 1,
+						'maxLength'   => 2000,
+						'description' => __( 'The link as the post\'s content has it now; a trailing slash does not matter.', 'affibloom' ),
+					),
+					'original' => array(
+						'type'        => 'string',
+						'minLength'   => 1,
+						'maxLength'   => 2000,
+						'description' => __( 'The link before it was rewritten: a web link or a path.', 'affibloom' ),
+					),
+					'confirm'  => Schemas::confirm(),
+				),
+				'required'             => array( 'post', 'url', 'original' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'updated' => array(
+						'type'        => 'integer',
+						'description' => __( 'How many rows of the link index were given the original; 0 when the index has no such row or each already had one.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'updated' ),
+			),
+			Permissions::admin(),
+			function ( array $input ): array {
+				$original = is_string( $input['original'] ?? null ) ? trim( $input['original'] ) : '';
+				if ( 1 === preg_match( '#^[a-z][a-z0-9+.-]*:#i', $original ) && 1 !== preg_match( '#^https?://#i', $original ) ) {
+					throw self::refusal( 'original: invalid' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+
+				return array( 'updated' => ( $this->opportunities )()->set_original_url( (int) ( $input['post'] ?? 0 ), is_string( $input['url'] ?? null ) ? $input['url'] : '', $original ) );
+			},
+			array( 'ext:Api::set_original_link' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
 	 * A date as the adapter takes it, '' when none was sent.
 	 *
 	 * @param mixed  $value The value sent.
@@ -330,6 +704,15 @@ final class MigrationAbilities implements AbilityDefinitions {
 		}
 
 		return $value;
+	}
+
+	/**
+	 * The codes a link-health row may be given: "200" (never failed) and the codes Affibloom knows.
+	 *
+	 * @return list<string>
+	 */
+	private static function issue_codes(): array {
+		return array_merge( array( '200' ), IssueDefinitions::codes() );
 	}
 
 	/**

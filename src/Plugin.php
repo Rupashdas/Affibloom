@@ -1125,6 +1125,11 @@ final class Plugin {
 		);
 		// The Extension adapter for products: the helper plugins' API and the migration abilities (Task AG53) use this one.
 		$product_access = new ProductAccess( $products, new PostTypeProductRepository(), ( new WpPostDates() )->set( ... ), ( new WpPostDates() )->get( ... ) );
+		// The same for the Amazon data, the link issues, the clicks and the link index's original links (Task AG54).
+		$amazon_access      = new AmazonAccess( new TableAmazonProductRepository() );
+		$issue_access       = new IssueAccess( new TableLinkIssueRepository(), new PostMetaAlertDismissals(), new PostTypeProductRepository() );
+		$click_access       = new ClickAccess( new TableClickStore(), new PostTypeProductRepository() );
+		$opportunity_access = new OpportunityAccess( new TableLinkLocationRepository() );
 
 		return array(
 			new ProductPostType( Capabilities::PRODUCTS ),
@@ -1259,6 +1264,10 @@ final class Plugin {
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
 					product_access: static fn(): ProductAccess => $product_access,
 					product_repository: static fn(): ProductRepository => new PostTypeProductRepository(),
+					amazon_access: static fn(): AmazonAccess => $amazon_access,
+					issue_access: static fn(): IssueAccess => $issue_access,
+					click_access: static fn(): ClickAccess => $click_access,
+					opportunity_access: static fn(): OpportunityAccess => $opportunity_access,
 				) )->create(),
 				new AbilityRunner(
 					new AgentLog(
@@ -1273,7 +1282,7 @@ final class Plugin {
 				)
 			),
 			// Task LM1: helper plugins get the extension API on plugins_loaded.
-			new ReadyAction( new Api( AFFIBLOOM_VERSION, $this->navigation(), $extensions, $product_access, new SettingsAccess( $settings ), new DisplayAccess( $display ), new FieldAccess( $fields ), new GroupAccess( $groups ), new AmazonAccess( new TableAmazonProductRepository() ), new ViewAccess( $views, new OptionTourState(), $this->bulk_sync(), SiteStripeNotice::dismissed( ... ), SiteStripeNotice::dismiss( ... ) ), new VariantAccess( $variants, new PostTypeProductRepository() ), new IssueAccess( new TableLinkIssueRepository(), new PostMetaAlertDismissals(), new PostTypeProductRepository() ), new TableAccess( new PostTypeTableRepository(), fn ( int $field ): bool => null !== $this->table_service()->field( $field ), new PostTypeProductRepository(), fn ( int $highest ) => $this->fields_service()->raise_floor( $highest ) ), new OpportunityAccess( new TableLinkLocationRepository() ), new BlockAccess( $groups, $this->shortcode_codec() ), new AiTextAccess( new AiTextService( new OptionAiTextRepository() ) ), new ClickAccess( new TableClickStore() ) ) ),
+			new ReadyAction( new Api( AFFIBLOOM_VERSION, $this->navigation(), $extensions, $product_access, new SettingsAccess( $settings ), new DisplayAccess( $display ), new FieldAccess( $fields ), new GroupAccess( $groups ), $amazon_access, new ViewAccess( $views, new OptionTourState(), $this->bulk_sync(), SiteStripeNotice::dismissed( ... ), SiteStripeNotice::dismiss( ... ) ), new VariantAccess( $variants, new PostTypeProductRepository() ), $issue_access, new TableAccess( new PostTypeTableRepository(), fn ( int $field ): bool => null !== $this->table_service()->field( $field ), new PostTypeProductRepository(), fn ( int $highest ) => $this->fields_service()->raise_floor( $highest ) ), $opportunity_access, new BlockAccess( $groups, $this->shortcode_codec() ), new AiTextAccess( new AiTextService( new OptionAiTextRepository() ) ), $click_access ) ),
 			// F38 N1, D13 (Tasks ON6, ON7): the wizard opens by itself once on a new site, and Go to Dashboard ends it.
 			new SetupRedirect( new SetupState( new OptionSetupFlag() ) ),
 			new SetupController( new SetupState( new OptionSetupFlag() ) ),

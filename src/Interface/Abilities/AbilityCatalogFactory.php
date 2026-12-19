@@ -112,6 +112,10 @@ final class AbilityCatalogFactory {
 	 * @param Closure $guide_path        Closure(): string, the path of the guide file.
 	 * @param Closure $product_access     Closure(): ProductAccess, the Extension adapter for products.
 	 * @param Closure $product_repository Closure(): ProductRepository.
+	 * @param Closure $amazon_access      Closure(): AmazonAccess, the Extension adapter for the Amazon product data.
+	 * @param Closure $issue_access       Closure(): IssueAccess, the Extension adapter for link issues.
+	 * @param Closure $click_access       Closure(): ClickAccess, the Extension adapter for imported clicks.
+	 * @param Closure $opportunity_access Closure(): OpportunityAccess, the Extension adapter for the link index's original links.
 	 */
 	public function __construct(
 		private readonly Closure $system_status,
@@ -181,6 +185,10 @@ final class AbilityCatalogFactory {
 		private readonly Closure $guide_path,
 		private readonly Closure $product_access,
 		private readonly Closure $product_repository,
+		private readonly Closure $amazon_access,
+		private readonly Closure $issue_access,
+		private readonly Closure $click_access,
+		private readonly Closure $opportunity_access,
 	) {}
 
 	/**
@@ -211,7 +219,7 @@ final class AbilityCatalogFactory {
 				new IconAbilities( $this->icon_service ),
 				new SystemWriteAbilities( $this->run_now, $this->amazon_quota, $this->link_checks, $this->table_setup, $this->upgrader ),
 				new NoticeAbilities( $this->bulk_sync, $this->amazon_import, $this->sitestripe_notice, $this->intro_boxes, $this->tour_state, $this->setup_state ),
-				new MigrationAbilities( $this->product_access, $this->product_repository ),
+				new MigrationAbilities( $this->product_access, $this->product_repository, $this->amazon_access, $this->issue_access, $this->click_access, $this->opportunity_access ),
 				new GuideAbilities( $this->guide_path ),
 			)
 		);

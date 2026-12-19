@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 100 of 106 built (39 reads, 61 of 67 writes). Next: C.9, AG54.**
+**Abilities: 104 of 106 built (39 reads, 65 of 67 writes). Next: C.9, AG55.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -789,7 +789,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
 | C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), `ffcaa29` (AG49), `3b37e73` (AG49 review fixes) | 3,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.8 System | Done | 3 of 3 | 5 of 5 | `c39cc18` (AG50), `3d8a737` (AG50 review fixes), `496968a` (AG51), `eb22cbe` (AG51 review fixes), `5cc70e9` (AG52), AG52 review fixes (hash in the next commit) | 3,811 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.9 Migration | In progress | 1 of 3 (AG53) | 2 of 8 | `7504a70` (credentials confirm, before C.9), AG53 (hash in the next commit) | 3,859 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.9 Migration | In progress | 2 of 3 (AG53, AG54) | 6 of 8 | `9b5a5b8` (credentials confirm, before C.9), `f4cd124` (AG53), AG54 (hash in the next commit) | 3,906 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
 
 > **How to run this part:** the Manager–Worker system, batch by batch, as part 2 ran. Each task: `implementer`, then `test-engineer`, then `code-reviewer` and `wp-security-auditor` in parallel, then at most two fix rounds. The Manager re-runs the key command, and the task commit follows. Nothing is pushed. Commits carry Rupash's name only, with no trailer.
@@ -1611,7 +1611,7 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
 
 ## Task AG54: `import-amazon-data`, `import-link-issue`, `import-clicks`, `set-original-link`
 
-- [ ] Done
+- [x] Done
 
 **Abilities** (M, D, `confirm`):
 - `import-amazon-data`:
@@ -1628,6 +1628,8 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
 - `set-original-link`:
   - **Input:** `post`, `url`, `original`.
   - **Output:** `updated` (0 when the index has no row; an existing original is kept).
+
+**As built (differences from the text above):** all four are in `Definitions/MigrationAbilities.php` (catalog 104), `Permissions::admin()`, D and idempotent (a repeat with the same input changes nothing more), `Confirm::Always` with no preview, so the confirm refusal is the plain 400 `affibloom_confirm_required` with `data` `{status: 400}`. They wrap the Extension adapters (`AmazonAccess`, `IssueAccess`, `ClickAccess`, `OpportunityAccess`), now built once in `Plugin.php` and shared with the `Api`; an adapter refusal is a 422 `affibloom_invalid_input` with its "field: reason" message. The outputs the text above left open: `import-amazon-data` answers `asin`, `country`, `replaced`, `replaced_source`; `import-link-issue` answers `product`, `replaced`; `import-clicks` answers `clicks` and `previous`. What they overwrite (pinned by `MigrationDataAdaptersTest`, written first against the unchanged adapters): `import-amazon-data` replaces the whole stored row for that ASIN and store, one Amazon's refresh wrote (source `creators`) included — fields left out become empty, `source` becomes `imported`, and only an empty price, an empty image and `is_prime` keep the stored values; `import-link-issue` replaces the product's whole issue row, one Affibloom's own check wrote included (a failure waiting for its second check is forgotten), and needs a published product, as the adapter does; `issue` is `200` or one of the known codes; `import-clicks` replaces only the product's imported row (0 removes it), never readers' clicks; `set-original-link` writes only `original_url` of index rows that have none (or hold the link itself), creates and deletes nothing, and refuses an `original` whose scheme is not http or https (`original: invalid`; added, because the value is later written into an `href`). `ClickAccess::import` now refuses an ID that is not an Affibloom product (`No product N.`), any status; `docs/extension-api.md` says so, and the `test_today_import_clicks_on_a_non_product_id` tripwire became a refusal test. Non-administrator test: `MigrationDataAbilitiesTest::test_a_user_with_the_product_and_settings_rights_but_not_manage_options_is_refused_before_anything_runs`, run for each of the four. The ability tests were written after the code; the worker then cut the abilities out and watched 35 errors and a failure before putting them back. Live on plugin-dev (restored): without `confirm` refused; an Amazon row was stored with source `imported`; an issue row was stored for product 116 and refused for page 118; clicks 42 then 40 replaced each other (`previous` 42) and page 118 was refused; `set-original-link` updated the one row, answered 0 for a link the index does not hold, and refused `javascript:`; with Permission set to Editor, an editor holding the product and settings rights was refused.
 
 **Commit:** "Let administrators' AI agents import link history, clicks and original links"
 

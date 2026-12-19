@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Extension;
 
 use Affibloom\Domain\Clicks\ImportedClicks;
+use Affibloom\Domain\Product\ProductRepository;
 use Closure;
 use InvalidArgumentException;
 
@@ -23,10 +24,11 @@ final class ClickAccess {
 	/**
 	 * Builds the access.
 	 *
-	 * @param ImportedClicks           $clicks The imported figures.
-	 * @param (Closure(): string)|null $today  Today's UTC day, "Y-m-d"; gmdate's when null.
+	 * @param ImportedClicks           $clicks   The imported figures.
+	 * @param ProductRepository        $products The products, to know an ID is one.
+	 * @param (Closure(): string)|null $today    Today's UTC day, "Y-m-d"; gmdate's when null.
 	 */
-	public function __construct( private ImportedClicks $clicks, private ?Closure $today = null ) {}
+	public function __construct( private ImportedClicks $clicks, private ProductRepository $products, private ?Closure $today = null ) {}
 
 	/**
 	 * The product's imported clicks; 0 when it has none.
@@ -42,11 +44,15 @@ final class ClickAccess {
 	 *
 	 * @param int $product The product.
 	 * @param int $clicks  The figure.
-	 * @throws InvalidArgumentException When the figure is negative or there is no product.
+	 * @throws InvalidArgumentException When the figure is negative, or the ID is not an Affibloom product (any status: the
+	 *                                  Migrator gives trashed and retired products their clicks too).
 	 */
 	public function import( int $product, int $clicks ): void {
 		if ( $product <= 0 || $clicks < 0 ) {
 			throw new InvalidArgumentException( esc_html( "clicks: invalid ($product, $clicks)" ) );
+		}
+		if ( ! $this->products->is_product( $product ) ) {
+			throw new InvalidArgumentException( esc_html( "No product $product." ) );
 		}
 		$this->clicks->import( $product, $clicks, null === $this->today ? gmdate( 'Y-m-d' ) : ( $this->today )() );
 	}

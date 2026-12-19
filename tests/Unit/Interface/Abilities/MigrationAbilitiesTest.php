@@ -90,6 +90,19 @@ final class MigrationAbilitiesTest extends TestCase {
 				$this->built[] = 'products';
 
 				return $this->products;
+			},
+			// The four data abilities are tested in MigrationDataAbilitiesTest; these two never build their services.
+			static function (): never {
+				throw new LogicException( 'not in this test' );
+			},
+			static function (): never {
+				throw new LogicException( 'not in this test' );
+			},
+			static function (): never {
+				throw new LogicException( 'not in this test' );
+			},
+			static function (): never {
+				throw new LogicException( 'not in this test' );
 			}
 		) )->abilities();
 	}
@@ -162,7 +175,7 @@ final class MigrationAbilitiesTest extends TestCase {
 
 	public function test_the_abilities_follow_the_catalog_rules_and_cover_their_entry_points(): void {
 		$this->assertSame( array(), CatalogRules::problems( $this->abilities() ) );
-		$this->assertSame( array( 'affibloom/import-product', 'affibloom/migrate-product-meta' ), array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ) );
+		$this->assertSame( array( 'affibloom/import-product', 'affibloom/migrate-product-meta' ), array_slice( array_map( static fn( Ability $a ): string => $a->name, $this->abilities() ), 0, 2 ) );
 
 		$import  = $this->ability( 'import-product' );
 		$migrate = $this->ability( 'migrate-product-meta' );
