@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 106 of 106 built (39 reads, 67 of 67 writes). Next: C.10 (AG58 steps 3–5, AG56, AG57).**
+**Abilities: 106 of 106 built (39 reads, 67 of 67 writes). C.10 approved 2026-12-19. Next: pre-release items 10 and 13's delete retest; the other open items wait for the next version.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -790,7 +790,8 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), `ffcaa29` (AG49), `3b37e73` (AG49 review fixes) | 3,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.8 System | Done | 3 of 3 | 5 of 5 | `c39cc18` (AG50), `3d8a737` (AG50 review fixes), `496968a` (AG51), `eb22cbe` (AG51 review fixes), `5cc70e9` (AG52), AG52 review fixes (hash in the next commit) | 3,811 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.9 Migration | Done | 3 of 3 | 8 of 8 | `9b5a5b8` (credentials confirm, before C.9), `f4cd124` (AG53), `60814b8` (AG54), `5642272` (AG53 review fixes), `60db660` (AG54 review fixes), `ec59f31` (AG55), AG55 review fixes (hash in the next commit) | 3,964 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.10 Proof | Done; waits for Rupash's sign-off | AG58 steps 3 and 5 (step 4 not run), AG56, AG57 steps 1–6 and 5a (finding: pre-release item 13) | 106 of 106 | `702cd30`, `55833d3` (AG58), `bfdc7ce`, `4a217fc` (AG56), `cbe192b`, `512c4dc`, `721dca9`, `65688b9`, `828c745`, `1419c1e` and this commit (AG57) | 4,008 tests, lint and analyse clean |
+| C.10 Proof | Done, approved 2026-12-19 | AG58 steps 3 and 5 (step 4 not run), AG56, AG57 steps 1–6 and 5a (finding: pre-release item 13) | 106 of 106 | `702cd30`, `55833d3` (AG58), `bfdc7ce`, `4a217fc` (AG56), `cbe192b`, `512c4dc`, `721dca9`, `65688b9`, `828c745`, `1419c1e` and this commit (AG57) | 4,008 tests, lint and analyse clean |
+| Pre-release fixes | Items 1, 2, 8 and 13 done (13's delete retest follows); 10 waits for Rupash | 4 of 6 | — | `d7327a5` (item 1), `4d2c2a5` (item 2), `0f908d7` (item 13), `facdcb2` (item 8), `20990a9` (`.distignore`), `8c67840` (AG57 record corrected), this commit (plan) | 4,114 tests, 60 of them skipped, none failing; lint and analyse clean |
 
 > **How to run this part:** the Manager–Worker system, batch by batch, as part 2 ran. Each task: `implementer`, then `test-engineer`, then `code-reviewer` and `wp-security-auditor` in parallel, then at most two fix rounds. The Manager re-runs the key command, and the task commit follows. Nothing is pushed. Commits carry Rupash's name only, with no trailer.
 
@@ -1191,7 +1192,7 @@ All are P.
 - `delete-field`: D. `id`, `confirm`. Refusals: 409 `affibloom_field_built_in`, 409 `affibloom_field_in_use` (trashed products count).
 
 **As built (differences from the text above):** `FieldsController` keeps calling `edit()`, now a thin wrapper over `change()`, because REST ignores `type` and `description` on a built-in field and must answer as before; the ability refuses them instead with 422 `affibloom_invalid_field` (new reason `field_built_in_locked`, "A built-in field can only be renamed."). `create-field` and `update-field` answer the `list-fields` row; `delete-field` is `Confirm::Always`. Names are capped at 80 characters (`Field::NAME_MAX`) and descriptions at 1,000.
-`delete-field` also refuses a field a comparison table shows (409 `affibloom_field_in_table`, `data.tables` lists the tables by id and title); the Fields screen does not yet (pre-release item 2).
+`delete-field` also refuses a field a comparison table shows (409 `affibloom_field_in_table`, `data.tables` lists the tables by id and title); since pre-release item 2 the Fields screen and REST refuse it the same way.
 
 **Commit:** "Let AI agents create, rename and delete fields"
 
@@ -1582,7 +1583,7 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
 - **Permission:** `Permissions::admin()` (`manage_options`).
 - **Annotations:** D.
 - **Input:** `confirm` required.
-- **Description:** starts "Migration: skips the checks the screens make."
+- **Description:** starts with the confirm sentence (pre-release item 13), then "Migration: skips the checks the screens make."
 - **Wrapping:** each wraps the Extension adapter (the only implementation). The adapter first gains the guard it lacks, so helper plugins get it too:
   - the ID must be an Affibloom product (`ProductRepository::is_product`, any status: the Migrator dates trashed and retired products);
   - `InvalidArgumentException` → 422 via `Errors::from`.
@@ -1840,7 +1841,7 @@ Fixes found while building part 3 that wait until it is done, to land before the
 
 ### 1. Variant keys that clash with WordPress addresses
 
-- [ ] Done
+- [x] Done
 
 A variant key (the path a product's variant link answers at) can take an address WordPress already answers at: `feed`, `wp-json`, a page's slug, including a private, pending or future post, another post type, and WordPress's reserved words. Found while reviewing the variant abilities (2026-12-19); not fixed in part 3.
 
@@ -1851,11 +1852,53 @@ Suggested approach:
 - Check posts of any status and every public post type in `WpSlugTaken`, not only published posts and pages.
 - Refuse a key whose path WordPress already resolves.
 
+Fixed (`d7327a5`): one rule in `VariantRules` and `WpSlugTaken`, which every path (Variants screen, REST, Extension API, `set-product-variants`) goes through after `VariantInput::clean`. Refused as `variant_key_reserved`: WordPress's reserved words and paths (feed names, `embed`, `page`, `attachment`, `comments`, `wp-json`, `wp-admin`, `wp-login`, the core files such as `wp-login.php` and `xmlrpc.php` and `robots.txt`, `favicon.ico`, the sitemaps and anything starting `wp-sitemap`, `admin`, `login`, `dashboard`), compared after `.` becomes `-` as `sanitize_title` stores it, and keys of only digits. Refused as taken (`variant_key_post`): a post of any status but trash and auto-draft in any public post type (attachments included), a public post type's archive slug, the REST prefix, the site's feeds and rewrite bases (author, search, comments, pagination, category, tag), `<pagination base><digits>`, and a file or folder at the site root. A key saved earlier that now clashes is refused on the next save of that product's list; the message names the key, so the person renames it. Reviewed twice, security audit passed.
+
 ### 2. Fields screen: deleting a field a comparison table uses
+
+- [x] Done
+
+Deleting a field a comparison table shows drops that column from the table without warning (`FieldsService::delete` counts only products). `affibloom/delete-field` already refuses it (409 `affibloom_field_in_table`, the tables listed by id and title). Refuse it on the Fields screen and in REST the same way. The Extension has no field delete (`src/Extension/Api.php` has only `create_field` and `rename_field`), so nothing to do there.
+
+Fixed (`4d2c2a5`): `FieldsService::delete` refuses a field a comparison table shows (`FieldInTables`), after the product check, so the Fields screen, REST (`DELETE /fields/{id}`: 409 `affibloom_field_in_table`, `data.tables` with every table's id and title, the message naming up to five) and `delete-field` share one rule. The screen shows the message in its error toast. `delete-field` no longer checks on its own; `Errors::from` maps the exception to the same 409. Reviewed twice, security audit passed.
+
+### 6. Field ids are reused
+
+- [x] Done
+
+Fixed: a field id is never given twice. `FieldLibrary` carries a `next` counter (stored in the `affibloom_fields` option beside `fields` and `names`; never saved lower than the stored one) that `create` and `delete` only raise. A site with no counter is seeded once in `FieldsService` (on create or delete) above every id in the library, in every table's groups and stored values (`TableService::highest_field_id()`, tables loaded once) and in the products' field rows. The seed skips the built-in ids (1-3 and 99989-99994, which every starting-layout table holds), and the counter steps past them, so it never lands on one. Ids above `FieldLibrary::MAX_ID` (2147483647) are ignored when scanning and a stored counter above it counts as none; `create` refuses with `fields_exhausted` ("No more fields can be created.") when no id is left. The Extension API's `TableAccess::put` raises a stored counter above any value key it writes for a field the library lacks (the Lasso Migrator's unmapped ids) through `FieldsService::raise_floor`; the screen, REST and abilities only write values for fields in the table's groups, which are checked against the library. Every create path (screen, REST, Extension, abilities) goes through `FieldsService::create`.
+
+`FieldLibrary::create` takes the highest existing field id plus one (`array_reduce` over the created fields, from 100). If the highest field is deleted while a table still holds its values (hidden values that `remove_group` and `remove_field` keep), the next field created gets that id, and `Table::add_field` reuses `$values[ $product ][ $field ]`, so the new field can show or inherit the old values.
+
+Suggested fix: never reuse a field id (keep a counter that only goes up), or drop a deleted field's values from every table when it is deleted.
+
+### 8. Product-from-link runs: failing links and the lock
+
+- [x] Done
+
+A detected link whose product creation fails (`InvalidField` or `RuntimeException` in `AffiliateDetector`) stays in `TableDetectedLinkRepository::without_product`, which orders by id, so the same failing links are tried first on every run: 100 that always fail hold back every newer link, and each run repeats their outbound fetches. A run of 100 slow fetches can also outlast the 5-minute `affibloom_auto_detect_lock`, so a second run can start, and the first run's release then removes the second run's lock. The cron had both before; `create-products-from-detected-links` (AG41) lets an agent start a run on demand. Found by the AG41 security audit and review (2026-12-19, Low). Suggested fix: record failed attempts on the detected row and skip or back off links that failed recently; renew the lock between links, or stop the batch before it expires.
+
+Fixed (`facdcb2`), without changing any table: failed links are remembered in `affibloom_auto_detect_failures` (at most 300, oldest dropped, not autoloaded) with a back-off of 1 hour, then 4, 16 and 64 hours, then 7 days; a link in back-off is not fetched. A rotating cursor (`affibloom_auto_detect_cursor`) makes each run start after the last link the previous run reached and wrap round, so every link gets its turn however many old ones fail (400 always-failing links no longer block a newer one). A remembered link is forgotten when it succeeds or its row is proven gone; nothing is forgotten when the query fails. The run renews its lock before each link and stops when the lock is no longer its own. `OptionLock` (shared with the upgrade, imports, job slots, link check and index, and geni.us) now stores `<expiry>|<token>`: a missing lock is taken with one `INSERT IGNORE`, an expired one with a conditional update of the exact stored value, and renew and release act only on the holder's own unexpired lock; the old integer value is still read. Checked against plugin-dev's real database (take, rival take, same-second renew, foreign release, expired take-over, old format). Reviewed twice, security audit passed.
+
+### 10. First activation logs WordPress's own table check as an SQL error
 
 - [ ] Done
 
-Deleting a field a comparison table shows drops that column from the table without warning (`FieldsService::delete` counts only products). `affibloom/delete-field` already refuses it (409 `affibloom_field_in_table`, the tables listed by id and title). Refuse it on the Fields screen and in REST the same way. The Extension has no field delete (`src/Extension/Api.php` has only `create_field` and `rename_field`), so nothing to do there.
+On a fresh site the SQL errors log holds "Table … doesn't exist; query: DESCRIBE wp_affibloom_amazon_products" from activation, then "Tables repaired": WordPress's table set-up looks for the table before creating it, and Affibloom logs that as an error. Cosmetic, but it reads as a fault on the System screens. Suggested fix: do not record errors raised while the tables are being created. Found on affibloom-714 (2026-12-19, minor).
+
+On hold (2026-12-19): auto mode stopped the worker because the fix keeps one message out of the SQL error log; waits for Rupash's go-ahead.
+
+### 13. Agents send `confirm: true` without asking the user
+
+- [ ] Done (code done; the delete retest follows)
+
+In AG57 step 5 both Claude clients, on "Delete it." and on "Trash it", sent `confirm: true` on the first call without asking the user in the chat (Easy MCP's own approval was the only check; through the MCP Adapter there was none). Fix: every ability with a confirm policy says in its description to send `confirm: true` only after the user has agreed, in the conversation, to that exact change, naming what will change (which product, that it is permanent); the `guide` and the `affibloom_confirm_required` message say the same. Then repeat AG57 step 5's delete through both connectors. Found 2026-12-19 (Rupash's instruction).
+
+Fixed (`0f908d7`): `Reversibility` (Permanent or Reversible) is declared by every ability with a confirm policy, and the description sentence and the `affibloom_confirm_required` message come from it; a catalog test enforces both. Permanent: "This cannot be undone, and the user's request is not agreement. Before you send confirm: true, name what will change (with its ID where it has one) to the user, say it cannot be undone, and wait for the user's answer." (abilities that need confirm only for some calls, and `manage-ai-text`, get a conditional form). Reversible (`trash-products`, and `import-product`, which only creates a product that `trash-products` removes): a clear request for exactly that change is enough. The `confirm` input, the `guide`, the admin guide, the readme FAQ, `developer.md` and the review notes say the same, and that `confirm` is sent by the agent, so it is not proof of human approval; a guaranteed check is the connector's approval (Easy MCP AI) or the AI app's own tool permissions. The refusal's code, status and data are unchanged. Still to do: repeat the delete through the MCP Adapter in a new desktop session, with Rupash typing the request and the answers.
+
+## Next version
+
+Open pre-release items moved here on 2026-12-19 (Rupash's instruction); they keep their numbers.
 
 ### 3. No cap on created fields
 
@@ -1879,16 +1922,6 @@ Note: `add-products-to-groups` itself still skips a name WordPress refuses for a
 
 Also, the route's `groups` argument has no `items` type, and `GroupService::resolve_one( int|string )` runs under `strict_types`, so a float, boolean or array item reaches it and may be a 500 (TypeError) instead of a 400. Give `groups` items the type `integer` or `string` (with length caps) in the route schema.
 
-### 6. Field ids are reused
-
-- [x] Done
-
-Fixed: a field id is never given twice. `FieldLibrary` carries a `next` counter (stored in the `affibloom_fields` option beside `fields` and `names`; never saved lower than the stored one) that `create` and `delete` only raise. A site with no counter is seeded once in `FieldsService` (on create or delete) above every id in the library, in every table's groups and stored values (`TableService::highest_field_id()`, tables loaded once) and in the products' field rows. The seed skips the built-in ids (1-3 and 99989-99994, which every starting-layout table holds), and the counter steps past them, so it never lands on one. Ids above `FieldLibrary::MAX_ID` (2147483647) are ignored when scanning and a stored counter above it counts as none; `create` refuses with `fields_exhausted` ("No more fields can be created.") when no id is left. The Extension API's `TableAccess::put` raises a stored counter above any value key it writes for a field the library lacks (the Lasso Migrator's unmapped ids) through `FieldsService::raise_floor`; the screen, REST and abilities only write values for fields in the table's groups, which are checked against the library. Every create path (screen, REST, Extension, abilities) goes through `FieldsService::create`.
-
-`FieldLibrary::create` takes the highest existing field id plus one (`array_reduce` over the created fields, from 100). If the highest field is deleted while a table still holds its values (hidden values that `remove_group` and `remove_field` keep), the next field created gets that id, and `Table::add_field` reuses `$values[ $product ][ $field ]`, so the new field can show or inherit the old values.
-
-Suggested fix: never reuse a field id (keep a counter that only goes up), or drop a deleted field's values from every table when it is deleted.
-
 ### 7. No cap on tables
 
 - [ ] Done
@@ -1897,23 +1930,11 @@ Nothing limits how many comparison tables can be created or cloned (`TableServic
 
 Nothing caps products or fields per table either. A table is one post meta row, re-saved whole on every cell write; cells can each be 10,000 characters through the ability, and are unlimited through REST. A size cap per table (or per-table limits on products and fields) belongs in the same fix. Found by the AG40 security audit (2026-12-19, Low).
 
-### 8. Product-from-link runs: failing links and the lock
-
-- [ ] Done
-
-A detected link whose product creation fails (`InvalidField` or `RuntimeException` in `AffiliateDetector`) stays in `TableDetectedLinkRepository::without_product`, which orders by id, so the same failing links are tried first on every run: 100 that always fail hold back every newer link, and each run repeats their outbound fetches. A run of 100 slow fetches can also outlast the 5-minute `affibloom_auto_detect_lock`, so a second run can start, and the first run's release then removes the second run's lock. The cron had both before; `create-products-from-detected-links` (AG41) lets an agent start a run on demand. Found by the AG41 security audit and review (2026-12-19, Low). Suggested fix: record failed attempts on the detected row and skip or back off links that failed recently; renew the lock between links, or stop the batch before it expires.
-
 ### 9. Schemas that allow inputs the ability then refuses
 
 - [ ] Done
 
 `list-opportunities` offers every `orderby` value for every `kind`, but with `kind: links` sorting by domain, count, post_modified, detection_title or detection_slug is a 400 `affibloom_invalid_input` ("This list cannot be sorted by that column. It sorts by: url, post_title, suggestion."). `rebuild-link-index` accepts `dry_run` with `scope: all` and then answers 400 `affibloom_dry_run_needs_post`. The refusals are clear, but the schemas should say so (in the descriptions, or by narrowing the schema where it can be done without a root `anyOf`/`oneOf`). Found in the WordPress 7.1.4 run (2026-12-19, minor).
-
-### 10. First activation logs WordPress's own table check as an SQL error
-
-- [ ] Done
-
-On a fresh site the SQL errors log holds "Table … doesn't exist; query: DESCRIBE wp_affibloom_amazon_products" from activation, then "Tables repaired": WordPress's table set-up looks for the table before creating it, and Affibloom logs that as an error. Cosmetic, but it reads as a fault on the System screens. Suggested fix: do not record errors raised while the tables are being created. Found on affibloom-714 (2026-12-19, minor).
 
 ### 11. No cap on stored AI texts
 
@@ -1926,12 +1947,6 @@ On a fresh site the SQL errors log holds "Table … doesn't exist; query: DESCRI
 - [ ] Done
 
 `put-table` refuses a plain-text cell for the built-in Primary and Secondary Button fields (so a button's address is never lost silently), but it cannot see a field's kind, so a field a site created with the Button kind is not protected: a plain-text cell sent for it is stored and the button loses its address. Sending `buttons` works. Suggested fix: give the ability a field-kind closure through `AbilityCatalogFactory` and refuse such cells too. Found in the AG55 fix round (2026-12-19, minor).
-
-### 13. Agents send `confirm: true` without asking the user
-
-- [ ] Done
-
-In AG57 step 5 both Claude clients, on "Delete it." and on "Trash it", sent `confirm: true` on the first call without asking the user in the chat (Easy MCP's own approval was the only check; through the MCP Adapter there was none). Fix: every ability with a confirm policy says in its description to send `confirm: true` only after the user has agreed, in the conversation, to that exact change, naming what will change (which product, that it is permanent); the `guide` and the `affibloom_confirm_required` message say the same. Then repeat AG57 step 5's delete through both connectors. Found 2026-12-19 (Rupash's instruction).
 
 ## Cross-check: every write in the design and the audit, and where it lands
 
