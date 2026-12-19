@@ -284,6 +284,18 @@ Each tab saves over the page without reloading; leaving with unsaved changes ask
 - **Some abilities are for administrators only.** Moving data in from another plugin, running a database upgrade and replacing a whole table or the stored AI texts need an administrator, whatever Permissions says.
 - **Destructive changes ask first.** Deleting, trashing or merging something, removing a product or row from a table or an icon, resetting the Display settings, pushing a link default to every product, deleting old clicks or logs, and replacing stored data need an explicit confirmation from the agent, which should ask you before it confirms. Where an ability offers a preview, the agent can show what would change before it does it. Agents also share the Amazon quota with you: the last part of each day's quota is kept for the screens, and calls that reach outside the site are limited to 30 a minute per user.
 
+**The address to give an AI client.** The connector, not Affibloom, sets the address. With pretty permalinks (Settings → Permalinks set to anything but Plain), the two connectors above answer at:
+
+- Easy MCP AI: `https://your-site/wp-json/easy-mcp-ai/v1/mcp`
+- MCP Adapter: `https://your-site/wp-json/mcp/mcp-adapter-default-server`
+
+With **Plain** permalinks, `/wp-json/` addresses only return your home page, so the client fails to connect. Use the `?rest_route=` form instead:
+
+- Easy MCP AI: `https://your-site/?rest_route=/easy-mcp-ai/v1/mcp`
+- MCP Adapter: `https://your-site/?rest_route=/mcp/mcp-adapter-default-server`
+
+Easy MCP AI signs clients in with its own key (Easy MCP AI → Connections) or a browser sign-in. The MCP Adapter uses a WordPress Application Password (Users → Profile), which WordPress allows only over HTTPS, except on a site marked as a local development site.
+
 ### Settings → Display
 
 The defaults for each display type: **Single**, **Grid** and **List** switch in place, one save stores them all. Per

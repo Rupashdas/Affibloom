@@ -84,7 +84,9 @@ WordPress's own `save_post_affibloom_product` and `wp_after_insert_post` fire fo
 ### Abilities for AI agents
 
 Affibloom's operations are WordPress abilities (the Abilities API), which AI agents reach through REST, WP-CLI's
-`wp ability` and any MCP connector that supports the Abilities API. The list, with who may call each, is in
+`wp ability` and any MCP connector that supports the Abilities API. On a site with Plain permalinks a connector's
+`/wp-json/…` address returns the home page; use `/?rest_route=/…` instead (for example
+`/?rest_route=/mcp/mcp-adapter-default-server`). The admin guide lists both forms for Easy MCP AI and the MCP Adapter. The list, with who may call each, is in
 [`docs/reviews/entry-points.md`](reviews/entry-points.md) → "Abilities (WordPress Abilities API)"; the design is
 [`docs/features/AG/design.md`](features/AG/design.md).
 

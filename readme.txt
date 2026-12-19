@@ -150,6 +150,8 @@ Nothing is deleted unless you switch on Settings → General → Uninstall → "
 
 Yes. Affibloom registers its operations with the WordPress Abilities API, so any AI assistant connected through an MCP connector that supports that API can read and change your products, groups, fields, tables, settings and links. An assistant signs in as one of your users and can do only what that user is allowed to do; the Settings → General → Permissions setting applies to it as it does to people. Affibloom adds no external service and no switch of its own, and sends nothing anywhere new. Changes that delete or replace something need an explicit confirmation, and every agent call that reaches Affibloom (run, refused or failed) is written to the AI Agents log.
 
+If your permalinks are set to Plain, give your AI client the connector's `?rest_route=` address, because `/wp-json/` addresses do not work there. For example, use `https://your-site/?rest_route=/mcp/mcp-adapter-default-server` for the MCP Adapter, or `https://your-site/?rest_route=/easy-mcp-ai/v1/mcp` for Easy MCP AI.
+
 == Screenshots ==
 
 1. The Dashboard: every affiliate product, where it is used, how it is doing, and the links that need attention.
