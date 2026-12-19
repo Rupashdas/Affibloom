@@ -1695,7 +1695,7 @@ They are created with Rupash's approval of this plan, get random passwords that 
 
 Rupash then repeats a short real-client run of each with his own Application Password.
 
-- [ ] **Step 1: Easy MCP only.**
+- [x] **Step 1: Easy MCP only.**
   - MCP Adapter deactivated, Easy MCP active, Affibloom's abilities switched on in Easy MCP's tools screen.
   - As `magnumdev1`, a scripted pass (under 150 calls) through `wp_ability_affibloom_*`:
     - list products;
@@ -1710,12 +1710,14 @@ Rupash then repeats a short real-client run of each with his own Application Pas
     - one migration ability (`manage-ai-text` `list`).
 
   Every answer matches its output schema. Every run is one `ok` line in the AI Agents log.
-- [ ] **Step 2: MCP Adapter only.** Easy MCP deactivated, Adapter active; the same pass through `mcp-adapter-execute-ability`. Also: `mcp-adapter-discover-abilities` lists all 106, `guide` and `shortcode-reference` included.
-- [ ] **Step 3: Low-permission users,** through each connector in turn:
+- [x] **Step 2: MCP Adapter only.** Easy MCP deactivated, Adapter active; the same pass through `mcp-adapter-execute-ability`. Also: `mcp-adapter-discover-abilities` lists all 106, `guide` and `shortcode-reference` included.
+- [x] **Step 3: Low-permission users,** through each connector in turn:
   - `agent-subscriber` and `agent-author` are refused every P, S and M ability, and `agent-author` may run IB reads only;
   - `agent-editor-low` is refused P and S writes;
   - a refused call changes nothing (row counts before and after) and is logged as `refused`.
-- [ ] **Step 4: No connector.** Both deactivated: `wp ability list` still shows the 106; `wp ability run affibloom/list-groups` answers.
+- [x] **Step 4: No connector.** Both deactivated: `wp ability list` still shows the 106; `wp ability run affibloom/list-groups` answers.
+  **Result of steps 1–4 (2026-12-19, plugin-dev, database exported before and imported after; HEAD `4a217fc`, then `cbe192b`):** both connectors were driven inside WordPress as the user (Easy MCP `Server::handle_message()`, MCP Adapter `rest_do_request()` to `/mcp/mcp-adapter-default-server`); no password was handled and Amazon was not called. Step 1, Easy MCP alone: 31 calls in the final pass, every answer fits its output schema, each call one line in the AI Agents log (`ok` or `refused <code>`); deletes without `confirm` refused and nothing deleted, with `confirm: true` done; a stale table revision refused. For the run, the 67 writes were switched on in Easy MCP's abilities list (it had the 39 reads), its hold on new write tools lifted, and its own human-approval step turned off for the 25 destructive tools so that calls reached Affibloom's `confirm`; post 118 got a link to an example page so that it had an opportunity; the import put all of it back. Step 2, MCP Adapter alone: the same pass passed; `mcp-adapter-discover-abilities` and `get-ability-info` failed with a 500 for every user because `add-icon`'s description held a Windows-1252 dash (invalid UTF-8) — fixed in `cbe192b` with a test that every ability's texts are valid UTF-8, after which discovery lists all 106 `affibloom/*`. Step 3: `agent-editor-low`, `agent-author` and `agent-subscriber`, 18 calls each per connector (114 calls): editor-low and author refused every P, S and M call and allowed the IB reads, the subscriber refused everything; each refusal one `refused permission` line; a database fingerprint (post counts, every Affibloom table's rows, terms, settings, posts 116–118) unchanged. Step 4: with both off, `wp ability list` shows the 106 and `wp ability run affibloom/list-groups` answers. Differences between the connectors: neither passes on an error's code, HTTP status or `data` (both send the message as text with `isError: true`; Easy MCP adds "Error: "), so the guide now says every message says what to do; permission refusal text differs ("Permission denied for ability: affibloom/<name>" vs "Permission denied"); the Adapter wraps a success as `{success, data}`; Easy MCP lists one tool per ability and lists all of them even to a subscriber (the ability refuses on call), the Adapter has three generic tools; Easy MCP exposes only reads until writes are switched on and then holds its destructive tools behind its own approval page, the Adapter exposes all 106 at once; Easy MCP's endpoint takes its own `wpmcp_` key or OAuth, not an Application Password. Found on 7.2: core turns `confirm: "true"` and `1` into `true` before Affibloom sees them, so the Runner's non-boolean refusal only shows on 7.1 (checked in step 5a). The test users were removed by the import.
+
 - [ ] **Step 5: Rupash's real client.** Rupash connects his own client to each connector in turn, with his own Application Password, which he types himself. He asks:
   - "List my Affibloom groups."
   - "Add <url> as a product and put it in Kitchen Picks."
