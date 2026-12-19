@@ -67,7 +67,10 @@
 			return { icon: match[ 1 ], words: match[ 2 ] };
 		}
 		// An inert document: no image loads and no handler runs, whatever the stored text holds.
-		var parsed = new window.DOMParser().parseFromString( value, 'text/html' );
+		var parsed = new window.DOMParser().parseFromString(
+			value,
+			'text/html'
+		);
 		return { icon: '', words: parsed.documentElement.textContent.trim() };
 	};
 	var compose = function ( icon, words ) {
