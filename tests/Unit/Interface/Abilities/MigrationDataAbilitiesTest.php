@@ -303,7 +303,7 @@ final class MigrationDataAbilitiesTest extends TestCase {
 			$this->assertSame( Confirm::Always, $ability->confirm, $name );
 			$this->assertNull( $ability->preview, $name );
 			$this->assertFalse( $ability->spends_quota, $name );
-			$this->assertStringStartsWith( 'Migration: skips the checks the screens make.', $ability->description, $name );
+			$this->assertStringContainsString( ' Migration: skips the checks the screens make.', $ability->description, $name );
 			$this->assertArrayHasKey( 'confirm', $ability->input_schema['properties'], $name );
 			$this->assertArrayNotHasKey( 'dry_run', $ability->input_schema['properties'], $name );
 			$this->assertNotContains( 'confirm', $ability->input_schema['required'], $name );

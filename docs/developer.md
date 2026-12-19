@@ -104,10 +104,20 @@ Amazon count, because they spend quota).
   ability serves.
 - **Runner order** (`Runner`): core checks the input schema and the permission callback first. Then, in `execute`:
   `dry_run` answers the preview and stops (no `confirm` needed); `confirm` is checked (Always, or When the ability's
-  check lists something); an `open_world` ability meets `RateGuard` (30 calls a minute per user, then the Amazon quota
+  check lists something; the refusal's message comes from the ability's `Reversibility`); an `open_world` ability meets `RateGuard` (30 calls a minute per user, then the Amazon quota
   reserve for a call that may spend quota, then the background job slots); then the ability runs. Every outcome that reaches
   Affibloom, refused or not, is a line in the AI Agents log (`AgentLog`); a call core refuses for invalid input never
   reaches it, and a signed-out caller's refusal is not logged.
+- **`confirm` is the agent's, not the user's** (Phase A plan, pre-release item 13): a live test showed that clients took "Delete it." as agreement
+  and sent `confirm: true` in the first call. Every ability with a confirm policy therefore declares a `Reversibility`
+  (`Ability::$reversibility`): `Permanent` (cannot be undone: the request is not agreement; the agent names what will
+  change, with its ID where it has one, says so and waits for the user) or `Reversible` (`trash-products` and
+  `import-product`, which only adds a product: a clear request for exactly that change is enough). `Ability` puts the
+  enum's sentence in front of the description, chosen by the confirm policy (a `Confirm::When` ability gets a conditional
+  sentence, since most of its calls need no `confirm`; one with `confirm_reads` applies the rule to stores only, as `manage-ai-text` stores and reads and deletes nothing; the `Confirm::When` sentence defers to the changes each description names as refused), `Errors::confirm_required()` takes its
+  message from the same enum, and `Schemas::confirm()` and `guide.md` say the rule too. Because the agent sends `confirm`,
+  it is no proof of human approval: for a guaranteed check use the connector's approval step (for example Easy MCP AI's
+  approval) or the AI app's tool permissions.
 - **`CatalogRules`** (`tests/Unit/Interface/Abilities/CatalogRules.php`) holds the rules every ability follows: the name,
   the schemas (no `$ref`, `allOf`, `not`, `const`; `additionalProperties: false`; `default: []`), the meta, honest
   annotations, and the one rule for `confirm` and `dry_run` (in the input schema if and only if the ability has them).

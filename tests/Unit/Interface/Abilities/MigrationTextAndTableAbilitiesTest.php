@@ -117,6 +117,15 @@ final class MigrationTextAndTableAbilitiesTest extends TestCase {
 		) )->abilities();
 	}
 
+	public function test_manage_ai_text_does_not_call_a_read_permanent(): void {
+		$text = $this->ability( 'manage-ai-text' );
+		$kind = \Affibloom\Interface\Abilities\Reversibility::Permanent;
+
+		$this->assertStringStartsWith( $kind->sentence( \Affibloom\Interface\Abilities\Confirm::Always, true ), $text->description );
+		$this->assertStringStartsNotWith( 'This cannot be undone', $text->description );
+		$this->assertStringContainsString( 'stores something', $text->description );
+	}
+
 	private function ability( string $name ): Ability {
 		foreach ( $this->abilities() as $ability ) {
 			if ( 'affibloom/' . $name === $ability->name ) {
@@ -259,7 +268,7 @@ final class MigrationTextAndTableAbilitiesTest extends TestCase {
 			$this->assertSame( Confirm::Always, $ability->confirm, $name );
 			$this->assertNull( $ability->preview, $name );
 			$this->assertFalse( $ability->spends_quota, $name );
-			$this->assertStringStartsWith( 'Migration: skips the checks the screens make.', $ability->description, $name );
+			$this->assertStringContainsString( ' Migration: skips the checks the screens make.', $ability->description, $name );
 			$this->assertStringContainsString( 'manage_options', $ability->description, $name );
 			$this->assertArrayHasKey( 'confirm', $ability->input_schema['properties'], $name );
 			$this->assertNotContains( 'confirm', $ability->input_schema['required'], $name );

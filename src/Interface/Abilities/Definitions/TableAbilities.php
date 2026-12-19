@@ -28,6 +28,7 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Abilities\TableRevision;
 use Affibloom\Interface\Preview\TablePreview;
@@ -517,7 +518,7 @@ final class TableAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/delete-table',
 			__( 'Delete a comparison table', 'affibloom' ),
-			__( 'Deletes a comparison table for good, with its products, fields and values; this cannot be undone. Without confirm: true the call is refused with a 400 and deletes nothing; send confirm: true only after the user agreed. A table that is placed in content (shown in any post) is refused with 409 (code affibloom_table_in_use) and nothing is deleted: take it out of that content first (list-table-locations shows where). An unknown table is a 404. Answers the id it deleted.', 'affibloom' ),
+			__( 'Deletes a comparison table for good, with its products, fields and values; this cannot be undone. Without confirm: true the call is refused with a 400 and deletes nothing. A table that is placed in content (shown in any post) is refused with 409 (code affibloom_table_in_use) and nothing is deleted: take it out of that content first (list-table-locations shows where). An unknown table is a 404. Answers the id it deleted.', 'affibloom' ),
 			Category::Tables,
 			new Annotations( false, true, false, false ),
 			array(
@@ -548,7 +549,8 @@ final class TableAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:DELETE /tables/(?P<id>\d+)' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -658,7 +660,7 @@ final class TableAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/remove-table-product',
 			__( 'Take a product out of a table', 'affibloom' ),
-			__( 'Takes one product out of a comparison table, with its cells (every value and button it has there); this cannot be undone. When it is the last product, the table\'s whole layout (its rows and fields) goes too, and the next product brings the starting layout again. The product itself is not deleted and stays in other tables. Without confirm: true the call is refused with a 400 (code affibloom_confirm_required) and changes nothing; send confirm: true only after the user agreed. A product that is not in the table is refused with 404 (code affibloom_table_product_missing) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. A wrong type is refused with 400 (code ability_invalid_input). Answers the new revision and product_count.', 'affibloom' ),
+			__( 'Takes one product out of a comparison table, with its cells (every value and button it has there); this cannot be undone. When it is the last product, the table\'s whole layout (its rows and fields) goes too, and the next product brings the starting layout again. The product itself is not deleted and stays in other tables. Without confirm: true the call is refused with a 400 (code affibloom_confirm_required) and changes nothing. A product that is not in the table is refused with 404 (code affibloom_table_product_missing) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. A wrong type is refused with 400 (code ability_invalid_input). Answers the new revision and product_count.', 'affibloom' ),
 			Category::Tables,
 			new Annotations( false, true, false, false ),
 			array(
@@ -689,7 +691,8 @@ final class TableAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:DELETE /tables/(?P<id>\d+)/products/(?P<product>\d+)' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -922,7 +925,7 @@ final class TableAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/remove-table-row',
 			__( 'Remove a row from a table', 'affibloom' ),
-			__( 'Takes one row out of a comparison table, with the fields it shows, for every product (a column in a table whose style is row). The values the products have for those fields are kept: add a field back with add-table-row-field and its values come back. The products and the other rows are not changed. The first row (the one that holds the product headers) cannot be removed and is refused as a row that is not there. Without confirm: true the call is refused with a 400 (code affibloom_confirm_required) and changes nothing; send confirm: true only after the user agreed. A row the table does not have is refused with 404 (code affibloom_table_row_missing). Answers the new revision.', 'affibloom' ) . ' ' . self::builder_refusals(),
+			__( 'Takes one row out of a comparison table, with the fields it shows, for every product (a column in a table whose style is row). The row itself cannot be brought back: its place in the table and its ID are gone for good, and a row you add later is a new row with a new ID, put last. The values the products have for those fields are kept: add-table-row and then add-table-row-field put a field into the new row with its values again. The products and the other rows are not changed. The first row (the one that holds the product headers) cannot be removed and is refused as a row that is not there. Without confirm: true the call is refused with a 400 (code affibloom_confirm_required) and changes nothing. A row the table does not have is refused with 404 (code affibloom_table_row_missing). Answers the new revision.', 'affibloom' ) . ' ' . self::builder_refusals(),
 			Category::Tables,
 			new Annotations( false, true, false, false ),
 			array(
@@ -949,7 +952,8 @@ final class TableAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:DELETE /tables/(?P<id>\d+)/groups/(?P<group>[A-Za-z0-9_-]+)' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 

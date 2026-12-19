@@ -31,6 +31,7 @@ use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Domain\LinkHealth\AlertListing;
 use Affibloom\Domain\LinkHealth\AlertState;
@@ -900,7 +901,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/trash-products',
 			__( 'Trash products', 'affibloom' ),
-			__( 'Moves products to the trash, as the Dashboard\'s Delete does: they leave the library and every list, and keep everything stored on them; restore-products undoes it. Send ids (1 to 50) and confirm: true after the user agreed (without it nothing is changed and the answer is a 400). It is all or nothing: when a post or page still uses any of the products the answer is a 409 that lists those ids in ids, and nothing is trashed. An id that is not a published product (already trashed, retired, another kind of post, or missing) is skipped, so compare trashed with ids. Answers trashed, the ids moved to the trash. delete-product removes one product for good.', 'affibloom' ),
+			__( 'Moves products to the trash, as the Dashboard\'s Delete does: they leave the library and every list, and keep everything stored on them; restore-products undoes it. Send ids (1 to 50) and confirm: true (see the first sentence; without it nothing is changed and the answer is a 400). It is all or nothing: when a post or page still uses any of the products the answer is a 409 that lists those ids in ids, and nothing is trashed. An id that is not a published product (already trashed, retired, another kind of post, or missing) is skipped, so compare trashed with ids. Answers trashed, the ids moved to the trash. delete-product removes one product for good.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, false, false ),
 			array(
@@ -930,7 +931,8 @@ final class ProductAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:DELETE /products', 'ext:Api::trash_product' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Reversible
 		);
 	}
 
@@ -994,7 +996,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/delete-product',
 			__( 'Delete a product for good', 'affibloom' ),
-			__( 'Deletes one product permanently, as the product page\'s Delete This Link does, skipping the trash: it also removes the product from every comparison table and deletes its variants, and it cannot be restored (trash-products is the reversible one). Send the product id and confirm: true after the user agreed (without it nothing is changed and the answer is a 400). Only a published product can be deleted, as on the screen: a trashed or retired one is a 404, and so is an unknown id. A post or page that still uses the product refuses it with a 409 listing it in ids. Answers id and deleted: true.', 'affibloom' ),
+			__( 'Deletes one product permanently, as the product page\'s Delete This Link does, skipping the trash: it also removes the product from every comparison table and deletes its variants, and it cannot be restored (trash-products is the reversible one). Send the product id and confirm: true (see the first sentence; without it nothing is changed and the answer is a 400). Only a published product can be deleted, as on the screen: a trashed or retired one is a 404, and so is an unknown id. A post or page that still uses the product refuses it with a 409 listing it in ids. Answers id and deleted: true.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, false, false ),
 			array(
@@ -1039,7 +1041,8 @@ final class ProductAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:DELETE /products/(?P<id>\d+)' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -1050,7 +1053,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/repoint-product',
 			__( 'Retire a product in favour of another', 'affibloom' ),
-			__( 'Retires one product in favour of another that already has the link, as "This Product Already Exists" does on the screen (update-product answers 409 with both products when a new link belongs to another one): the product id is retired, its boxes draw the product to instead, and its places and cloaked address keep working; no post is changed. Send id (the product to retire), to (the product that keeps the link) and confirm: true after the user agreed (without it nothing is changed and the answer is a 400). It is refused with a 400 and nothing changed when the two are the same, either is not a published product, or to has no link of its own. It is also refused with a 400 when two published products share a link: the link belongs to the one with the lower id, so a repoint toward the higher one is refused. Answers retired (the id retired) and to.', 'affibloom' ),
+			__( 'Retires one product in favour of another that already has the link, as "This Product Already Exists" does on the screen (update-product answers 409 with both products when a new link belongs to another one): the product id is retired, its boxes draw the product to instead, and its places and cloaked address keep working; no post is changed. Send id (the product to retire), to (the product that keeps the link) and confirm: true (see the first sentence; without it nothing is changed and the answer is a 400). It is refused with a 400 and nothing changed when the two are the same, either is not a published product, or to has no link of its own. It is also refused with a 400 when two published products share a link: the link belongs to the one with the lower id, so a repoint toward the higher one is refused. Answers retired (the id retired) and to.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, false, false ),
 			array(
@@ -1105,7 +1108,8 @@ final class ProductAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:POST /products/(?P<id>\d+)/repoint' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 

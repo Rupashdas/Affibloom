@@ -33,6 +33,7 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\Notice;
@@ -542,7 +543,8 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 			array(),
 			Confirm::When,
 			fn( array $input ): array => $this->credential_changes( $input ),
-			'would_change'
+			'would_change',
+			reversibility: Reversibility::Permanent
 		);
 	}
 

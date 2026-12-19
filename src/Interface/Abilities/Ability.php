@@ -19,11 +19,18 @@ use Closure;
 final class Ability {
 
 	/**
+	 * What it does and returns, for the agent. A confirm ability's description starts with its `Reversibility` sentence.
+	 *
+	 * @var string
+	 */
+	public readonly string $description;
+
+	/**
 	 * Builds the ability.
 	 *
 	 * @param string                                                         $name          `affibloom/<verb>-<noun>`.
 	 * @param string                                                         $label         Short, translated.
-	 * @param string                                                         $description   What it does and returns, for the agent.
+	 * @param string                                                         $description   What it does and returns, for the agent; the `$reversibility` sentence is put in front of it.
 	 * @param Category                                                       $category      Its area.
 	 * @param Annotations                                                    $annotations   What it does to the site.
 	 * @param array<string, mixed>                                           $input_schema  JSON Schema of its input.
@@ -40,11 +47,12 @@ final class Ability {
 	 * @param bool                                                           $background    Whether it is background work (a job or a batch): it is refused at the quota reserve and when the job slots are full. Needs `spends_quota`. Interactive spenders are refused at the reserve too (ability calls never use it).
 	 * @param Closure(array<string, mixed>): bool|null                       $spends_quota_when Whether this call, judged from its input alone, may spend quota; null means always. A call it clears is not refused at the reserve (an `update-product` that changes no link). Needs `spends_quota`.
 	 * @param Closure(array<string, mixed>): bool|null                       $confirm_reads Whether this call, judged from its input alone, only reads, so its confirm refusal says so instead of "changes or deletes data"; null means never.
+	 * @param Reversibility|null                                             $reversibility Whether a confirmed change can be undone (a clear request is then enough) or not (the user must answer first); every ability with a confirm policy declares it, and the description and the refusal say so.
 	 */
 	public function __construct(
 		public readonly string $name,
 		public readonly string $label,
-		public readonly string $description,
+		string $description,
 		public readonly Category $category,
 		public readonly Annotations $annotations,
 		public readonly array $input_schema,
@@ -61,5 +69,8 @@ final class Ability {
 		public readonly bool $background = false,
 		public readonly ?Closure $spends_quota_when = null,
 		public readonly ?Closure $confirm_reads = null,
-	) {}
+		public readonly ?Reversibility $reversibility = null,
+	) {
+		$this->description = null === $reversibility ? $description : $reversibility->sentence( $confirm, null !== $confirm_reads ) . ' ' . $description;
+	}
 }

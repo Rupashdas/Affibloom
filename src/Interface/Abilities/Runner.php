@@ -173,12 +173,13 @@ final class Runner {
 				// The preview, when there is one, tells the agent the figures to put to the user.
 				return Errors::confirm_required(
 					null === $ability->preview ? array() : ( $ability->preview )( $input ),
-					null !== $ability->confirm_reads && true === ( $ability->confirm_reads )( $input )
+					null !== $ability->confirm_reads && true === ( $ability->confirm_reads )( $input ),
+					$ability->reversibility
 				);
 			case Confirm::When:
 				$items = null === $ability->confirm_check ? array() : ( $ability->confirm_check )( $input );
 
-				return array() === $items ? null : Errors::confirm_required( array( $ability->confirm_key => $items ) );
+				return array() === $items ? null : Errors::confirm_required( array( $ability->confirm_key => $items ), false, $ability->reversibility );
 			default:
 				return null;
 		}

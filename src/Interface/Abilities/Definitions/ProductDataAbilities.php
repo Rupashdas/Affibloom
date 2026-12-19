@@ -28,6 +28,7 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Schemas;
 use Closure;
 use DateTimeImmutable;
@@ -70,7 +71,7 @@ final class ProductDataAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/set-product-variants',
 			__( 'Set a product\'s URL variants', 'affibloom' ),
-			__( 'Replaces the whole list of a product\'s URL variants, as the product page\'s Variants tab does: send every variant you want it to have, in order, and any it has now that you leave out is deleted. A variant is a name and a key: the key is the cloaked address ending of a normal product (made a slug) or the tracking ID of an Amazon product (kept as text). A key that is empty, repeated, the product\'s own address, or one another product, variant, post or page, or WordPress itself (its reserved words such as feed, admin or login, its files such as robots.txt, and its own addresses), already answers at is refused with 422, with the message under variants.<row>.key, and nothing is changed. When the new list drops a variant the product has now, the call is refused with a 400 that lists the dropped ones (key and name) in would_remove, and nothing is changed; repeat it with confirm: true after the user agreed. A list that only adds, renames or reorders needs no confirmation. Answers variants (id, name, key and the address each gives out) and count. Send every key of every row (name and key; get-product shows the current rows): a key you leave out is stored empty, not kept. Send only name and key: get-product\'s id and url are not accepted. A name may be at most 200 characters and a key at most 191. An unknown product is a 404.', 'affibloom' ),
+			__( 'Replaces the whole list of a product\'s URL variants, as the product page\'s Variants tab does: send every variant you want it to have, in order, and any it has now that you leave out is deleted. A variant is a name and a key: the key is the cloaked address ending of a normal product (made a slug) or the tracking ID of an Amazon product (kept as text). A key that is empty, repeated, the product\'s own address, or one another product, variant, post or page, or WordPress itself (its reserved words such as feed, admin or login, its files such as robots.txt, and its own addresses), already answers at is refused with 422, with the message under variants.<row>.key, and nothing is changed. When the new list drops a variant the product has now, the call is refused with a 400 that lists the dropped ones (key and name) in would_remove, and nothing is changed; repeat it with confirm: true as the first sentence says. A list that only adds, renames or reorders needs no confirmation. Answers variants (id, name, key and the address each gives out) and count. Send every key of every row (name and key; get-product shows the current rows): a key you leave out is stored empty, not kept. Send only name and key: get-product\'s id and url are not accepted. A name may be at most 200 characters and a key at most 191. An unknown product is a 404.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, true, false ),
 			array(
@@ -163,7 +164,8 @@ final class ProductDataAbilities implements AbilityDefinitions {
 
 				return $dropped;
 			},
-			'would_remove'
+			'would_remove',
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -178,7 +180,7 @@ final class ProductDataAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/set-product-fields',
 			__( 'Set a product\'s custom field rows', 'affibloom' ),
-			__( 'Replaces the whole list of a product\'s custom fields, as the product page\'s Fields do (adding a field, saving the order, values and toggles, and removing a field): send every row you want it to have, in order, and a field it has now that you leave out is removed with its value. A field it does not have yet is added. A row is field (the id from list-fields), value, visible and show_name (only Primary Rating shows its name), and you must send every key of every row (get-product shows the current rows): a key you leave out is not kept, it is stored as empty, shown and name hidden. A value is cleaned as its kind needs (one line for most fields, several for long text and lists) and may be at most 1,000 characters; Primary Rating is kept as a number from 1 to 5 and always comes first. To give a product a Primary Rating of 3.5, as the editor\'s rating panel does, add the row field 1, value 3.5, visible true, show_name true. A field that does not exist (422 on field) or a value that is too long (422 on rows.<field>) refuses the whole call and nothing is changed. When the new list drops a field the product has now, the call is refused with a 400 that lists the dropped ones (field and name) in would_remove, and nothing is changed; repeat it with confirm: true after the user agreed. A list that only adds, edits or reorders needs no confirmation. Answers rows, as stored. An unknown product is a 404.', 'affibloom' ),
+			__( 'Replaces the whole list of a product\'s custom fields, as the product page\'s Fields do (adding a field, saving the order, values and toggles, and removing a field): send every row you want it to have, in order, and a field it has now that you leave out is removed with its value. A field it does not have yet is added. A row is field (the id from list-fields), value, visible and show_name (only Primary Rating shows its name), and you must send every key of every row (get-product shows the current rows): a key you leave out is not kept, it is stored as empty, shown and name hidden. A value is cleaned as its kind needs (one line for most fields, several for long text and lists) and may be at most 1,000 characters; Primary Rating is kept as a number from 1 to 5 and always comes first. To give a product a Primary Rating of 3.5, as the editor\'s rating panel does, add the row field 1, value 3.5, visible true, show_name true. A field that does not exist (422 on field) or a value that is too long (422 on rows.<field>) refuses the whole call and nothing is changed. When the new list drops a field the product has now, the call is refused with a 400 that lists the dropped ones (field and name) in would_remove, and nothing is changed; repeat it with confirm: true as the first sentence says. A list that only adds, edits or reorders needs no confirmation. Answers rows, as stored. An unknown product is a 404.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, true, false ),
 			array(
@@ -274,7 +276,8 @@ final class ProductDataAbilities implements AbilityDefinitions {
 
 				return $dropped;
 			},
-			'would_remove'
+			'would_remove',
+			reversibility: Reversibility::Permanent
 		);
 	}
 

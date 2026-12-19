@@ -195,7 +195,7 @@ final class MigrationAbilitiesTest extends TestCase {
 			$this->assertSame( Confirm::Always, $ability->confirm, $ability->name );
 			$this->assertNull( $ability->preview, $ability->name );
 			$this->assertFalse( $ability->spends_quota, $ability->name );
-			$this->assertStringStartsWith( 'Migration: skips the checks the screens make.', $ability->description, $ability->name );
+			$this->assertStringContainsString( ' Migration: skips the checks the screens make.', $ability->description, $ability->name );
 			$this->assertArrayHasKey( 'confirm', $ability->input_schema['properties'], $ability->name );
 			$this->assertNotContains( 'confirm', $ability->input_schema['required'], $ability->name );
 		}
@@ -214,6 +214,15 @@ final class MigrationAbilitiesTest extends TestCase {
 		foreach ( array( 'Migration: skips the checks the screens make.', 'slug', 'old_slugs', 'cloak', 'created', 'modified', 'domain', 'retire_to', 'repoint-product', 'changed', 'confirm: true', 'affibloom_confirm_required', '422', 'manage_options' ) as $words ) {
 			$this->assertStringContainsString( $words, $migrate, $words );
 		}
+	}
+
+	public function test_import_product_only_adds_so_a_clear_request_is_enough(): void {
+		$import = $this->ability( 'import-product' );
+
+		$this->assertSame( \Affibloom\Interface\Abilities\Reversibility::Reversible, $import->reversibility );
+		$this->assertStringStartsWith( \Affibloom\Interface\Abilities\Reversibility::Reversible->sentence(), $import->description );
+		$this->assertStringContainsString( 'trash-products', $import->description );
+		$this->assertStringNotContainsString( 'only after they agreed', $import->description );
 	}
 
 	public function test_the_input_schemas_take_what_the_abilities_say(): void {

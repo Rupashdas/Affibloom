@@ -130,7 +130,7 @@ final class TableProductAbilitiesTest extends TestCase {
 			$this->assertStringContainsString( $words, $add, $words );
 		}
 		$remove = $this->ability( 'remove-table-product' )->description;
-		foreach ( array( 'cells', 'last product', 'layout', 'confirm: true', 'only after the user agreed', 'affibloom_table_product_missing', '404', 'affibloom_table_changed' ) as $words ) {
+		foreach ( array( 'cells', 'last product', 'layout', 'confirm: true', 'affibloom_table_product_missing', '404', 'affibloom_table_changed' ) as $words ) {
 			$this->assertStringContainsString( $words, $remove, $words );
 		}
 		$badge = $this->ability( 'set-table-product-badge' )->description;

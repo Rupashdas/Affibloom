@@ -52,11 +52,12 @@ final class Errors {
 	 *                                   (`would_remove`, `would_change`), or a preview's figures.
 	 * @param bool                 $reads Whether the call only reads (an ability that asks before every call), so the
 	 *                                   message does not say it changes data.
+	 * @param Reversibility|null   $kind  Whether the change can be undone; none means the strict message for a permanent one.
 	 */
-	public static function confirm_required( array $data = array(), bool $reads = false ): WP_Error {
+	public static function confirm_required( array $data = array(), bool $reads = false, ?Reversibility $kind = null ): WP_Error {
 		$message = $reads
 			? __( 'This call only reads, but this ability needs the user\'s agreement before every call. Ask the user, and when they agree repeat the call with "confirm": true.', 'affibloom' )
-			: __( 'This action changes or deletes data, so it needs the user\'s agreement. Ask the user, and when they agree repeat the call with "confirm": true.', 'affibloom' );
+			: ( $kind ?? Reversibility::Permanent )->refusal();
 
 		return new WP_Error( 'affibloom_confirm_required', $message, array_merge( $data, array( 'status' => 400 ) ) );
 	}

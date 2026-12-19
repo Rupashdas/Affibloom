@@ -35,6 +35,7 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Rest\ProductsController;
 use Closure;
@@ -109,7 +110,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/import-product',
 			__( 'Import a product', 'affibloom' ),
-			__( 'Migration: skips the checks the screens make. Makes a new published product from the field values you send, as a helper plugin\'s import does through Affibloom\'s Extension API, for moving products in from another plugin. It checks no duplicate (a link another product already has makes a second product, whatever "allow duplicates" says), applies no tracking-tag rule, makes no request and fetches nothing from Amazon; an Amazon link makes an Amazon product with the link\'s ASIN and store, and a bare ASIN becomes the default store\'s link with the Default Tracking ID. Use create-products for the screen\'s own add flow. Send name and url, and any of the other fields of update-product (permalink is the slug; groups are not taken). dates is { created, modified }, both "Y-m-d H:i:s" in the site\'s time, sent together; left out, WordPress stamps now. domain is the base domain Link Opportunities matches the product by ("usa.mizuno.com"). It only adds a product: it overwrites and deletes nothing that exists, and each call adds one more. A field the page\'s Save Changes refuses (an empty name, a url that is not a link, a date that is no date, a domain that is no domain) is a 422 affibloom_invalid_input naming it, and nothing is made. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is made: the refusal carries no preview, so say to the user what will be imported and send confirm: true only after they agreed. There is no dry run. Answers the new product\'s id.', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Makes a new published product from the field values you send, as a helper plugin\'s import does through Affibloom\'s Extension API, for moving products in from another plugin. It checks no duplicate (a link another product already has makes a second product, whatever "allow duplicates" says), applies no tracking-tag rule, makes no request and fetches nothing from Amazon; an Amazon link makes an Amazon product with the link\'s ASIN and store, and a bare ASIN becomes the default store\'s link with the Default Tracking ID. Use create-products for the screen\'s own add flow. Send name and url, and any of the other fields of update-product (permalink is the slug; groups are not taken). dates is { created, modified }, both "Y-m-d H:i:s" in the site\'s time, sent together; left out, WordPress stamps now. domain is the base domain Link Opportunities matches the product by ("usa.mizuno.com"). It only adds a product: it overwrites and deletes nothing that exists, and each call adds one more. A field the page\'s Save Changes refuses (an empty name, a url that is not a link, a date that is no date, a domain that is no domain) is a 422 affibloom_invalid_input naming it, and nothing is made. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is made: the refusal carries no preview, so say to the user what will be imported and send confirm: true only when they asked for this import. A product made by mistake is undone by trash-products with the id this call answers, which has no id before the call. There is no dry run. Answers the new product\'s id.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, false, false ),
 			array(
@@ -187,7 +188,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			},
 			array( 'ext:Api::import_product' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Reversible
 		);
 	}
 
@@ -345,7 +347,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			},
 			array( 'ext:Api::set_product_domain', 'ext:Api::set_product_address', 'ext:Api::date_product', 'ext:Api::retire_product' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -491,7 +494,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			},
 			array( 'ext:Api::import_amazon_product' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -585,7 +589,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			},
 			array( 'ext:Api::import_link_issue' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -652,7 +657,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			},
 			array( 'ext:Api::import_clicks' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -713,7 +719,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			},
 			array( 'ext:Api::set_original_link' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -858,7 +865,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			array( 'ext:Api::ai_text', 'ext:Api::store_ai_text' ),
 			array(),
 			Confirm::Always,
-			confirm_reads: static fn( array $input ): bool => in_array( $input['action'] ?? '', array( 'list', 'get' ), true )
+			confirm_reads: static fn( array $input ): bool => in_array( $input['action'] ?? '', array( 'list', 'get' ), true ),
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -1037,7 +1045,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			},
 			array( 'ext:Api::put_table' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 

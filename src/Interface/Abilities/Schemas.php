@@ -94,7 +94,7 @@ final class Schemas {
 	public static function confirm(): array {
 		return array(
 			'type'        => 'boolean',
-			'description' => __( 'Set to true only after the user agreed. Without it nothing is written, and the refusal says what the call would change when that can be known in advance.', 'affibloom' ),
+			'description' => __( 'You send this, so it is not proof that the user agreed. For a change that cannot be undone, the user\'s request is not agreement: name what will change (with its ID where it has one), say it cannot be undone, and wait for the user\'s answer before you send true. For a change that can be undone, a clear request from the user for exactly that change is enough. Without it nothing is written, and the refusal says what the call would change when that can be known in advance.', 'affibloom' ),
 		);
 	}
 

@@ -18,6 +18,7 @@ use Affibloom\Interface\Abilities\AbilityFailure;
 use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Admin\Notice;
@@ -120,7 +121,7 @@ final class IconAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/remove-icon',
 			__( 'Remove a button icon', 'affibloom' ),
-			__( 'Removes a button icon that was added in Affibloom (with add-icon, or Add icon on the screen), as Remove of Settings → Display, Button icons does. class is the icon\'s class as list-icons answers it; the icons that list-icons marks imported: true are drawn by the site\'s CSS and stay: they are refused with 422 affibloom_icon_kept, and so is a class that is not in the set (the message says which). Nothing else changes: buttons, badges and table cells that name the removed icon keep their text with its <span class="…"></span>, which then shows no picture, because Affibloom prints no CSS for the class any more, until an icon with that class is added again (adding one under the same name gives the same class when no other icon holds it); the media library item is not deleted. Because the icon is gone for good, without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is removed; send confirm: true only after the user agreed. There is no dry run. A repeat of the same call is refused with 422 affibloom_icon_kept (the icon is no longer in the set) and changes nothing more. A missing class, a class with anything but lower-case letters, digits, dashes and underscores, or a key of the call that is not class or confirm is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
+			__( 'Removes a button icon that was added in Affibloom (with add-icon, or Add icon on the screen), as Remove of Settings → Display, Button icons does. class is the icon\'s class as list-icons answers it; the icons that list-icons marks imported: true are drawn by the site\'s CSS and stay: they are refused with 422 affibloom_icon_kept, and so is a class that is not in the set (the message says which). Nothing else changes: buttons, badges and table cells that name the removed icon keep their text with its <span class="…"></span>, which then shows no picture, because Affibloom prints no CSS for the class any more, until an icon with that class is added again (adding one under the same name gives the same class when no other icon holds it); the media library item is not deleted. Because the icon is gone for good, without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is removed. There is no dry run. A repeat of the same call is refused with 422 affibloom_icon_kept (the icon is no longer in the set) and changes nothing more. A missing class, a class with anything but lower-case letters, digits, dashes and underscores, or a key of the call that is not class or confirm is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
 			Category::Settings,
 			new Annotations( false, true, false, false ),
 			array(
@@ -163,7 +164,8 @@ final class IconAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:DELETE /icons/(?P<class>[a-z0-9_-]+)' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 

@@ -96,7 +96,7 @@ final class TableWriteAbilitiesTest extends TestCase {
 
 	public function test_the_descriptions_say_what_the_calls_do_and_refuse(): void {
 		$delete = $this->ability( 'delete-table' )->description;
-		foreach ( array( 'for good', 'cannot be undone', 'confirm: true', 'only after the user agreed', '409', 'affibloom_table_in_use', 'placed in content' ) as $words ) {
+		foreach ( array( 'for good', 'cannot be undone', 'confirm: true', '409', 'affibloom_table_in_use', 'placed in content' ) as $words ) {
 			$this->assertStringContainsString( $words, $delete );
 		}
 		$update = $this->ability( 'update-table' )->description;

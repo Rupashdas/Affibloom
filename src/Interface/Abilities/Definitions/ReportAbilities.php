@@ -41,6 +41,7 @@ use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\HiddenHosts;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Schemas;
 use Affibloom\Interface\HostAccess;
 use Closure;
@@ -422,7 +423,7 @@ final class ReportAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/delete-view',
 			__( 'Delete a Dashboard view', 'affibloom' ),
-			__( 'Deletes one of the acting user\'s saved Dashboard views, as the pill\'s x does. No product or group is touched. Without confirm: true the call is refused with a 400 and deletes nothing; send confirm: true only after the user agreed. An id the user has no view under, including another user\'s view, is a 404 (code affibloom_not_found) and nothing is changed. Answers the id it deleted.', 'affibloom' ),
+			__( 'Deletes one of the acting user\'s saved Dashboard views, as the pill\'s x does. No product or group is touched. Without confirm: true the call is refused with a 400 and deletes nothing. An id the user has no view under, including another user\'s view, is a 404 (code affibloom_not_found) and nothing is changed. Answers the id it deleted.', 'affibloom' ),
 			Category::Reports,
 			new Annotations( false, true, false, false ),
 			array(
@@ -456,7 +457,8 @@ final class ReportAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:DELETE /dashboard/views/(?P<id>[A-Za-z0-9_-]{1,64})' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 

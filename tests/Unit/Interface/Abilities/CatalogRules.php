@@ -4,6 +4,7 @@ namespace Affibloom\Tests\Unit\Interface\Abilities;
 use Affibloom\Interface\Abilities\AbilitiesModule;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Confirm;
+use Affibloom\Interface\Abilities\Reversibility;
 
 /**
  * The rules every ability follows (Phase A plan, "Global constraints"), checked over the whole catalog. One message a
@@ -222,6 +223,17 @@ final class CatalogRules {
 		}
 		if ( Confirm::When === $ability->confirm && null === $ability->confirm_check ) {
 			$problems[] = "$name: the confirm policy When needs a confirm_check";
+		}
+
+		if ( Confirm::Never === $ability->confirm && null !== $ability->reversibility ) {
+			$problems[] = "$name: only an ability with a confirm policy declares whether its change is permanent or reversible";
+		}
+		if ( Confirm::Never !== $ability->confirm ) {
+			if ( null === $ability->reversibility ) {
+				$problems[] = "$name: a confirm ability must declare reversibility (Reversibility::Permanent or Reversibility::Reversible)";
+			} elseif ( ! str_starts_with( $ability->description, $ability->reversibility->sentence( $ability->confirm, null !== $ability->confirm_reads ) ) ) {
+				$problems[] = "$name: the description must start with the {$ability->reversibility->name} confirm sentence";
+			}
 		}
 
 		return $problems;

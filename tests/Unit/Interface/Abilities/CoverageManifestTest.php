@@ -10,6 +10,7 @@ use Affibloom\Interface\Abilities\Annotations;
 use Affibloom\Interface\Abilities\Catalog;
 use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
+use Affibloom\Interface\Abilities\Reversibility;
 use Closure;
 use LogicException;
 use Affibloom\Tests\Unit\TestCase;
@@ -472,6 +473,7 @@ final class CoverageManifestTest extends TestCase {
 				'preview'       => null,
 				'spends_quota'  => false,
 				'background'    => false,
+				'reversibility' => null,
 			),
 			$with
 		);
@@ -494,6 +496,7 @@ final class CoverageManifestTest extends TestCase {
 			$parts['preview'],
 			$parts['spends_quota'],
 			$parts['background'],
+			reversibility: $parts['reversibility'] ?? ( Confirm::Never === $parts['confirm'] ? null : Reversibility::Permanent ),
 		);
 	}
 

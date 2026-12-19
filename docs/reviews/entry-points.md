@@ -191,7 +191,7 @@ and WP-CLI 3.0.1 (Phase A, Task AG4).
 
 The catalog has 106 abilities: 39 reads (readonly) and 67 writes (Task AG56 lists the writes; generated from the
 catalog). "write" means not readonly. The Amazon abilities that ask Amazon (`search-amazon`, `lookup-amazon-item`) are
-writes because they spend Amazon quota. Confirm: `always` refuses without `confirm: true` (a 400
+writes because they spend Amazon quota. Confirm is the agent's own flag, not proof of human approval: an ability that cannot be undone tells the agent that the user's request is not agreement (it must name what will change, with its ID where it has one, say so and wait for the answer), and only `trash-products` and `import-product` (it only adds a product) are reversible, where a clear request is enough. Confirm: `always` refuses without `confirm: true` (a 400
 `affibloom_confirm_required`); `when` refuses only when the call would remove or change something stored; a `dry_run`
 is never counted and writes nothing. SETTINGS and PRODUCTS follow the Settings, Permissions setting (administrators by
 default); INSERT_BOXES is `edit_posts`; the `manage_options` rows never open for anyone else.

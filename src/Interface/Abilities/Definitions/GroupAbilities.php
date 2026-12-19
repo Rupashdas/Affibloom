@@ -21,6 +21,7 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Schemas;
 use Closure;
 
@@ -327,7 +328,7 @@ final class GroupAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/delete-group',
 			__( 'Delete a group', 'affibloom' ),
-			__( 'Deletes a group for good, as the Groups screen does; the products in it stay. A group that has published products cannot be deleted: the call is refused with 409 (code affibloom_group_in_use) and nothing is changed, so take its products out first with remove-group-products or set-group-products. Only published products block it: products in it that are drafts or in the trash do not, and simply stop being in the group. Without confirm: true the call is refused with a 400 and deletes nothing; send confirm: true only after the user agreed. An unknown group is a 404. Answers the id it deleted.', 'affibloom' ),
+			__( 'Deletes a group for good, as the Groups screen does; the products in it stay. A group that has published products cannot be deleted: the call is refused with 409 (code affibloom_group_in_use) and nothing is changed, so take its products out first with remove-group-products or set-group-products. Only published products block it: products in it that are drafts or in the trash do not, and simply stop being in the group. Without confirm: true the call is refused with a 400 and deletes nothing. An unknown group is a 404. Answers the id it deleted.', 'affibloom' ),
 			Category::Groups,
 			new Annotations( false, true, false, false ),
 			array(
@@ -356,7 +357,8 @@ final class GroupAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:DELETE /groups/(?P<id>\d+)' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 
@@ -442,7 +444,7 @@ final class GroupAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/set-group-products',
 			__( 'Set a group\'s products and their order', 'affibloom' ),
-			__( 'Replaces the whole list of a group\'s published products and their order, as the group page\'s Move buttons and drag and drop do, and as the Extension API\'s set_group_members does: send every product you want the group to have, in the order to show them; a published product it has now that you leave out is taken out (the product itself stays), and one you add comes in. Send 0 to 500 product ids, each once; an empty list empties the group. An unknown group, or a product that does not exist or is not published, is a 404 (code affibloom_not_found) and nothing is changed. When the new list drops a product the group has now, the call is refused with a 400 that lists the dropped ones (id and name) in would_remove, and nothing is changed; repeat it with confirm: true after the user agreed. A list that only adds products or reorders needs no confirmation. Products in the group that are drafts or in the trash are left alone. Answers members, the product ids now in the group, in order.', 'affibloom' ),
+			__( 'Replaces the whole list of a group\'s published products and their order, as the group page\'s Move buttons and drag and drop do, and as the Extension API\'s set_group_members does: send every product you want the group to have, in the order to show them; a published product it has now that you leave out is taken out (the product itself stays), and one you add comes in. Send 0 to 500 product ids, each once; an empty list empties the group. An unknown group, or a product that does not exist or is not published, is a 404 (code affibloom_not_found) and nothing is changed. When the new list drops a product the group has now, the call is refused with a 400 that lists the dropped ones (id and name) in would_remove, and nothing is changed; repeat it with confirm: true as the first sentence says. A list that only adds products or reorders needs no confirmation. Products in the group that are drafts or in the trash are left alone. Answers members, the product ids now in the group, in order.', 'affibloom' ),
 			Category::Groups,
 			new Annotations( false, true, true, false ),
 			array(
@@ -494,7 +496,8 @@ final class GroupAbilities implements AbilityDefinitions {
 
 				return $dropped;
 			},
-			'would_remove'
+			'would_remove',
+			reversibility: Reversibility::Permanent
 		);
 	}
 

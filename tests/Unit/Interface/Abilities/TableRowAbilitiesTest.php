@@ -15,6 +15,7 @@ use Affibloom\Domain\Table\TableStyle;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Definitions\TableAbilities;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Runner;
 use Affibloom\Tests\Unit\Fakes\TableKit;
 use Affibloom\Tests\Unit\Fakes\TablePreviewKit;
@@ -150,6 +151,17 @@ final class TableRowAbilitiesTest extends TestCase {
 			foreach ( $needles as $needle ) {
 				$this->assertStringContainsString( $needle, $description, "$name: $needle" );
 			}
+		}
+	}
+
+	public function test_remove_table_row_says_exactly_what_is_lost_and_what_is_kept(): void {
+		$remove = $this->ability( 'remove-table-row' );
+
+		$this->assertSame( Reversibility::Permanent, $remove->reversibility );
+		$this->assertStringStartsWith( Reversibility::Permanent->sentence(), $remove->description );
+		// The row (its ID and place) is gone for good; the values are kept and come back into a new row.
+		foreach ( array( 'The row itself cannot be brought back', 'new ID', 'add-table-row', 'add-table-row-field', 'values' ) as $words ) {
+			$this->assertStringContainsString( $words, $remove->description, $words );
 		}
 	}
 

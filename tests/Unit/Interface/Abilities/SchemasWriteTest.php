@@ -16,7 +16,7 @@ final class SchemasWriteTest extends TestCase {
 
 	public function test_confirm_and_dry_run_are_described_booleans(): void {
 		$this->assertSame( 'boolean', Schemas::confirm()['type'] );
-		$this->assertStringContainsString( 'only after the user agreed', Schemas::confirm()['description'] );
+		$this->assertStringContainsString( 'is not agreement', Schemas::confirm()['description'] );
 		$this->assertStringContainsString( 'Without it nothing is written', Schemas::confirm()['description'] );
 		$this->assertStringContainsString( 'when that can be known in advance', Schemas::confirm()['description'], 'Not every refusal lists what would change.' );
 		$this->assertStringNotContainsString( 'lists what would change', Schemas::confirm()['description'] );

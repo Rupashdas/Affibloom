@@ -19,6 +19,7 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Schemas;
 use Closure;
 
@@ -288,7 +289,7 @@ final class FieldAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/delete-field',
 			__( 'Delete a field', 'affibloom' ),
-			__( 'Deletes a field from the library for good, as the Fields screen does. A built-in field cannot be deleted: the call is refused with 409 (code affibloom_field_built_in). A field any product has is refused with 409 (code affibloom_field_in_use), trashed products included, so take it off those products first. A field used by comparison tables is refused with 409 (code affibloom_field_in_table) and data.tables lists those tables, each with its id and title: remove the field from those comparison tables first, because deleting it would drop that column. This check runs after confirm, so a call without confirm: true hears about the confirmation first. Nothing is changed when it is refused. Without confirm: true the call is refused with a 400 and deletes nothing; send confirm: true only after the user agreed. An unknown field is a 404. Answers the id it deleted.', 'affibloom' ),
+			__( 'Deletes a field from the library for good, as the Fields screen does. A built-in field cannot be deleted: the call is refused with 409 (code affibloom_field_built_in). A field any product has is refused with 409 (code affibloom_field_in_use), trashed products included, so take it off those products first. A field used by comparison tables is refused with 409 (code affibloom_field_in_table) and data.tables lists those tables, each with its id and title: remove the field from those comparison tables first, because deleting it would drop that column. This check runs after confirm, so a call without confirm: true hears about the confirmation first. Nothing is changed when it is refused. Without confirm: true the call is refused with a 400 and deletes nothing. An unknown field is a 404. Answers the id it deleted.', 'affibloom' ),
 			Category::Fields,
 			new Annotations( false, true, false, false ),
 			array(
@@ -318,7 +319,8 @@ final class FieldAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:DELETE /fields/(?P<id>\d+)' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			reversibility: Reversibility::Permanent
 		);
 	}
 

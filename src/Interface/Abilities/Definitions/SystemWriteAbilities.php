@@ -22,6 +22,7 @@ use Affibloom\Interface\Abilities\Category;
 use Affibloom\Interface\Abilities\Confirm;
 use Affibloom\Interface\Abilities\Errors;
 use Affibloom\Interface\Abilities\Permissions;
+use Affibloom\Interface\Abilities\Reversibility;
 use Affibloom\Interface\Abilities\Schemas;
 use Closure;
 
@@ -152,7 +153,7 @@ final class SystemWriteAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/run-cleanup-task',
 			__( 'Run a clean-up task now', 'affibloom' ),
-			__( 'Runs one of the clean-ups the daily event runs, now, and deletes what it covers. task is click_retention (deletes the click rows of days older than 400 days, today counting as day 0, as Affibloom\'s daily job does) or log_prune (deletes the stored log files of days older than 14 days, as the daily clean-up does). It answers deleted: how many click rows, or log files, were deleted. Deleted rows and files cannot be undone, so without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is deleted; data.would_delete says how many it would delete (and data.files lists the log files for log_prune), to put to the user, and you repeat the call with confirm: true after the user agreed. Send dry_run: true to see the count without deleting anything: it answers dry_run: true and would_delete (with files for log_prune), counts the rows with one read query and lists the files, needs no confirm, and the dry run wins when confirm: true is sent with it. A repeat of the same call, with no day gone by, deletes nothing more. It makes no outside call and spends no Amazon quota, so it is not counted in the 30 outside calls a minute. A missing task, a task that is not click_retention or log_prune, an unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
+			__( 'Runs one of the clean-ups the daily event runs, now, and deletes what it covers. task is click_retention (deletes the click rows of days older than 400 days, today counting as day 0, as Affibloom\'s daily job does) or log_prune (deletes the stored log files of days older than 14 days, as the daily clean-up does). It answers deleted: how many click rows, or log files, were deleted. Deleted rows and files cannot be undone, so without confirm: true the call is refused with 400 affibloom_confirm_required and nothing is deleted; data.would_delete says how many it would delete (and data.files lists the log files for log_prune), to put to the user, and you repeat the call with confirm: true as the first sentence says. Send dry_run: true to see the count without deleting anything: it answers dry_run: true and would_delete (with files for log_prune), counts the rows with one read query and lists the files, needs no confirm, and the dry run wins when confirm: true is sent with it. A repeat of the same call, with no day gone by, deletes nothing more. It makes no outside call and spends no Amazon quota, so it is not counted in the 30 outside calls a minute. A missing task, a task that is not click_retention or log_prune, an unknown key or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
 			Category::System,
 			new Annotations( false, true, true, false ),
 			array(
@@ -194,7 +195,8 @@ final class SystemWriteAbilities implements AbilityDefinitions {
 			null,
 			'would_remove',
 			// Only reads: a COUNT of the click rows, the log files listed, never the delete.
-			fn( array $input ): array => ( $this->run_now )()->cleanup_count( is_string( $input['task'] ?? null ) ? $input['task'] : '' )
+			fn( array $input ): array => ( $this->run_now )()->cleanup_count( is_string( $input['task'] ?? null ) ? $input['task'] : '' ),
+			reversibility: Reversibility::Permanent
 		);
 	}
 
