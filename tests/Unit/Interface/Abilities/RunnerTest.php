@@ -439,35 +439,141 @@ final class RunnerTest extends TestCase {
 		}
 	}
 
-	public function test_a_dry_run_that_is_not_a_boolean_is_refused_and_writes_nothing(): void {
-		foreach ( array( 'true', 'false', 1, 0, array() ) as $value ) {
-			$writes  = 0;
-			$ability = self::write( Confirm::Never, null, static fn(): array => array(), $writes );
+	/**
+	 * Values core's rest_is_boolean() refuses: still the 400, on every WordPress version.
+	 *
+	 * @return array<string, array{mixed}>
+	 */
+	public static function not_booleans(): array {
+		return array(
+			'yes'          => array( 'yes' ),
+			'on'           => array( 'on' ),
+			'empty string' => array( '' ),
+			'2'            => array( 2 ),
+			'-1'           => array( -1 ),
+			'1.0 float'    => array( 1.0 ),
+			'"2"'          => array( '2' ),
+			'" true"'      => array( ' true' ),
+			'array'        => array( array() ),
+			'list'         => array( array( 'x' ) ),
+		);
+	}
 
-			$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'dry_run' => $value ) );
+	/**
+	 * Values core's rest_is_boolean() accepts, and the boolean WordPress 7.2's prepare_input() turns each into.
+	 *
+	 * @return array<string, array{mixed, bool}>
+	 */
+	public static function booleans(): array {
+		return array(
+			'true'    => array( true, true ),
+			'false'   => array( false, false ),
+			'"true"'  => array( 'true', true ),
+			'"TRUE"'  => array( 'TRUE', true ),
+			'"false"' => array( 'false', false ),
+			'"False"' => array( 'False', false ),
+			'"1"'     => array( '1', true ),
+			'"0"'     => array( '0', false ),
+			'1'       => array( 1, true ),
+			'0'       => array( 0, false ),
+		);
+	}
+
+	/**
+	 * @dataProvider not_booleans
+	 */
+	public function test_a_dry_run_core_would_not_take_as_a_boolean_is_refused_and_writes_nothing( mixed $value ): void {
+		$writes  = 0;
+		$ability = self::write( Confirm::Never, null, static fn(): array => array(), $writes );
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'dry_run' => $value ) );
+
+		$this->assertInstanceOf( WP_Error::class, $result );
+		$this->assertSame( 'affibloom_invalid_input', $result->get_error_code() );
+		$this->assertSame( 'dry_run and confirm must be true or false.', $result->get_error_message() );
+		$this->assertSame( array( 'status' => 400 ), $result->get_error_data() );
+		$this->assertSame( 0, $writes );
+	}
+
+	/**
+	 * @dataProvider not_booleans
+	 */
+	public function test_a_confirm_core_would_not_take_as_a_boolean_is_refused_and_writes_nothing( mixed $value ): void {
+		foreach ( array( Confirm::Always, Confirm::When ) as $policy ) {
+			$writes  = 0;
+			$ability = self::write( $policy, static fn(): array => array( array( 'id' => 1 ) ), null, $writes );
+
+			$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'confirm' => $value ) );
 
 			$this->assertInstanceOf( WP_Error::class, $result );
 			$this->assertSame( 'affibloom_invalid_input', $result->get_error_code() );
-			$this->assertSame( 'dry_run and confirm must be JSON true or false.', $result->get_error_message() );
+			$this->assertSame( 'dry_run and confirm must be true or false.', $result->get_error_message() );
 			$this->assertSame( array( 'status' => 400 ), $result->get_error_data() );
 			$this->assertSame( 0, $writes );
 		}
 	}
 
-	public function test_a_confirm_that_is_not_a_boolean_is_refused_and_writes_nothing(): void {
-		foreach ( array( 'true', 'false', 1, 0, array( 'x' ) ) as $value ) {
-			foreach ( array( Confirm::Always, Confirm::When ) as $policy ) {
-				$writes  = 0;
-				$ability = self::write( $policy, static fn(): array => array( array( 'id' => 1 ) ), null, $writes );
+	/**
+	 * @dataProvider booleans
+	 */
+	public function test_a_confirm_core_takes_as_a_boolean_counts_as_that_boolean( mixed $value, bool $as ): void {
+		$writes  = 0;
+		$seen    = null;
+		$ability = new Ability(
+			'affibloom/set-things',
+			'Set things',
+			'Sets things.',
+			Category::System,
+			new Annotations( false, true, false, false ),
+			array(),
+			array(),
+			static fn(): bool => true,
+			static function ( array $input ) use ( &$writes, &$seen ): array {
+				++$writes;
+				$seen = $input;
+				return array( 'done' => true );
+			},
+			confirm: Confirm::Always
+		);
 
-				$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'confirm' => $value ) );
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'confirm' => $value ) );
 
-				$this->assertInstanceOf( WP_Error::class, $result );
-				$this->assertSame( 'affibloom_invalid_input', $result->get_error_code() );
-				$this->assertSame( 'dry_run and confirm must be JSON true or false.', $result->get_error_message() );
-				$this->assertSame( array( 'status' => 400 ), $result->get_error_data() );
-				$this->assertSame( 0, $writes );
-			}
+		if ( $as ) {
+			$this->assertSame( array( 'done' => true ), $result );
+			$this->assertSame( 1, $writes );
+			$this->assertSame( array( 'confirm' => true ), $seen, 'the ability gets a real boolean, as on WordPress 7.2' );
+		} else {
+			$this->assertInstanceOf( WP_Error::class, $result );
+			$this->assertSame( 'affibloom_confirm_required', $result->get_error_code() );
+			$this->assertSame( 0, $writes );
+		}
+	}
+
+	/**
+	 * @dataProvider booleans
+	 */
+	public function test_a_dry_run_core_takes_as_a_boolean_counts_as_that_boolean( mixed $value, bool $as ): void {
+		$writes  = 0;
+		$seen    = null;
+		$ability = self::write(
+			Confirm::Never,
+			null,
+			static function ( array $input ) use ( &$seen ): array {
+				$seen = $input;
+				return array( 'would' => 1 );
+			},
+			$writes
+		);
+
+		$result = ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( array( 'dry_run' => $value ) );
+
+		if ( $as ) {
+			$this->assertSame( array( 'would' => 1, 'dry_run' => true ), $result );
+			$this->assertSame( 0, $writes );
+			$this->assertSame( array( 'dry_run' => true ), $seen, 'the preview gets a real boolean' );
+		} else {
+			$this->assertSame( array( 'done' => true ), $result );
+			$this->assertSame( 1, $writes );
 		}
 	}
 

@@ -62,13 +62,22 @@ final class Runner {
 	 */
 	public function execute( Ability $ability ): Closure {
 		return function ( $input = null ) use ( $ability ) {
-			$input   = is_array( $input ) ? $input : array();
-			$dry_run = $input['dry_run'] ?? false;
+			$input = is_array( $input ) ? $input : array();
 
-			// WordPress 7.1 does not sanitize ability input, so a client may send "true" or 1: refuse it, and run nothing, rather than guess.
-			if ( ! is_bool( $dry_run ) || ! in_array( $input['confirm'] ?? null, array( null, false, true ), true ) ) {
-				return $this->refuse( $ability, self::not_boolean() );
+			// WordPress 7.2 turns a boolean-like `dry_run` or `confirm` ("true", "0", 1 …) into a real boolean before the
+			// ability runs; 7.1 only validates it, so the raw value arrives here. Treat both versions alike: what core's
+			// rest_is_boolean() accepts counts as its boolean, and anything else is refused with nothing run.
+			foreach ( array( 'dry_run', 'confirm' ) as $key ) {
+				if ( ! array_key_exists( $key, $input ) || null === $input[ $key ] ) {
+					continue;
+				}
+				$flag = self::as_boolean( $input[ $key ] );
+				if ( null === $flag ) {
+					return $this->refuse( $ability, self::not_boolean() );
+				}
+				$input[ $key ] = $flag;
 			}
+			$dry_run = $input['dry_run'] ?? false;
 			if ( $dry_run ) {
 				return $this->dry_run( $ability, $input );
 			}
@@ -97,10 +106,34 @@ final class Runner {
 	}
 
 	/**
-	 * The refusal for a `dry_run` or `confirm` that is not a JSON boolean (the answer a client that stringifies values needs).
+	 * The boolean a `dry_run` or `confirm` value stands for, exactly as core's rest_is_boolean() and rest_sanitize_boolean()
+	 * read it (true, false, "true", "false" in any case, "1", "0", 1, 0), or null for anything else.
+	 *
+	 * @param mixed $value The value sent.
+	 */
+	private static function as_boolean( mixed $value ): ?bool {
+		if ( is_bool( $value ) ) {
+			return $value;
+		}
+		if ( is_string( $value ) ) {
+			$value = strtolower( $value );
+			if ( in_array( $value, array( 'true', '1' ), true ) ) {
+				return true;
+			}
+			return in_array( $value, array( 'false', '0' ), true ) ? false : null;
+		}
+		if ( is_int( $value ) && in_array( $value, array( 0, 1 ), true ) ) {
+			return 1 === $value;
+		}
+
+		return null;
+	}
+
+	/**
+	 * The refusal for a `dry_run` or `confirm` that does not stand for true or false.
 	 */
 	private static function not_boolean(): WP_Error {
-		return new WP_Error( 'affibloom_invalid_input', __( 'dry_run and confirm must be JSON true or false.', 'affibloom' ), array( 'status' => 400 ) );
+		return new WP_Error( 'affibloom_invalid_input', __( 'dry_run and confirm must be true or false.', 'affibloom' ), array( 'status' => 400 ) );
 	}
 
 	/**
