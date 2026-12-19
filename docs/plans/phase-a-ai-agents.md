@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 104 of 106 built (39 reads, 65 of 67 writes). Next: C.9, AG55.**
+**Abilities: 106 of 106 built (39 reads, 67 of 67 writes). Next: C.10 (AG58 steps 3–5, AG56, AG57).**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -789,7 +789,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
 | C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), `ffcaa29` (AG49), `3b37e73` (AG49 review fixes) | 3,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.8 System | Done | 3 of 3 | 5 of 5 | `c39cc18` (AG50), `3d8a737` (AG50 review fixes), `496968a` (AG51), `eb22cbe` (AG51 review fixes), `5cc70e9` (AG52), AG52 review fixes (hash in the next commit) | 3,811 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.9 Migration | In progress | 2 of 3 (AG53, AG54) | 6 of 8 | `9b5a5b8` (credentials confirm, before C.9), `f4cd124` (AG53), `60814b8` (AG54), `5642272` (AG53 review fixes), AG54 review fixes (hash in the next commit) | 3,927 tests, 60 of them skipped, none failing; lint and analyse clean |
+| C.9 Migration | Done | 3 of 3 | 8 of 8 | `9b5a5b8` (credentials confirm, before C.9), `f4cd124` (AG53), `60814b8` (AG54), `5642272` (AG53 review fixes), `60db660` (AG54 review fixes), AG55 (hash in the next commit) | 3,953 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
 
 > **How to run this part:** the Manager–Worker system, batch by batch, as part 2 ran. Each task: `implementer`, then `test-engineer`, then `code-reviewer` and `wp-security-auditor` in parallel, then at most two fix rounds. The Manager re-runs the key command, and the task commit follows. Nothing is pushed. Commits carry Rupash's name only, with no trailer.
@@ -1635,7 +1635,7 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
 
 ## Task AG55: `manage-ai-text`, `put-table`
 
-- [ ] Done
+- [x] Done
 
 **Files:** `AiTextService::all(): list<array{key:string, text:string}>` (new); tests.
 
@@ -1649,6 +1649,8 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
   - **Output:** `id`, `revision`.
   - The description says it replaces the whole table with no revision check.
   - It refuses unknown products and fields (today's checks). No new check is added: the Migrator writes tables through the same `TableAccess::put`.
+
+**As built (differences from the text above):** both are in `Definitions/MigrationAbilities.php` (catalog 106; the ledger has no pending key left), `Permissions::admin()`, D, `Confirm::Always` with no preview, so the confirm refusal is the plain 400 `affibloom_confirm_required` with `data` `{status: 400}`; `list` and `get` need `confirm` too. `manage-ai-text` takes `action`, `prompt`, `text` and an added optional `format` (`html` or `text`; without it `text`-format entries could not be read or stored). It wraps one `AiTextService`, which gained `all()` (its repository too); `text` is cleaned with `wp_kses_post` before `store` (the Extension's `store_ai_text` is unchanged and keeps text raw; texts are cleaned again when drawn). It answers `items` (list), `key` and `text` (get; 404 `affibloom_not_found` when none), or `key`, `text` and `replaced` (store, which replaces the one text kept for that prompt and format). A key that does not belong to the action, a blank prompt, or a text with no words left after cleaning is a 400 `affibloom_invalid_input`. `put-table` wraps `TableAccess::put` unchanged and answers `id` and `revision` (new `TableAccess::revision()`; a new table starts at revision 0). It replaces the whole table — name, style, theme, both header switches, products (and their badges), rows and their fields, and every cell — keeping its id and post, with no revision check: a table open in the builder is overwritten, and the builder's next save is then refused with 409 `affibloom_table_changed`, losing that session's work. Its schema requires every part (the adapter would silently empty a part left out) and bounds them (titles, badges and cells 10,000 characters, as the builder's own abilities; 500 products, 100 rows of 500 fields, 2,000 cells a product); it adds no check beyond the adapter's 422s (`name: table_title_blank`, `products: product_invalid (N)`, `groups: field_invalid (N)`, `No table N.`). Tests were written first; `AiTextAndTableAccessCharacterizationTest` pinned `put` and `store_ai_text` on the unchanged code. Non-administrator test: `MigrationTextAndTableAbilitiesTest::test_a_user_with_the_product_and_settings_rights_but_not_manage_options_is_refused_before_anything_runs` (`list`, `get`, `store` and `put-table`). Live on plugin-dev (restored): without `confirm` both were refused, `list` included; `put-table` replaced table 117 (new name, badge, a row dropped and its cells gone, revision 1 → 2), refused an unknown product, and made a new table at revision 0; `store` kept `<p>Hello</p>` with the `<script>` removed and `get` read it back; an unknown prompt was a 404 and a store with no text a 400; with Permission set to Editor, an editor holding the product and settings rights was refused both.
 
 **Commit:** "Let administrators' AI agents manage stored AI texts and replace whole tables"
 

@@ -9,7 +9,12 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
+use Affibloom\Application\Display\AiTextService;
+use Affibloom\Application\Tables\TableCellInput;
+use Affibloom\Domain\Display\AiText;
 use Affibloom\Domain\Opportunity\BaseDomain;
+use Affibloom\Domain\Table\TableStyle;
+use Affibloom\Domain\Table\TableTheme;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Domain\LinkHealth\IssueDefinitions;
 use Affibloom\Extension\AmazonAccess;
@@ -17,6 +22,7 @@ use Affibloom\Extension\ClickAccess;
 use Affibloom\Extension\IssueAccess;
 use Affibloom\Extension\OpportunityAccess;
 use Affibloom\Extension\ProductAccess;
+use Affibloom\Extension\TableAccess;
 use Affibloom\Infrastructure\WordPress\ProductPostType;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
@@ -53,8 +59,10 @@ final class MigrationAbilities implements AbilityDefinitions {
 	 * @param Closure(): IssueAccess       $issues        Builds the Extension adapter for link issues when an ability runs.
 	 * @param Closure(): ClickAccess       $clicks        Builds the Extension adapter for imported clicks when an ability runs.
 	 * @param Closure(): OpportunityAccess $opportunities Builds the Extension adapter for the link index's original links when an ability runs.
+	 * @param Closure(): TableAccess       $tables        Builds the Extension adapter for comparison tables when an ability runs.
+	 * @param Closure(): AiTextService     $ai_texts      Builds the stored AI texts when an ability runs.
 	 */
-	public function __construct( private Closure $access, private Closure $products, private Closure $amazon, private Closure $issues, private Closure $clicks, private Closure $opportunities ) {}
+	public function __construct( private Closure $access, private Closure $products, private Closure $amazon, private Closure $issues, private Closure $clicks, private Closure $opportunities, private Closure $tables, private Closure $ai_texts ) {}
 
 	/**
 	 * The abilities.
@@ -62,7 +70,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 	 * @return list<Ability>
 	 */
 	public function abilities(): array {
-		return array( $this->import_product(), $this->migrate_product_meta(), $this->import_amazon_data(), $this->import_link_issue(), $this->import_clicks(), $this->set_original_link() );
+		return array( $this->import_product(), $this->migrate_product_meta(), $this->import_amazon_data(), $this->import_link_issue(), $this->import_clicks(), $this->set_original_link(), $this->manage_ai_text(), $this->put_table() );
 	}
 
 	/**
@@ -700,6 +708,298 @@ final class MigrationAbilities implements AbilityDefinitions {
 				return array( 'updated' => ( $this->opportunities )()->set_original_url( (int) ( $input['post'] ?? 0 ), is_string( $input['url'] ?? null ) ? $input['url'] : '', $original ) );
 			},
 			array( 'ext:Api::set_original_link' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The manage-ai-text ability.
+	 */
+	private function manage_ai_text(): Ability {
+		$format = array(
+			'type'        => 'string',
+			'enum'        => AiText::FORMATS,
+			'description' => __( 'The format of the text, as the AI text display\'s format attribute: html (the default) or text. Not for list.', 'affibloom' ),
+		);
+
+		return new Ability(
+			'affibloom/manage-ai-text',
+			__( 'List, read or store AI display texts', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Lists, reads or stores the texts the AI text display ([affibloom prompt="..."]) shows, kept by prompt and format in one site option (affibloom_ai_texts), as a helper plugin does through Affibloom\'s Extension API; Affibloom never asks an AI service for one. action is list, get or store. list answers items, every text kept as { key, text } (the key is the format and a hash of the trimmed prompt, so it does not give the prompt back); send no other key. get answers the text kept for prompt (and format, html when left out), or 404 affibloom_not_found when none is kept; send prompt, no text. store keeps text for prompt and format; send prompt and text. list and get write nothing, and store changes only the one text for that prompt and format: it REPLACES the text already kept for the same trimmed prompt and format (the answer says replaced), adds one when there was none, and never touches another prompt or format or any other option. The text is cleaned as it is when drawn (what a post may hold, so a script or style block is removed) before it is kept, and the answer carries the cleaned text. A blank prompt, or a text with no words left once cleaned and stripped of tags, is refused with 400 affibloom_invalid_input and nothing is stored; so is a key that does not belong to the action. prompt may be 10,000 characters and text 65,535. There is one list for the whole site, so a very long list answers a very long list. It needs manage_options (administrator), whatever Settings, Permissions allows, and every action, list and get too, needs confirm: true: without it the call is refused with 400 affibloom_confirm_required and nothing is read or written. The refusal carries no preview, so for store say to the user which prompt and text you will keep (and that an earlier text for it is replaced) and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
+			Category::Displays,
+			new Annotations( false, true, true, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'action'  => array(
+						'type'        => 'string',
+						'enum'        => array( 'list', 'get', 'store' ),
+						'description' => __( 'list every kept text, get the text of one prompt, or store one.', 'affibloom' ),
+					),
+					'prompt'  => array(
+						'type'        => 'string',
+						'maxLength'   => 10000,
+						'description' => __( 'The prompt, as the display\'s prompt attribute has it; spaces at both ends do not matter. For get and store.', 'affibloom' ),
+					),
+					'format'  => $format,
+					'text'    => array(
+						'type'        => 'string',
+						'maxLength'   => 65535,
+						'description' => __( 'The text to keep (basic HTML; a script or style block is removed). For store only.', 'affibloom' ),
+					),
+					'confirm' => Schemas::confirm(),
+				),
+				'required'             => array( 'action' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'action'   => array(
+						'type'        => 'string',
+						'description' => __( 'The action that was done.', 'affibloom' ),
+					),
+					'items'    => array(
+						'type'        => 'array',
+						'description' => __( 'For list: every kept text.', 'affibloom' ),
+						'items'       => array(
+							'type'       => 'object',
+							'properties' => array(
+								'key'  => array(
+									'type'        => 'string',
+									'description' => __( 'The format and a hash of the prompt.', 'affibloom' ),
+								),
+								'text' => array(
+									'type'        => 'string',
+									'description' => __( 'The text as kept.', 'affibloom' ),
+								),
+							),
+							'required'   => array( 'key', 'text' ),
+						),
+					),
+					'key'      => array(
+						'type'        => 'string',
+						'description' => __( 'For get and store: the key of the text.', 'affibloom' ),
+					),
+					'text'     => array(
+						'type'        => 'string',
+						'description' => __( 'For get: the kept text. For store: the cleaned text now kept.', 'affibloom' ),
+					),
+					'replaced' => array(
+						'type'        => 'boolean',
+						'description' => __( 'For store: whether a text was kept for that prompt and format before, now replaced.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'action' ),
+			),
+			Permissions::admin(),
+			function ( array $input ): array {
+				$action = is_string( $input['action'] ?? null ) ? $input['action'] : '';
+				$prompt = is_string( $input['prompt'] ?? null ) ? $input['prompt'] : '';
+				$format = is_string( $input['format'] ?? null ) ? $input['format'] : '';
+				$text   = is_string( $input['text'] ?? null ) ? $input['text'] : '';
+				// What each action takes: a key that is not its own is refused, so a call is never half-understood.
+				$allowed = match ( $action ) {
+					'get'   => array( 'prompt', 'format' ),
+					'store' => array( 'prompt', 'format', 'text' ),
+					default => array(),
+				};
+				foreach ( array( 'prompt', 'format', 'text' ) as $key ) {
+					if ( array_key_exists( $key, $input ) && ! in_array( $key, $allowed, true ) ) {
+						throw Errors::invalid_input( sprintf( /* translators: 1: a key, 2: an action */ __( '%1$s is not for the %2$s action.', 'affibloom' ), $key, $action ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					}
+				}
+				if ( 'list' !== $action && '' === trim( $prompt ) ) {
+					throw Errors::invalid_input( __( 'Send a prompt that is not blank.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				if ( 'store' === $action && ! array_key_exists( 'text', $input ) ) {
+					throw Errors::invalid_input( __( 'Send the text to keep.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$texts = ( $this->ai_texts )();
+				if ( 'list' === $action ) {
+					return array(
+						'action' => 'list',
+						'items'  => $texts->all(),
+					);
+				}
+				$key = AiText::key( $prompt, $format );
+				if ( 'get' === $action ) {
+					$kept = $texts->find( $prompt, $format );
+					if ( null === $kept ) {
+						throw Errors::not_found( 'affibloom_not_found', __( 'No text is kept for that prompt and format. List the kept texts with action list.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					}
+
+					return array(
+						'action' => 'get',
+						'key'    => $key,
+						'text'   => $kept,
+					);
+				}
+				$clean = wp_kses_post( $text );
+				if ( '' === wp_strip_all_tags( $clean ) ) {
+					throw Errors::invalid_input( __( 'The text has no words left once it is cleaned, so nothing was kept.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$replaced = null !== $texts->find( $prompt, $format );
+				$texts->store( $prompt, $format, $clean );
+
+				return array(
+					'action'   => 'store',
+					'key'      => $key,
+					'text'     => $clean,
+					'replaced' => $replaced,
+				);
+			},
+			array( 'ext:Api::ai_text', 'ext:Api::store_ai_text' ),
+			array(),
+			Confirm::Always
+		);
+	}
+
+	/**
+	 * The put-table ability.
+	 */
+	private function put_table(): Ability {
+		$cells = array(
+			'type'                 => 'object',
+			'additionalProperties' => false,
+			'maxProperties'        => 2000,
+			'patternProperties'    => array(
+				'^[1-9][0-9]*$' => array(
+					'type'        => 'string',
+					'maxLength'   => TableCellInput::VALUE_MAX,
+					'description' => __( 'The cell, as stored: a button cell is its JSON.', 'affibloom' ),
+				),
+			),
+			'description'          => __( 'One product\'s cells: the field id → the value.', 'affibloom' ),
+		);
+
+		return new Ability(
+			'affibloom/put-table',
+			__( 'Replace a whole table, or make one', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Stores a whole comparison table in one call, as a helper plugin does through Affibloom\'s Extension API: a new table when id is 0, else in place of the table with that id, which keeps its id, its post and every shortcode or block that shows it. It replaces the whole table, whole list by whole list, with no revision check: the table is overwritten by what you send, whatever its revision is now. Everything the table has is replaced: its name, style, theme and both header switches, its products (a product you leave out is taken out, with its badge), its rows and the fields in them (a row or field you leave out is removed), and every cell (a product\'s value for a field you leave out is deleted, and so is the cell of a product that is no longer in the table). That is why every part is required: send what get-table gives, in this shape ({ id, name, style, theme, show_headers, show_field_name, products: [{ id, badge }], groups: [{ id, fields }], values: { product: { field: value } } }); a part sent empty empties the table. A table that someone has open in the builder at the same time is overwritten without warning, and their next save is refused as changed in another window (409 affibloom_table_changed) and loses what they did; a table you replaced after reading it loses whatever was changed in between. Each call raises the revision by one (a new table starts at 0, the builder starts at 1). Cells are kept as you send them, not cleaned as the builder cleans them (the page cleans them when it draws the table), so send what get-table or set-table-cell gives. It checks only what the Extension API checks: the name may not be blank (422 affibloom_invalid_input, "name: table_title_blank"), every product must exist, in any status ("products: product_invalid (N)"), every field in a row must exist ("groups: field_invalid (N)"), and the table to replace must exist ("No table N."); nothing is written then. It does not check that a product is in the table for its cells, that a row or product is listed once, or that a field is in one row only. Limits of this ability: 500 products, 100 rows, 500 fields a row, 10,000 characters for a name, badge or cell. Use create-table, update-table and the other table abilities for the screens\' own rules and revision check. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is written: the refusal carries no preview and does not show the table that would be replaced, so read it with get-table, say to the user which table will be replaced by what, and send confirm: true only after they agreed. There is no dry run. Answers id and the new revision.', 'affibloom' ),
+			Category::Tables,
+			new Annotations( false, true, false, false ),
+			array(
+				'type'                 => 'object',
+				'additionalProperties' => false,
+				'default'              => array(),
+				'properties'           => array(
+					'id'              => array(
+						'type'        => 'integer',
+						'minimum'     => 0,
+						'description' => __( 'The table to replace; 0 makes a new table.', 'affibloom' ),
+					),
+					'name'            => array(
+						'type'        => 'string',
+						'maxLength'   => 10000,
+						'description' => __( 'The name; blank is refused.', 'affibloom' ),
+					),
+					'style'           => array(
+						'type'        => 'string',
+						'enum'        => array( TableStyle::Column->value, TableStyle::Row->value ),
+						'description' => __( 'column (Vertical) or row (Horizontal).', 'affibloom' ),
+					),
+					'theme'           => array(
+						'type'        => 'string',
+						'enum'        => TableTheme::ALL,
+						'description' => __( 'The theme.', 'affibloom' ),
+					),
+					'show_headers'    => array(
+						'type'        => 'boolean',
+						'description' => __( 'Show Headers (horizontal tables).', 'affibloom' ),
+					),
+					'show_field_name' => array(
+						'type'        => 'boolean',
+						'description' => __( 'Show the field names.', 'affibloom' ),
+					),
+					'products'        => array(
+						'type'        => 'array',
+						'maxItems'    => 500,
+						'description' => __( 'The products, in order; the table has exactly these.', 'affibloom' ),
+						'items'       => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'properties'           => array(
+								'id'    => array(
+									'type'    => 'integer',
+									'minimum' => 1,
+								),
+								'badge' => array(
+									'type'      => 'string',
+									'maxLength' => TableCellInput::BADGE_MAX,
+								),
+							),
+							'required'             => array( 'id' ),
+						),
+					),
+					'groups'          => array(
+						'type'        => 'array',
+						'maxItems'    => 100,
+						'description' => __( 'The rows (field groups), in order, the heading row first; the table has exactly these.', 'affibloom' ),
+						'items'       => array(
+							'type'                 => 'object',
+							'additionalProperties' => false,
+							'properties'           => array(
+								'id'     => array(
+									'type'      => 'string',
+									'pattern'   => '^[^\x00-\x1f\x7f]+$',
+									'minLength' => 1,
+									'maxLength' => 200,
+								),
+								'fields' => array(
+									'type'     => 'array',
+									'maxItems' => 500,
+									'items'    => array(
+										'type'    => 'integer',
+										'minimum' => 1,
+									),
+								),
+							),
+							'required'             => array( 'id', 'fields' ),
+						),
+					),
+					'values'          => array(
+						'type'                 => 'object',
+						'additionalProperties' => false,
+						'maxProperties'        => 500,
+						'patternProperties'    => array( '^[1-9][0-9]*$' => $cells ),
+						'description'          => __( 'Every cell: the product id → the field id → the value. Send {} for none.', 'affibloom' ),
+					),
+					'confirm'         => Schemas::confirm(),
+				),
+				'required'             => array( 'id', 'name', 'style', 'theme', 'show_headers', 'show_field_name', 'products', 'groups', 'values' ),
+			),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'id'       => array(
+						'type'        => 'integer',
+						'description' => __( 'The table\'s id.', 'affibloom' ),
+					),
+					'revision' => array(
+						'type'        => 'integer',
+						'description' => __( 'The table\'s revision now.', 'affibloom' ),
+					),
+				),
+				'required'   => array( 'id', 'revision' ),
+			),
+			Permissions::admin(),
+			function ( array $input ): array {
+				$access = ( $this->tables )();
+				try {
+					$id = $access->put( (int) ( $input['id'] ?? 0 ), array_diff_key( $input, array_flip( array( 'id', 'confirm' ) ) ) );
+				} catch ( InvalidArgumentException $refused ) {
+					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+
+				return array(
+					'id'       => $id,
+					'revision' => (int) $access->revision( $id ),
+				);
+			},
+			array( 'ext:Api::put_table' ),
 			array(),
 			Confirm::Always
 		);

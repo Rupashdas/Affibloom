@@ -54,4 +54,25 @@ final class AiTextService {
 			$this->texts->save( AiText::key( $prompt, $format ), $text );
 		}
 	}
+
+	/**
+	 * Every stored text with its key (AiText::key()), in the order stored (the manage-ai-text ability, Task AG55). One with no
+	 * words once its tags are gone is left out, as find() leaves it out. The key is a format and a hash, so it does not give
+	 * the prompt back.
+	 *
+	 * @return list<array{key: string, text: string}>
+	 */
+	public function all(): array {
+		$items = array();
+		foreach ( $this->texts->all() as $key => $text ) {
+			if ( '' !== wp_strip_all_tags( $text ) ) {
+				$items[] = array(
+					'key'  => (string) $key,
+					'text' => $text,
+				);
+			}
+		}
+
+		return $items;
+	}
 }

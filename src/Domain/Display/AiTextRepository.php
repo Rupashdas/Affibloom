@@ -28,4 +28,11 @@ interface AiTextRepository {
 	 * @param string $text The text.
 	 */
 	public function save( string $key, string $text ): void;
+
+	/**
+	 * Every text stored, by key (AiText::key()), in the order they were stored.
+	 *
+	 * @return array<string, string>
+	 */
+	public function all(): array;
 }

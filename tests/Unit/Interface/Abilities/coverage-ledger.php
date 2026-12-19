@@ -30,9 +30,6 @@ return array(
 		// carries the click_retention and log_prune clean-ups (run-cleanup-task covers it too; a covers key must be a key of the
 		// inventory, so the plan's `cron:affibloom_daily#click_retention` and `#log_prune` notes are this comment).
 
-		// Design 6.5: Extension API. `import_product` is import-product's and `set_product_domain`, `retire_product`, `date_product` and `set_product_address` are migrate-product-meta's since AG53. `sitestripe_notice_dismissed` (the state) is get-system-status's since AG50; dismiss-notice covers `dismiss_sitestripe_notice`, `dismiss_bulk_sync` and `finish_tour` (AG52). `import_amazon_product` is import-amazon-data's, `import_link_issue` import-link-issue's, `import_clicks` import-clicks's and `set_original_link` set-original-link's since AG54.
-		'ext:Api::put_table'                              => 'affibloom/put-table',
-		'ext:Api::ai_text'                                => 'affibloom/manage-ai-text',
-		'ext:Api::store_ai_text'                          => 'affibloom/manage-ai-text',
+		// Design 6.5: Extension API. `import_product` is import-product's and `set_product_domain`, `retire_product`, `date_product` and `set_product_address` are migrate-product-meta's since AG53. `sitestripe_notice_dismissed` (the state) is get-system-status's since AG50; dismiss-notice covers `dismiss_sitestripe_notice`, `dismiss_bulk_sync` and `finish_tour` (AG52). `import_amazon_product` is import-amazon-data's, `import_link_issue` import-link-issue's, `import_clicks` import-clicks's and `set_original_link` set-original-link's since AG54. `ai_text` and `store_ai_text` are manage-ai-text's and `put_table` is put-table's since AG55: no key is left pending. `ai_text` and `store_ai_text` are manage-ai-text's and `put_table` is put-table's since AG55: no key is left pending. `ai_text` and `store_ai_text` are manage-ai-text's and `put_table` is put-table's since AG55; no key is left pending.
 	),
 );

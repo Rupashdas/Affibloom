@@ -104,6 +104,12 @@ final class MigrationAbilitiesTest extends TestCase {
 			},
 			static function (): never {
 				throw new LogicException( 'not in this test' );
+			},
+			static function (): never {
+				throw new LogicException( 'not in this test' );
+			},
+			static function (): never {
+				throw new LogicException( 'not in this test' );
 			}
 		) )->abilities();
 	}

@@ -100,6 +100,9 @@ final class DisplayRendererTest extends TestCase {
 				return null;
 			}
 			public function save( string $key, string $text ): void {}
+			public function all(): array {
+				return array();
+			}
 		};
 
 		return new AffibloomShortcode( $this->shortcode_renderer, $this->box_html, $this->display_html, new AiTextService( $texts ) );

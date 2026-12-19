@@ -116,6 +116,8 @@ final class AbilityCatalogFactory {
 	 * @param Closure $issue_access       Closure(): IssueAccess, the Extension adapter for link issues.
 	 * @param Closure $click_access       Closure(): ClickAccess, the Extension adapter for imported clicks.
 	 * @param Closure $opportunity_access Closure(): OpportunityAccess, the Extension adapter for the link index's original links.
+	 * @param Closure $table_access       Closure(): TableAccess, the Extension adapter for comparison tables.
+	 * @param Closure $ai_texts           Closure(): AiTextService, the stored AI texts.
 	 */
 	public function __construct(
 		private readonly Closure $system_status,
@@ -189,6 +191,8 @@ final class AbilityCatalogFactory {
 		private readonly Closure $issue_access,
 		private readonly Closure $click_access,
 		private readonly Closure $opportunity_access,
+		private readonly Closure $table_access,
+		private readonly Closure $ai_texts,
 	) {}
 
 	/**
@@ -219,7 +223,7 @@ final class AbilityCatalogFactory {
 				new IconAbilities( $this->icon_service ),
 				new SystemWriteAbilities( $this->run_now, $this->amazon_quota, $this->link_checks, $this->table_setup, $this->upgrader ),
 				new NoticeAbilities( $this->bulk_sync, $this->amazon_import, $this->sitestripe_notice, $this->intro_boxes, $this->tour_state, $this->setup_state ),
-				new MigrationAbilities( $this->product_access, $this->product_repository, $this->amazon_access, $this->issue_access, $this->click_access, $this->opportunity_access ),
+				new MigrationAbilities( $this->product_access, $this->product_repository, $this->amazon_access, $this->issue_access, $this->click_access, $this->opportunity_access, $this->table_access, $this->ai_texts ),
 				new GuideAbilities( $this->guide_path ),
 			)
 		);

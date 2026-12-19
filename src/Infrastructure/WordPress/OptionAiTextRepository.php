@@ -46,4 +46,15 @@ final class OptionAiTextRepository implements AiTextRepository {
 		$texts[ $key ] = $text;
 		update_option( self::OPTION, $texts, false );
 	}
+
+	/**
+	 * Every text stored, by key; an entry that is not a string is left out.
+	 *
+	 * @return array<string, string>
+	 */
+	public function all(): array {
+		$texts = get_option( self::OPTION, array() );
+
+		return is_array( $texts ) ? array_filter( $texts, static fn ( $text ): bool => is_string( $text ) ) : array();
+	}
 }

@@ -1130,6 +1130,9 @@ final class Plugin {
 		$issue_access       = new IssueAccess( new TableLinkIssueRepository(), new PostMetaAlertDismissals(), new PostTypeProductRepository() );
 		$click_access       = new ClickAccess( new TableClickStore(), new PostTypeProductRepository() );
 		$opportunity_access = new OpportunityAccess( new TableLinkLocationRepository() );
+		// The same for comparison tables and the stored AI texts (Task AG55).
+		$table_access = new TableAccess( new PostTypeTableRepository(), fn ( int $field ): bool => null !== $this->table_service()->field( $field ), new PostTypeProductRepository(), fn ( int $highest ) => $this->fields_service()->raise_floor( $highest ) );
+		$ai_texts     = new AiTextService( new OptionAiTextRepository() );
 
 		return array(
 			new ProductPostType( Capabilities::PRODUCTS ),
@@ -1268,6 +1271,8 @@ final class Plugin {
 					issue_access: static fn(): IssueAccess => $issue_access,
 					click_access: static fn(): ClickAccess => $click_access,
 					opportunity_access: static fn(): OpportunityAccess => $opportunity_access,
+					table_access: static fn(): TableAccess => $table_access,
+					ai_texts: static fn(): AiTextService => $ai_texts,
 				) )->create(),
 				new AbilityRunner(
 					new AgentLog(
@@ -1282,7 +1287,7 @@ final class Plugin {
 				)
 			),
 			// Task LM1: helper plugins get the extension API on plugins_loaded.
-			new ReadyAction( new Api( AFFIBLOOM_VERSION, $this->navigation(), $extensions, $product_access, new SettingsAccess( $settings ), new DisplayAccess( $display ), new FieldAccess( $fields ), new GroupAccess( $groups ), $amazon_access, new ViewAccess( $views, new OptionTourState(), $this->bulk_sync(), SiteStripeNotice::dismissed( ... ), SiteStripeNotice::dismiss( ... ) ), new VariantAccess( $variants, new PostTypeProductRepository() ), $issue_access, new TableAccess( new PostTypeTableRepository(), fn ( int $field ): bool => null !== $this->table_service()->field( $field ), new PostTypeProductRepository(), fn ( int $highest ) => $this->fields_service()->raise_floor( $highest ) ), $opportunity_access, new BlockAccess( $groups, $this->shortcode_codec() ), new AiTextAccess( new AiTextService( new OptionAiTextRepository() ) ), $click_access ) ),
+			new ReadyAction( new Api( AFFIBLOOM_VERSION, $this->navigation(), $extensions, $product_access, new SettingsAccess( $settings ), new DisplayAccess( $display ), new FieldAccess( $fields ), new GroupAccess( $groups ), $amazon_access, new ViewAccess( $views, new OptionTourState(), $this->bulk_sync(), SiteStripeNotice::dismissed( ... ), SiteStripeNotice::dismiss( ... ) ), new VariantAccess( $variants, new PostTypeProductRepository() ), $issue_access, $table_access, $opportunity_access, new BlockAccess( $groups, $this->shortcode_codec() ), new AiTextAccess( $ai_texts ), $click_access ) ),
 			// F38 N1, D13 (Tasks ON6, ON7): the wizard opens by itself once on a new site, and Go to Dashboard ends it.
 			new SetupRedirect( new SetupState( new OptionSetupFlag() ) ),
 			new SetupController( new SetupState( new OptionSetupFlag() ) ),

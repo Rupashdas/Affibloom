@@ -178,6 +178,9 @@ final class ApiTest extends TestCase {
 					public function save( string $key, string $text ): void {
 						$this->texts[ $key ] = $text;
 					}
+					public function all(): array {
+						return $this->texts;
+					}
 				}
 			)
 		);

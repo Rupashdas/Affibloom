@@ -140,4 +140,15 @@ final class TableAccess {
 
 		return (int) $saved->id;
 	}
+
+	/**
+	 * The stored revision of a table, or null when there is none (the put-table ability answers it; get() keeps its shape).
+	 *
+	 * @param int $id The table.
+	 */
+	public function revision( int $id ): ?int {
+		$table = $this->tables->get( $id );
+
+		return null === $table ? null : $table->revision;
+	}
 }

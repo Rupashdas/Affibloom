@@ -31,6 +31,10 @@ final class AiTextServiceTest extends TestCase {
 				public function save( string $key, string $text ): void {
 					$this->texts[ $key ] = $text;
 				}
+
+				public function all(): array {
+					return $this->texts;
+				}
 			}
 		);
 	}
@@ -71,5 +75,36 @@ final class AiTextServiceTest extends TestCase {
 		self::assertNull( $service->find( 'Empty?', 'html' ) );
 		self::assertNull( $service->find( 'Unknown?', 'html' ) );
 		self::assertNull( $service->find( '  ', 'html' ) );
+	}
+
+	/**
+	 * Task AG55: every text kept, as key and text in the order stored; one with no words once its tags are gone is left
+	 * out, as find() leaves it out.
+	 */
+	public function test_all_lists_every_stored_text_with_its_key(): void {
+		$first   = AiText::key( 'Best shoes?', 'html' );
+		$second  = AiText::key( 'Best shoes?', 'text' );
+		$service = self::service(
+			array(
+				$first                          => '<p>These.</p>',
+				AiText::key( 'Empty?', 'html' ) => '<p> </p>',
+				$second                         => 'Plain',
+			)
+		);
+
+		self::assertSame(
+			array(
+				array(
+					'key'  => $first,
+					'text' => '<p>These.</p>',
+				),
+				array(
+					'key'  => $second,
+					'text' => 'Plain',
+				),
+			),
+			$service->all()
+		);
+		self::assertSame( array(), self::service( array() )->all() );
 	}
 }
