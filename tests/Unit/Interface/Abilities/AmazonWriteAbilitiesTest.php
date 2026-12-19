@@ -1367,23 +1367,25 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 
 		$this->assertSame( array( 'rest:POST /amazon/validate' ), $validate->covers );
 		$this->assertSame( array( 'rest:POST /settings/tracking-id' ), $tracking->covers );
-		// W O: it writes, and it asks Amazon for a token.
-		$this->assertSame( array( false, false, false, true ), array( $validate->annotations->readonly, $validate->annotations->destructive, $validate->annotations->idempotent, $validate->annotations->open_world ) );
+		// W D O: it writes, may overwrite working credentials, and asks Amazon for a token.
+		$this->assertSame( array( false, true, false, true ), array( $validate->annotations->readonly, $validate->annotations->destructive, $validate->annotations->idempotent, $validate->annotations->open_world ) );
 		// W I: it writes, and the same call again changes nothing more.
 		$this->assertSame( array( false, false, true, false ), array( $tracking->annotations->readonly, $tracking->annotations->destructive, $tracking->annotations->idempotent, $tracking->annotations->open_world ) );
 		foreach ( array( $validate, $tracking ) as $ability ) {
 			$this->assertFalse( $ability->spends_quota, $ability->name . ': a token is not a catalogue request' );
 			$this->assertFalse( $ability->background, $ability->name );
-			$this->assertSame( Confirm::Never, $ability->confirm, $ability->name );
 			$this->assertNull( $ability->preview, $ability->name );
 		}
+		$this->assertSame( Confirm::When, $validate->confirm );
+		$this->assertSame( 'would_change', $validate->confirm_key );
+		$this->assertSame( Confirm::Never, $tracking->confirm );
 		$this->assertSame( array( 'state', 'message' ), $validate->output_schema['required'] );
 		$this->assertSame( array( 'tracking_id' ), $tracking->output_schema['required'] );
 	}
 
 	public function test_the_two_descriptions_say_what_is_true_by_code_and_status(): void {
 		$validate = $this->ability( 'validate-amazon-credentials' )->description;
-		foreach ( array( 'saved and replace the stored ones', 'Default Tracking ID', 'blank', 'the stored ones are then kept', 'affibloom_amazon_missing', '422', 'affibloom_amazon_rejected', '401', 'marked refused', 'affibloom_amazon_unavailable', '503', 'nothing is changed', 'data.state', 'never answered', 'affibloom_rate_limited', 'retry_after', '30 outside calls', 'ability_invalid_input', 'settings right', 'Validate' ) as $words ) {
+		foreach ( array( 'saved and replace the stored ones', 'Default Tracking ID', 'blank', 'the stored ones are then kept', 'affibloom_amazon_missing', '422', 'affibloom_amazon_rejected', '401', 'marked refused', 'affibloom_amazon_unavailable', '503', 'nothing is changed', 'data.state', 'never answered', 'affibloom_rate_limited', 'retry_after', '30 outside calls', 'ability_invalid_input', 'settings right', 'Validate', 'needs confirm: true', 'affibloom_confirm_required', 'would_change', 'never a value', 'nothing stored yet', 'a wrong value sent over working credentials stops the site\'s Amazon features' ) as $words ) {
 			$this->assertStringContainsString( $words, $validate, $words );
 		}
 		$tracking = $this->ability( 'set-default-tracking-id' )->description;
@@ -1402,15 +1404,17 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->assertTrue( self::accepts( $validate, array( 'partner_tag' => 'tag-20', 'version' => '3.1' ) ), 'The Credential ID, Secret and country may be left out' );
 		$this->assertTrue( self::accepts( $validate, array( 'credential_id' => '', 'secret' => '' ) ), 'A blank one keeps the stored value, as the card' );
 		$this->assertTrue( self::accepts( $validate, array() ), 'Whether enough is stored is the service\'s answer, a 422' );
-		$this->assertArrayNotHasKey( 'confirm', $validate->input_schema['properties'] );
+		$this->assertSame( 'boolean', $validate->input_schema['properties']['confirm']['type'] );
 		$this->assertArrayNotHasKey( 'dry_run', $validate->input_schema['properties'] );
+		$this->assertNotContains( 'confirm', $validate->input_schema['required'] ?? array() );
 		foreach ( array( 'credential_id' => 255, 'secret' => 255, 'partner_tag' => 100, 'version' => 10 ) as $key => $limit ) {
 			$this->assertSame( $limit, $validate->input_schema['properties'][ $key ]['maxLength'], $key );
 			$this->assertTrue( self::accepts( $validate, $this->typed( array( $key => str_repeat( 'a', $limit ) ) ) ), $key );
 			$this->assertFalse( self::accepts( $validate, $this->typed( array( $key => str_repeat( 'a', $limit + 1 ) ) ) ), "$key is bounded" );
 			$this->assertFalse( self::accepts( $validate, $this->typed( array( $key => 5 ) ) ), "$key is text" );
 		}
-		$this->assertFalse( self::accepts( $validate, $this->typed( array( 'confirm' => true ) ) ) );
+		$this->assertTrue( self::accepts( $validate, $this->typed( array( 'confirm' => true ) ) ) );
+		$this->assertFalse( self::accepts( $validate, $this->typed( array( 'confirm' => 'yes' ) ) ), 'confirm is a boolean' );
 		$this->assertFalse( self::accepts( $validate, $this->typed( array( 'token' => 'x' ) ) ) );
 		$this->assertSame( array_keys( Marketplace::names() ), $validate->input_schema['properties']['country']['enum'], 'The shared schema check has no enum; the schema carries it for core' );
 
@@ -1441,7 +1445,7 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 	public function test_valid_credentials_are_saved_and_answer_the_state_and_the_message(): void {
 		$this->caps = array( 'affibloom_settings' );
 
-		$answer = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$answer = $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) );
 
 		$this->assertSame(
 			array(
@@ -1462,7 +1466,7 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 	public function test_a_blank_credential_id_and_secret_keep_the_stored_ones_and_a_blank_tag_or_version_does_not(): void {
 		$this->caps = array( 'affibloom_settings' );
 
-		$this->call( 'validate-amazon-credentials', array( 'partner_tag' => ' <b>new-20</b> ', 'version' => '3.1', 'country' => 'us' ) );
+		$this->call( 'validate-amazon-credentials', array( 'partner_tag' => ' <b>new-20</b> ', 'version' => '3.1', 'country' => 'us', 'confirm' => true ) );
 
 		$this->assertEquals( new Credentials( self::CREDENTIAL_ID, self::SECRET, 'new-20', '3.1' ), $this->credentials->stored, 'The tag is cleaned as the card cleans it; the stored Credential ID and Secret stay' );
 
@@ -1490,7 +1494,7 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->catalog->answer     = 'reject';
 		$this->credentials->signature = 'a-signature';
 
-		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $this->typed() ), 'affibloom_amazon_rejected', 401 );
+		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) ), 'affibloom_amazon_rejected', 401 );
 
 		$this->assertSame( 'Invalid Amazon Creators API credentials.', $answer->get_error_message() );
 		$this->assertSame( array( 'state' => 'refused' ), array_diff_key( $answer->get_error_data(), array( 'status' => 1 ) ) );
@@ -1506,7 +1510,7 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->catalog->answer        = 'unavailable';
 		$this->credentials->signature = 'a-signature';
 
-		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $this->typed() ), 'affibloom_amazon_unavailable', 503 );
+		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) ), 'affibloom_amazon_unavailable', 503 );
 
 		$this->assertSame( 'Service temporarily unavailable.', $answer->get_error_message() );
 		$this->assertSame( array( 'state' => 'saved' ), array_diff_key( $answer->get_error_data(), array( 'status' => 1 ) ) );
@@ -1523,7 +1527,7 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 			'count' => 30,
 		);
 
-		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $this->typed() ), 'affibloom_rate_limited', 429 );
+		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) ), 'affibloom_rate_limited', 429 );
 
 		$this->assertSame( 40, $answer->get_error_data()['retry_after'] );
 		$this->assertSame( array(), $this->catalog->verified );
@@ -1534,10 +1538,150 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->caps = array( 'affibloom_settings' );
 		$this->left = GuardedCatalog::RESERVE;
 
-		$answer = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$answer = $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) );
 
 		$this->assertSame( 'validated', $answer['state'] );
 		$this->assertArrayNotHasKey( 'quota_left_today', $answer );
+	}
+
+	// validate-amazon-credentials: the confirm check (replacing stored credentials).
+
+	/** @return array<string, mixed> What the card sends when it changes nothing. */
+	private function unchanged(): array {
+		return array(
+			'credential_id' => self::CREDENTIAL_ID,
+			'secret'        => self::SECRET,
+			'partner_tag'   => 'tag-20',
+			'version'       => '3.1',
+			'country'       => 'us',
+		);
+	}
+
+	public function test_the_first_setup_needs_no_confirm(): void {
+		$this->caps                = array( 'affibloom_settings' );
+		$this->credentials->stored = new Credentials();
+
+		$answer = $this->call( 'validate-amazon-credentials', $this->typed() );
+
+		$this->assertSame( 'validated', $answer['state'] );
+		$this->assertEquals( new Credentials( self::TYPED_ID, self::TYPED_SECRET, 'tag-20', '3.1' ), $this->credentials->stored );
+	}
+
+	/** @return array<string, array{array<string, mixed>}> */
+	public static function rechecks(): array {
+		return array(
+			'every value the same'            => array( array() ),
+			'blank Credential ID and Secret'  => array( array( 'credential_id' => '', 'secret' => '' ) ),
+			'Credential ID and Secret left out' => array( array( 'credential_id' => null, 'secret' => null ) ),
+			'the same values with spaces'     => array( array( 'secret' => '  ' . self::SECRET . ' ', 'partner_tag' => ' tag-20 ' ) ),
+			'no country'                      => array( array( 'country' => null ) ),
+			'a country that is not a store'   => array( array( 'country' => 'ZZ!' ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider rechecks
+	 * @param array<string, mixed> $change Keys to change in the unchanged call (null leaves one out).
+	 */
+	public function test_a_recheck_of_the_stored_values_needs_no_confirm( array $change ): void {
+		$this->caps = array( 'affibloom_settings' );
+		$input      = array_filter( array_merge( $this->unchanged(), $change ), static fn( $value ): bool => null !== $value );
+
+		$answer = $this->call( 'validate-amazon-credentials', $input );
+
+		$this->assertSame( 'validated', $answer['state'] );
+		$this->assertCount( 1, $this->catalog->verified );
+	}
+
+	/** @return array<string, array{array<string, mixed>, list<string>}> */
+	public static function replacements(): array {
+		return array(
+			'a new Secret'        => array( array( 'secret' => 'made-up-new-secret-1' ), array( 'secret' ) ),
+			'a new Credential ID' => array( array( 'credential_id' => 'made-up-new-id-1' ), array( 'credential_id' ) ),
+			'a new Partner tag'   => array( array( 'partner_tag' => 'other-21' ), array( 'partner_tag' ) ),
+			'a new Version'       => array( array( 'version' => '2.1' ), array( 'version' ) ),
+			'a new store'         => array( array( 'country' => 'gb' ), array( 'country' ) ),
+			'everything'          => array(
+				array(
+					'credential_id' => 'made-up-new-id-1',
+					'secret'        => 'made-up-new-secret-1',
+					'partner_tag'   => 'other-21',
+					'version'       => '2.1',
+					'country'       => 'gb',
+				),
+				array( 'credential_id', 'secret', 'version', 'partner_tag', 'country' ),
+			),
+		);
+	}
+
+	/**
+	 * @dataProvider replacements
+	 * @param array<string, mixed> $change Keys to change in the unchanged call.
+	 * @param list<string>         $named  The fields the refusal names, in order.
+	 */
+	public function test_replacing_a_stored_value_needs_confirm_names_the_field_and_changes_nothing( array $change, array $named ): void {
+		$this->caps = array( 'affibloom_settings' );
+		$input      = array_merge( $this->unchanged(), $change );
+		$settings   = $this->settings->get()->to_array();
+
+		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $input ), 'affibloom_confirm_required', 400 );
+
+		$this->assertSame(
+			array(
+				'would_change' => array_map( static fn( string $key ): array => array( 'key' => $key ), $named ),
+				'status'       => 400,
+			),
+			$answer->get_error_data()
+		);
+		$this->assertSame( array(), $this->catalog->verified, 'Amazon is not asked' );
+		$this->assertEquals( $this->stored_before(), $this->credentials->stored );
+		$this->assertSame( $settings, $this->settings->get()->to_array() );
+		$this->assertNull( $this->credentials->refusal );
+		$this->assertSame( array( 'Agent admin affibloom/validate-amazon-credentials refused affibloom_confirm_required' ), $this->log_lines );
+		foreach ( $this->everything_seen( array( $answer ) ) as $text ) {
+			foreach ( array( self::SECRET, self::CREDENTIAL_ID, 'made-up-new-secret-1', 'made-up-new-id-1', self::TYPED_SECRET, self::TYPED_ID ) as $value ) {
+				$this->assertStringNotContainsString( $value, $text, $value );
+			}
+		}
+	}
+
+	public function test_the_refusal_costs_no_outside_call_and_confirm_true_proceeds_as_before(): void {
+		$this->caps                                   = array( 'affibloom_settings' );
+		$this->transients['affibloom_ability_rate_7'] = array(
+			'start' => self::NOW - 20,
+			'count' => 29,
+		);
+
+		$this->assertRefused( $this->call( 'validate-amazon-credentials', $this->typed() ), 'affibloom_confirm_required', 400 );
+		$this->assertSame( 29, $this->transients['affibloom_ability_rate_7']['count'], 'The rate guard was not reached' );
+
+		$answer = $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) );
+
+		$this->assertSame( 'validated', $answer['state'] );
+		$this->assertEquals( new Credentials( self::TYPED_ID, self::TYPED_SECRET, 'tag-20', '3.1' ), $this->credentials->stored );
+		$this->assertSame( 'gb', $this->settings->get()->string( 'default_country' ) );
+		$this->assertCount( 1, $this->catalog->verified );
+	}
+
+	public function test_a_value_added_to_a_field_that_is_not_stored_is_filled_in_not_replaced(): void {
+		$this->caps                = array( 'affibloom_settings' );
+		$this->credentials->stored = new Credentials( self::CREDENTIAL_ID, '', 'tag-20', '3.1' );
+
+		$answer = $this->call( 'validate-amazon-credentials', array_merge( $this->unchanged(), array( 'secret' => self::TYPED_SECRET ) ) );
+
+		$this->assertSame( 'validated', $answer['state'] );
+		// Something is stored, so a change to what is stored still asks.
+		$this->credentials->stored = new Credentials( self::CREDENTIAL_ID, '', 'tag-20', '3.1' );
+		$answer                    = $this->assertRefused( $this->call( 'validate-amazon-credentials', array_merge( $this->unchanged(), array( 'secret' => self::TYPED_SECRET, 'credential_id' => 'made-up-new-id-1' ) ) ), 'affibloom_confirm_required', 400 );
+		$this->assertSame( array( array( 'key' => 'credential_id' ) ), $answer->get_error_data()['would_change'] );
+	}
+
+	public function test_a_non_administrator_is_refused_before_the_confirm_check_is_read(): void {
+		foreach ( array( array( 'affibloom_products' ), array( 'edit_posts' ), array() ) as $caps ) {
+			$this->caps = $caps;
+			$this->assertFalse( $this->permitted( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) ), implode( ',', $caps ) );
+		}
+		$this->assertSame( array(), $this->built );
 	}
 
 	// set-default-tracking-id.
@@ -1592,12 +1736,14 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 
 		// Every way a validate ends, with the typed secret and the stored one both in play.
 		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$this->assertContains( 'Agent admin affibloom/validate-amazon-credentials refused affibloom_confirm_required', $this->log_lines );
+		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) );
 		$this->credentials->stored = $this->stored_before();
 		$answers[] = $this->call( 'validate-amazon-credentials', array( 'partner_tag' => 'tag-20', 'version' => '3.1' ) );
 		$this->catalog->answer = 'reject';
-		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) );
 		$this->catalog->answer = 'unavailable';
-		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) );
 		$this->catalog->answer = 'ok';
 		$this->credentials->stored = new Credentials();
 		$answers[] = $this->call( 'validate-amazon-credentials', array( 'credential_id' => self::TYPED_ID, 'secret' => self::TYPED_SECRET ) );
@@ -1605,7 +1751,7 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 			'start' => self::NOW - 20,
 			'count' => 30,
 		);
-		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$answers[] = $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) );
 		$this->transients = array();
 		// A failure nobody planned for, whose own message holds the secret: the Runner logs such a message, so the ability must not let it out.
 		$this->credentials_repository = new class( $this->credentials ) implements CredentialsRepository {
@@ -1631,7 +1777,7 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 				throw new RuntimeException( 'could not store ' . $credentials->secret );
 			}
 		};
-		$unexpected = $this->call( 'validate-amazon-credentials', $this->typed() );
+		$unexpected = $this->call( 'validate-amazon-credentials', $this->typed( array( 'confirm' => true ) ) );
 		$answers[]  = $unexpected;
 		$this->assertRefused( $unexpected, 'affibloom_failed', 500 );
 		$this->assertContains( 'Agent admin affibloom/validate-amazon-credentials error RuntimeException: RuntimeException', $this->log_lines, 'The log names the class of the error, and only that' );

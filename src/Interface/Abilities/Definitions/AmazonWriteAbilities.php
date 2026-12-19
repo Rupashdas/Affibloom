@@ -22,6 +22,7 @@ use Affibloom\Application\Amazon\GuardedCatalog;
 use Affibloom\Application\Amazon\LookupRefused;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Settings\SettingsService;
+use Affibloom\Domain\Amazon\Credentials;
 use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Domain\Amazon\SearchPage;
 use Affibloom\Interface\Abilities\Ability;
@@ -485,9 +486,9 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/validate-amazon-credentials',
 			__( 'Validate and save Amazon API credentials', 'affibloom' ),
-			__( 'Checks Amazon Creators API credentials by asking Amazon for an access token, exactly as the Validate button of the Product Data API card (Settings, Amazon) does, and saves them: valid credentials are saved and replace the stored ones (the Credential ID, Secret, Partner tag and Version), and the store sent as country is saved as the store of the Default Tracking ID. Send partner_tag (the Associates tracking ID the credentials were made for), version (the credentials\' version, such as 3.1) and, to change the store, country (the store\'s two-letter code; leave it out to keep the saved store). credential_id and secret may be blank or left out: the stored ones are then kept, and checked with the rest. It answers state "validated" and message ("Amazon Creators API credentials verified successfully."). The Credential ID and the Secret are write-only: they are never answered, never put in an error and never written to the agent log or the Amazon log, and no stored one is ever answered either. It asks Amazon for a token, which is not a catalogue request, so it spends none of the day\'s quota, but it counts towards the 30 outside calls a minute a user may make (more is refused with 429 affibloom_rate_limited and retry_after, in seconds). Refusals, as REST answers them, each with data.state, the card\'s state afterwards (not-set-up, saved, validated or refused): a field still empty once the stored values are used is a 422 affibloom_amazon_missing ("Missing required fields: Secret, Partner tag", in the card\'s order: Credential ID, Secret, Version, Partner tag); nothing is asked of Amazon and nothing is changed. Credentials that Amazon refuses are a 401 affibloom_amazon_rejected ("Invalid Amazon Creators API credentials."), and they are not thrown away: as the screen does, the values sent replace the stored ones, marked refused with Amazon\'s reason and the time (get-amazon-status shows them), no longer count as validated, and the store is not saved, so a wrong value sent over working credentials stops the site\'s Amazon features until they are validated again. Amazon unavailable or throttling is a 503 affibloom_amazon_unavailable ("Service temporarily unavailable.") and nothing is changed. A value too long for its key, an unknown key, a country that is not a store or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
+			__( 'Checks Amazon Creators API credentials by asking Amazon for an access token, exactly as the Validate button of the Product Data API card (Settings, Amazon) does, and saves them: valid credentials are saved and replace the stored ones (the Credential ID, Secret, Partner tag and Version), and the store sent as country is saved as the store of the Default Tracking ID. Send partner_tag (the Associates tracking ID the credentials were made for), version (the credentials\' version, such as 3.1) and, to change the store, country (the store\'s two-letter code; leave it out to keep the saved store). credential_id and secret may be blank or left out: the stored ones are then kept, and checked with the rest. It answers state "validated" and message ("Amazon Creators API credentials verified successfully."). When credentials are already stored (any of the Credential ID, Secret, Version or Partner tag), a call that would replace any of them with a different value, or change the store, needs confirm: true, because a wrong value sent over working credentials stops the site\'s Amazon features: ask the user first. Without it the call is refused with 400 affibloom_confirm_required before anything is asked of Amazon, saved or counted towards the rate limit, and the refusal\'s data holds would_change, a list of { key } naming the fields that would change (credential_id, secret, version, partner_tag or country), never a value, stored or sent. The first setup (nothing stored yet) and a re-check of the stored values (every value sent equals the stored one, or is blank or left out for the Credential ID and Secret, or a country that is the saved store) need no confirm. The Credential ID and the Secret are write-only: they are never answered, never put in an error and never written to the agent log or the Amazon log, and no stored one is ever answered either. It asks Amazon for a token, which is not a catalogue request, so it spends none of the day\'s quota, but it counts towards the 30 outside calls a minute a user may make (more is refused with 429 affibloom_rate_limited and retry_after, in seconds). Refusals, as REST answers them, each with data.state, the card\'s state afterwards (not-set-up, saved, validated or refused): a field still empty once the stored values are used is a 422 affibloom_amazon_missing ("Missing required fields: Secret, Partner tag", in the card\'s order: Credential ID, Secret, Version, Partner tag); nothing is asked of Amazon and nothing is changed. Credentials that Amazon refuses are a 401 affibloom_amazon_rejected ("Invalid Amazon Creators API credentials."), and they are not thrown away: as the screen does, the values sent replace the stored ones, marked refused with Amazon\'s reason and the time (get-amazon-status shows them), no longer count as validated, and the store is not saved, so a wrong value sent over working credentials stops the site\'s Amazon features until they are validated again. Amazon unavailable or throttling is a 503 affibloom_amazon_unavailable ("Service temporarily unavailable.") and nothing is changed. A value too long for its key, an unknown key, a country that is not a store or a value of the wrong type is core\'s 400 ability_invalid_input. It needs the settings right.', 'affibloom' ),
 			Category::Amazon,
-			new Annotations( false, false, false, true ),
+			new Annotations( false, true, false, true ),
 			array(
 				'type'                 => 'object',
 				'additionalProperties' => false,
@@ -502,6 +503,7 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 						'enum'        => array_keys( Marketplace::names() ),
 						'description' => __( 'The store\'s lowercase two-letter store code, such as us, saved as the store of the Default Tracking ID when the credentials are valid. Default: the saved store.', 'affibloom' ),
 					),
+					'confirm'       => Schemas::confirm(),
 				),
 			),
 			array(
@@ -538,13 +540,46 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 			},
 			array( 'rest:POST /amazon/validate' ),
 			array(),
-			Confirm::Never,
-			null,
-			'would_remove',
-			null,
-			false,
-			false
+			Confirm::When,
+			fn( array $input ): array => $this->credential_changes( $input ),
+			'would_change'
 		);
+	}
+
+	/**
+	 * The stored credential fields this call would replace with another value, as the refusal's `would_change` lists them:
+	 * `{ key }` only, in the card's order (credential_id, secret, version, partner_tag), then country. Nothing is listed
+	 * when no credential field is stored yet (the first setup), and a sent value counts only when it differs, after the
+	 * cleaning the save uses, from a stored one: a blank Credential ID or Secret keeps the stored one, a field that is
+	 * not stored yet is filled in rather than replaced, and a country that is not a store keeps the saved one. It only
+	 * reads, and never holds a value.
+	 *
+	 * @param array<string, mixed> $input The input of the call.
+	 * @return list<array{key: string}>
+	 */
+	private function credential_changes( array $input ): array {
+		$service = ( $this->credentials )();
+		$stored  = $service->stored();
+		$held    = false;
+		foreach ( Credentials::FIELDS as $field ) {
+			$held = $held || '' !== $stored->{$field};
+		}
+		if ( ! $held ) {
+			return array();
+		}
+		$typed   = AmazonResults::credentials_input( $input );
+		$sent    = Credentials::from_array( $typed['input'] );
+		$changes = array();
+		foreach ( Credentials::FIELDS as $field ) {
+			if ( '' !== $stored->{$field} && '' !== $sent->{$field} && ! hash_equals( $stored->{$field}, $sent->{$field} ) ) {
+				$changes[] = array( 'key' => $field );
+			}
+		}
+		if ( Marketplace::is_country( $typed['country'] ) && $typed['country'] !== $service->default_country() ) {
+			$changes[] = array( 'key' => 'country' );
+		}
+
+		return $changes;
 	}
 
 	/**
