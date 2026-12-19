@@ -940,7 +940,7 @@ Each is fixed where an ability needs the same code; the rest are listed for Rupa
 | C.7 Settings | AG46–AG49 | update-settings, update-display-settings, reset-display-settings, apply-link-default-to-all, add-icon, remove-icon, rebuild-link-index |
 | C.8 System | AG50–AG52 | run-background-task, run-cleanup-task, repair-database, run-upgrade, dismiss-notice |
 | C.9 Migration | AG53–AG55 | import-product, migrate-product-meta, import-amazon-data, import-link-issue, import-clicks, set-original-link, manage-ai-text, put-table |
-| C.10 Proof | AG58 steps 3–5, AG56, AG57 | the Migrator against the new code, the matrix, docs, both connectors, low-permission users |
+| C.10 Proof | AG58 steps 3–5, AG56, AG57 | the Migrator against the new code, the matrix, docs, both connectors, low-permission users, WordPress 7.1.4 |
 
 **Every write task's steps** (a task lists only what differs):
 1. Characterization tests (named) → PASS on today's code.
@@ -1713,6 +1713,15 @@ Rupash then repeats a short real-client run of each with his own Application Pas
   - "Delete it."
 
   Expected: the client or the ability asks for confirmation before the delete.
+- [ ] **Step 5a: WordPress 7.1.4.** The plugin supports WordPress 7.1.4 (`affibloom.php`, `readme.txt`), but every live check so far ran on plugin-dev's 7.2. plugin-dev is **not** downgraded: this step runs on a separate Local site on WordPress 7.1.4 (PHP 8.3 or newer) with Affibloom installed from this checkout and the same sample data (a product, a group, a table, a post with one tied link), which Rupash creates in Local, or approves the Manager creating. Through WP-CLI there (no connector needed), as an administrator:
+  - `wp ability list` shows all 106 `affibloom/*` abilities, and each one's schema and annotations match plugin-dev's (compare the two lists).
+  - A sample runs and answers what it answers on 7.2: at least five reads (`list-products`, `get-product`, `list-groups`, `get-table`, `get-system-status`), five writes (`create-product`, `update-product`, `add-group-member`, `set-table-cell`, `update-settings`) and three deletes (`delete-product`, `delete-table-row`, `run-cleanup-task`).
+  - `confirm` and `dry_run` behave the same: a delete without `confirm` is the 400 `affibloom_confirm_required` with the same data; a `dry_run: true` answers the preview and writes nothing (row counts before and after); a non-boolean `confirm` or `dry_run` is the same 400.
+  - `affibloom/dismiss-notice` with an unknown `notice`, and with none, answers core's 400 `ability_invalid_input` as on 7.2 (not a 403); a known notice the user lacks the right for is refused.
+  - An input-dependent permission (`dismiss-notice`, and one `products_and_edit_post` ability) is checked after core validates the input, as on 7.2; any difference is written down and the descriptions are corrected.
+  - A user without the right is refused on 7.1.4 as on 7.2.
+
+  Any difference from 7.2 is a finding: fixed before release, or the minimum version raised with Rupash's approval. The 7.1.4 site is deleted afterwards only on Rupash's word.
 - [ ] **Step 6: Clean up.**
   - Delete the test users.
   - Delete the sample data: product 116, group 6, table 117, post 118, and anything the run created (`post list --post_type=affibloom_product --post_status=any --format=count` = 0).
