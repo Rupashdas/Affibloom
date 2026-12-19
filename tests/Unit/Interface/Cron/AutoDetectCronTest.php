@@ -115,10 +115,10 @@ final class AutoDetectCronTest extends TestCase {
 			public function record( string $url, DetectedLink $link, int $product_id ): void {
 				$this->inner->record( $url, $link, $product_id );
 			}
-			public function without_product( int $limit ): array {
+			public function without_product( int $limit, array $skip = array(), int $after = 0, int $up_to = 0 ): ?array {
 				$this->test->ask( $limit );
 
-				return $this->inner->without_product( $limit );
+				return $this->inner->without_product( $limit, $skip, $after, $up_to );
 			}
 			public function set_product( int $id, int $product_id ): void {
 				$this->inner->set_product( $id, $product_id );

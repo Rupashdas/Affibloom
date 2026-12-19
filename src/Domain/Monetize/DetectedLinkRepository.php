@@ -29,10 +29,13 @@ interface DetectedLinkRepository {
 	 * Rows still without a published product (R13, D5; Task C2C): never made, or whose product was deleted or is no longer
 	 * published, oldest first.
 	 *
-	 * @param int $limit At most this many.
-	 * @return array<int, string> The link, by row ID.
+	 * @param int       $limit At most this many.
+	 * @param list<int> $skip  Rows to leave out (links that failed lately; item 8).
+	 * @param int       $after Only rows with an ID above this (0: from the first).
+	 * @param int       $up_to Only rows with an ID up to this (0: no upper bound).
+	 * @return array<int, string>|null The link, by row ID; null when the query failed (nothing is known about the rows).
 	 */
-	public function without_product( int $limit ): array;
+	public function without_product( int $limit, array $skip = array(), int $after = 0, int $up_to = 0 ): ?array;
 
 	/**
 	 * Records the product made for a row (C2 AC7).

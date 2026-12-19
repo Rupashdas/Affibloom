@@ -31,9 +31,19 @@ final class InMemoryDetectedLinks implements DetectedLinkRepository {
 		);
 	}
 
-	public function without_product( int $limit ): array {
+	/** @var bool Whether queries fail (the database errored). */
+	public bool $failing = false;
+
+	public function without_product( int $limit, array $skip = array(), int $after = 0, int $up_to = 0 ): ?array {
+		if ( $this->failing ) {
+			return null;
+		}
 		$found = array();
+		ksort( $this->rows );
 		foreach ( $this->rows as $id => $row ) {
+			if ( $id <= $after || ( $up_to > 0 && $id > $up_to ) || in_array( $id, $skip, true ) ) {
+				continue;
+			}
 			if ( 0 === $row['product'] || in_array( $row['product'], $this->gone, true ) ) {
 				$found[ $id ] = $row['url'];
 			}

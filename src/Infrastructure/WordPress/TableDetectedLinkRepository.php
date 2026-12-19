@@ -69,17 +69,24 @@ KEY product_id (product_id)";
 	/**
 	 * Rows still without a published product, oldest first.
 	 *
-	 * @param int $limit At most this many.
-	 * @return array<int, string> The link, by row ID.
+	 * @param int       $limit At most this many.
+	 * @param list<int> $skip Rows to leave out (links that failed lately; item 8).
+	 * @param int       $after Only rows with an ID above this.
+	 * @param int       $up_to Only rows with an ID up to this (0: no upper bound).
+	 * @return array<int, string>|null The link, by row ID; null when the query failed.
 	 */
-	public function without_product( int $limit ): array {
+	public function without_product( int $limit, array $skip = array(), int $after = 0, int $up_to = 0 ): ?array {
 		global $wpdb;
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one background run.
-		$rows  = $wpdb->get_results(
+		// The skipped IDs are cast to integers, so they are safe to write into the query.
+		$skip        = array_values( array_unique( array_map( 'intval', $skip ) ) );
+		$not_skipped = array() === $skip ? '' : ' AND d.id NOT IN (' . implode( ',', $skip ) . ')';
+		$range       = ' AND d.id > ' . max( 0, $after ) . ( $up_to > 0 ? ' AND d.id <= ' . $up_to : '' );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one background run; the only text added is the cast integers above.
+		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT d.id, d.url FROM %i AS d LEFT JOIN %i AS p ON p.ID = d.product_id AND p.post_type = %s AND p.post_status = 'publish'
-				WHERE d.product_id = 0 OR p.ID IS NULL ORDER BY d.id LIMIT %d",
+				WHERE (d.product_id = 0 OR p.ID IS NULL)" . $not_skipped . $range . ' ORDER BY d.id LIMIT %d',
 				$wpdb->prefix . self::TABLE,
 				$wpdb->posts,
 				ProductPostType::NAME,
@@ -87,8 +94,12 @@ KEY product_id (product_id)";
 			),
 			ARRAY_A
 		);
+		// phpcs:enable
+		if ( ! is_array( $rows ) || '' !== (string) $wpdb->last_error ) {
+			return null;
+		}
 		$found = array();
-		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+		foreach ( $rows as $row ) {
 			$found[ (int) $row['id'] ] = (string) $row['url'];
 		}
 

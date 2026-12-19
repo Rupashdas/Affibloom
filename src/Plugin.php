@@ -18,6 +18,7 @@ use Affibloom\Application\Monetize\AmazonImport;
 use Affibloom\Application\Monetize\AmazonImportStatusService;
 use Affibloom\Application\Monetize\AmazonShortLinks;
 use Affibloom\Application\Monetize\AutoDetectRun;
+use Affibloom\Application\Monetize\FailedLinks;
 use Affibloom\Application\Monetize\NetworkDetection;
 use Affibloom\Application\Exports\CsvBuilder;
 use Affibloom\Application\Opportunities\ContentExport;
@@ -156,8 +157,10 @@ use Affibloom\Infrastructure\WordPress\OptionAiTextRepository;
 use Affibloom\Infrastructure\WordPress\OptionFieldRepository;
 use Affibloom\Infrastructure\WordPress\PostMetaFieldUsage;
 use Affibloom\Infrastructure\WordPress\OptionIconRepository;
+use Affibloom\Infrastructure\WordPress\OptionFailureStore;
 use Affibloom\Infrastructure\WordPress\OptionLock;
 use Affibloom\Infrastructure\WordPress\OptionPluginState;
+use Affibloom\Infrastructure\WordPress\OptionRunCursor;
 use Affibloom\Infrastructure\WordPress\OptionSettingsRepository;
 use Affibloom\Infrastructure\WordPress\PluginUpdates;
 use Affibloom\Infrastructure\WordPress\PostMetaPendingAmazonSync;
@@ -1532,7 +1535,7 @@ final class Plugin {
 	 * @param ProductService $products The add path.
 	 */
 	private function affiliate_detector( ProductService $products ): AffiliateDetector {
-		return new AffiliateDetector( $this->networks(), new TableDetectedLinkRepository(), $products );
+		return new AffiliateDetector( $this->networks(), new TableDetectedLinkRepository(), $products, new FailedLinks( new OptionFailureStore() ), new OptionRunCursor() );
 	}
 
 	/**

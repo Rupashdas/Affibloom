@@ -9,6 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Application\Monetize;
 
+use Affibloom\Application\Upgrade\RenewableLock;
 use Affibloom\Application\Upgrade\UpgradeLock;
 use Affibloom\Domain\Settings\SettingsRepository;
 
@@ -52,7 +53,7 @@ final class AutoDetectRun {
 			);
 		}
 		try {
-			$created = $this->detector->create_products( self::BATCH, fn(): bool => $this->on() );
+			$created = $this->detector->create_products( self::BATCH, fn(): bool => $this->keep_lock() && $this->on() );
 		} finally {
 			$this->lock->release();
 		}
@@ -62,6 +63,14 @@ final class AutoDetectRun {
 			'locked'  => false,
 			'off'     => false,
 		);
+	}
+
+	/**
+	 * Renews the lock before the next link, so a long run of slow fetches stays inside it; false when the lock is no longer
+	 * this run's, and the run stops with the rest left for the next one. A lock that cannot be renewed is left as it is.
+	 */
+	private function keep_lock(): bool {
+		return ! $this->lock instanceof RenewableLock || $this->lock->renew();
 	}
 
 	/**
