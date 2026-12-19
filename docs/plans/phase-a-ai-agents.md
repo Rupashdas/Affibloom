@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 106 of 106 built (39 reads, 67 of 67 writes). C.10 approved 2026-12-19. Next: pre-release items 10 and 13's delete retest; the other open items wait for the next version.**
+**Abilities: 106 of 106 built (39 reads, 67 of 67 writes). C.10 approved 2026-12-19. Next: pre-release item 13's delete retest; the other open items wait for the next version.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -791,7 +791,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.8 System | Done | 3 of 3 | 5 of 5 | `c39cc18` (AG50), `3d8a737` (AG50 review fixes), `496968a` (AG51), `eb22cbe` (AG51 review fixes), `5cc70e9` (AG52), AG52 review fixes (hash in the next commit) | 3,811 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.9 Migration | Done | 3 of 3 | 8 of 8 | `9b5a5b8` (credentials confirm, before C.9), `f4cd124` (AG53), `60814b8` (AG54), `5642272` (AG53 review fixes), `60db660` (AG54 review fixes), `ec59f31` (AG55), AG55 review fixes (hash in the next commit) | 3,964 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.10 Proof | Done, approved 2026-12-19 | AG58 steps 3 and 5 (step 4 not run), AG56, AG57 steps 1–6 and 5a (finding: pre-release item 13) | 106 of 106 | `702cd30`, `55833d3` (AG58), `bfdc7ce`, `4a217fc` (AG56), `cbe192b`, `512c4dc`, `721dca9`, `65688b9`, `828c745`, `1419c1e` and this commit (AG57) | 4,008 tests, lint and analyse clean |
-| Pre-release fixes | Items 1, 2, 8 and 13 done (13's delete retest follows); 10 waits for Rupash | 4 of 6 | — | `d7327a5` (item 1), `4d2c2a5` (item 2), `0f908d7` (item 13), `facdcb2` (item 8), `20990a9` (`.distignore`), `8c67840` (AG57 record corrected), this commit (plan) | 4,114 tests, 60 of them skipped, none failing; lint and analyse clean |
+| Pre-release fixes | Items 1, 2, 8 and 13 done (13's delete retest follows); 10 moved to the next version | 4 of 4 | — | `d7327a5` (item 1), `4d2c2a5` (item 2), `0f908d7` (item 13), `facdcb2` (item 8), `20990a9` (`.distignore`), `8c67840` (AG57 record corrected), this commit (plan) | 4,114 tests, 60 of them skipped, none failing; lint and analyse clean |
 
 > **How to run this part:** the Manager–Worker system, batch by batch, as part 2 ran. Each task: `implementer`, then `test-engineer`, then `code-reviewer` and `wp-security-auditor` in parallel, then at most two fix rounds. The Manager re-runs the key command, and the task commit follows. Nothing is pushed. Commits carry Rupash's name only, with no trailer.
 
@@ -1880,14 +1880,6 @@ A detected link whose product creation fails (`InvalidField` or `RuntimeExceptio
 
 Fixed (`facdcb2`), without changing any table: failed links are remembered in `affibloom_auto_detect_failures` (at most 300, oldest dropped, not autoloaded) with a back-off of 1 hour, then 4, 16 and 64 hours, then 7 days; a link in back-off is not fetched. A rotating cursor (`affibloom_auto_detect_cursor`) makes each run start after the last link the previous run reached and wrap round, so every link gets its turn however many old ones fail (400 always-failing links no longer block a newer one). A remembered link is forgotten when it succeeds or its row is proven gone; nothing is forgotten when the query fails. The run renews its lock before each link and stops when the lock is no longer its own. `OptionLock` (shared with the upgrade, imports, job slots, link check and index, and geni.us) now stores `<expiry>|<token>`: a missing lock is taken with one `INSERT IGNORE`, an expired one with a conditional update of the exact stored value, and renew and release act only on the holder's own unexpired lock; the old integer value is still read. Checked against plugin-dev's real database (take, rival take, same-second renew, foreign release, expired take-over, old format). Reviewed twice, security audit passed.
 
-### 10. First activation logs WordPress's own table check as an SQL error
-
-- [ ] Done
-
-On a fresh site the SQL errors log holds "Table … doesn't exist; query: DESCRIBE wp_affibloom_amazon_products" from activation, then "Tables repaired": WordPress's table set-up looks for the table before creating it, and Affibloom logs that as an error. Cosmetic, but it reads as a fault on the System screens. Suggested fix: do not record errors raised while the tables are being created. Found on affibloom-714 (2026-12-19, minor).
-
-On hold (2026-12-19): auto mode stopped the worker because the fix keeps one message out of the SQL error log; waits for Rupash's go-ahead.
-
 ### 13. Agents send `confirm: true` without asking the user
 
 - [ ] Done (code done; the delete retest follows)
@@ -1935,6 +1927,14 @@ Nothing caps products or fields per table either. A table is one post meta row, 
 - [ ] Done
 
 `list-opportunities` offers every `orderby` value for every `kind`, but with `kind: links` sorting by domain, count, post_modified, detection_title or detection_slug is a 400 `affibloom_invalid_input` ("This list cannot be sorted by that column. It sorts by: url, post_title, suggestion."). `rebuild-link-index` accepts `dry_run` with `scope: all` and then answers 400 `affibloom_dry_run_needs_post`. The refusals are clear, but the schemas should say so (in the descriptions, or by narrowing the schema where it can be done without a root `anyOf`/`oneOf`). Found in the WordPress 7.1.4 run (2026-12-19, minor).
+
+### 10. First activation logs WordPress's own table check as an SQL error
+
+- [ ] Done
+
+On a fresh site the SQL errors log holds "Table … doesn't exist; query: DESCRIBE wp_affibloom_amazon_products" from activation, then "Tables repaired": WordPress's table set-up looks for the table before creating it, and Affibloom logs that as an error. Cosmetic, but it reads as a fault on the System screens. Suggested fix: do not record errors raised while the tables are being created. Found on affibloom-714 (2026-12-19, minor).
+
+Moved to the next version on 2026-12-19 (Rupash's decision), after auto mode stopped the worker because the fix keeps one message out of the SQL error log.
 
 ### 11. No cap on stored AI texts
 
