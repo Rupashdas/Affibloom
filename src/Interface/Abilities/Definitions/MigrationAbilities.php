@@ -344,7 +344,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/import-amazon-data',
 			__( 'Import cached Amazon data for an ASIN', 'affibloom' ),
-			__( 'Migration: skips the checks the screens make. Stores the cached Amazon data of one ASIN in one store, as a helper plugin does through Affibloom\'s Extension API, marked source "imported", so the product boxes show it until Affibloom\'s own refresh replaces it. It stores the row as given, with no check that it is complete (no name or image is needed; a refresh fills what is missing), makes no request and spends no quota. Send asin (ten capital letters and digits) and country (two lower-case letters, such as "us"), and any of name, price, currency, base_url, monetized_url, image, out_of_stock, savings_amount, savings_percent, savings_basis, features, is_prime and last_updated ("Y-m-d H:i:s", UTC; left out it is stored empty). It REPLACES the whole stored row for that ASIN and store, including one a real Amazon refresh stored (source "creators"): every field you leave out is stored empty, false or 0 and the source becomes "imported", whatever the row held before, except that an empty price keeps the stored price, an empty image keeps the stored image and is_prime keeps the stored value (no refresh sets it); a refresh later on replaces the row again. It deletes no row and touches no other ASIN or store. The answer says whether a row was replaced and its source, so say that to the user. An asin or country that is not one is a 422 affibloom_invalid_input ("Not an ASIN and store: ..."), and so is a last_updated that is no date; nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not say what is stored now, so look at it first with lookup-amazon-item with cached_only, say to the user what will be replaced, and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Stores the cached Amazon data of one ASIN in one store, as a helper plugin does through Affibloom\'s Extension API, marked source "imported", so the product boxes show it until Affibloom\'s own refresh replaces it. It stores the row as given, with no check that it is complete (no name or image is needed; a refresh fills what is missing), makes no request and spends no quota. Send asin (ten capital letters and digits) and country (two lower-case letters, such as "us"), and any of name, price, currency, base_url, monetized_url, image, out_of_stock, savings_amount, savings_percent, savings_basis, features, is_prime and last_updated ("Y-m-d H:i:s", UTC; left out it is stored empty). It REPLACES the whole stored row for that ASIN and store, including one a real Amazon refresh stored (source "creators"): every field you leave out is stored empty, false or 0 and the source becomes "imported", whatever the row held before, except that an empty price keeps the stored price (the price\'s number, price_amount, is replaced only when a price is sent, and the was-price\'s number, basis_amount, always goes, so the box shows no discount until Affibloom\'s refresh), an empty image keeps the stored image and is_prime keeps the stored value (no refresh sets it); a refresh later on replaces the row again. It deletes no row and touches no other ASIN or store. The answer says whether a row was replaced and its source, so say that to the user. An asin or country that is not one is a 422 affibloom_invalid_input ("Not an ASIN and store: ..."), and so is a last_updated that is no date; nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not say what is stored now, so look at it first with lookup-amazon-item with cached_only, say to the user what will be replaced, and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
 			Category::Amazon,
 			new Annotations( false, true, true, false ),
 			array(
@@ -490,7 +490,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/import-link-issue',
 			__( 'Import a product\'s link-health row', 'affibloom' ),
-			__( 'Migration: skips the checks the screens make. Stores a product\'s link-health row as another plugin had it, as a helper plugin does through Affibloom\'s Extension API, so the Alert column shows it before Affibloom\'s own first check. Send product (a published product), issue (the row\'s code: "200" for a link that never failed, "000" for Amazon out of stock, or an HTTP status such as "404"), checked (when the link was last checked) and, for an issue, since (when it began); both times are "Y-m-d H:i:s" in UTC (not the site\'s time, unlike the product dates). A "200" row is stored as resolved; any other code is stored as an open issue. It checks nothing and makes no request. It REPLACES the product\'s whole stored row, including one Affibloom\'s own link check wrote: the code, the checked address (stored empty), both dates, the resolved flag and the confirmed-failure count are all overwritten, and a failure that was waiting for its second check is forgotten. It writes no other table and does not touch the closed issue bars. It deletes no row. The answer says whether a row was replaced. A product that is not a published product (a trashed or retired product, a page, an id with nothing behind it) is a 422 affibloom_invalid_input ("No product N."), and so is a time that is no time; nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not show the stored row, so read it with get-product first, say to the user what will be replaced, and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Stores a product\'s link-health row as another plugin had it, as a helper plugin does through Affibloom\'s Extension API, so the Alert column shows it before Affibloom\'s own first check. Send product (a published product), issue (the row\'s code: "200" for a link that never failed, "000" for Amazon out of stock, or an HTTP status such as "404"), checked (when the link was last checked) and, for any issue other than "200", since (when it began; without it the call is a 422 "since: required" and nothing is stored, because an open issue with no start date would be counted by the Broken tab but show no Alert); both times are "Y-m-d H:i:s" in UTC (not the site\'s time, unlike the product dates). A "200" row is stored as resolved; any other code is stored as an open issue. It checks nothing and makes no request. It REPLACES the product\'s whole stored row, including one Affibloom\'s own link check wrote: the code, the checked address (stored empty), both dates, the resolved flag, the resolved date (resolved_at, which becomes empty) and the failure waiting for confirmation (failures, which becomes 0) are all overwritten, and a failure that was waiting for its second check is forgotten. It writes no other table and does not touch the closed issue bars. It deletes no row. The answer says whether a row was replaced. A product that is not a published product (a trashed or retired product, a page, an id with nothing behind it) is a 422 affibloom_invalid_input ("No product N."), and so is a time that is no time; nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not show the stored row, so read it with get-product first, say to the user what will be replaced, and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, true, false ),
 			array(
@@ -511,7 +511,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 					'since'   => array(
 						'type'        => 'string',
 						'pattern'     => self::DATE_PATTERN,
-						'description' => __( 'When the issue began, "Y-m-d H:i:s" in UTC. Leave it out for "200".', 'affibloom' ),
+						'description' => __( 'When the issue began, "Y-m-d H:i:s" in UTC. Required for every code but "200" (a 422 "since: required" without it); leave it out for "200".', 'affibloom' ),
 					),
 					'checked' => array(
 						'type'        => 'string',
@@ -544,6 +544,9 @@ final class MigrationAbilities implements AbilityDefinitions {
 				$checked = self::date( $input['checked'] ?? '', 'checked' );
 				if ( ! in_array( $issue, self::issue_codes(), true ) ) {
 					throw self::refusal( 'issue: invalid' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				if ( '200' !== $issue && '' === $since ) {
+					throw self::refusal( 'since: required' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 				}
 				$access = ( $this->issues )();
 				try {
@@ -581,7 +584,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/import-clicks',
 			__( 'Import a product\'s click figure', 'affibloom' ),
-			__( 'Migration: skips the checks the screens make. Gives a product another plugin\'s click total for its last 30 days, as a helper plugin does through Affibloom\'s Extension API: one row dated today, which the Dashboard\'s Clicks columns count for the next 30 days (it stays in the table until the click-retention clean-up removes old rows). Send product (any Affibloom product, in any status) and clicks (a whole number, 0 or more). It REPLACES today\'s imported figure for that product (the row marked "imported", whatever day it is dated), it does not add to it, and 0 removes it; a repeat with the same figure changes nothing more. It never touches the clicks readers made (the other rows of that product) and no other product. The answer is the figure now stored and the one it replaced. An id that is not an Affibloom product (a page, an id with nothing behind it) is a 422 affibloom_invalid_input ("No product N."); nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not show the figure stored now, so say to the user which figure will replace which and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Gives a product another plugin\'s click total for its last 30 days, as a helper plugin does through Affibloom\'s Extension API: one row dated today, which the Dashboard\'s Clicks columns count for the next 30 days (it stays in the table until the click-retention clean-up removes old rows). Send product (any Affibloom product, in any status) and clicks (a whole number, 0 or more). It REPLACES today\'s imported figure for that product (the row marked "imported", whatever day it is dated), it does not add to it, and 0 removes it; a repeat with the same figure on the same day changes nothing more, but the row is dated again today, so a repeat on a later day restarts its 30 days. It never touches the clicks readers made (the other rows of that product) and no other product. The answer is the figure now stored and the one it replaced. An id that is not an Affibloom product (a page, an id with nothing behind it) is a 422 affibloom_invalid_input ("No product N."); nothing is stored then. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is stored: the refusal carries no preview and does not show the figure stored now, so say to the user which figure will replace which and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
 			Category::Reports,
 			new Annotations( false, true, true, false ),
 			array(
@@ -648,7 +651,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/set-original-link',
 			__( 'Give a post\'s link its original URL', 'affibloom' ),
-			__( 'Migration: skips the checks the screens make. Gives a link in a post the URL it had before another plugin rewrote it, as a helper plugin does through Affibloom\'s Extension API, so the link\'s Monetize switch in Opportunities can turn it back to that URL when the page is drawn. Send post (the post the link is in), url (the link as the post\'s content has it now) and original (the link before it was rewritten). It writes one column, the original URL, of the link index\'s rows for that post and that link, and only of a row that has none yet: a row that was given an original before keeps it (so a repeat changes nothing), and it does not switch any link back, change the post or its content, or touch another post. It never creates or deletes a row: a post or link the link index does not hold (not indexed yet, a post that does not exist) is not an error, it answers updated 0. original must be a web link or a path: a link with another scheme (javascript: or data:, for instance) is a 422 affibloom_invalid_input and nothing is written; an empty original answers updated 0. It checks no other right on the post: manage_options (administrator) already allows editing any post, and the index only holds rows of posts that exist. Answers updated, the number of rows given the original. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is written: the refusal carries no preview, so say to the user what will be set and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Gives a link in a post the URL it had before another plugin rewrote it, as a helper plugin does through Affibloom\'s Extension API, so the link\'s Monetize switch in Opportunities can turn it back to that URL when the page is drawn. Send post (the post the link is in), url (the link as the post\'s content has it now) and original (the link before it was rewritten). It writes one column, the original URL, of the link index\'s rows for that post and that link, and only of a row that has none yet: a row that was given an original before keeps it (so a repeat changes nothing), and it does not switch any link back, change the post or its content, or touch another post. It never creates or deletes a row: a post or link the link index does not hold (not indexed yet, a post that does not exist) is not an error, it answers updated 0. original must be a web link (http or https) or a path starting with / (not //): anything else (javascript: or data:, a path with no leading /, a link with a space, tab, line break or other control character) is a 422 affibloom_invalid_input and nothing is written; an empty original answers updated 0. It checks no other right on the post: manage_options (administrator) already allows editing any post, and the index only holds rows of posts that exist. Answers updated, the number of rows given the original. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is written: the refusal carries no preview, so say to the user what will be set and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
 			Category::Content,
 			new Annotations( false, true, true, false ),
 			array(
@@ -671,7 +674,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 						'type'        => 'string',
 						'minLength'   => 1,
 						'maxLength'   => 2000,
-						'description' => __( 'The link before it was rewritten: a web link or a path.', 'affibloom' ),
+						'description' => __( 'The link before it was rewritten: a web link (http or https) or a path starting with /.', 'affibloom' ),
 					),
 					'confirm'  => Schemas::confirm(),
 				),
@@ -689,8 +692,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			),
 			Permissions::admin(),
 			function ( array $input ): array {
-				$original = is_string( $input['original'] ?? null ) ? trim( $input['original'] ) : '';
-				if ( 1 === preg_match( '#^[a-z][a-z0-9+.-]*:#i', $original ) && 1 !== preg_match( '#^https?://#i', $original ) ) {
+				$original = is_string( $input['original'] ?? null ) ? trim( $input['original'], ' ' ) : '';
+				if ( '' !== $original && ! self::is_original_link( $original ) ) {
 					throw self::refusal( 'original: invalid' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 				}
 
@@ -700,6 +703,24 @@ final class MigrationAbilities implements AbilityDefinitions {
 			array(),
 			Confirm::Always
 		);
+	}
+
+	/**
+	 * Whether a link is one an original URL may be: an absolute http(s) link that esc_url_raw leaves as it is, or a path with one leading slash.
+	 *
+	 * Only plain spaces were trimmed before; any control character or space left, even at an end, refuses it.
+	 *
+	 * @param string $original The link, spaces at both ends already removed.
+	 */
+	private static function is_original_link( string $original ): bool {
+		if ( 1 === preg_match( '/[\x00-\x20\x7f]/', $original ) ) {
+			return false;
+		}
+		if ( 1 === preg_match( '#^/(?![/\\\\])#', $original ) ) {
+			return true;
+		}
+
+		return 1 === preg_match( '#^https?://.#i', $original ) && esc_url_raw( $original, array( 'http', 'https' ) ) === $original;
 	}
 
 	/**

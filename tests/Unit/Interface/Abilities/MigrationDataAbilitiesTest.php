@@ -77,6 +77,10 @@ final class MigrationDataAbilitiesTest extends TestCase {
 		Functions\when( 'esc_html' )->returnArg();
 		Functions\when( 'sanitize_text_field' )->alias( 'trim' );
 		Functions\when( 'wp_kses' )->returnArg();
+		// A stand-in for esc_url_raw( $url, array( 'http', 'https' ) ): '' for another scheme, quotes and angle brackets stripped.
+		Functions\when( 'esc_url_raw' )->alias(
+			static fn ( string $url ): string => 1 === preg_match( '#^https?://#i', $url ) ? str_replace( array( '<', '>', '"', "'" ), '', $url ) : ''
+		);
 		Functions\when( 'current_user_can' )->alias( fn ( string $cap ): bool => in_array( $cap, $this->caps, true ) );
 		Functions\when( 'get_current_user_id' )->justReturn( 7 );
 		$this->products     = new InMemoryProductRepository();
@@ -308,10 +312,10 @@ final class MigrationDataAbilitiesTest extends TestCase {
 
 	public function test_the_descriptions_say_what_each_call_can_overwrite(): void {
 		$words = array(
-			'import-amazon-data' => array( 'REPLACES the whole stored row', 'creators', 'source becomes "imported"', 'keeps the stored price', 'is_prime', 'last_updated', 'no check that it is complete', 'lookup-amazon-item' ),
-			'import-link-issue'  => array( 'REPLACES the product\'s whole stored row', 'checked address', 'confirmed-failure count', 'UTC', '"200"', '"000"', 'published', 'No product N.' ),
-			'import-clicks'      => array( 'REPLACES today\'s imported figure', 'does not add', '30 days', 'clicks readers made', '0 removes it', 'No product N.' ),
-			'set-original-link'  => array( 'only of a row that has none yet', 'keeps it', 'never creates or deletes', 'updated 0', 'javascript:', 'manage_options' ),
+			'import-amazon-data' => array( 'REPLACES the whole stored row', 'creators', 'source becomes "imported"', 'keeps the stored price', 'price_amount', 'basis_amount', 'is_prime', 'last_updated', 'no check that it is complete', 'lookup-amazon-item' ),
+			'import-link-issue'  => array( 'REPLACES the product\'s whole stored row', 'checked address', 'resolved_at', 'failure waiting for confirmation', 'since: required', 'UTC', '"200"', '"000"', 'published', 'No product N.' ),
+			'import-clicks'      => array( 'REPLACES today\'s imported figure', 'does not add', '30 days', 'clicks readers made', '0 removes it', 'later day', 'No product N.' ),
+			'set-original-link'  => array( 'only of a row that has none yet', 'keeps it', 'never creates or deletes', 'updated 0', 'javascript:', 'a path starting with /', 'manage_options' ),
 		);
 		foreach ( $words as $name => $list ) {
 			$description = $this->ability( $name )->description;
@@ -367,7 +371,7 @@ final class MigrationDataAbilitiesTest extends TestCase {
 		);
 		$issue   = $this->ability( 'import-link-issue' );
 		$this->assertTrue( self::accepts( $issue, $checked + array( 'issue' => '404', 'since' => '2026-10-01 08:00:00', 'confirm' => true ) ) );
-		$this->assertTrue( self::accepts( $issue, $checked + array( 'issue' => '000' ) ) );
+		$this->assertTrue( self::accepts( $issue, $checked + array( 'issue' => '000', 'since' => '2026-10-01 08:00:00' ) ) );
 		$this->assertTrue( self::accepts( $issue, $checked + array( 'issue' => '200' ) ) );
 		$this->assertContains( '200', $issue->input_schema['properties']['issue']['enum'] );
 		$this->assertContains( '000', $issue->input_schema['properties']['issue']['enum'] );
@@ -700,8 +704,25 @@ final class MigrationDataAbilitiesTest extends TestCase {
 				'issue: invalid',
 			),
 			'no check time'           => array(
-				array( 'issue' => '404' ),
+				array(
+					'issue' => '404',
+					'since' => '2026-10-01 08:00:00',
+				),
 				'issue: invalid',
+			),
+			'a 404 with no since'     => array(
+				array(
+					'issue'   => '404',
+					'checked' => '2026-11-01 09:00:00',
+				),
+				'since: required',
+			),
+			'a 000 with no since'     => array(
+				array(
+					'issue'   => '000',
+					'checked' => '2026-11-01 09:00:00',
+				),
+				'since: required',
 			),
 		);
 	}
@@ -725,7 +746,7 @@ final class MigrationDataAbilitiesTest extends TestCase {
 		$this->products->trash( $trashed );
 
 		foreach ( array( $trashed, 555 ) as $id ) {
-			$answer = $this->assertRefused( $this->call( 'import-link-issue', array( 'product' => $id, 'issue' => '404', 'checked' => '2026-11-01 09:00:00', 'confirm' => true ) ), 'affibloom_invalid_input', 422 );
+			$answer = $this->assertRefused( $this->call( 'import-link-issue', array( 'product' => $id, 'issue' => '404', 'since' => '2026-10-01 08:00:00', 'checked' => '2026-11-01 09:00:00', 'confirm' => true ) ), 'affibloom_invalid_input', 422 );
 			$this->assertSame( "No product $id.", $answer->get_error_message() );
 		}
 		$this->assertNothingWritten();
@@ -818,6 +839,19 @@ final class MigrationDataAbilitiesTest extends TestCase {
 			'data'       => array( 'data:text/html,x' ),
 			'a file'     => array( 'file:///etc/passwd' ),
 			'mixed case' => array( ' JavaScript:alert(1)' ),
+			'a tab in the scheme'        => array( "java\tscript:alert(1)" ),
+			'a newline in the scheme'    => array( "java\nscript:alert(1)" ),
+			'a CR in the scheme'         => array( "java\rscript:alert(1)" ),
+			'a leading control char'     => array( "\x01javascript:alert(1)" ),
+			'a leading tab'              => array( "\thttps://orig.example/a" ),
+			'a trailing newline'         => array( "https://orig.example/a\n" ),
+			'a space inside'             => array( 'https://orig.example/a b' ),
+			'a DEL character'            => array( "https://orig.example/a\x7f" ),
+			'a protocol-relative link'   => array( '//host.example/x' ),
+			'a backslash host'           => array( '/\\host.example/x' ),
+			'a path with no leading /'   => array( 'go/item' ),
+			'a link esc_url_raw changes' => array( 'https://orig.example/<b>' ),
+			'a bare scheme'              => array( 'https:' ),
 		);
 	}
 
@@ -835,10 +869,21 @@ final class MigrationDataAbilitiesTest extends TestCase {
 		$this->locations->replace_host( 7, array( self::place( 1, self::URL, self::URL ) ) );
 		$this->locations->replace_host( 8, array( new LinkLocation( 8, 'https://site.example/q/', 'content', 1, 0, 'product', 'Text', self::URL, LocationKey::md5( self::URL ), original_url: self::URL ) ) );
 
-		$http = $this->call( 'set-original-link', array( 'post' => 7, 'url' => self::URL, 'original' => 'HTTP://orig.example/a', 'confirm' => true ) );
+		$http = $this->call( 'set-original-link', array( 'post' => 7, 'url' => self::URL, 'original' => 'HTTPS://orig.example/a', 'confirm' => true ) );
 		$path = $this->call( 'set-original-link', array( 'post' => 8, 'url' => self::URL, 'original' => '/go/a', 'confirm' => true ) );
 
-		$this->assertSame( array( 'updated' => 1 ), $http );
+		$this->assertSame( array( 'updated' => 1 ), $http, 'An upper-case scheme is a web link' );
 		$this->assertSame( array( 'updated' => 1 ), $path );
+		$this->assertSame( 'HTTPS://orig.example/a', $this->locations->rows[7][0]->original_url );
+		$this->assertSame( '/go/a', $this->locations->rows[8][0]->original_url );
+	}
+
+	public function test_a_plain_https_link_is_accepted_as_an_original(): void {
+		$this->locations->replace_host( 7, array( self::place( 1, self::URL, self::URL ) ) );
+
+		$answer = $this->call( 'set-original-link', array( 'post' => 7, 'url' => self::URL, 'original' => 'https://orig.example/a?x=1&y=2', 'confirm' => true ) );
+
+		$this->assertSame( array( 'updated' => 1 ), $answer );
+		$this->assertSame( 'https://orig.example/a?x=1&y=2', $this->locations->rows[7][0]->original_url );
 	}
 }
