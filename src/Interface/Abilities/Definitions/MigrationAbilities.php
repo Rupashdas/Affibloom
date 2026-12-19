@@ -857,7 +857,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			},
 			array( 'ext:Api::ai_text', 'ext:Api::store_ai_text' ),
 			array(),
-			Confirm::Always
+			Confirm::Always,
+			confirm_reads: static fn( array $input ): bool => in_array( $input['action'] ?? '', array( 'list', 'get' ), true )
 		);
 	}
 

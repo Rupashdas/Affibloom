@@ -313,6 +313,19 @@ final class MigrationTextAndTableAbilitiesTest extends TestCase {
 		$this->assertNothingWritten();
 	}
 
+	public function test_the_refusal_for_list_and_get_does_not_say_they_change_data_and_store_does(): void {
+		foreach ( array( array( 'action' => 'list' ), array( 'action' => 'get', 'prompt' => 'A prompt' ) ) as $read ) {
+			$message = $this->assertRefused( $this->call( 'manage-ai-text', $read ), 'affibloom_confirm_required', 400 )->get_error_message();
+
+			$this->assertStringNotContainsString( 'changes or deletes', $message, $read['action'] . ' only reads' );
+			$this->assertStringContainsString( 'only reads', $message );
+			$this->assertStringContainsString( '"confirm": true', $message );
+		}
+		$message = $this->assertRefused( $this->call( 'manage-ai-text', array( 'action' => 'store', 'prompt' => 'A prompt', 'text' => 'Words' ) ), 'affibloom_confirm_required', 400 )->get_error_message();
+		$this->assertStringContainsString( 'changes or deletes data', $message );
+		$this->assertStringContainsString( 'changes or deletes data', $this->assertRefused( $this->call( 'put-table', $this->full( 'put-table', array() ) ), 'affibloom_confirm_required', 400 )->get_error_message() );
+	}
+
 	// put-table.
 
 	public function test_put_table_makes_a_new_table_and_answers_its_id_and_revision(): void {

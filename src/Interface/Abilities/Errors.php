@@ -49,9 +49,15 @@ final class Errors {
 	 *
 	 * @param array<string, mixed> $data What the agent should show the user: the items that would be removed or changed
 	 *                                   (`would_remove`, `would_change`), or a preview's figures.
+	 * @param bool                 $reads Whether the call only reads (an ability that asks before every call), so the
+	 *                                   message does not say it changes data.
 	 */
-	public static function confirm_required( array $data = array() ): WP_Error {
-		return new WP_Error( 'affibloom_confirm_required', __( 'This action changes or deletes data, so it needs the user\'s agreement. Ask the user, and when they agree repeat the call with "confirm": true.', 'affibloom' ), array_merge( $data, array( 'status' => 400 ) ) );
+	public static function confirm_required( array $data = array(), bool $reads = false ): WP_Error {
+		$message = $reads
+			? __( 'This call only reads, but this ability needs the user\'s agreement before every call. Ask the user, and when they agree repeat the call with "confirm": true.', 'affibloom' )
+			: __( 'This action changes or deletes data, so it needs the user\'s agreement. Ask the user, and when they agree repeat the call with "confirm": true.', 'affibloom' );
+
+		return new WP_Error( 'affibloom_confirm_required', $message, array_merge( $data, array( 'status' => 400 ) ) );
 	}
 
 	/**

@@ -577,6 +577,37 @@ final class RunnerTest extends TestCase {
 		}
 	}
 
+	public function test_a_call_its_ability_marks_as_only_reading_gets_a_refusal_that_says_so(): void {
+		$writes  = 0;
+		$ability = new Ability(
+			'affibloom/keep-things',
+			'Keep things',
+			'Reads or keeps things.',
+			Category::System,
+			new Annotations( false, true, false, false ),
+			array(),
+			array(),
+			static fn(): bool => true,
+			static function () use ( &$writes ): array {
+				++$writes;
+				return array();
+			},
+			confirm: Confirm::Always,
+			confirm_reads: static fn( array $input ): bool => 'list' === ( $input['action'] ?? '' )
+		);
+		$runner = new Runner( AgentLogTest::silent() );
+
+		$read  = $runner->execute( $ability )( array( 'action' => 'list' ) );
+		$write = $runner->execute( $ability )( array( 'action' => 'store' ) );
+
+		$this->assertSame( 'affibloom_confirm_required', $read->get_error_code() );
+		$this->assertSame( array( 'status' => 400 ), $read->get_error_data() );
+		$this->assertStringNotContainsString( 'changes or deletes', $read->get_error_message() );
+		$this->assertStringContainsString( 'only reads', $read->get_error_message() );
+		$this->assertStringContainsString( 'changes or deletes data', $write->get_error_message() );
+		$this->assertSame( 0, $writes );
+	}
+
 	public function test_a_policy_never_ignores_destructive_and_runs(): void {
 		$writes  = 0;
 		$ability = new Ability(

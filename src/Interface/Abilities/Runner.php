@@ -171,7 +171,10 @@ final class Runner {
 		switch ( $ability->confirm ) {
 			case Confirm::Always:
 				// The preview, when there is one, tells the agent the figures to put to the user.
-				return Errors::confirm_required( null === $ability->preview ? array() : ( $ability->preview )( $input ) );
+				return Errors::confirm_required(
+					null === $ability->preview ? array() : ( $ability->preview )( $input ),
+					null !== $ability->confirm_reads && true === ( $ability->confirm_reads )( $input )
+				);
 			case Confirm::When:
 				$items = null === $ability->confirm_check ? array() : ( $ability->confirm_check )( $input );
 

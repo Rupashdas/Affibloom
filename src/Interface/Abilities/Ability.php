@@ -39,6 +39,7 @@ final class Ability {
 	 * @param bool                                                           $spends_quota  Whether it spends Amazon's request quota.
 	 * @param bool                                                           $background    Whether it is background work (a job or a batch): it is refused at the quota reserve and when the job slots are full. Needs `spends_quota`. Interactive spenders are refused at the reserve too (ability calls never use it).
 	 * @param Closure(array<string, mixed>): bool|null                       $spends_quota_when Whether this call, judged from its input alone, may spend quota; null means always. A call it clears is not refused at the reserve (an `update-product` that changes no link). Needs `spends_quota`.
+	 * @param Closure(array<string, mixed>): bool|null                       $confirm_reads Whether this call, judged from its input alone, only reads, so its confirm refusal says so instead of "changes or deletes data"; null means never.
 	 */
 	public function __construct(
 		public readonly string $name,
@@ -59,5 +60,6 @@ final class Ability {
 		public readonly bool $spends_quota = false,
 		public readonly bool $background = false,
 		public readonly ?Closure $spends_quota_when = null,
+		public readonly ?Closure $confirm_reads = null,
 	) {}
 }
