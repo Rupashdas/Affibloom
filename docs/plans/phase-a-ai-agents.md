@@ -1889,6 +1889,30 @@ Nothing caps products or fields per table either. A table is one post meta row, 
 
 A detected link whose product creation fails (`InvalidField` or `RuntimeException` in `AffiliateDetector`) stays in `TableDetectedLinkRepository::without_product`, which orders by id, so the same failing links are tried first on every run: 100 that always fail hold back every newer link, and each run repeats their outbound fetches. A run of 100 slow fetches can also outlast the 5-minute `affibloom_auto_detect_lock`, so a second run can start, and the first run's release then removes the second run's lock. The cron had both before; `create-products-from-detected-links` (AG41) lets an agent start a run on demand. Found by the AG41 security audit and review (2026-12-19, Low). Suggested fix: record failed attempts on the detected row and skip or back off links that failed recently; renew the lock between links, or stop the batch before it expires.
 
+### 9. Schemas that allow inputs the ability then refuses
+
+- [ ] Done
+
+`list-opportunities` offers every `orderby` value for every `kind`, but with `kind: links` sorting by domain, count, post_modified, detection_title or detection_slug is a 400 `affibloom_invalid_input` ("This list cannot be sorted by that column. It sorts by: url, post_title, suggestion."). `rebuild-link-index` accepts `dry_run` with `scope: all` and then answers 400 `affibloom_dry_run_needs_post`. The refusals are clear, but the schemas should say so (in the descriptions, or by narrowing the schema where it can be done without a root `anyOf`/`oneOf`). Found in the WordPress 7.1.4 run (2026-12-19, minor).
+
+### 10. First activation logs WordPress's own table check as an SQL error
+
+- [ ] Done
+
+On a fresh site the SQL errors log holds "Table … doesn't exist; query: DESCRIBE wp_affibloom_amazon_products" from activation, then "Tables repaired": WordPress's table set-up looks for the table before creating it, and Affibloom logs that as an error. Cosmetic, but it reads as a fault on the System screens. Suggested fix: do not record errors raised while the tables are being created. Found on affibloom-714 (2026-12-19, minor).
+
+### 11. No cap on stored AI texts
+
+- [ ] Done
+
+`manage-ai-text` `store` adds a new entry (up to 65,535 characters) for each new prompt and format to the one `affibloom_ai_texts` option, which every store reads and rewrites whole and `list` returns whole. Admin-only, but a loop can grow the option to megabytes. Suggested fix: a maximum number of entries or total size in `AiTextService::store` (the Extension's `store_ai_text` too, after checking what the Lasso Migrator stores). Found by the AG55 audit (2026-12-19, Low).
+
+### 12. `put-table` does not protect a site's own button fields
+
+- [ ] Done
+
+`put-table` refuses a plain-text cell for the built-in Primary and Secondary Button fields (so a button's address is never lost silently), but it cannot see a field's kind, so a field a site created with the Button kind is not protected: a plain-text cell sent for it is stored and the button loses its address. Sending `buttons` works. Suggested fix: give the ability a field-kind closure through `AbilityCatalogFactory` and refuse such cells too. Found in the AG55 fix round (2026-12-19, minor).
+
 ## Cross-check: every write in the design and the audit, and where it lands
 
 | Design row (§5) | Ability | Task |
