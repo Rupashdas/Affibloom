@@ -55,6 +55,10 @@ final class MigrationTextAndTableAbilitiesTest extends TestCase {
 		Functions\when( 'esc_html' )->returnArg();
 		// A stand-in for wp_kses_post: it drops script and style blocks.
 		Functions\when( 'wp_kses_post' )->alias( static fn ( string $text ): string => (string) preg_replace( '#<(script|style)\b.*?</\1>#is', '', $text ) );
+		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
+		// Stand-ins: esc_url_raw keeps only http(s) and root-relative addresses; wp_kses keeps only the span tags.
+		Functions\when( 'esc_url_raw' )->alias( static fn ( string $url, ?array $protocols = null ): string => 1 === preg_match( '#^(https?://|/)#i', $url ) ? $url : '' );
+		Functions\when( 'wp_kses' )->alias( static fn ( string $text ): string => (string) preg_replace( '#<(?!/?span\b)[^>]*>#i', '', $text ) );
 		Functions\when( 'current_user_can' )->alias( fn ( string $cap ): bool => in_array( $cap, $this->caps, true ) );
 		Functions\when( 'get_current_user_id' )->justReturn( 7 );
 		$this->products    = new InMemoryProductRepository();
@@ -90,7 +94,7 @@ final class MigrationTextAndTableAbilitiesTest extends TestCase {
 			function (): TableAccess {
 				$this->built[] = 'tables';
 
-				return new TableAccess( $this->tables, static fn ( int $field ): bool => $field < 1000, $this->products );
+				return new TableAccess( $this->tables, static fn ( int $field ): bool => $field < 1000 || $field >= 99990, $this->products );
 			},
 			function (): AiTextService {
 				$this->built[] = 'ai_texts';
@@ -401,6 +405,131 @@ final class MigrationTextAndTableAbilitiesTest extends TestCase {
 		$this->assertFalse( self::accepts( $ability, array_merge( $input, array( 'products' => array( array( 'id' => 5, 'badge' => str_repeat( 'a', 10001 ) ) ) ) ) ) );
 		$this->assertFalse( self::accepts( $ability, array_merge( $input, array( 'groups' => array( array( 'id' => '', 'fields' => array() ) ) ) ) ), 'A row needs an id' );
 		$this->assertFalse( self::accepts( $ability, array_merge( $input, array( 'products' => array_fill( 0, 501, array( 'id' => 5 ) ) ) ) ), 'At most 500 products' );
+	}
+
+	// put-table: button cells and badges.
+
+	/**
+	 * A table as get-table answers it, with only the documented renames and drops, plus its `buttons` map.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function round_trip( int $product ): array {
+		$answer = array(
+			'id'              => 0,
+			'title'           => 'Shoes',
+			'style'           => 'row',
+			'theme'           => 'Geek',
+			'show_headers'    => false,
+			'show_field_name' => true,
+			'revision'        => 3,
+			'products'        => array(
+				array(
+					'id'           => $product,
+					'name'         => 'Shoe',
+					'badge'        => 'Best',
+					'amazon_price' => '$10',
+				),
+			),
+			'rows'            => array(
+				array(
+					'id'     => 'g_a',
+					'fields' => array(
+						array( 'id' => 5, 'name' => 'Weight', 'kind' => 'text' ),
+						array( 'id' => 99992, 'name' => 'Primary Button', 'kind' => 'button' ),
+						array( 'id' => 99993, 'name' => 'Secondary Button', 'kind' => 'button' ),
+					),
+				),
+			),
+			'values'          => array( $product => array( 5 => 'Light', 99992 => 'Get it', 99993 => 'Review' ) ),
+			'buttons'         => array(
+				$product => array(
+					99992 => array( 'button_text' => 'Get it', 'url' => 'https://a.example/go' ),
+					99993 => array( 'button_text' => 'Review', 'url' => 'https://a.example/review' ),
+				),
+			),
+		);
+
+		return array(
+			'id'              => 0,
+			'name'            => $answer['title'],
+			'style'           => $answer['style'],
+			'theme'           => $answer['theme'],
+			'show_headers'    => $answer['show_headers'],
+			'show_field_name' => $answer['show_field_name'],
+			'products'        => array( array( 'id' => $product, 'badge' => 'Best' ) ),
+			'groups'          => array( array( 'id' => 'g_a', 'fields' => array( 5, 99992, 99993 ) ) ),
+			'values'          => $answer['values'],
+			'buttons'         => $answer['buttons'],
+			'confirm'         => true,
+		);
+	}
+
+	public function test_put_table_keeps_the_button_cells_of_what_get_table_answers(): void {
+		$product = $this->product();
+		$input   = $this->round_trip( $product );
+
+		// The test's schema checker does not read patternProperties, so the maps are checked as keys and by shape.
+		$this->assertTrue( self::accepts( $this->ability( 'put-table' ), array_merge( $input, array( 'values' => array(), 'buttons' => array() ) ) ), 'buttons is a key of the input' );
+		$this->assertNotContains( 'buttons', $this->ability( 'put-table' )->input_schema['required'], 'buttons is optional' );
+		$button = $this->ability( 'put-table' )->input_schema['properties']['buttons']['patternProperties']['^[1-9][0-9]*$']['patternProperties']['^[1-9][0-9]*$'];
+		$this->assertSame( array( 'button_text', 'url' ), $button['required'] );
+		$id     = $this->call( 'put-table', $input )['id'];
+		$values = $this->tables->get( $id )->values[ $product ];
+
+		$this->assertSame( 'Light', $values[5] );
+		$this->assertSame( array( 'button_text' => 'Get it', 'url' => 'https://a.example/go' ), json_decode( $values[99992], true ) );
+		$this->assertSame( array( 'button_text' => 'Review', 'url' => 'https://a.example/review' ), json_decode( $values[99993], true ) );
+		$this->assertStringStartsWith( '{"button_text":"Get it","url":', $values[99992], 'The screen\'s key order' );
+	}
+
+	public function test_put_table_cleans_a_button_cells_text_and_address_and_a_products_badge(): void {
+		$product                                           = $this->product();
+		$input                                             = $this->round_trip( $product );
+		$input['buttons'][ $product ][99992]['button_text'] = 'Get <script>alert(1)</script>it';
+		$input['buttons'][ $product ][99993]['url']         = 'javascript:alert(1)';
+		$input['products'][0]['badge']                      = '<span class="medal"></span> Best<img src=x onerror=alert(1)>';
+		$id     = $this->call( 'put-table', $input )['id'];
+		$table  = $this->tables->get( $id );
+		$values = $table->values[ $product ];
+
+		$this->assertSame( 'Get it', json_decode( $values[99992], true )['button_text'] );
+		$this->assertSame( '', json_decode( $values[99993], true )['url'] );
+		$this->assertSame( '<span class="medal"></span> Best', $table->products[0]->badge );
+	}
+
+	public function test_put_table_cleans_valid_button_json_sent_in_values_too(): void {
+		$product                          = $this->product();
+		$input                            = $this->round_trip( $product );
+		$input['buttons']                 = array();
+		$input['values'][ $product ][99992] = '{"button_text":"Go<script>x</script>","url":"https://a.example/go"}';
+		$input['values'][ $product ][99993] = '{"button_text":"Review","url":"https://a.example/r"}';
+		$id                               = $this->call( 'put-table', $input )['id'];
+		$values                           = $this->tables->get( $id )->values[ $product ];
+
+		$this->assertSame( array( 'button_text' => 'Go', 'url' => 'https://a.example/go' ), json_decode( $values[99992], true ) );
+		$this->assertSame( array( 'button_text' => 'Review', 'url' => 'https://a.example/r' ), json_decode( $values[99993], true ) );
+	}
+
+	public function test_put_table_refuses_text_in_a_button_field_that_has_no_buttons_entry_and_writes_nothing(): void {
+		$product          = $this->product();
+		$input            = $this->round_trip( $product );
+		$input['buttons'] = array();
+
+		$answer = $this->assertRefused( $this->call( 'put-table', $input ), 'affibloom_invalid_input', 422 );
+
+		$this->assertSame( "values: button_cell ($product, 99992)", $answer->get_error_message() );
+		$this->assertSame( array(), $this->tables->stored );
+	}
+
+	public function test_put_table_description_names_the_changes_from_get_tables_answer(): void {
+		$description = $this->ability( 'put-table' )->description;
+
+		foreach ( array( 'title', 'name', 'rows', 'groups', 'revision', 'amazon_price', 'buttons' ) as $word ) {
+			$this->assertStringContainsString( $word, $description );
+		}
+		$this->assertStringNotContainsString( 'send what get-table gives', $description );
+		$this->assertStringNotContainsString( 'so send what get-table or set-table-cell gives', $description );
 	}
 
 	// manage-ai-text.

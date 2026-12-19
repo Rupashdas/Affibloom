@@ -858,6 +858,11 @@ final class MigrationDataAbilitiesTest extends TestCase {
 			'a path with no leading /'   => array( 'go/item' ),
 			'a link esc_url_raw changes' => array( 'https://orig.example/<b>' ),
 			'a bare scheme'              => array( 'https:' ),
+			'a path with a double quote' => array( '/go/"onmouseover=x' ),
+			'a path with a single quote' => array( "/go/'x" ),
+			'a path with a less-than'    => array( '/go/<b' ),
+			'a path with a greater-than' => array( '/go/b>' ),
+			'a path with a backtick'     => array( '/go/`x' ),
 		);
 	}
 

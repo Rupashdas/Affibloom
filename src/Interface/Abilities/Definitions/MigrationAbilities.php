@@ -11,7 +11,10 @@ namespace Affibloom\Interface\Abilities\Definitions;
 
 use Affibloom\Application\Display\AiTextService;
 use Affibloom\Application\Tables\TableCellInput;
+use Affibloom\Application\Tables\TableValues;
 use Affibloom\Domain\Display\AiText;
+use Affibloom\Domain\Fields\FieldLibrary;
+use Affibloom\Domain\Fields\FieldType;
 use Affibloom\Domain\Opportunity\BaseDomain;
 use Affibloom\Domain\Table\TableStyle;
 use Affibloom\Domain\Table\TableTheme;
@@ -295,9 +298,10 @@ final class MigrationAbilities implements AbilityDefinitions {
 				if ( null !== $retire && null === ( $this->products )()->get( $id ) ) {
 					throw self::refusal( 'retire_to: product_not_published' );
 				}
-				// A published product's save lets WordPress change a slug (a reserved one such as "feed", or one a draft or another post type holds); the adapter would only notice after it saved, so ask first.
-				if ( is_string( $input['slug'] ?? null ) && null !== $address && ! $address['retired'] ) {
-					$wanted = sanitize_title( $input['slug'] );
+				// A published product's save lets WordPress change a slug (a reserved one such as "feed", or one a draft or another post type holds); the adapter would only notice after it saved, so ask first. set_address saves the stored slug too when only old_slugs or cloak is sent.
+				$address_keys = array() !== array_intersect_key( $input, array_flip( array( 'slug', 'old_slugs', 'cloak' ) ) );
+				if ( $address_keys && null !== $address && ! $address['retired'] ) {
+					$wanted = sanitize_title( is_string( $input['slug'] ?? null ) ? $input['slug'] : $address['slug'] );
 					$unique = '' === $wanted ? $wanted : wp_unique_post_slug( $wanted, $id, 'publish', ProductPostType::NAME, 0 );
 					if ( $unique !== $wanted ) {
 						throw self::refusal( "slug: taken ($wanted, saved as $unique)" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
@@ -878,7 +882,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/put-table',
 			__( 'Replace a whole table, or make one', 'affibloom' ),
-			__( 'Migration: skips the checks the screens make. Stores a whole comparison table in one call, as a helper plugin does through Affibloom\'s Extension API: a new table when id is 0, else in place of the table with that id, which keeps its id, its post and every shortcode or block that shows it. It replaces the whole table, whole list by whole list, with no revision check: the table is overwritten by what you send, whatever its revision is now. Everything the table has is replaced: its name, style, theme and both header switches, its products (a product you leave out is taken out, with its badge), its rows and the fields in them (a row or field you leave out is removed), and every cell (a product\'s value for a field you leave out is deleted, and so is the cell of a product that is no longer in the table). That is why every part is required: send what get-table gives, in this shape ({ id, name, style, theme, show_headers, show_field_name, products: [{ id, badge }], groups: [{ id, fields }], values: { product: { field: value } } }); a part sent empty empties the table. A table that someone has open in the builder at the same time is overwritten without warning, and their next save is refused as changed in another window (409 affibloom_table_changed) and loses what they did; a table you replaced after reading it loses whatever was changed in between. Each call raises the revision by one (a new table starts at 0, the builder starts at 1). Cells are kept as you send them, not cleaned as the builder cleans them (the page cleans them when it draws the table), so send what get-table or set-table-cell gives. It checks only what the Extension API checks: the name may not be blank (422 affibloom_invalid_input, "name: table_title_blank"), every product must exist, in any status ("products: product_invalid (N)"), every field in a row must exist ("groups: field_invalid (N)"), and the table to replace must exist ("No table N."); nothing is written then. It does not check that a product is in the table for its cells, that a row or product is listed once, or that a field is in one row only. Limits of this ability: 500 products, 100 rows, 500 fields a row, 10,000 characters for a name, badge or cell. Use create-table, update-table and the other table abilities for the screens\' own rules and revision check. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is written: the refusal carries no preview and does not show the table that would be replaced, so read it with get-table, say to the user which table will be replaced by what, and send confirm: true only after they agreed. There is no dry run. Answers id and the new revision.', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Stores a whole comparison table in one call, as a helper plugin does through Affibloom\'s Extension API: a new table when id is 0, else in place of the table with that id, which keeps its id, its post and every shortcode or block that shows it. It replaces the whole table, whole list by whole list, with no revision check: the table is overwritten by what you send, whatever its revision is now. Everything the table has is replaced: its name, style, theme and both header switches, its products (a product you leave out is taken out, with its badge), its rows and the fields in them (a row or field you leave out is removed), and every cell (a product\'s value for a field you leave out is deleted, and so is the cell of a product that is no longer in the table). That is why every part is required, in this shape: { id, name, style, theme, show_headers, show_field_name, products: [{ id, badge }], groups: [{ id, fields }], values: { product: { field: value } }, buttons: { product: { field: { button_text, url } } } }. get-table\'s answer does not go back unchanged; change it like this: its title is name; its rows are groups, each with fields as the field ids only (not { id, name, kind }); drop revision (put-table has no revision check); in products keep id and badge only (drop name and amazon_price); send values as given, and buttons as given: a button cell is its text in values and its text and address in buttons, and put-table stores the two as the cell\'s JSON. A part sent empty empties the table. A table that someone has open in the builder at the same time is overwritten without warning, and their next save is refused as changed in another window (409 affibloom_table_changed) and loses what they did; a table you replaced after reading it loses whatever was changed in between. Each call raises the revision by one (a new table starts at 0, the builder starts at 1). Cells are kept as you send them, not cleaned as the builder cleans them (the page cleans them when it draws the table), with these exceptions: each product\'s badge is cleaned as the builder cleans it (icon spans only), and each button cell is cleaned (its text as the builder cleans it, its address as an http or https address, else empty) and stored as JSON. A cell of a button field (the Primary and Secondary Button fields) that is neither listed in buttons nor valid button JSON ({"button_text", "url"}) is refused as "values: button_cell (product, field)" (422) and nothing is written, so a button is never lost silently. It also checks what the Extension API checks: the name may not be blank (422 affibloom_invalid_input, "name: table_title_blank"), every product must exist, in any status ("products: product_invalid (N)"), every field in a row must exist ("groups: field_invalid (N)"), and the table to replace must exist ("No table N."); nothing is written then. It does not check that a product is in the table for its cells, that a row or product is listed once, or that a field is in one row only. Limits of this ability: 500 products, 100 rows, 500 fields a row, 10,000 characters for a name, badge or cell. Use create-table, update-table and the other table abilities for the screens\' own rules and revision check. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing is written: the refusal carries no preview and does not show the table that would be replaced, so read it with get-table, say to the user which table will be replaced by what, and send confirm: true only after they agreed. There is no dry run. Answers id and the new revision.', 'affibloom' ),
 			Category::Tables,
 			new Annotations( false, true, false, false ),
 			array(
@@ -967,6 +971,36 @@ final class MigrationAbilities implements AbilityDefinitions {
 						'patternProperties'    => array( '^[1-9][0-9]*$' => $cells ),
 						'description'          => __( 'Every cell: the product id → the field id → the value. Send {} for none.', 'affibloom' ),
 					),
+					'buttons'         => array(
+						'type'                 => 'object',
+						'additionalProperties' => false,
+						'maxProperties'        => 500,
+						'patternProperties'    => array(
+							'^[1-9][0-9]*$' => array(
+								'type'                 => 'object',
+								'additionalProperties' => false,
+								'maxProperties'        => 2000,
+								'patternProperties'    => array(
+									'^[1-9][0-9]*$' => array(
+										'type'       => 'object',
+										'additionalProperties' => false,
+										'properties' => array(
+											'button_text' => array(
+												'type' => 'string',
+												'maxLength' => TableCellInput::BUTTON_TEXT_MAX,
+											),
+											'url'         => array(
+												'type' => 'string',
+												'maxLength' => TableCellInput::BUTTON_URL_MAX,
+											),
+										),
+										'required'   => array( 'button_text', 'url' ),
+									),
+								),
+							),
+						),
+						'description'          => __( 'Optional. The button cells, as get-table answers them: the product id → the field id → { button_text, url }. Each is stored as the cell\'s JSON in place of that cell\'s value.', 'affibloom' ),
+					),
 					'confirm'         => Schemas::confirm(),
 				),
 				'required'             => array( 'id', 'name', 'style', 'theme', 'show_headers', 'show_field_name', 'products', 'groups', 'values' ),
@@ -988,8 +1022,9 @@ final class MigrationAbilities implements AbilityDefinitions {
 			Permissions::admin(),
 			function ( array $input ): array {
 				$access = ( $this->tables )();
+				$data   = self::table_data( array_diff_key( $input, array_flip( array( 'id', 'confirm', 'buttons' ) ) ), is_array( $input['buttons'] ?? null ) ? $input['buttons'] : array() );
 				try {
-					$id = $access->put( (int) ( $input['id'] ?? 0 ), array_diff_key( $input, array_flip( array( 'id', 'confirm' ) ) ) );
+					$id = $access->put( (int) ( $input['id'] ?? 0 ), $data );
 				} catch ( InvalidArgumentException $refused ) {
 					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
 				}
@@ -1006,6 +1041,75 @@ final class MigrationAbilities implements AbilityDefinitions {
 	}
 
 	/**
+	 * The table as the Extension adapter takes it: each badge and button cell cleaned as the screen's save cleans it, the listed
+	 * buttons stored as their JSON.
+	 *
+	 * @param array<string, mixed> $data    The table, without buttons.
+	 * @param array<mixed>         $buttons The button cells: product → field → { button_text, url }.
+	 * @return array<string, mixed>
+	 * @throws AbilityFailure `values: button_cell (product, field)` for a button field's cell that is neither listed nor button JSON.
+	 */
+	private static function table_data( array $data, array $buttons ): array {
+		$products = array();
+		foreach ( is_array( $data['products'] ?? null ) ? $data['products'] : array() as $row ) {
+			if ( is_array( $row ) && array_key_exists( 'badge', $row ) ) {
+				$row['badge'] = TableCellInput::badge( $row['badge'] );
+			}
+			$products[] = $row;
+		}
+		$data['products'] = $products;
+
+		$values = array();
+		foreach ( is_array( $data['values'] ?? null ) ? $data['values'] : array() as $product => $cells ) {
+			foreach ( (array) $cells as $field => $value ) {
+				$values[ (int) $product ][ (int) $field ] = $value;
+			}
+		}
+		$listed = array();
+		foreach ( $buttons as $product => $cells ) {
+			foreach ( (array) $cells as $field => $button ) {
+				$button                                   = (array) $button;
+				$values[ (int) $product ][ (int) $field ] = self::button_json( $button['button_text'] ?? null, $button['url'] ?? null );
+				$listed[ (int) $product ][ (int) $field ] = true;
+			}
+		}
+		$button_fields = array();
+		foreach ( FieldLibrary::built_in() as $field ) {
+			if ( FieldType::Button === $field->type ) {
+				$button_fields[] = $field->id;
+			}
+		}
+		foreach ( $values as $product => $cells ) {
+			foreach ( $cells as $field => $value ) {
+				if ( isset( $listed[ $product ][ $field ] ) || ! in_array( $field, $button_fields, true ) ) {
+					continue;
+				}
+				$stored = json_decode( is_string( $value ) ? $value : '', true );
+				if ( ! is_array( $stored ) || ! is_string( $stored['button_text'] ?? null ) ) {
+					throw self::refusal( "values: button_cell ($product, $field)" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				}
+				$values[ $product ][ $field ] = self::button_json( $stored['button_text'], $stored['url'] ?? null );
+			}
+		}
+		$data['values'] = $values;
+
+		return $data;
+	}
+
+	/**
+	 * A button cell as the screen stores it: {"button_text", "url"} JSON, the text cleaned as a post is and the address an
+	 * http(s) address (else empty).
+	 *
+	 * @param mixed $text    The text.
+	 * @param mixed $address The address.
+	 */
+	private static function button_json( mixed $text, mixed $address ): string {
+		$button = TableCellInput::button_of( $text, $address );
+
+		return TableValues::button( trim( $button['text'] ), esc_url_raw( $button['url'], array( 'http', 'https' ) ) );
+	}
+
+	/**
 	 * Whether a link is one an original URL may be: an absolute http(s) link that esc_url_raw leaves as it is, or a path with one leading slash.
 	 *
 	 * Only plain spaces were trimmed before; any control character or space left, even at an end, refuses it.
@@ -1013,7 +1117,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 	 * @param string $original The link, spaces at both ends already removed.
 	 */
 	private static function is_original_link( string $original ): bool {
-		if ( 1 === preg_match( '/[\x00-\x20\x7f]/', $original ) ) {
+		if ( 1 === preg_match( '/[\x00-\x20\x7f"\'<>`]/', $original ) ) {
 			return false;
 		}
 		if ( 1 === preg_match( '#^/(?![/\\\\])#', $original ) ) {

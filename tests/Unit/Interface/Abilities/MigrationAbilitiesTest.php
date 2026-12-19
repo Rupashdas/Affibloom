@@ -482,6 +482,26 @@ final class MigrationAbilitiesTest extends TestCase {
 		$this->assertNotNull( $this->products->get( $id ), 'Not retired' );
 	}
 
+	public function test_a_cloak_only_call_on_a_stored_slug_wordpress_would_change_is_refused_before_anything_is_written(): void {
+		$id = $this->product();
+		$this->access()->set_address( $id, 'feed', array(), true );
+		$asked = array();
+		Functions\when( 'wp_unique_post_slug' )->alias(
+			static function ( string $slug, int $post_id, string $status, string $type, int $parent ) use ( &$asked ): string {
+				$asked[] = array( $slug, $post_id, $status, $type, $parent );
+
+				return 'feed' === $slug ? 'feed-2' : $slug;
+			}
+		);
+
+		foreach ( array( array( 'cloak' => false ), array( 'old_slugs' => array( 'a-b' ) ) ) as $change ) {
+			$answer = $this->assertRefused( $this->call( 'migrate-product-meta', array( 'id' => $id, 'confirm' => true ) + $change ), 'affibloom_invalid_input', 422 );
+			$this->assertSame( 'slug: taken (feed, saved as feed-2)', $answer->get_error_message() );
+		}
+		$this->assertSame( array( 'feed', $id, 'publish', 'affibloom_product', 0 ), $asked[0] );
+		$this->assertSame( array( 'slug' => 'feed', 'old_slugs' => array(), 'cloak' => true, 'retired' => false ), $this->access()->address( $id ), 'The address is untouched' );
+	}
+
 	public function test_a_retire_to_on_a_retired_or_trashed_product_is_a_422_and_writes_nothing(): void {
 		$target  = $this->product( 'Target', 'https://t.example/' );
 		$retired = $this->product( 'Old', 'https://b.example/' );
