@@ -15,6 +15,7 @@ use Affibloom\Application\Products\ProductLookup;
 use Affibloom\Application\Products\ProductService;
 use Affibloom\Application\Products\ValidationFailed;
 use Affibloom\Domain\Opportunity\BaseDomain;
+use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Interface\Rest\ProductResource;
 use Closure;
@@ -239,28 +240,65 @@ final class ProductAccess {
 	}
 
 	/**
-	 * Retires a product, pointing at the product it was merged into (0 for none).
+	 * Retires a product, pointing at the product it was merged into (0 for none). A pointer must be an Affibloom product
+	 * of any status and not the product itself (Task AG53); it was written as given before.
 	 *
 	 * @param int $id The product.
-	 * @param int $to The product it points at.
-	 * @throws InvalidArgumentException When there is no such product.
+	 * @param int $to The product it points at; 0 for none.
+	 * @throws InvalidArgumentException When there is no such product, or the pointer is the product itself or no product.
 	 */
 	public function retire( int $id, int $to ): void {
+		$this->products->retire( $this->retirable( $id, $to ), $to );
+	}
+
+	/**
+	 * What retire() would refuse, with nothing written: the product must be a published one, and the pointer 0, or
+	 * another Affibloom product of any status (Task AG53). The migration ability asks it before it writes anything else.
+	 *
+	 * @param int $id The product.
+	 * @param int $to The product it points at; 0 for none.
+	 * @throws InvalidArgumentException When there is no such published product, or the pointer is the product itself or no product.
+	 */
+	public function check_retire( int $id, int $to ): void {
+		$this->retirable( $id, $to );
+	}
+
+	/**
+	 * The published product to retire, once its pointer is accepted.
+	 *
+	 * @param int $id The product.
+	 * @param int $to The product it points at; 0 for none.
+	 * @throws InvalidArgumentException When there is no such published product, or the pointer is the product itself or no product.
+	 */
+	private function retirable( int $id, int $to ): Product {
 		$product = $this->products->get( $id );
 		if ( null === $product ) {
 			throw new InvalidArgumentException( esc_html( "No product $id." ) );
 		}
-		$this->products->retire( $product, $to );
+		if ( 0 !== $to && $to === $id ) {
+			throw new InvalidArgumentException( 'to: same_product' );
+		}
+		if ( 0 !== $to && ! $this->products->is_product( $to ) ) {
+			throw new InvalidArgumentException( 'to: not_a_product' );
+		}
+
+		return $product;
 	}
 
 	/**
-	 * Writes a product's created and changed dates, as given (after a status change, which stamps "now").
+	 * Writes a product's created and changed dates, as given (after a status change, which stamps "now"). The product may
+	 * be in any status but auto-draft (trashed and retired ones are dated too); a post that is no product is refused
+	 * (Task AG53): the row of any ID was written before.
 	 *
 	 * @param int    $id       The product.
 	 * @param string $created  "Y-m-d H:i:s" in the site's time.
 	 * @param string $modified As $created.
+	 * @throws InvalidArgumentException When it is not an Affibloom product.
 	 */
 	public function date( int $id, string $created, string $modified ): void {
+		if ( ! $this->products->is_product( $id ) ) {
+			throw new InvalidArgumentException( esc_html( "No product $id." ) );
+		}
 		( $this->dates )( $id, $created, $modified );
 	}
 

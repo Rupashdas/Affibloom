@@ -30,13 +30,8 @@ return array(
 		// carries the click_retention and log_prune clean-ups (run-cleanup-task covers it too; a covers key must be a key of the
 		// inventory, so the plan's `cron:affibloom_daily#click_retention` and `#log_prune` notes are this comment).
 
-		// Design 6.5: Extension API. `sitestripe_notice_dismissed` (the state) is get-system-status's since AG50; dismiss-notice covers `dismiss_sitestripe_notice`, `dismiss_bulk_sync` and `finish_tour` (AG52).
+		// Design 6.5: Extension API. `import_product` is import-product's and `set_product_domain`, `retire_product`, `date_product` and `set_product_address` are migrate-product-meta's since AG53. `sitestripe_notice_dismissed` (the state) is get-system-status's since AG50; dismiss-notice covers `dismiss_sitestripe_notice`, `dismiss_bulk_sync` and `finish_tour` (AG52).
 		'ext:Api::import_amazon_product'                  => 'affibloom/import-amazon-data',
-		'ext:Api::import_product'                         => 'affibloom/import-product',
-		'ext:Api::set_product_domain'                     => 'affibloom/migrate-product-meta',
-		'ext:Api::retire_product'                         => 'affibloom/migrate-product-meta',
-		'ext:Api::date_product'                           => 'affibloom/migrate-product-meta',
-		'ext:Api::set_product_address'                    => 'affibloom/migrate-product-meta',
 		'ext:Api::import_clicks'                          => 'affibloom/import-clicks',
 		'ext:Api::import_link_issue'                      => 'affibloom/import-link-issue',
 		'ext:Api::put_table'                              => 'affibloom/put-table',

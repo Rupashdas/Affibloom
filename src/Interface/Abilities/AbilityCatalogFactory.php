@@ -20,6 +20,7 @@ use Affibloom\Interface\Abilities\Definitions\GuideAbilities;
 use Affibloom\Interface\Abilities\Definitions\IconAbilities;
 use Affibloom\Interface\Abilities\Definitions\LinkAbilities;
 use Affibloom\Interface\Abilities\Definitions\LinkHealthAbilities;
+use Affibloom\Interface\Abilities\Definitions\MigrationAbilities;
 use Affibloom\Interface\Abilities\Definitions\NoticeAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductAbilities;
 use Affibloom\Interface\Abilities\Definitions\ProductDataAbilities;
@@ -109,6 +110,8 @@ final class AbilityCatalogFactory {
 	 * @param Closure $tour_state         Closure(): TourState.
 	 * @param Closure $setup_state        Closure(): SetupState.
 	 * @param Closure $guide_path        Closure(): string, the path of the guide file.
+	 * @param Closure $product_access     Closure(): ProductAccess, the Extension adapter for products.
+	 * @param Closure $product_repository Closure(): ProductRepository.
 	 */
 	public function __construct(
 		private readonly Closure $system_status,
@@ -176,6 +179,8 @@ final class AbilityCatalogFactory {
 		private readonly Closure $tour_state,
 		private readonly Closure $setup_state,
 		private readonly Closure $guide_path,
+		private readonly Closure $product_access,
+		private readonly Closure $product_repository,
 	) {}
 
 	/**
@@ -206,6 +211,7 @@ final class AbilityCatalogFactory {
 				new IconAbilities( $this->icon_service ),
 				new SystemWriteAbilities( $this->run_now, $this->amazon_quota, $this->link_checks, $this->table_setup, $this->upgrader ),
 				new NoticeAbilities( $this->bulk_sync, $this->amazon_import, $this->sitestripe_notice, $this->intro_boxes, $this->tour_state, $this->setup_state ),
+				new MigrationAbilities( $this->product_access, $this->product_repository ),
 				new GuideAbilities( $this->guide_path ),
 			)
 		);

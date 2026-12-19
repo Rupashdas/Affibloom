@@ -31,9 +31,9 @@ plugin's header, so WordPress will not activate the helper without Affibloom.
 | `import_product( array $fields, string $created = '', string $modified = '' ): int` | 26A | A new published product copied from a record: the fields as `check_product()` takes them, stored with Save Changes' rules but as given (no request, no other product reused, no tracking-ID rule, nothing fetched from Amazon); an Amazon link makes an Amazon product. Throws `InvalidArgumentException` naming the refused fields. |
 | `product_fields( int $id ): ?array` | 26A | A product's fields in the same shape, or null. |
 | `update_product( int $id, array $fields ): void` | 26B | Changes a published product's fields, as Save Changes does. |
-| `retire_product( int $id, int $to ): void` | 26A | Retires a product pointing at the product that took its place (0 for none). |
+| `retire_product( int $id, int $to ): void` | 26A | Retires a product pointing at the product that took its place (0 for none). A `to` that is the product itself or is not an Affibloom product (any status) throws `InvalidArgumentException` (`to: same_product`, `to: not_a_product`) and changes nothing. |
 | `trash_product( int $id ): void` | 26A | Moves a product to the trash. |
-| `date_product( int $id, string $created, string $modified ): void` | 26A | Writes a product's dates as given (after a status change, which stamps "now"). |
+| `date_product( int $id, string $created, string $modified ): void` | 26A | Writes a product's dates as given (after a status change, which stamps "now"). An ID that is not an Affibloom product (any status but auto-draft) throws `InvalidArgumentException` (`No product N.`) and changes nothing. |
 | `settings(): array` | 26C | Every setting's current value (`affibloom_settings`' keys, `developer.md` section 8). |
 | `save_settings( string $tab, array $values ): array` | 26C | Saves some settings of `general`, `display`, `amazon`, `logs` or `import` (the tracking-ID blacklist, the default picture and `education_hidden`, the Opportunities intro boxes closed for good: `links`, `domains`, `content`; none shown on a screen) through the screen's rules; a switch not given keeps its value. Returns the keys refused. |
 | `display_settings(): array` | 26D | Every display type's settings: `{ columns, single: { theme, palette, elements, density, layout }, grid: …, list: … }`. |

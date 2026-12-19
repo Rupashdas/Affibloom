@@ -748,17 +748,20 @@ final class ExtensionContractTest extends TestCase {
 	}
 
 	/**
-	 * AG53 will change this: a pointer to a product that does not exist becomes a refusal.
+	 * Changed by AG53, on purpose (plan AG58, the `retire_product` row): a pointer to a post that is no Affibloom product,
+	 * or to the product itself, is refused with "to: …", and nothing is retired.
 	 *
 	 * @dataProvider contexts
 	 */
-	public function test_today_retire_product_to_a_product_that_does_not_exist( bool $cron ): void {
+	public function test_retire_product_refuses_a_pointer_to_no_product_or_to_itself( bool $cron ): void {
 		$this->run_as( $cron );
 		$id = $this->product();
 
-		$this->api->retire_product( $id, 987654 );
+		self::assertSame( 'to: not_a_product', $this->refusal( fn () => $this->api->retire_product( $id, 987654 ) ) );
+		self::assertSame( 'to: same_product', $this->refusal( fn () => $this->api->retire_product( $id, $id ) ) );
 
-		self::assertSame( array( $id => 987654 ), $this->products->retired, 'Accepted: the pointer is written as given.' );
+		self::assertSame( array(), $this->products->retired, 'Nothing was retired.' );
+		self::assertNotNull( $this->products->get( $id ) );
 	}
 
 	/**
@@ -806,17 +809,18 @@ final class ExtensionContractTest extends TestCase {
 	}
 
 	/**
-	 * AG32/AG33/AG53/AG54 will change this to a refusal on purpose.
+	 * Changed by AG53, on purpose (plan AG58, the `date_product` row): a post that is no Affibloom product is refused
+	 * with "No product N.", and its row is not written.
 	 *
-	 * Through the real dates writer: the row of any ID is updated, with no check that it is a product.
+	 * Through the real dates writer and the real repository, which asks WordPress what the post is.
 	 *
 	 * @dataProvider contexts
 	 */
-	public function test_today_date_product_on_a_non_product_id( bool $cron ): void {
+	public function test_date_product_refuses_a_post_that_is_not_a_product( bool $cron ): void {
 		$this->run_as( $cron );
-		Functions\when( 'get_gmt_from_date' )->returnArg();
-		Functions\expect( 'clean_post_cache' )->once()->with( 555 );
-		$wpdb          = new class() {
+		Functions\when( 'get_post' )->justReturn( null );
+		Functions\expect( 'clean_post_cache' )->never();
+		$wpdb            = new class() {
 			public string $posts = 'wp_posts';
 			/** @var list<array<int, mixed>> */
 			public array $updates = array();
@@ -825,12 +829,12 @@ final class ExtensionContractTest extends TestCase {
 				return 1;
 			}
 		};
-		$before        = $GLOBALS['wpdb'] ?? null;
+		$before          = $GLOBALS['wpdb'] ?? null;
 		$GLOBALS['wpdb'] = $wpdb;
 		try {
-			$api = $this->build( null, null, ( new WpPostDates() )->set( ... ) );
+			$api = $this->build( new PostTypeProductRepository(), null, ( new WpPostDates() )->set( ... ) );
 
-			$api->date_product( 555, '2024-01-02 03:04:05', '2024-02-03 04:05:06' );
+			self::assertSame( 'No product 555.', $this->refusal( fn () => $api->date_product( 555, '2024-01-02 03:04:05', '2024-02-03 04:05:06' ) ) );
 		} finally {
 			if ( null === $before ) {
 				unset( $GLOBALS['wpdb'] );
@@ -839,10 +843,7 @@ final class ExtensionContractTest extends TestCase {
 			}
 		}
 
-		self::assertCount( 1, $wpdb->updates, 'Accepted: the row of a post that is no product is written.' );
-		self::assertSame( array( 'ID' => 555 ), $wpdb->updates[0][2] );
-		self::assertSame( '2024-01-02 03:04:05', $wpdb->updates[0][1]['post_date'] );
-		self::assertSame( '2024-02-03 04:05:06', $wpdb->updates[0][1]['post_modified'] );
+		self::assertSame( array(), $wpdb->updates, 'The row of a post that is no product is not written.' );
 	}
 
 	// ---------------------------------------------------------------------------------------------------------------

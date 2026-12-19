@@ -30,6 +30,7 @@ use Affibloom\Application\Tables\TableValues;
 use Affibloom\Domain\Clicks\ImportedClicks;
 use Affibloom\Domain\Monetize\NetworkRegistry;
 use Affibloom\Domain\Product\Product;
+use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Extension\AmazonAccess;
 use Affibloom\Extension\Api;
 use Affibloom\Extension\DisplayAccess;
@@ -1122,6 +1123,8 @@ final class Plugin {
 			static fn( array|string $attributes ): string => $fresh_shortcode()->render( $attributes ),
 			static fn( bool $table ): array => PreviewFrame::of( $box_assets, $icon_css, $display->current()->advanced(), $table )
 		);
+		// The Extension adapter for products: the helper plugins' API and the migration abilities (Task AG53) use this one.
+		$product_access = new ProductAccess( $products, new PostTypeProductRepository(), ( new WpPostDates() )->set( ... ), ( new WpPostDates() )->get( ... ) );
 
 		return array(
 			new ProductPostType( Capabilities::PRODUCTS ),
@@ -1254,6 +1257,8 @@ final class Plugin {
 					tour_state: static fn(): TourState => new OptionTourState(),
 					setup_state: static fn(): SetupState => new SetupState( new OptionSetupFlag() ),
 					guide_path: fn(): string => plugin_dir_path( $this->file ) . 'src/Interface/Abilities/guide.md',
+					product_access: static fn(): ProductAccess => $product_access,
+					product_repository: static fn(): ProductRepository => new PostTypeProductRepository(),
 				) )->create(),
 				new AbilityRunner(
 					new AgentLog(
@@ -1268,7 +1273,7 @@ final class Plugin {
 				)
 			),
 			// Task LM1: helper plugins get the extension API on plugins_loaded.
-			new ReadyAction( new Api( AFFIBLOOM_VERSION, $this->navigation(), $extensions, new ProductAccess( $products, new PostTypeProductRepository(), ( new WpPostDates() )->set( ... ), ( new WpPostDates() )->get( ... ) ), new SettingsAccess( $settings ), new DisplayAccess( $display ), new FieldAccess( $fields ), new GroupAccess( $groups ), new AmazonAccess( new TableAmazonProductRepository() ), new ViewAccess( $views, new OptionTourState(), $this->bulk_sync(), SiteStripeNotice::dismissed( ... ), SiteStripeNotice::dismiss( ... ) ), new VariantAccess( $variants, new PostTypeProductRepository() ), new IssueAccess( new TableLinkIssueRepository(), new PostMetaAlertDismissals(), new PostTypeProductRepository() ), new TableAccess( new PostTypeTableRepository(), fn ( int $field ): bool => null !== $this->table_service()->field( $field ), new PostTypeProductRepository(), fn ( int $highest ) => $this->fields_service()->raise_floor( $highest ) ), new OpportunityAccess( new TableLinkLocationRepository() ), new BlockAccess( $groups, $this->shortcode_codec() ), new AiTextAccess( new AiTextService( new OptionAiTextRepository() ) ), new ClickAccess( new TableClickStore() ) ) ),
+			new ReadyAction( new Api( AFFIBLOOM_VERSION, $this->navigation(), $extensions, $product_access, new SettingsAccess( $settings ), new DisplayAccess( $display ), new FieldAccess( $fields ), new GroupAccess( $groups ), new AmazonAccess( new TableAmazonProductRepository() ), new ViewAccess( $views, new OptionTourState(), $this->bulk_sync(), SiteStripeNotice::dismissed( ... ), SiteStripeNotice::dismiss( ... ) ), new VariantAccess( $variants, new PostTypeProductRepository() ), new IssueAccess( new TableLinkIssueRepository(), new PostMetaAlertDismissals(), new PostTypeProductRepository() ), new TableAccess( new PostTypeTableRepository(), fn ( int $field ): bool => null !== $this->table_service()->field( $field ), new PostTypeProductRepository(), fn ( int $highest ) => $this->fields_service()->raise_floor( $highest ) ), new OpportunityAccess( new TableLinkLocationRepository() ), new BlockAccess( $groups, $this->shortcode_codec() ), new AiTextAccess( new AiTextService( new OptionAiTextRepository() ) ), new ClickAccess( new TableClickStore() ) ) ),
 			// F38 N1, D13 (Tasks ON6, ON7): the wizard opens by itself once on a new site, and Go to Dashboard ends it.
 			new SetupRedirect( new SetupState( new OptionSetupFlag() ) ),
 			new SetupController( new SetupState( new OptionSetupFlag() ) ),

@@ -226,4 +226,63 @@ final class ProductAccessTest extends TestCase {
 		$this->access->trash( $product );
 		self::assertSame( array( $product ), $this->products->trashed );
 	}
+
+	/** Task AG53: a plain retire with no pointer (the Migrator's rows whose Lasso target has no product) still works. */
+	public function test_retire_accepts_no_pointer(): void {
+		$old = $this->access->import( array( 'name' => 'Old', 'url' => 'https://a.example/' ), '', '' );
+
+		$this->access->retire( $old, 0 );
+
+		self::assertSame( 0, $this->products->repointed_to( $old ) );
+		self::assertNull( $this->products->get( $old ), 'Retired.' );
+	}
+
+	/** Task AG53: a pointer to something that is no Affibloom product is refused and the product stays as it was. */
+	public function test_retire_refuses_a_dangling_pointer(): void {
+		$old = $this->access->import( array( 'name' => 'Old', 'url' => 'https://a.example/' ), '', '' );
+
+		try {
+			$this->access->retire( $old, 987654 );
+			self::fail( 'A pointer to a post that is no product must be refused.' );
+		} catch ( InvalidArgumentException $refused ) {
+			self::assertSame( 'to: not_a_product', $refused->getMessage() );
+		}
+		self::assertSame( array(), $this->products->retired, 'Nothing was retired.' );
+		self::assertNotNull( $this->products->get( $old ) );
+	}
+
+	/** Task AG53: a product cannot be retired into itself. */
+	public function test_retire_refuses_itself(): void {
+		$old = $this->access->import( array( 'name' => 'Old', 'url' => 'https://a.example/' ), '', '' );
+
+		try {
+			$this->access->retire( $old, $old );
+			self::fail( 'A product cannot point at itself.' );
+		} catch ( InvalidArgumentException $refused ) {
+			self::assertSame( 'to: same_product', $refused->getMessage() );
+		}
+		self::assertSame( array(), $this->products->retired );
+		self::assertNotNull( $this->products->get( $old ) );
+	}
+
+	/** Task AG53: a trashed product (any status but auto-draft) is dated, as the Migrator dates trashed and retired ones. */
+	public function test_date_accepts_a_trashed_product(): void {
+		$gone = $this->access->import( array( 'name' => 'Gone', 'url' => 'https://c.example/' ), '', '' );
+		$this->access->trash( $gone );
+
+		$this->access->date( $gone, '2024-05-06 07:08:09', '2024-06-07 08:09:10' );
+
+		self::assertSame( array( '2024-05-06 07:08:09', '2024-06-07 08:09:10' ), $this->dates[ $gone ] );
+	}
+
+	/** Task AG53: a page (or any post that is no product) is never dated through the API. */
+	public function test_date_refuses_a_page(): void {
+		try {
+			$this->access->date( 555, '2024-05-06 07:08:09', '2024-06-07 08:09:10' );
+			self::fail( 'A post that is no product must be refused.' );
+		} catch ( InvalidArgumentException $refused ) {
+			self::assertSame( 'No product 555.', $refused->getMessage() );
+		}
+		self::assertSame( array(), $this->dates, 'No date was written.' );
+	}
 }

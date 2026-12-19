@@ -775,7 +775,7 @@ The same as part 1's; plus `CoverageManifestTest` shows no `pending` key mapped 
 
 ## Progress (part 3)
 
-**Abilities: 98 of 106 built (39 reads, 59 of 67 writes). Next: C.9, AG53.**
+**Abilities: 100 of 106 built (39 reads, 61 of 67 writes). Next: C.9, AG54.**
 
 Each task's commit updates this table and ticks its own "Done" box below. A commit cannot name its own hash, so each task's commit fills in the hash of the one before it.
 
@@ -789,7 +789,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.6 Amazon | Done | 3 of 3 (AG43–AG45) | 6 of 6 | `37a41b5`, `e00c717` (field ids never reused, pre-release item 6), `e1023a6` (AG43), `2b7ce1b` (AG44), `4d6417e` (AG43 review fixes), `0e88afc` (AG44 review fixes), `63cc9ef` (AG45), `3a066d4` (AG45 review fixes) | 3,422 tests, 60 of them skipped, none failing; lint and analyse clean; never run against the real Amazon API (plugin-dev has no Amazon credentials) |
 | C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), `ffcaa29` (AG49), `3b37e73` (AG49 review fixes) | 3,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.8 System | Done | 3 of 3 | 5 of 5 | `c39cc18` (AG50), `3d8a737` (AG50 review fixes), `496968a` (AG51), `eb22cbe` (AG51 review fixes), `5cc70e9` (AG52), AG52 review fixes (hash in the next commit) | 3,811 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.9 Migration | Not started | 0 of 3 | 0 of 8 | — | — |
+| C.9 Migration | In progress | 1 of 3 (AG53) | 2 of 8 | `7504a70` (credentials confirm, before C.9), AG53 (hash in the next commit) | 3,859 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
 
 > **How to run this part:** the Manager–Worker system, batch by batch, as part 2 ran. Each task: `implementer`, then `test-engineer`, then `code-reviewer` and `wp-security-auditor` in parallel, then at most two fix rounds. The Manager re-runs the key command, and the task commit follows. Nothing is pushed. Commits carry Rupash's name only, with no trailer.
@@ -1576,7 +1576,7 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
 
 ## Task AG53: `import-product`, `migrate-product-meta`
 
-- [ ] Done
+- [x] Done
 
 **Common to AG53–AG55:**
 - **Permission:** `Permissions::admin()` (`manage_options`).
@@ -1604,6 +1604,8 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
     - `::test_retire_refuses_itself`
     - `::test_date_accepts_a_trashed_product`
     - `::test_date_refuses_a_page`
+
+**As built (differences from the text above):** both abilities are in the new `Definitions/MigrationAbilities.php` (catalog 100), `Permissions::admin()`, D, `Confirm::Always` with no preview, so the confirm refusal is the plain 400 `affibloom_confirm_required` with `data` `{status: 400}`. `confirm` is optional in the schema (the part-3 rule and `CatalogRules` forbid it in `required`); the Runner refuses without it. They wrap one `ProductAccess`, shared in `Plugin.php` with the Extension `Api`. `import-product` takes every product field but `groups`, plus `dates` (`created` and `modified`, both or neither, `YYYY-MM-DD HH:MM:SS`) and `domain`; it adds one published product and overwrites nothing (no duplicate check, no tracking-tag rule, no fetch). `migrate-product-meta` checks the whole call first (new `ProductAccess::check_retire()`), then writes in the order address (slug, old slugs and cloak together; the old-slug list is replaced, not added to), domain (published products only: a domain on a retired or trashed product is a 422, where the adapter ignored it), retire, dates (both or neither: the adapter cannot keep one), and answers `{id, changed}`. Refusals are 422 `affibloom_invalid_input` with the adapter's "field: reason" message. `ProductAccess::retire` now refuses a `to` that is the product itself (`to: same_product`) or not an Affibloom product of any status (`to: not_a_product`), and `ProductAccess::date` refuses a non-product (`No product N.`), so helper plugins such as the Lasso Migrator get the same refusals where they used to write silently; `docs/extension-api.md` says so, and the two `test_today_*` tripwires in `ExtensionContractTest` became refusal tests. Non-administrator tests: `MigrationAbilitiesTest::test_import_product_refuses_a_user_with_the_product_and_settings_rights_but_not_manage_options` and `::test_migrate_product_meta_refuses_…` (nothing built, nothing written). Live on plugin-dev (restored): without `confirm` refused and nothing made; with it a product was made with the given dates and domain; `migrate-product-meta` set the slug, old slugs and both dates, refused `retire_to` itself (`to: same_product`), a page as the target (`to: not_a_product`) and a page as the product (`No product 118.`), and retired with no pointer; with Permission set to Editor, an editor holding the product and settings rights was refused both.
 
 **Commit:** "Let administrators' AI agents import products and their history"
 
