@@ -790,7 +790,7 @@ Each task's commit updates this table and ticks its own "Done" box below. A comm
 | C.7 Settings | Done | 4 of 4 (AG46–AG49) | 7 of 7 | `5cf3144` (AG46), `8fa7e7e` (AG47), `fec530f` (AG46 review fixes), `df76711` (AG47 review fix), `213069e` (AG48), `37d307c` (AG48 review fixes), `ffcaa29` (AG49), `3b37e73` (AG49 review fixes) | 3,613 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.8 System | Done | 3 of 3 | 5 of 5 | `c39cc18` (AG50), `3d8a737` (AG50 review fixes), `496968a` (AG51), `eb22cbe` (AG51 review fixes), `5cc70e9` (AG52), AG52 review fixes (hash in the next commit) | 3,811 tests, 60 of them skipped, none failing; lint and analyse clean |
 | C.9 Migration | Done | 3 of 3 | 8 of 8 | `9b5a5b8` (credentials confirm, before C.9), `f4cd124` (AG53), `60814b8` (AG54), `5642272` (AG53 review fixes), `60db660` (AG54 review fixes), `ec59f31` (AG55), AG55 review fixes (hash in the next commit) | 3,964 tests, 60 of them skipped, none failing; lint and analyse clean |
-| C.10 Proof | Not started | 0 of 3 (AG58 steps 3–5, AG56, AG57) | — | — | — |
+| C.10 Proof | In progress: AG57 steps 5 (Rupash's own client) and 6 (clean-up) wait for Rupash | AG58 steps 3 and 5 (step 4 not run), AG56, AG57 steps 1–4 and 5a | 106 of 106 | `702cd30`, `55833d3` (AG58), `bfdc7ce`, `4a217fc` (AG56), `cbe192b`, `512c4dc`, `721dca9` (AG57) | 3,968 tests, lint and analyse clean |
 
 > **How to run this part:** the Manager–Worker system, batch by batch, as part 2 ran. Each task: `implementer`, then `test-engineer`, then `code-reviewer` and `wp-security-auditor` in parallel, then at most two fix rounds. The Manager re-runs the key command, and the task commit follows. Nothing is pushed. Commits carry Rupash's name only, with no trailer.
 
