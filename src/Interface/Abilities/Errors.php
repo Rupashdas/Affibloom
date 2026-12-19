@@ -18,6 +18,7 @@ use Affibloom\Application\Amazon\RefreshFailed;
 use Affibloom\Application\Amazon\SearchRefused;
 use Affibloom\Application\Dashboard\ViewNotFound;
 use Affibloom\Application\Fields\FieldBuiltIn;
+use Affibloom\Application\Fields\FieldInTables;
 use Affibloom\Application\Fields\FieldInUse;
 use Affibloom\Application\Fields\FieldNotFound;
 use Affibloom\Application\Groups\AlreadyInGroup;
@@ -248,15 +249,24 @@ final class Errors {
 	}
 
 	/**
-	 * A field cannot be deleted because comparison tables show it (only the abilities refuse this; the Fields screen does not yet): 409 `affibloom_field_in_table`, with the tables as `tables`.
+	 * A field cannot be deleted because comparison tables show it (FieldsService::delete refuses it, so the Fields screen's route and the abilities both do; the route words it with the titles): 409 `affibloom_field_in_table`, with the tables as `tables`.
 	 *
 	 * @param list<array{id: int, title: string}> $tables The tables that show the field.
 	 */
 	public static function field_in_table( array $tables ): AbilityFailure {
+		$titles = array_map( static fn( array $table ): string => $table['title'], $tables );
+		$list   = implode( ', ', array_slice( $titles, 0, 5 ) );
+		$more   = count( $titles ) - 5;
+		if ( $more > 0 ) {
+			/* translators: %d: how many more comparison tables use the field, beyond the titles listed */
+			$list .= ' ' . sprintf( _n( 'and %d more', 'and %d more', $more, 'affibloom' ), $more );
+		}
+
 		return self::answer(
 			new WP_Error(
 				'affibloom_field_in_table',
-				__( 'This field is used by comparison tables. Remove it from them first:', 'affibloom' ),
+				/* translators: %s: comma-separated table titles */
+				sprintf( __( 'This field is used by comparison tables. Remove it from them first: %s', 'affibloom' ), $list ),
 				array(
 					'status' => 409,
 					'tables' => $tables,
@@ -373,6 +383,7 @@ final class Errors {
 			// FieldsController delete.
 			$e instanceof FieldBuiltIn => self::answer( new WP_Error( 'affibloom_field_built_in', __( "This is a built-in field, so it can't be deleted.", 'affibloom' ), array( 'status' => 409 ) ) ),
 			$e instanceof FieldInUse => self::answer( new WP_Error( 'affibloom_field_in_use', __( "You can't delete a Field if there are Links using it. Remove all Links using this Field first.", 'affibloom' ), array( 'status' => 409 ) ) ),
+			$e instanceof FieldInTables => self::field_in_table( $e->tables ),
 			// TablesController write, update and delete.
 			$e instanceof TableChanged => self::answer( new WP_Error( 'affibloom_table_changed', __( 'This table was changed in another window. Reload to see the latest version.', 'affibloom' ), array( 'status' => 409 ) ) ),
 			$e instanceof TableInUse => self::answer( new WP_Error( 'affibloom_table_in_use', __( "You can't delete a Table if it is in use on your site. Remove this Table from your content first.", 'affibloom' ), array( 'status' => 409 ) ) ),

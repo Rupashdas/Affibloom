@@ -29,6 +29,9 @@ final class FieldsControllerWriteTest extends TestCase {
 	private InMemoryFieldRepository $library;
 	private InMemoryProductRepository $products;
 
+	/** @var list<array{id: int, title: string}> The tables that show every field. */
+	private array $tables = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->library  = new InMemoryFieldRepository();
@@ -47,7 +50,7 @@ final class FieldsControllerWriteTest extends TestCase {
 	}
 
 	private function service(): FieldsService {
-		return new FieldsService( $this->library, $this->products, new InMemoryFieldUsage( $this->products ) );
+		return new FieldsService( $this->library, $this->products, new InMemoryFieldUsage( $this->products ), null, fn( int $id ): array => $this->tables );
 	}
 
 	private function controller(): FieldsController {
@@ -209,6 +212,33 @@ final class FieldsControllerWriteTest extends TestCase {
 		$this->assertSame( "This is a built-in field, so it can't be deleted.", $built_in->get_error_message() );
 		$this->assertSame( "You can't delete a Field if there are Links using it. Remove all Links using this Field first.", $in_use->get_error_message() );
 		$this->assertNotNull( $this->service()->get( $id ) );
+	}
+
+	public function test_delete_of_a_field_a_comparison_table_shows_is_409_naming_the_tables(): void {
+		$id           = $this->field();
+		$this->tables = array(
+			array( 'id' => 7, 'title' => 'Best kettles' ),
+			array( 'id' => 9, 'title' => 'Toasters' ),
+		);
+
+		$error = $this->assertRefused( $this->controller()->delete( new WP_REST_Request( array( 'id' => (string) $id ) ) ), 'affibloom_field_in_table', 409 );
+
+		$this->assertSame( 'This field is used by comparison tables. Remove it from them first: Best kettles, Toasters', $error->get_error_message() );
+		$this->assertSame( $this->tables, $error->get_error_data()['tables'] );
+		$this->assertNotNull( $this->service()->get( $id ) );
+	}
+
+	public function test_the_refusal_lists_at_most_five_table_titles_and_counts_the_rest_but_data_keeps_all(): void {
+		$id = $this->field();
+		foreach ( range( 1, 8 ) as $n ) {
+			$this->tables[] = array( 'id' => $n, 'title' => 'Table ' . $n );
+		}
+		Functions\when( '_n' )->alias( static fn( string $one, string $many, int $count ): string => 1 === $count ? $one : $many );
+
+		$error = $this->assertRefused( $this->controller()->delete( new WP_REST_Request( array( 'id' => (string) $id ) ) ), 'affibloom_field_in_table', 409 );
+
+		$this->assertSame( 'This field is used by comparison tables. Remove it from them first: Table 1, Table 2, Table 3, Table 4, Table 5 and 3 more', $error->get_error_message() );
+		$this->assertCount( 8, $error->get_error_data()['tables'] );
 	}
 
 	public function test_delete_of_an_unknown_field_is_404(): void {

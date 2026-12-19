@@ -46,15 +46,16 @@ final class FieldWriteAbilitiesTest extends TestCase {
 	}
 
 	private function service(): FieldsService {
-		return new FieldsService( $this->library, $this->products, new InMemoryFieldUsage( $this->products ) );
+		$data = new TableData( $this->kit->service() );
+
+		return new FieldsService( $this->library, $this->products, new InMemoryFieldUsage( $this->products ), null, static fn( int $id ): array => $data->using_field( $id ) );
 	}
 
 	/** @return list<Ability> */
 	private function abilities(): array {
 		$service = $this->service();
-		$data    = new TableData( $this->kit->service() );
 
-		return ( new FieldAbilities( static fn() => $service, static fn() => $data ) )->abilities();
+		return ( new FieldAbilities( static fn() => $service ) )->abilities();
 	}
 
 	private function ability( string $name ): Ability {
@@ -205,7 +206,7 @@ final class FieldWriteAbilitiesTest extends TestCase {
 			throw new LogicException( 'built' );
 		};
 		$ability = null;
-		foreach ( ( new FieldAbilities( $count, $count ) )->abilities() as $candidate ) {
+		foreach ( ( new FieldAbilities( $count ) )->abilities() as $candidate ) {
 			if ( 'affibloom/' . $name === $candidate->name ) {
 				$ability = $candidate;
 			}
@@ -364,7 +365,7 @@ final class FieldWriteAbilitiesTest extends TestCase {
 
 		$error = $this->assertRefused( $this->call( 'delete-field', array( 'id' => $id, 'confirm' => true ) ), 'affibloom_field_in_table', 409 );
 
-		$this->assertSame( 'This field is used by comparison tables. Remove it from them first:', $error->get_error_message() );
+		$this->assertSame( 'This field is used by comparison tables. Remove it from them first: Shoes & Socks, Hats', $error->get_error_message() );
 		$this->assertSame(
 			array(
 				array( 'id' => $first, 'title' => 'Shoes & Socks' ),

@@ -3,6 +3,7 @@ namespace Affibloom\Tests\Unit\Application;
 
 use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Application\Fields\FieldBuiltIn;
+use Affibloom\Application\Fields\FieldInTables;
 use Affibloom\Application\Fields\FieldInUse;
 use Affibloom\Application\Fields\FieldNotFound;
 use Affibloom\Domain\Fields\FieldLibrary;
@@ -143,6 +144,34 @@ final class FieldsServiceTest extends TestCase {
 		$service->detach( $this->product, $field->id );
 		$service->delete( $field->id );
 		self::assertNull( $service->get( $field->id ) );
+	}
+
+	public function test_a_field_a_comparison_table_shows_is_never_deleted_and_the_refusal_names_the_tables(): void {
+		$tables = array( array( 'id' => 7, 'title' => 'Best kettles' ) );
+		$plain  = $this->service();
+		$field  = $plain->create( 'Sizes', 'text', '' );
+		$other  = $plain->create( 'Colour', 'text', '' );
+		$shown  = new FieldsService( $this->library, $this->products, new InMemoryFieldUsage( $this->products ), null, static fn( int $id ): array => $id === $field->id ? $tables : array() );
+
+		try {
+			$shown->delete( $field->id );
+			self::fail( 'A field a table shows was deleted.' );
+		} catch ( FieldInTables $refused ) {
+			self::assertSame( $tables, $refused->tables );
+			self::assertNotNull( $shown->get( $field->id ) );
+		}
+
+		$shown->delete( $other->id );
+		self::assertNull( $shown->get( $other->id ) );
+	}
+
+	public function test_a_field_a_product_has_is_refused_before_the_tables_are_asked(): void {
+		$service = new FieldsService( $this->library, $this->products, new InMemoryFieldUsage( $this->products ), null, static fn( int $id ): array => throw new \LogicException( 'tables read' ) );
+		$field   = $service->create( 'Sizes', 'text', '' );
+		$service->attach( $this->product, $field->id );
+
+		$this->expectException( FieldInUse::class );
+		$service->delete( $field->id );
 	}
 
 	public function test_deleting_a_field_that_does_not_exist_is_refused(): void {

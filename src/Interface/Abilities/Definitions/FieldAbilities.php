@@ -9,11 +9,7 @@ declare( strict_types=1 );
 
 namespace Affibloom\Interface\Abilities\Definitions;
 
-use Affibloom\Application\Fields\FieldBuiltIn;
-use Affibloom\Application\Fields\FieldInUse;
-use Affibloom\Application\Fields\FieldNotFound;
 use Affibloom\Application\Fields\FieldsService;
-use Affibloom\Application\Tables\TableData;
 use Affibloom\Domain\Fields\Field;
 use Affibloom\Domain\Fields\FieldType;
 use Affibloom\Interface\Abilities\Ability;
@@ -36,9 +32,8 @@ final class FieldAbilities implements AbilityDefinitions {
 	 * Builds the definitions.
 	 *
 	 * @param Closure(): FieldsService $fields Builds the service when an ability runs.
-	 * @param Closure(): TableData     $tables Builds the table reader when delete-field runs.
 	 */
-	public function __construct( private Closure $fields, private Closure $tables ) {}
+	public function __construct( private Closure $fields ) {}
 
 	/**
 	 * The abilities.
@@ -315,25 +310,9 @@ final class FieldAbilities implements AbilityDefinitions {
 			),
 			Permissions::products(),
 			function ( array $input ): array {
-				$id      = (int) ( $input['id'] ?? 0 );
-				$service = ( $this->fields )();
-				$tables  = ( $this->tables )()->using_field( $id );
-				if ( array() !== $tables ) {
-					// A missing, built-in or in-use field is refused first, with the service's own exceptions. Nothing is written on this path.
-					$field = $service->get( $id );
-					if ( null === $field ) {
-						throw new FieldNotFound( 'No such field.' );
-					}
-					if ( $field->built_in ) {
-						throw new FieldBuiltIn( 'A built-in field cannot be deleted.' );
-					}
-					if ( $service->usage_of( $id ) > 0 ) {
-						throw new FieldInUse( 'A product has this field.' );
-					}
-
-					throw Errors::field_in_table( $tables ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- an answer for an agent, never a page.
-				}
-				$service->delete( $id );
+				$id = (int) ( $input['id'] ?? 0 );
+				// The service refuses, in order, a missing, built-in, in-use or table-shown field; Errors::from() answers each.
+				( $this->fields )()->delete( $id );
 
 				return array( 'id' => $id );
 			},

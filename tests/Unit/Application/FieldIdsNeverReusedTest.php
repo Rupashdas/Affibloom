@@ -56,7 +56,7 @@ final class FieldIdsNeverReusedTest extends TestCase {
 	}
 
 	private function fields(): FieldsService {
-		return new FieldsService( $this->library, $this->kit->products, new InMemoryFieldUsage( $this->kit->products ), fn(): int => $this->tables()->highest_field_id() );
+		return new FieldsService( $this->library, $this->kit->products, new InMemoryFieldUsage( $this->kit->products ), fn(): int => $this->tables()->highest_field_id(), fn( int $id ): array => ( new TableData( $this->tables() ) )->using_field( $id ) );
 	}
 
 	/** A table with one product, one group and field X, which holds a value for it. */
@@ -100,8 +100,8 @@ final class FieldIdsNeverReusedTest extends TestCase {
 	public function test_the_same_path_through_the_abilities_gives_the_new_field_no_old_value(): void {
 		$fields = $this->fields();
 		$data   = new TableData( $this->tables() );
-		$run    = function ( string $name, array $input ) use ( $fields, $data ): mixed {
-			foreach ( ( new FieldAbilities( static fn() => $fields, static fn() => $data ) )->abilities() as $ability ) {
+		$run    = function ( string $name, array $input ) use ( $fields ): mixed {
+			foreach ( ( new FieldAbilities( static fn() => $fields ) )->abilities() as $ability ) {
 				if ( 'affibloom/' . $name === $ability->name ) {
 					return ( new Runner( AgentLogTest::silent() ) )->execute( $ability )( $input );
 				}

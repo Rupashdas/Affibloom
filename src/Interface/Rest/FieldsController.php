@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Rest;
 
 use Affibloom\Application\Fields\FieldBuiltIn;
+use Affibloom\Application\Fields\FieldInTables;
 use Affibloom\Application\Fields\FieldInUse;
 use Affibloom\Application\Fields\FieldNotFound;
 use Affibloom\Application\Fields\FieldsService;
@@ -29,6 +30,9 @@ use WP_REST_Server;
  * the page printed.
  */
 final class FieldsController implements Module {
+
+	/** How many table titles the delete refusal spells out; `data.tables` keeps them all. */
+	private const TABLES_LISTED = 5;
 
 	/**
 	 * Builds the controller.
@@ -298,6 +302,24 @@ final class FieldsController implements Module {
 			return new WP_Error( 'affibloom_field_built_in', __( "This is a built-in field, so it can't be deleted.", 'affibloom' ), array( 'status' => 409 ) );
 		} catch ( FieldInUse ) {
 			return new WP_Error( 'affibloom_field_in_use', __( "You can't delete a Field if there are Links using it. Remove all Links using this Field first.", 'affibloom' ), array( 'status' => 409 ) );
+		} catch ( FieldInTables $e ) {
+			$titles = array_map( static fn( array $table ): string => $table['title'], $e->tables );
+			$list   = implode( ', ', array_slice( $titles, 0, self::TABLES_LISTED ) );
+			$more   = count( $titles ) - self::TABLES_LISTED;
+			if ( $more > 0 ) {
+				/* translators: %d: how many more comparison tables use the field, beyond the titles listed */
+				$list .= ' ' . sprintf( _n( 'and %d more', 'and %d more', $more, 'affibloom' ), $more );
+			}
+
+			return new WP_Error(
+				'affibloom_field_in_table',
+				/* translators: %s: comma-separated table titles */
+				sprintf( __( 'This field is used by comparison tables. Remove it from them first: %s', 'affibloom' ), $list ),
+				array(
+					'status' => 409,
+					'tables' => $e->tables,
+				)
+			);
 		}
 
 		return new WP_REST_Response( array( 'data' => array( 'redirect_to' => add_query_arg( 'affibloom_notice', 'field-deleted', FieldsUrl::to( '', 1 ) ) ) ) );

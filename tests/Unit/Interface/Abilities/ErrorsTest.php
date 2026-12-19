@@ -7,6 +7,7 @@ use Affibloom\Application\Amazon\RefreshFailed;
 use Affibloom\Application\Amazon\SearchRefused;
 use Affibloom\Application\Dashboard\ViewNotFound;
 use Affibloom\Application\Fields\FieldBuiltIn;
+use Affibloom\Application\Fields\FieldInTables;
 use Affibloom\Application\Fields\FieldInUse;
 use Affibloom\Application\Fields\FieldNotFound;
 use Affibloom\Application\Groups\AlreadyInGroup;
@@ -47,6 +48,7 @@ final class ErrorsTest extends TestCase {
 	protected function setUp(): void {
 		parent::setUp();
 		\Brain\Monkey\Functions\when( '__' )->returnArg();
+		\Brain\Monkey\Functions\when( '_n' )->alias( static fn( string $one, string $many, int $count ): string => 1 === $count ? $one : $many );
 		\Brain\Monkey\Functions\when( 'admin_url' )->alias( static fn( string $path ): string => 'https://example.test/wp-admin/' . $path );
 		\Brain\Monkey\Functions\when( 'add_query_arg' )->alias( static fn( array $args, string $url ): string => $url . '?' . http_build_query( $args ) );
 	}
@@ -171,6 +173,22 @@ final class ErrorsTest extends TestCase {
 	public function test_a_group_in_use_and_a_repeated_member_are_the_409s_of_the_groups_controller(): void {
 		$this->assertSameAnswer( new WP_Error( 'affibloom_group_in_use', "You can't delete a Group if it has associated Links. Remove all Links using this Group first.", array( 'status' => 409 ) ), Errors::from( new GroupInUse() ) ); // GroupsController::delete().
 		$this->assertSameAnswer( new WP_Error( 'affibloom_already_in_group', 'Link already exists.', array( 'status' => 409 ) ), Errors::from( new AlreadyInGroup() ) ); // GroupsController::add_product().
+	}
+
+	public function test_a_field_a_table_gained_since_the_check_is_the_409_not_a_500(): void {
+		$tables = array( array( 'id' => 7, 'title' => 'Best kettles' ) );
+		$this->assertSameAnswer( new WP_Error( 'affibloom_field_in_table', 'This field is used by comparison tables. Remove it from them first: Best kettles', array( 'status' => 409, 'tables' => $tables ) ), Errors::from( new FieldInTables( $tables ) ) );
+	}
+
+	public function test_more_than_five_tables_are_listed_by_title_with_a_count_of_the_rest(): void {
+		$tables = array();
+		foreach ( range( 1, 7 ) as $n ) {
+			$tables[] = array( 'id' => $n, 'title' => 'T' . $n );
+		}
+		$answer = Errors::from( new FieldInTables( $tables ) );
+
+		$this->assertSame( 'This field is used by comparison tables. Remove it from them first: T1, T2, T3, T4, T5 and 2 more', $answer->getMessage() );
+		$this->assertSame( $tables, $answer->data['tables'] );
 	}
 
 	public function test_a_built_in_or_used_field_are_the_409s_of_the_fields_controller(): void {

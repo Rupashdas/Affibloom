@@ -1031,7 +1031,7 @@ final class Plugin {
 	 * Custom fields.
 	 */
 	private function fields_service(): FieldsService {
-		$this->fields_service ??= new FieldsService( new OptionFieldRepository(), new PostTypeProductRepository(), new PostMetaFieldUsage(), fn(): int => $this->table_service()->highest_field_id() );
+		$this->fields_service ??= new FieldsService( new OptionFieldRepository(), new PostTypeProductRepository(), new PostMetaFieldUsage(), fn(): int => $this->table_service()->highest_field_id(), fn( int $id ): array => $this->table_data()->using_field( $id ) );
 		return $this->fields_service;
 	}
 

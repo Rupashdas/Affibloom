@@ -40,12 +40,14 @@ final class FieldsService {
 	 * @param ProductRepository    $products The products, for their fields.
 	 * @param FieldUsageRepository $usage    How many products have each field (the Fields list's Usage column).
 	 * @param Closure|null         $held     The highest field ID the comparison tables hold, in their groups and stored values: fn(): int. It seeds the counter of a site that has none stored. Null: no tables.
+	 * @param Closure|null         $tables_using The comparison tables that show a field: fn( int ): list<array{id: int, title: string}>. A field one of them shows is not deleted. Null: no tables.
 	 */
 	public function __construct(
 		private FieldRepository $library,
 		private ProductRepository $products,
 		private FieldUsageRepository $usage,
 		private ?Closure $held = null,
+		private ?Closure $tables_using = null,
 	) {}
 
 	/**
@@ -335,6 +337,7 @@ final class FieldsService {
 	 * @throws FieldNotFound When there is no such field.
 	 * @throws FieldBuiltIn  When it is one of the built-in fields.
 	 * @throws FieldInUse    When a product has it.
+	 * @throws FieldInTables When a comparison table shows it: the column would vanish from the table.
 	 */
 	public function delete( int $id ): void {
 		$library = $this->seeded( $this->library->load() );
@@ -347,6 +350,10 @@ final class FieldsService {
 		}
 		if ( $this->usage->usage()->of( $id ) > 0 ) {
 			throw new FieldInUse( 'A product has this field.' );
+		}
+		$tables = null === $this->tables_using ? array() : ( $this->tables_using )( $id );
+		if ( array() !== $tables ) {
+			throw new FieldInTables( $tables ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- carries data for the route to answer, never printed.
 		}
 
 		$this->library->save( $library->delete( $id ) );
