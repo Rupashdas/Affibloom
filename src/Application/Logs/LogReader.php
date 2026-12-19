@@ -11,8 +11,6 @@ namespace Affibloom\Application\Logs;
 
 use Affibloom\Domain\Logs\LogType;
 
-// phpcs:disable WordPress.WP.AlternativeFunctions -- reading the tail of a log file by offset: WP_Filesystem cannot seek.
-
 /**
  * The newest log of a type, from its end, for the get-logs ability (Phase A design 5.8; Task AG24). Logs hold what the
  * plugin saw: URLs with query strings, Amazon's error text, SQL, login names. So every line is cleaned before it leaves:
@@ -96,15 +94,14 @@ final class LogReader {
 		if ( '' === $file || ! is_file( $file ) ) {
 			return array();
 		}
-		$handle = fopen( $file, 'rb' );
-		if ( false === $handle ) {
-			return array();
-		}
 		$size  = (int) filesize( $file );
 		$start = max( 0, $size - self::WINDOW );
-		fseek( $handle, $start );
-		$text = (string) stream_get_contents( $handle, self::WINDOW );
-		fclose( $handle );
+		// Only the last WINDOW bytes, from the offset: a file smaller than the window is read whole.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local log file read by offset; WP_Filesystem cannot seek.
+		$text = file_get_contents( $file, false, null, $start, self::WINDOW );
+		if ( false === $text ) {
+			return array();
+		}
 
 		$rows = explode( "\n", $text );
 		if ( $start > 0 ) {

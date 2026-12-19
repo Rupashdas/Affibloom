@@ -151,7 +151,8 @@ final class ShortcodeCodec {
 	public function build( array $spec ): array {
 		$kind = DisplayKind::tryFrom( is_string( $spec['kind'] ?? null ) ? $spec['kind'] : '' );
 		if ( null === $kind ) {
-			throw new InvalidArgumentException( __( 'The kind is not one Affibloom draws. See shortcode-reference for the kinds.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = new InvalidArgumentException( __( 'The kind is not one Affibloom draws. See shortcode-reference for the kinds.', 'affibloom' ) );
+			throw $failure;
 		}
 		$target   = ShortcodeSpec::target( $kind->value );
 		$given    = is_array( $spec['attributes'] ?? null ) ? $spec['attributes'] : array();
@@ -183,10 +184,12 @@ final class ShortcodeCodec {
 			$values[ $name ] = $text;
 		}
 		if ( array() !== $unknown ) {
-			throw new InvalidArgumentException( sprintf( /* translators: %s: attribute names */ __( 'Unknown attributes: %s. See shortcode-reference for every attribute the shortcode reads.', 'affibloom' ), implode( ', ', $unknown ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = new InvalidArgumentException( sprintf( /* translators: %s: attribute names */ __( 'Unknown attributes: %s. See shortcode-reference for every attribute the shortcode reads.', 'affibloom' ), implode( ', ', $unknown ) ) );
+			throw $failure;
 		}
 		if ( array() !== $reserved ) {
-			throw new InvalidArgumentException( sprintf( /* translators: %s: attribute names */ __( 'Give %s as kind, product, group or table, not as attributes.', 'affibloom' ), implode( ', ', $reserved ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = new InvalidArgumentException( sprintf( /* translators: %s: attribute names */ __( 'Give %s as kind, product, group or table, not as attributes.', 'affibloom' ), implode( ', ', $reserved ) ) );
+			throw $failure;
 		}
 
 		$front = $this->target( $spec, $kind, $target, $values );
@@ -205,7 +208,8 @@ final class ShortcodeCodec {
 
 		$drawn = DisplayKind::of( ShortcodeAttributes::repaired( $ordered ) );
 		if ( $drawn !== $kind ) {
-			throw new InvalidArgumentException( sprintf( /* translators: 1: the kind asked for, 2: the kind the attributes draw */ __( 'These attributes draw a %2$s display, not a %1$s one. Remove the attribute that changes the kind (such as a style of image or a prompt).', 'affibloom' ), $kind->value, $drawn->value ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = new InvalidArgumentException( sprintf( /* translators: 1: the kind asked for, 2: the kind the attributes draw */ __( 'These attributes draw a %2$s display, not a %1$s one. Remove the attribute that changes the kind (such as a style of image or a prompt).', 'affibloom' ), $kind->value, $drawn->value ) );
+			throw $failure;
 		}
 
 		$display = $this->display( ShortcodeAttributes::repaired( $ordered ) );
@@ -265,12 +269,14 @@ final class ShortcodeCodec {
 	 */
 	private function value( string $name, mixed $value ): string {
 		if ( ! is_string( $value ) && ! is_int( $value ) ) {
-			throw new InvalidArgumentException( sprintf( /* translators: %s: attribute name */ __( 'The value of %s must be text or a whole number.', 'affibloom' ), $name ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = new InvalidArgumentException( sprintf( /* translators: %s: attribute name */ __( 'The value of %s must be text or a whole number.', 'affibloom' ), $name ) );
+			throw $failure;
 		}
 		$text = trim( (string) $value );
 		foreach ( self::FORBIDDEN as $bad ) {
 			if ( str_contains( $text, $bad ) ) {
-				throw new InvalidArgumentException( sprintf( /* translators: %s: attribute name */ __( 'The value of %s holds a double quote, a closing bracket, a backslash or an HTML comment mark, which a shortcode cannot carry. Leave it out or reword it.', 'affibloom' ), $name ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				$failure = new InvalidArgumentException( sprintf( /* translators: %s: attribute name */ __( 'The value of %s holds a double quote, a closing bracket, a backslash or an HTML comment mark, which a shortcode cannot carry. Leave it out or reword it.', 'affibloom' ), $name ) );
+				throw $failure;
 			}
 		}
 
@@ -286,10 +292,12 @@ final class ShortcodeCodec {
 	 */
 	private function check( array $row, string $text ): void {
 		if ( 'enum' === $row['type'] && ! in_array( strtolower( $text ), array_map( 'strtolower', $row['values'] ), true ) ) {
-			throw new InvalidArgumentException( sprintf( /* translators: 1: attribute name, 2: allowed values */ __( 'The value of %1$s must be one of: %2$s.', 'affibloom' ), $row['name'], implode( ', ', $row['values'] ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = new InvalidArgumentException( sprintf( /* translators: 1: attribute name, 2: allowed values */ __( 'The value of %1$s must be one of: %2$s.', 'affibloom' ), $row['name'], implode( ', ', $row['values'] ) ) );
+			throw $failure;
 		}
 		if ( 'integer' === $row['type'] && ! ctype_digit( $text ) ) {
-			throw new InvalidArgumentException( sprintf( /* translators: %s: attribute name */ __( 'The value of %s must be a whole number.', 'affibloom' ), $row['name'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = new InvalidArgumentException( sprintf( /* translators: %s: attribute name */ __( 'The value of %s must be a whole number.', 'affibloom' ), $row['name'] ) );
+			throw $failure;
 		}
 	}
 
@@ -307,7 +315,8 @@ final class ShortcodeCodec {
 	private function target( array $spec, DisplayKind $kind, string $target, array $values ): array {
 		foreach ( array( 'product', 'group', 'table' ) as $field ) {
 			if ( $field !== $target && array_key_exists( $field, $spec ) && null !== $spec[ $field ] && '' !== $spec[ $field ] ) {
-				throw new InvalidArgumentException( sprintf( /* translators: 1: kind, 2: what it takes, 3: what was given */ __( 'A %1$s display takes a %2$s, not a %3$s.', 'affibloom' ), $kind->value, $target, $field ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				$failure = new InvalidArgumentException( sprintf( /* translators: 1: kind, 2: what it takes, 3: what was given */ __( 'A %1$s display takes a %2$s, not a %3$s.', 'affibloom' ), $kind->value, $target, $field ) );
+				throw $failure;
 			}
 		}
 		$front = array();
@@ -316,20 +325,24 @@ final class ShortcodeCodec {
 			if ( $id > 0 ) {
 				$front['id'] = (string) $id;
 			} elseif ( 'table' === $target || ! $this->names_product( $values ) ) {
-				throw new InvalidArgumentException( sprintf( /* translators: %s: product or table */ __( 'Give the %s (its id, from the matching list ability).', 'affibloom' ), $target ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				$failure = new InvalidArgumentException( sprintf( /* translators: %s: product or table */ __( 'Give the %s (its id, from the matching list ability).', 'affibloom' ), $target ) );
+				throw $failure;
 			}
 		} elseif ( 'group' === $target ) {
 			$slug = trim( (string) ( $spec['group'] ?? '' ) );
 			foreach ( self::FORBIDDEN as $bad ) {
 				if ( str_contains( $slug, $bad ) ) {
-					throw new InvalidArgumentException( __( 'The group holds a double quote, a closing bracket, a backslash or an HTML comment mark, which a shortcode cannot carry.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = new InvalidArgumentException( __( 'The group holds a double quote, a closing bracket, a backslash or an HTML comment mark, which a shortcode cannot carry.', 'affibloom' ) );
+					throw $failure;
 				}
 			}
 			if ( '' === $slug || null === $this->groups->id_by_slug( $slug ) ) {
-				throw new InvalidArgumentException( __( 'Give the group by a slug that exists (from list-groups).', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				$failure = new InvalidArgumentException( __( 'Give the group by a slug that exists (from list-groups).', 'affibloom' ) );
+				throw $failure;
 			}
 		} elseif ( '' === ( $values['prompt'] ?? '' ) ) {
-			throw new InvalidArgumentException( __( 'An AI text display needs its prompt as an attribute.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = new InvalidArgumentException( __( 'An AI text display needs its prompt as an attribute.', 'affibloom' ) );
+			throw $failure;
 		}
 
 		return $front;

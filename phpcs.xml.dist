@@ -30,6 +30,7 @@
 	     (ExceptionNotEscaped needs no exclusion any more: nothing is passed straight to `throw`.) -->
 	<rule ref="Squiz.Commenting.FunctionCommentThrowTag.WrongNumber">
 		<exclude-pattern>src/Application/Products/ProductService.php</exclude-pattern>
+		<exclude-pattern>src/Application/Fields/FieldsService.php</exclude-pattern>
 	</rule>
 	<rule ref="PHPCompatibilityWP"/>
 	<!-- PHP 8.0+ reads a namespaced name as one token, so Affibloom\Interface\… is valid (the plugin needs 8.3).

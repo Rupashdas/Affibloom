@@ -40,6 +40,9 @@ with an error, and comparison table cells came out empty. The four files now rea
   hour to at most a week, and a rotating starting point gives every link its turn, so failing links no longer hold
   back newer ones. A run renews its lock between links, and a lock is released or renewed only by the run that holds
   it.
+- The queries added for this release (the agent lists' hidden-post filter, the detected-links run) are each one
+  prepared statement again, with every value bound, as 1.0.13 made them; the log reader takes the tail of a log with
+  `file_get_contents()`; and every exception is built before it is thrown. Results are unchanged.
 
 ## [1.0.13] - 2026-12-14
 

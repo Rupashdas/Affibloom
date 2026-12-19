@@ -171,6 +171,7 @@ If your permalinks are set to Plain, give your AI client the connector's `?rest_
 * Automatic products for detected links: a link that keeps failing no longer holds back newer ones. It is tried again after a pause that grows to at most a week, every link gets its turn, and two runs can no longer hold the same lock at once.
 * For AI agents, a change that cannot be undone now needs your answer, not just your request: the agent must name what will change, say it cannot be undone and wait. A change that can be undone, such as moving a product to the trash, only needs a clear request. The agent sends that confirmation itself, so for a guaranteed check use your connector's approval step or your AI app's tool permissions.
 * `confirm` and `dry_run` are read the way WordPress 7.2 reads true and false (`true`, `false`, `1`, `0`, as text or numbers) on every supported WordPress version. Anything else is refused.
+* Every query added for this release is one prepared statement, as in 1.0.13, and every exception is built before it is thrown. The results are unchanged.
 
 = 1.0.13 =
 * Every database query in the link-opportunity screens is now one prepared statement: the table and column names go through `%i`, and the search, filters and sort through placeholders, so no value is ever written into SQL.

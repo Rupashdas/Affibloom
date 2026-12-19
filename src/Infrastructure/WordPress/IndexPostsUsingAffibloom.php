@@ -43,22 +43,32 @@ final class IndexPostsUsingAffibloom implements PostsUsingAffibloom {
 		$group = $wpdb->esc_like( 'group:' ) . '%';
 		$used  = $wpdb->esc_like( 'table:' ) . '%';
 		$left  = array_values( array_map( 'intval', $hidden ) );
-		$uses  = 'product_id > 0 OR assigned_product_id > 0 OR display_ref LIKE %s OR display_ref LIKE %s';
-		$where = array() === $left ? $uses : '( ' . $uses . ' ) AND host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')';
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, the Settings page and the agent list. The one dynamic piece is $where: fixed text plus "%d" placeholders for the hidden hosts, bound with them.
+		// One entry when hosts are hidden, none when not: the clause below is written once or not at all.
+		$some = array() === $left ? array() : array( 1 );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, the Settings page and the agent list. The hidden hosts get one "%d" placeholder each, bound with them; none hidden, no clause.
 		$ids   = $wpdb->get_col(
 			$wpdb->prepare(
-				'SELECT DISTINCT host_id FROM %i WHERE ' . $where . ' ORDER BY host_id DESC LIMIT %d OFFSET %d',
-				...array_merge( array( $table, $group, $used ), $left, array( max( 1, $limit ), max( 0, $offset ) ) )
+				'SELECT DISTINCT host_id FROM %i WHERE ( product_id > 0 OR assigned_product_id > 0 OR display_ref LIKE %s OR display_ref LIKE %s )'
+				. implode( '', array_fill( 0, count( $some ), ' AND host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) )
+				. ' ORDER BY host_id DESC LIMIT %d OFFSET %d',
+				$table,
+				$group,
+				$used,
+				...$left,
+				...array( max( 1, $limit ), max( 0, $offset ) )
 			)
 		);
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				'SELECT COUNT(DISTINCT host_id) FROM %i WHERE ' . $where,
-				...array_merge( array( $table, $group, $used ), $left )
+				'SELECT COUNT(DISTINCT host_id) FROM %i WHERE ( product_id > 0 OR assigned_product_id > 0 OR display_ref LIKE %s OR display_ref LIKE %s )'
+				. implode( '', array_fill( 0, count( $some ), ' AND host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ),
+				$table,
+				$group,
+				$used,
+				...$left
 			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		return array(
 			'ids'   => array_map( 'intval', $ids ),

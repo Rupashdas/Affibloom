@@ -78,23 +78,31 @@ KEY product_id (product_id)";
 	public function without_product( int $limit, array $skip = array(), int $after = 0, int $up_to = 0 ): ?array {
 		global $wpdb;
 
-		// The skipped IDs are cast to integers, so they are safe to write into the query.
-		$skip        = array_values( array_unique( array_map( 'intval', $skip ) ) );
-		$not_skipped = array() === $skip ? '' : ' AND d.id NOT IN (' . implode( ',', $skip ) . ')';
-		$range       = ' AND d.id > ' . max( 0, $after ) . ( $up_to > 0 ? ' AND d.id <= ' . $up_to : '' );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one background run; the only text added is the cast integers above.
+		// The skipped IDs are cast to integers. One entry in $some when any are skipped, none when not: that clause is written once or not at all.
+		$skip  = array_values( array_unique( array_map( 'intval', $skip ) ) );
+		$some  = array() === $skip ? array() : array( 1 );
+		$after = max( 0, $after );
+		$upto  = $up_to > 0 ? array( $up_to ) : array();
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one background run; one "%d" placeholder per skipped row and per bound limit.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT d.id, d.url FROM %i AS d LEFT JOIN %i AS p ON p.ID = d.product_id AND p.post_type = %s AND p.post_status = 'publish'
-				WHERE (d.product_id = 0 OR p.ID IS NULL)" . $not_skipped . $range . ' ORDER BY d.id LIMIT %d',
+				'SELECT d.id, d.url FROM %i AS d LEFT JOIN %i AS p ON p.ID = d.product_id AND p.post_type = %s AND p.post_status = \'publish\''
+				. ' WHERE (d.product_id = 0 OR p.ID IS NULL)'
+				. implode( '', array_fill( 0, count( $some ), ' AND d.id NOT IN (' . implode( ',', array_fill( 0, count( $skip ), '%d' ) ) . ')' ) )
+				. ' AND d.id > %d'
+				. implode( '', array_fill( 0, count( $upto ), ' AND d.id <= %d' ) )
+				. ' ORDER BY d.id LIMIT %d',
 				$wpdb->prefix . self::TABLE,
 				$wpdb->posts,
 				ProductPostType::NAME,
-				max( 1, $limit )
+				...$skip,
+				...array( $after ),
+				...$upto,
+				...array( max( 1, $limit ) )
 			),
 			ARRAY_A
 		);
-		// phpcs:enable
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		if ( ! is_array( $rows ) || '' !== (string) $wpdb->last_error ) {
 			return null;
 		}

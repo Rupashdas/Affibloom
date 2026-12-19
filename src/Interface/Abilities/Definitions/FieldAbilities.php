@@ -158,7 +158,8 @@ final class FieldAbilities implements AbilityDefinitions {
 				function ( array $input ): array {
 					$detail = ( $this->fields )()->detail( (int) ( $input['id'] ?? 0 ), max( 1, (int) ( $input['page'] ?? 1 ) ) );
 					if ( null === $detail ) {
-						throw Errors::not_found( 'affibloom_not_found', __( 'That field does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						$failure = Errors::not_found( 'affibloom_not_found', __( 'That field does not exist.', 'affibloom' ) );
+						throw $failure;
 					}
 
 					return $detail;

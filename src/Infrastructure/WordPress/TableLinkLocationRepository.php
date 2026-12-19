@@ -345,15 +345,15 @@ KEY display_type (display_type)";
 		// Each query takes one array, in the order its placeholders come: the two tables first, then the filter -- the
 		// product, a %s per display reference, and the four search terms -- and last whatever that query adds.
 		$filter = array_merge( array( $table, $wpdb->posts, $product_id ), $refs, array( $like, $like, $like, $like ) );
-		// The hidden hosts, as "%d" placeholders bound right after the filter (empty: no clause, the SQL as it always was).
-		$left = array() === $hidden ? '' : ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $hidden ), '%d' ) ) . ')';
+		// The hidden hosts, one "%d" placeholder each, bound right after the filter. One entry in $some when hosts are hidden, none when not: the clause is written once or not at all (none hidden, the SQL as it always was).
+		$some = array() === $hidden ? array() : array( 1 );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, read for one admin screen. The one dynamic piece is $left: "%d" placeholders for the hidden hosts, bound with them.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one admin screen. The dynamic pieces are "%s" and "%d" placeholders for the display references and the hidden hosts, bound with them.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT COUNT(DISTINCT l.host_id) FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
 				WHERE ( IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d OR l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )
-					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )' . $left,
+					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )' . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $hidden ), '%d' ) ) . ')' ) ),
 				array_merge( $filter, $hidden )
 			)
 		);
@@ -362,7 +362,7 @@ KEY display_type (display_type)";
 			$wpdb->prepare(
 				'SELECT l.host_id, p.post_title, p.post_status, MAX(l.host_url) AS host_url FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
 				WHERE ( IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d OR l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )
-					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )' . $left . '
+					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )' . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $hidden ), '%d' ) ) . ')' ) ) . '
 				GROUP BY l.host_id, p.post_title, p.post_status
 				ORDER BY CASE WHEN %s = \'asc\' THEN p.post_title END ASC, CASE WHEN %s = \'asc\' THEN l.host_id END ASC,
 					CASE WHEN %s = \'desc\' THEN p.post_title END DESC, CASE WHEN %s = \'desc\' THEN l.host_id END DESC
@@ -377,14 +377,14 @@ KEY display_type (display_type)";
 			$wpdb->prepare(
 				'SELECT l.id, l.host_id, l.display_type, l.url, l.anchor_text, l.display_ref FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
 				WHERE ( IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d OR l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )
-					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )' . $left . '
+					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )' . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $hidden ), '%d' ) ) . ')' ) ) . '
 					AND l.host_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')
 				ORDER BY l.id',
 				array_merge( $filter, $hidden, $ids )
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$places = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {

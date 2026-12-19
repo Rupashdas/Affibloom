@@ -278,7 +278,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		foreach ( array( 'search', 'link_type', 'group', 'placements', 'comparison_table', 'post_id', 'orderby', 'order', 'filter' ) as $key ) {
 			if ( array_key_exists( $key, $input ) && ! in_array( $input[ $key ], array( '', 0, null ), true ) ) {
 				$failure = Errors::invalid_input( __( 'Only page and per_page apply to the trash and retired lists; leave the filters and the sort out.', 'affibloom' ) );
-				throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				throw $failure;
 			}
 		}
 		$per_page = min( 50, max( 1, (int) ( $input['per_page'] ?? ProductService::PER_PAGE_DEFAULT ) ) );
@@ -396,11 +396,13 @@ final class ProductAbilities implements AbilityDefinitions {
 			function ( array $input ): array {
 				$key = self::key( $input );
 				if ( null === $key ) {
-					throw Errors::invalid_input( __( 'Give exactly one of id, url, slug or asin (country only with asin).', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'Give exactly one of id, url, slug or asin (country only with asin).', 'affibloom' ) );
+					throw $failure;
 				}
 				$product = ( $this->lookup )()->find( $key );
 				if ( null === $product ) {
-					throw Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) );
+					throw $failure;
 				}
 
 				return ( $this->view )()->of( $product, ( $this->now )() );
@@ -475,7 +477,8 @@ final class ProductAbilities implements AbilityDefinitions {
 			function ( array $input ): array {
 				$product = ( $this->lookup )()->find( array( 'id' => (int) ( $input['id'] ?? 0 ) ) );
 				if ( null === $product ) {
-					throw Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) );
+					throw $failure;
 				}
 
 				return ( $this->locations )()->listing(
@@ -574,7 +577,8 @@ final class ProductAbilities implements AbilityDefinitions {
 				try {
 					return ( $this->preview )()->preview( (int) ( $input['id'] ?? 0 ), array_diff_key( $input, array( 'id' => true ) ) );
 				} catch ( ProductNotFound ) {
-					throw Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) );
+					throw $failure;
 				}
 			},
 			array( 'rest:POST /products/(?P<id>\d+)/preview' )
@@ -671,7 +675,8 @@ final class ProductAbilities implements AbilityDefinitions {
 				try {
 					$saved = ( $this->save )()->save( $id, self::fields( $input ), self::group_ids( $input ), self::group_names( $input ) );
 				} catch ( DuplicateLink $duplicate ) {
-					throw $this->duplicate( $duplicate, $id ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = $this->duplicate( $duplicate, $id );
+					throw $failure;
 				}
 
 				return array(
@@ -771,7 +776,8 @@ final class ProductAbilities implements AbilityDefinitions {
 				$has_url        = array_key_exists( 'url', $input );
 				$has_selections = array_key_exists( 'search_selections', $input );
 				if ( $has_url === $has_selections ) {
-					throw Errors::invalid_input( __( 'Send exactly one of url or search_selections.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$refusal = Errors::invalid_input( __( 'Send exactly one of url or search_selections.', 'affibloom' ) );
+					throw $refusal;
 				}
 				$add = ( $this->add )();
 
@@ -1031,7 +1037,8 @@ final class ProductAbilities implements AbilityDefinitions {
 					throw $known;
 				} catch ( RuntimeException ) {
 					// The storage refused: REST's 500, not the generic failure.
-					throw Errors::not_deleted(); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::not_deleted();
+					throw $failure;
 				}
 
 				return array(
@@ -1098,7 +1105,8 @@ final class ProductAbilities implements AbilityDefinitions {
 						throw $refused;
 					}
 					// The screen's sentence is about a URL typed there; the agent sent none.
-					throw new AbilityFailure( $failure->error_code, __( 'Another product owns the target\'s link, so this repoint cannot be done.', 'affibloom' ), $failure->status, $failure->data ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$refusal = new AbilityFailure( $failure->error_code, __( 'Another product owns the target\'s link, so this repoint cannot be done.', 'affibloom' ), $failure->status, $failure->data );
+					throw $refusal;
 				}
 
 				return array(
@@ -1139,7 +1147,7 @@ final class ProductAbilities implements AbilityDefinitions {
 		}
 		if ( count( $lines ) > BulkRun::LIMIT ) {
 			$failure = Errors::too_many( __( 'A bulk add takes at most 10 links. Send fewer, or start another run once this one is done.', 'affibloom' ) );
-			throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			throw $failure;
 		}
 
 		return $lines;

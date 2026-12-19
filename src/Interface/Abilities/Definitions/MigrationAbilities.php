@@ -181,7 +181,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 						$access->set_domain( $id, $domain );
 					}
 				} catch ( InvalidArgumentException $refused ) {
-					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::extension_refusal( $refused );
+					throw $failure;
 				}
 
 				return array( 'id' => $id );
@@ -279,13 +280,15 @@ final class MigrationAbilities implements AbilityDefinitions {
 				$changed = array();
 				$access  = ( $this->access )();
 				if ( ! ( $this->products )()->is_product( $id ) ) {
-					throw self::refusal( "No product $id." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::refusal( "No product $id." );
+					throw $failure;
 				}
 
 				// Everything is checked before anything is written.
 				$address = $access->address( $id );
 				if ( null === $address && array() !== array_intersect_key( $input, array_flip( array( 'slug', 'old_slugs', 'cloak' ) ) ) ) {
-					throw self::refusal( "No product $id." ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::refusal( "No product $id." );
+					throw $failure;
 				}
 				$created  = self::date( $input['created'] ?? '', 'created' );
 				$modified = self::date( $input['modified'] ?? '', 'modified' );
@@ -306,7 +309,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 					$wanted = sanitize_title( is_string( $input['slug'] ?? null ) ? $input['slug'] : $address['slug'] );
 					$unique = '' === $wanted ? $wanted : wp_unique_post_slug( $wanted, $id, 'publish', ProductPostType::NAME, 0 );
 					if ( $unique !== $wanted ) {
-						throw self::refusal( "slug: taken ($wanted, saved as $unique)" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						$failure = self::refusal( "slug: taken ($wanted, saved as $unique)" );
+						throw $failure;
 					}
 				}
 				try {
@@ -337,7 +341,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 						array_push( $changed, 'created', 'modified' );
 					}
 				} catch ( InvalidArgumentException $refused ) {
-					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::extension_refusal( $refused );
+					throw $failure;
 				}
 
 				return array(
@@ -482,7 +487,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 					$before = $access->product( $asin, $country );
 					$access->import( $asin, $country, $data );
 				} catch ( InvalidArgumentException $refused ) {
-					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::extension_refusal( $refused );
+					throw $failure;
 				}
 
 				return array(
@@ -559,10 +565,12 @@ final class MigrationAbilities implements AbilityDefinitions {
 				$since   = self::date( $input['since'] ?? '', 'since' );
 				$checked = self::date( $input['checked'] ?? '', 'checked' );
 				if ( ! in_array( $issue, self::issue_codes(), true ) ) {
-					throw self::refusal( 'issue: invalid' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::refusal( 'issue: invalid' );
+					throw $failure;
 				}
 				if ( '200' !== $issue && '' === $since ) {
-					throw self::refusal( 'since: required' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::refusal( 'since: required' );
+					throw $failure;
 				}
 				$access = ( $this->issues )();
 				try {
@@ -579,7 +587,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 						)
 					);
 				} catch ( InvalidArgumentException $refused ) {
-					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::extension_refusal( $refused );
+					throw $failure;
 				}
 
 				return array(
@@ -647,7 +656,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 					$before = $access->imported( $product );
 					$access->import( $product, $clicks );
 				} catch ( InvalidArgumentException $refused ) {
-					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::extension_refusal( $refused );
+					throw $failure;
 				}
 
 				return array(
@@ -712,7 +722,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 			function ( array $input ): array {
 				$original = is_string( $input['original'] ?? null ) ? trim( $input['original'], ' ' ) : '';
 				if ( '' !== $original && ! self::is_original_link( $original ) ) {
-					throw self::refusal( 'original: invalid' ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::refusal( 'original: invalid' );
+					throw $failure;
 				}
 
 				return array( 'updated' => ( $this->opportunities )()->set_original_url( (int) ( $input['post'] ?? 0 ), is_string( $input['url'] ?? null ) ? $input['url'] : '', $original ) );
@@ -819,14 +830,17 @@ final class MigrationAbilities implements AbilityDefinitions {
 				};
 				foreach ( array( 'prompt', 'format', 'text' ) as $key ) {
 					if ( array_key_exists( $key, $input ) && ! in_array( $key, $allowed, true ) ) {
-						throw Errors::invalid_input( sprintf( /* translators: 1: a key, 2: an action */ __( '%1$s is not for the %2$s action.', 'affibloom' ), $key, $action ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						$failure = Errors::invalid_input( sprintf( /* translators: 1: a key, 2: an action */ __( '%1$s is not for the %2$s action.', 'affibloom' ), $key, $action ) );
+						throw $failure;
 					}
 				}
 				if ( 'list' !== $action && '' === trim( $prompt ) ) {
-					throw Errors::invalid_input( __( 'Send a prompt that is not blank.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'Send a prompt that is not blank.', 'affibloom' ) );
+					throw $failure;
 				}
 				if ( 'store' === $action && ! array_key_exists( 'text', $input ) ) {
-					throw Errors::invalid_input( __( 'Send the text to keep.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'Send the text to keep.', 'affibloom' ) );
+					throw $failure;
 				}
 				$texts = ( $this->ai_texts )();
 				if ( 'list' === $action ) {
@@ -839,7 +853,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 				if ( 'get' === $action ) {
 					$kept = $texts->find( $prompt, $format );
 					if ( null === $kept ) {
-						throw Errors::not_found( 'affibloom_not_found', __( 'No text is kept for that prompt and format. List the kept texts with action list.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						$failure = Errors::not_found( 'affibloom_not_found', __( 'No text is kept for that prompt and format. List the kept texts with action list.', 'affibloom' ) );
+						throw $failure;
 					}
 
 					return array(
@@ -850,7 +865,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 				}
 				$clean = wp_kses_post( $text );
 				if ( '' === wp_strip_all_tags( $clean ) ) {
-					throw Errors::invalid_input( __( 'The text has no words left once it is cleaned, so nothing was kept.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'The text has no words left once it is cleaned, so nothing was kept.', 'affibloom' ) );
+					throw $failure;
 				}
 				$replaced = null !== $texts->find( $prompt, $format );
 				$texts->store( $prompt, $format, $clean );
@@ -1035,7 +1051,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 				try {
 					$id = $access->put( (int) ( $input['id'] ?? 0 ), $data );
 				} catch ( InvalidArgumentException $refused ) {
-					throw Errors::extension_refusal( $refused ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::extension_refusal( $refused );
+					throw $failure;
 				}
 
 				return array(
@@ -1096,7 +1113,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 				}
 				$stored = json_decode( is_string( $value ) ? $value : '', true );
 				if ( ! is_array( $stored ) || ! is_string( $stored['button_text'] ?? null ) ) {
-					throw self::refusal( "values: button_cell ($product, $field)" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::refusal( "values: button_cell ($product, $field)" );
+					throw $failure;
 				}
 				$values[ $product ][ $field ] = self::button_json( $stored['button_text'], $stored['url'] ?? null );
 			}
@@ -1150,7 +1168,8 @@ final class MigrationAbilities implements AbilityDefinitions {
 		}
 		$date = DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', $value );
 		if ( false === $date || $date->format( 'Y-m-d H:i:s' ) !== $value ) {
-			throw self::refusal( "$key: invalid_date" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = self::refusal( "$key: invalid_date" );
+			throw $failure;
 		}
 
 		return $value;

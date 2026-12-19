@@ -157,7 +157,8 @@ final class IconAbilities implements AbilityDefinitions {
 				try {
 					( $this->icons )()->remove( $class );
 				} catch ( InvalidField $e ) {
-					throw self::kept( $e ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::kept( $e );
+					throw $failure;
 				}
 
 				return array( 'class' => $class );

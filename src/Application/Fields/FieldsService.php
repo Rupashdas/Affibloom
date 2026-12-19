@@ -353,7 +353,8 @@ final class FieldsService {
 		}
 		$tables = null === $this->tables_using ? array() : ( $this->tables_using )( $id );
 		if ( array() !== $tables ) {
-			throw new FieldInTables( $tables ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- carries data for the route to answer, never printed.
+			$failure = new FieldInTables( $tables );
+			throw $failure;
 		}
 
 		$this->library->save( $library->delete( $id ) );

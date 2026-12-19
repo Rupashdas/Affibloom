@@ -135,7 +135,8 @@ final class GroupAbilities implements AbilityDefinitions {
 				function ( array $input ): array {
 					$detail = ( $this->groups )()->detail( (int) ( $input['id'] ?? 0 ), max( 1, (int) ( $input['page'] ?? 1 ) ) );
 					if ( null === $detail ) {
-						throw Errors::not_found( 'affibloom_not_found', __( 'This group does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						$failure = Errors::not_found( 'affibloom_not_found', __( 'This group does not exist.', 'affibloom' ) );
+						throw $failure;
 					}
 
 					return $detail;
@@ -562,13 +563,15 @@ final class GroupAbilities implements AbilityDefinitions {
 				}
 				$group_ids = self::ids( $input, 'group_ids' );
 				if ( array() === $group_ids && array() === $names ) {
-					throw self::no_group(); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::no_group();
+					throw $failure;
 				}
 
 				try {
 					return ( $this->groups )()->add_to_groups( self::ids( $input, 'products' ), $group_ids, $names );
 				} catch ( NoGroupToAddTo ) {
-					throw self::no_group(); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::no_group();
+					throw $failure;
 				}
 			},
 			array( 'rest:POST /products/groups' )

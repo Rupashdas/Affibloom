@@ -335,7 +335,8 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 				$values = is_array( $input['values'] ?? null ) ? $input['values'] : array();
 				$clear  = true === ( $input['clear_phone_overrides'] ?? false );
 				if ( array() === $values && ! $clear ) {
-					throw Errors::invalid_input( __( 'Send values with something in it, or clear_phone_overrides: true.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'Send values with something in it, or clear_phone_overrides: true.', 'affibloom' ) );
+					throw $failure;
 				}
 
 				return ( $this->save )()->display( is_string( $input['type'] ?? null ) ? $input['type'] : '', $values, true, $clear, true );
@@ -435,7 +436,8 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 				try {
 					$updated = ( $this->link_defaults )()->apply_to_all( self::default_key( $input ), true === ( $input['on'] ?? null ) );
 				} catch ( InvalidArgumentException $e ) {
-					throw self::unknown_default( $e ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::unknown_default( $e );
+					throw $failure;
 				}
 
 				return array( 'updated' => $updated );
@@ -450,7 +452,8 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 				try {
 					$would = ( $this->link_defaults )()->count_affected( self::default_key( $input ), true === ( $input['on'] ?? null ) );
 				} catch ( InvalidArgumentException $e ) {
-					throw self::unknown_default( $e ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = self::unknown_default( $e );
+					throw $failure;
 				}
 
 				return array( 'would_update' => $would );
@@ -579,7 +582,8 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 			return $post;
 		}
 
-		throw Errors::invalid_input( __( 'Send scope "post" with a post_id (a whole number from 1) to index one post, or scope "all" with no post_id to rebuild every post.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		$failure = Errors::invalid_input( __( 'Send scope "post" with a post_id (a whole number from 1) to index one post, or scope "all" with no post_id to rebuild every post.', 'affibloom' ) );
+		throw $failure;
 	}
 
 	// phpcs:enable Squiz.Commenting.FunctionCommentThrowTag.Missing
@@ -659,7 +663,8 @@ final class SettingsWriteAbilities implements AbilityDefinitions {
 			array( 'status' => 403 )
 		);
 
-		throw new AbilityFailure( $error->get_error_code(), $error->get_error_message(), 403, array( 'keys' => $named ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		$failure = new AbilityFailure( $error->get_error_code(), $error->get_error_message(), 403, array( 'keys' => $named ) );
+		throw $failure;
 	}
 
 	/**

@@ -212,7 +212,8 @@ final class TableAbilities implements AbilityDefinitions {
 				function ( array $input ): array {
 					$table = ( $this->data )()->of( (int) ( $input['id'] ?? 0 ) );
 					if ( null === $table ) {
-						throw Errors::not_found( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						$failure = Errors::not_found( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ) );
+						throw $failure;
 					}
 
 					// Only the ability's answer: a table with no cells has empty maps, which must encode as {} (TableData stays as REST uses it).
@@ -255,7 +256,8 @@ final class TableAbilities implements AbilityDefinitions {
 				function ( array $input ): array {
 					$places = ( $this->data )()->places( (int) ( $input['id'] ?? 0 ), max( 1, (int) ( $input['page'] ?? 1 ) ) );
 					if ( null === $places ) {
-						throw Errors::not_found( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						$failure = Errors::not_found( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ) );
+						throw $failure;
 					}
 
 					return $places;
@@ -294,7 +296,8 @@ final class TableAbilities implements AbilityDefinitions {
 				function ( array $input ): array {
 					$frame = ( $this->preview )()->of( (int) ( $input['id'] ?? 0 ) );
 					if ( null === $frame ) {
-						throw Errors::not_found( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						$failure = Errors::not_found( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ) );
+						throw $failure;
 					}
 
 					return $frame;
@@ -449,7 +452,8 @@ final class TableAbilities implements AbilityDefinitions {
 			function ( array $input ): array {
 				$changes = array_intersect_key( $input, array_flip( array( 'title', 'style', 'theme', 'show_headers', 'show_field_name' ) ) );
 				if ( array() === $changes ) {
-					throw Errors::invalid_input( __( 'Send at least one of title, style, theme, show_headers and show_field_name: there is nothing to change.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'Send at least one of title, style, theme, show_headers and show_field_name: there is nothing to change.', 'affibloom' ) );
+					throw $failure;
 				}
 				if ( isset( $changes['title'] ) ) {
 					$changes['title'] = sanitize_text_field( is_string( $changes['title'] ) ? $changes['title'] : '' );
@@ -628,7 +632,8 @@ final class TableAbilities implements AbilityDefinitions {
 				$has_product = isset( $input['product'] );
 				$has_group   = isset( $input['group'] );
 				if ( $has_product === $has_group ) {
-					throw Errors::invalid_input( __( 'Send exactly one of product or group, not both and not neither.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'Send exactly one of product or group, not both and not neither.', 'affibloom' ) );
+					throw $failure;
 				}
 				$service  = ( $this->tables )();
 				$id       = (int) ( $input['id'] ?? 0 );
@@ -839,7 +844,8 @@ final class TableAbilities implements AbilityDefinitions {
 		try {
 			return TableRevision::write( $service, $id, $write );
 		} catch ( TableRuleBroken $broken ) {
-			throw self::row_refusal( $service, $id, $revision, $rows, $broken ) ?? $broken; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$refusal = self::row_refusal( $service, $id, $revision, $rows, $broken ) ?? $broken;
+			throw $refusal;
 		}
 	}
 
@@ -1068,7 +1074,8 @@ final class TableAbilities implements AbilityDefinitions {
 					$table = self::row_write( $service, $id, (int) ( $input['revision'] ?? 0 ), array( $row, $to ), static fn(): ?Table => $service->move_field( $id, (int) ( $input['revision'] ?? 0 ), $row, (int) ( $input['field'] ?? 0 ), $to, (int) ( $input['position'] ?? 0 ) ) );
 				} catch ( TableRuleBroken $broken ) {
 					if ( 'field_exists' === $broken->rule ) {
-						throw new AbilityFailure( 'affibloom_table_field_exists', __( 'to_row is the same as row: send a different row, or use reorder-table with cell to change a field\'s place in its row.', 'affibloom' ), 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						$failure = new AbilityFailure( 'affibloom_table_field_exists', __( 'to_row is the same as row: send a different row, or use reorder-table with cell to change a field\'s place in its row.', 'affibloom' ), 409 );
+						throw $failure;
 					}
 					throw $broken;
 				}
@@ -1137,7 +1144,8 @@ final class TableAbilities implements AbilityDefinitions {
 			function ( array $input ): array {
 				$ways = array_values( array_filter( array( 'products', 'rows', 'cell' ), static fn( string $way ): bool => isset( $input[ $way ] ) ) );
 				if ( 1 !== count( $ways ) ) {
-					throw Errors::invalid_input( __( 'Send exactly one of products, rows or cell, not two and not none.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'Send exactly one of products, rows or cell, not two and not none.', 'affibloom' ) );
+					throw $failure;
 				}
 				$cell  = (array) ( $input['cell'] ?? array() );
 				$order = match ( $ways[0] ) {
@@ -1156,7 +1164,8 @@ final class TableAbilities implements AbilityDefinitions {
 					$table = self::row_write( $service, $id, (int) ( $input['revision'] ?? 0 ), 'cell' === $ways[0] ? array( (string) ( $cell['row'] ?? '' ) ) : array(), static fn(): ?Table => $service->order( $id, (int) ( $input['revision'] ?? 0 ), $order ) );
 				} catch ( TableRuleBroken $broken ) {
 					if ( 'invalid_order' === $broken->rule ) {
-						throw new AbilityFailure( 'affibloom_table_invalid_order', __( 'The list is not what the table has now: it must hold every product, row or field of that row the table has, each once, and no other. Read the table again with get-table.', 'affibloom' ), 409 ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						$failure = new AbilityFailure( 'affibloom_table_invalid_order', __( 'The list is not what the table has now: it must hold every product, row or field of that row the table has, each once, and no other. Read the table again with get-table.', 'affibloom' ), 409 );
+						throw $failure;
 					}
 					throw $broken;
 				}
@@ -1171,7 +1180,7 @@ final class TableAbilities implements AbilityDefinitions {
 	 * The 404 for a cell the table does not have. The code is REST's; the sentence says what a cell needs.
 	 */
 	private static function cell_missing(): AbilityFailure {
-		return Errors::not_found( 'affibloom_table_cell_missing', __( 'That cell is not in this table: the product must be in the table and the field must be in one of its rows. Read the table with get-table.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		return Errors::not_found( 'affibloom_table_cell_missing', __( 'That cell is not in this table: the product must be in the table and the field must be in one of its rows. Read the table with get-table.', 'affibloom' ) );
 	}
 
 	/**
@@ -1239,7 +1248,8 @@ final class TableAbilities implements AbilityDefinitions {
 				$has_value  = array_key_exists( 'value', $input );
 				$has_button = array_key_exists( 'button', $input );
 				if ( $has_value === $has_button ) {
-					throw Errors::invalid_input( __( 'Send exactly one of value or button, not both and not neither.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'Send exactly one of value or button, not both and not neither.', 'affibloom' ) );
+					throw $failure;
 				}
 				$service = ( $this->tables )();
 				$field   = $service->field( (int) ( $input['field'] ?? 0 ) );
@@ -1248,10 +1258,12 @@ final class TableAbilities implements AbilityDefinitions {
 				}
 				$is_button = FieldType::Button === $field->type;
 				if ( $is_button && $has_value ) {
-					throw Errors::invalid_input( __( 'This field is a button: send button {text, url}, not value.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'This field is a button: send button {text, url}, not value.', 'affibloom' ) );
+					throw $failure;
 				}
 				if ( ! $is_button && $has_button ) {
-					throw Errors::invalid_input( __( 'This field is not a button: send value, not button.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'This field is not a button: send value, not button.', 'affibloom' ) );
+					throw $failure;
 				}
 				$id       = (int) ( $input['id'] ?? 0 );
 				$revision = (int) ( $input['revision'] ?? 0 );

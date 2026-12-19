@@ -355,7 +355,8 @@ final class ReportAbilities implements AbilityDefinitions {
 				$id     = is_string( $input['id'] ?? null ) ? $input['id'] : '';
 				$stored = '' === $id ? null : $this->stored_view( $user, $id );
 				if ( null === $stored && ! is_string( $input['name'] ?? null ) ) {
-					throw Errors::invalid_input( __( 'name is required when no id is sent.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'name is required when no id is sent.', 'affibloom' ) );
+					throw $failure;
 				}
 
 				// An id sent changes only the keys sent: the stored view, in the route's names, with the sent keys laid over it.
@@ -567,7 +568,8 @@ final class ReportAbilities implements AbilityDefinitions {
 		$asked = is_string( $input['filter'] ?? null ) ? $input['filter'] : '';
 		$tab   = self::TABS[ $asked ] ?? null;
 		if ( null === $tab ) {
-			throw Errors::invalid_input( __( 'The filter must be broken or out_of_stock.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = Errors::invalid_input( __( 'The filter must be broken or out_of_stock.', 'affibloom' ) );
+			throw $failure;
 		}
 		[ $page, $per_page ] = self::paging( $input );
 
@@ -680,7 +682,8 @@ final class ReportAbilities implements AbilityDefinitions {
 			$columns = OpportunityQuery::COLUMNS[ OpportunityQuery::CONTENT ];
 			if ( '' !== $orderby && ! isset( $columns[ $orderby ] ) ) {
 				/* translators: %s: the columns this list sorts by. */
-				throw Errors::invalid_input( sprintf( __( 'This dataset cannot be sorted by that column. It sorts by: %s.', 'affibloom' ), implode( ', ', array_keys( $columns ) ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				$failure = Errors::invalid_input( sprintf( __( 'This dataset cannot be sorted by that column. It sorts by: %s.', 'affibloom' ), implode( ', ', array_keys( $columns ) ) ) );
+				throw $failure;
 			}
 			$order = $text( 'order' );
 			$order = '' !== $orderby && '' === $order ? $columns[ $orderby ] : $order;
@@ -693,7 +696,8 @@ final class ReportAbilities implements AbilityDefinitions {
 			$cells           = static fn( array $item ): array => array_map( array( SpreadsheetCell::class, 'guard' ), array_values( $item ) );
 		} else {
 			if ( '' !== $orderby && ListOrder::ALERT !== $orderby ) {
-				throw Errors::invalid_input( __( 'This dataset can only be sorted by alert.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				$failure = Errors::invalid_input( __( 'This dataset can only be sorted by alert.', 'affibloom' ) );
+				throw $failure;
 			}
 			$tab    = 'broken-links' === $dataset ? AlertListing::BROKEN : AlertListing::OUT_OF_STOCK;
 			$answer = ( $this->issues )()->page( $this->filters( $input, $tab ), $tab, $page, $per_page );

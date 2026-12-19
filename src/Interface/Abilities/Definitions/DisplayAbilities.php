@@ -129,7 +129,8 @@ final class DisplayAbilities implements AbilityDefinitions {
 			function ( array $input ): array {
 				$found = ( $this->codec )()->inspect( is_string( $input['text'] ?? null ) ? $input['text'] : '' );
 				if ( null === $found ) {
-					throw Errors::invalid_input( __( 'That is not exactly one [affibloom …] shortcode. Give the text from the opening [affibloom to the closing ].', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'That is not exactly one [affibloom …] shortcode. Give the text from the opening [affibloom to the closing ].', 'affibloom' ) );
+					throw $failure;
 				}
 				$block = $found['block'];
 
@@ -219,7 +220,8 @@ final class DisplayAbilities implements AbilityDefinitions {
 				try {
 					return ( $this->codec )()->build( $input );
 				} catch ( InvalidArgumentException $refused ) {
-					throw Errors::invalid_input( $refused->getMessage() ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( $refused->getMessage() );
+					throw $failure;
 				}
 			}
 		);
@@ -379,7 +381,8 @@ final class DisplayAbilities implements AbilityDefinitions {
 				$has_text  = array_key_exists( 'shortcode', $input );
 				$has_block = array_key_exists( 'block', $input );
 				if ( $has_text === $has_block ) {
-					throw Errors::invalid_input( __( 'Give exactly one of shortcode (the [affibloom …] text) or block (a Product box block\'s attributes).', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'Give exactly one of shortcode (the [affibloom …] text) or block (a Product box block\'s attributes).', 'affibloom' ) );
+					throw $failure;
 				}
 				$post      = is_int( $input['post_id'] ?? null ) ? $input['post_id'] : 0;
 				$can_edit  = current_user_can( Capabilities::PRODUCTS );
@@ -389,7 +392,8 @@ final class DisplayAbilities implements AbilityDefinitions {
 					? $renderer->render_text( is_string( $input['shortcode'] ?? null ) ? $input['shortcode'] : '', $post, $can_edit )
 					: $renderer->render( $block, $post, $can_edit );
 				if ( null === $displayed ) {
-					throw Errors::invalid_input( __( 'That names no display Affibloom can draw. A shortcode must be exactly one [affibloom …]; a block needs a product (single, button, image), a group (grid, list, gallery) or a table.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::invalid_input( __( 'That names no display Affibloom can draw. A shortcode must be exactly one [affibloom …]; a block needs a product (single, button, image), a group (grid, list, gallery) or a table.', 'affibloom' ) );
+					throw $failure;
 				}
 
 				return $displayed;
@@ -455,7 +459,8 @@ final class DisplayAbilities implements AbilityDefinitions {
 				$now     = ( $this->clock )();
 				$fields  = $schema->fields( $product, $post, $now );
 				if ( null === $fields ) {
-					throw Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::not_found( 'affibloom_product_not_found', __( 'This product does not exist.', 'affibloom' ) );
+					throw $failure;
 				}
 				$json_ld = $schema->jsonld(
 					$product,

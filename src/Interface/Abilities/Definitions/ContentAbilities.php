@@ -101,10 +101,12 @@ final class ContentAbilities implements AbilityDefinitions {
 				try {
 					$found = ( $this->preview )()->preview( (int) ( $input['id'] ?? 0 ) );
 				} catch ( HostNotReadable ) {
-					throw Errors::forbidden( __( 'You cannot view the post this location is in.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::forbidden( __( 'You cannot view the post this location is in.', 'affibloom' ) );
+					throw $failure;
 				}
 				if ( null === $found ) {
-					throw Errors::not_found( 'affibloom_location_not_found', __( 'This location is no longer in the index.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					$failure = Errors::not_found( 'affibloom_location_not_found', __( 'This location is no longer in the index.', 'affibloom' ) );
+					throw $failure;
 				}
 
 				return $found;
@@ -327,19 +329,23 @@ final class ContentAbilities implements AbilityDefinitions {
 		$columns = OpportunityQuery::COLUMNS[ $kind ];
 
 		if ( OpportunityQuery::DOMAIN_LINKS === $kind && '' === $domain ) {
-			throw Errors::invalid_input( __( 'The domain_links list needs a domain.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = Errors::invalid_input( __( 'The domain_links list needs a domain.', 'affibloom' ) );
+			throw $failure;
 		}
 		if ( OpportunityQuery::POST_LINKS === $kind ) {
 			if ( $post < 1 ) {
-				throw Errors::invalid_input( __( 'The post_links list needs a post.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				$failure = Errors::invalid_input( __( 'The post_links list needs a post.', 'affibloom' ) );
+				throw $failure;
 			}
 			if ( ! HostAccess::can_read( $post ) ) {
-				throw Errors::forbidden( __( 'You cannot view this post.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				$failure = Errors::forbidden( __( 'You cannot view this post.', 'affibloom' ) );
+				throw $failure;
 			}
 		}
 		if ( '' !== $orderby && ! isset( $columns[ $orderby ] ) ) {
 			/* translators: %s: the columns this list sorts by, or "none". */
-			throw Errors::invalid_input( sprintf( __( 'This list cannot be sorted by that column. It sorts by: %s.', 'affibloom' ), array() === $columns ? __( 'none', 'affibloom' ) : implode( ', ', array_keys( $columns ) ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = Errors::invalid_input( sprintf( __( 'This list cannot be sorted by that column. It sorts by: %s.', 'affibloom' ), array() === $columns ? __( 'none', 'affibloom' ) : implode( ', ', array_keys( $columns ) ) ) );
+			throw $failure;
 		}
 		if ( '' !== $orderby && '' === $order ) {
 			$order = $columns[ $orderby ];

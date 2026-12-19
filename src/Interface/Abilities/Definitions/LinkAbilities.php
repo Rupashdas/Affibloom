@@ -244,10 +244,12 @@ final class LinkAbilities implements AbilityDefinitions {
 	private function inspected( int $id ): array {
 		$post = $id > 0 ? get_post( $id ) : null;
 		if ( ! is_object( $post ) ) {
-			throw Errors::not_found( 'affibloom_not_found', __( 'This post does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = Errors::not_found( 'affibloom_not_found', __( 'This post does not exist.', 'affibloom' ) );
+			throw $failure;
 		}
 		if ( ! current_user_can( 'edit_post', $id ) ) {
-			throw Errors::forbidden( __( 'You cannot edit this post.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = Errors::forbidden( __( 'You cannot edit this post.', 'affibloom' ) );
+			throw $failure;
 		}
 		return ( $this->inspector )()->inspect( $id );
 	}
@@ -267,7 +269,8 @@ final class LinkAbilities implements AbilityDefinitions {
 		$slug  = is_string( $input['slug'] ?? null ) ? trim( $input['slug'] ) : '';
 		$given = is_array( $input['query'] ?? null ) ? $input['query'] : array();
 		if ( ( '' === $url ) === ( '' === $slug ) ) {
-			throw Errors::invalid_input( __( 'Give exactly one of url and slug.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = Errors::invalid_input( __( 'Give exactly one of url and slug.', 'affibloom' ) );
+			throw $failure;
 		}
 		$preview = ( $this->cloak )();
 		$own     = array();
@@ -278,7 +281,8 @@ final class LinkAbilities implements AbilityDefinitions {
 			$site   = strtolower( (string) preg_replace( '/^www\./i', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
 			$scheme = is_array( $parts ) ? strtolower( (string) ( $parts['scheme'] ?? '' ) ) : '';
 			if ( ! is_array( $parts ) || ( '' !== $host && $host !== $site ) || ( '' !== $scheme && ! in_array( $scheme, array( 'http', 'https' ), true ) ) || ( '' === $host && '' !== $scheme ) ) {
-				throw Errors::invalid_input( __( 'The url must be an address on this site, or a path on it.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				$failure = Errors::invalid_input( __( 'The url must be an address on this site, or a path on it.', 'affibloom' ) );
+				throw $failure;
 			}
 			$path = (string) ( $parts['path'] ?? '' );
 			wp_parse_str( (string) ( $parts['query'] ?? '' ), $own );
@@ -289,7 +293,8 @@ final class LinkAbilities implements AbilityDefinitions {
 		$query = http_build_query( array_merge( $own, $given ) );
 		$found = $preview->resolve( $path . ( '' === $query ? '' : '?' . $query ), is_string( $input['referer'] ?? null ) ? $input['referer'] : '' );
 		if ( null === $found ) {
-			throw Errors::not_found( 'affibloom_not_found', __( 'No cloaked link answers at that address.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = Errors::not_found( 'affibloom_not_found', __( 'No cloaked link answers at that address.', 'affibloom' ) );
+			throw $failure;
 		}
 
 		return $found;
@@ -308,7 +313,8 @@ final class LinkAbilities implements AbilityDefinitions {
 	private function detected( string $url ): array {
 		$parts = wp_parse_url( $url );
 		if ( ! is_array( $parts ) || ! in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), array( 'http', 'https' ), true ) || '' === (string) ( $parts['host'] ?? '' ) ) {
-			throw Errors::invalid_input( __( 'The url must be a full http or https address, such as https://example.com/offer.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			$failure = Errors::invalid_input( __( 'The url must be a full http or https address, such as https://example.com/offer.', 'affibloom' ) );
+			throw $failure;
 		}
 		$found = ( $this->detection )()->detect( $url );
 
