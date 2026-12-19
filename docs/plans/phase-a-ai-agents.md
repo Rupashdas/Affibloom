@@ -1656,7 +1656,7 @@ The permission callback checks per notice. An unknown notice gives 400 (REST ign
 
 ## Task AG56: The whole catalog — permission matrix, guide, inventory
 
-- [ ] Done
+- [x] Done
 
 **Files:** `tests/Unit/Interface/Abilities/PermissionMatrixTest.php` grows to all 106 abilities × 4 users:
 - an administrator;
@@ -1673,6 +1673,8 @@ Docs:
 - `docs/admin-guide.md`: what agents can change, and that the permission setting governs them.
 - `docs/developer.md`: the abilities section.
 - `readme.txt` FAQ: "Can AI agents manage Affibloom?", connector-neutral, no new external service.
+
+**As built:** `PermissionMatrixTest` covers 106 abilities × the 4 users (424 rows, each expected answer written from the ability's declared rights), plus 48 input rows (6 abilities whose permission depends on the post: the Author's own post and another's, for each user) and 32 rows for `dismiss-notice` (8 notices × 4 users); no ability disagreed with its declared rights. `CatalogRulesTest` (new) checks 106 abilities, 39 reads and 67 writes, unique names, no `CatalogRules` problem and an empty `pending`. `guide.md` gained "Changing things" (which ability for which request, how `confirm`, `dry_run` and `revision` work, the Amazon quota) and its old "What you cannot do yet" became "What you cannot do"; the `guide` ability's description says the same. `entry-points.md` lists all 106 with a Confirm column; `admin-guide.md`, `developer.md` and the readme FAQ as above.
 
 **Commit:** "List every ability and who may run it"
 

@@ -88,6 +88,40 @@ Affibloom's operations are WordPress abilities (the Abilities API), which AI age
 [`docs/reviews/entry-points.md`](reviews/entry-points.md) → "Abilities (WordPress Abilities API)"; the design is
 [`docs/features/AG/design.md`](features/AG/design.md).
 
+The catalog has 106 abilities: 39 reads and 67 writes (a write is any ability that is not read-only; the ones that ask
+Amazon count, because they spend quota).
+
+- **Where they live:** `src/Interface/Abilities/`. Each `Definitions/*Abilities.php` class implements
+  `AbilityDefinitions` and returns `Ability` objects (name, label, description, category, annotations, input and
+  output schemas, permission and execute closures, `covers`, and for writes the confirm policy, preview and quota
+  flags). Its constructor takes only closures, so no service is built while the catalog is listed.
+  `AbilityCatalogFactory::create()` lists every definitions class in order; `Catalog` flattens them;
+  `AbilitiesModule` registers each ability with the Abilities API on `wp_abilities_api_init`. `Permissions` holds the
+  rights an ability may name (P, S, IB, P-or-IB and `manage_options`); `Errors` and `AbilityFailure` turn failures into
+  REST errors; `TableRevision` is the table `revision` check; `src/Interface/Abilities/guide.md` is what the `guide`
+  ability serves.
+- **Runner order** (`Runner`): core checks the input schema and the permission callback first. Then, in `execute`:
+  `dry_run` answers the preview and stops (no `confirm` needed); `confirm` is checked (Always, or When the ability's
+  check lists something); an `open_world` ability meets `RateGuard` (30 calls a minute per user, then the Amazon quota
+  reserve for a call that may spend quota, then the background job slots); then the ability runs. Every outcome, refused
+  or not, is a line in the AI Agents log (`AgentLog`).
+- **`CatalogRules`** (`tests/Unit/Interface/Abilities/CatalogRules.php`) holds the rules every ability follows: the name,
+  the schemas (no `$ref`, `allOf`, `not`, `const`; `additionalProperties: false`; `default: []`), the meta, honest
+  annotations, and the one rule for `confirm` and `dry_run` (in the input schema if and only if the ability has them).
+  `CatalogRulesTest` runs it over the whole catalog.
+- **The ledger** (`tests/Unit/Interface/Abilities/coverage-ledger.php`): every REST route, WP-CLI command, cron hook and
+  Extension API method is covered by an ability's `covers`, excluded with a reason, or pending. `pending` is empty now:
+  an entry point added without a line fails `CoverageManifestTest`.
+- **To add an ability:** write the test first; add it to a `Definitions` class (or a new one, listed in
+  `AbilityCatalogFactory`) with the right `Permissions` rule and honest annotations (a destructive write needs a confirm
+  policy; a write that spends quota is open-world and answers `quota_left_today`); put its entry points in `covers`; name
+  it in `guide.md` (`GuideAbilitiesTest` fails for an ability the guide does not mention); add its row to the permission
+  matrix and to `docs/reviews/entry-points.md`; and update the counts below.
+- **Tests that pin the counts:** `AbilityCatalogFactoryTest` (the 106 names, in order), `AbilitiesModuleTest` (106
+  registered), `PermissionMatrixTest` (every ability in the matrix for four users: an administrator, an Editor while
+  Permission is Editor, an Editor while it is Administrator, and an Author), `CatalogRulesTest` (106 abilities, 39 reads,
+  67 writes, no pending ledger key), `CoverageManifestTest` and `GuideAbilitiesTest`.
+
 ### Shortcode, block and editors
 
 - **`[affibloom …]`** (`Front\AffibloomShortcode`): every display type. `id` or `slug` picks a product, `type`

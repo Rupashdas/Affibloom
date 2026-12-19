@@ -277,6 +277,13 @@ Each tab saves over the page without reloading; leaving with unsaved changes ask
 
 **AI agents.** Any MCP connector that supports the WordPress Abilities API (for example Easy MCP AI or the MCP Adapter) lists Affibloom's abilities; what a user may do follows Settings → Permissions. There is no separate switch. An AI assistant that signs in as one of your users can read your products, groups, fields, tables, links, display settings, Amazon status and logs, but only what that user may see: the same Permissions rule that applies to people applies to it. Reading never changes anything, with one exception: asking for a product that is still called "Amazon" renames it to the name stored from Amazon, as opening that product in the admin does. Secrets such as keys, tokens, passwords and cookies are hidden from what an agent reads, in settings and in the logs. Every agent call is a line in the AI Agents log (section 12).
 
+**What AI agents can change.** Agents can also change things, not only read: add, edit, trash and delete products; manage groups, fields and comparison tables; save settings and display looks; connect Amazon and refresh Amazon data; dismiss or tie link opportunities; run a background job now; and, for administrators, move data in from another plugin. Four points to know:
+
+- **They use the signed-in user's rights.** An agent never has more than the user it signed in as. A change that user could not make on the screens is refused.
+- **Settings → Permissions governs them.** The setting says who holds the right to manage products and the right to manage settings (administrators by default; Editor or Author if you raise it). Agents follow it exactly as people do. The right to insert boxes (anyone who can write posts) is unaffected.
+- **Some abilities are for administrators only.** Moving data in from another plugin, running a database upgrade and replacing a whole table or the stored AI texts need an administrator, whatever Permissions says.
+- **Destructive changes ask first.** Deleting, trashing, merging or removing something, resetting the Display settings, pushing a link default to every product, deleting old clicks or logs, and replacing stored data need an explicit confirmation from the agent, which should ask you before it confirms. Where an ability offers a preview, the agent can show what would change before it does it. Agents also share the Amazon quota with you: the last part of each day's quota is kept for the screens, and calls that reach outside the site are limited to 30 a minute per user.
+
 ### Settings → Display
 
 The defaults for each display type: **Single**, **Grid** and **List** switch in place, one save stores them all. Per

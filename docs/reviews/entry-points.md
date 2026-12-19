@@ -188,47 +188,121 @@ agent switch. Every call needs a signed-in user with the ability's capability (s
 permission error). Every call, refused or not, is a line in the AI Agents log. Checked on Local 2026-12-18 through REST
 and WP-CLI 3.0.1 (Phase A, Task AG4).
 
-| Ability | Who may call | Annotations |
-|---|---|---|
-| `affibloom/get-system-status` | SETTINGS | readonly, idempotent |
-| `affibloom/get-amazon-status` | PRODUCTS | readonly, idempotent |
-| `affibloom/preview-location` | PRODUCTS | readonly, idempotent |
-| `affibloom/list-opportunities` | PRODUCTS | readonly, idempotent |
-| `affibloom/list-posts-using-affibloom` | PRODUCTS | readonly, idempotent |
-| `affibloom/parse-shortcode` | INSERT_BOXES | readonly, idempotent |
-| `affibloom/build-shortcode` | INSERT_BOXES | readonly, idempotent |
-| `affibloom/shortcode-reference` | INSERT_BOXES | readonly, idempotent |
-| `affibloom/render-display` | INSERT_BOXES (and `edit_post` on `post_id`, when given) | readonly, idempotent |
-| `affibloom/get-schema-preview` | INSERT_BOXES (and `edit_post` on `post`, when given) | readonly, idempotent |
-| `affibloom/list-fields` | PRODUCTS | readonly, idempotent |
-| `affibloom/get-field` | PRODUCTS | readonly, idempotent |
-| `affibloom/list-groups` | INSERT_BOXES | readonly, idempotent |
-| `affibloom/get-group` | PRODUCTS | readonly, idempotent |
-| `affibloom/guide` | INSERT_BOXES | readonly, idempotent |
-| `affibloom/detect-affiliate-network` | PRODUCTS | readonly, idempotent |
-| `affibloom/resolve-cloaked-link` | PRODUCTS | readonly, idempotent |
-| `affibloom/inspect-post-links` | PRODUCTS (and `edit_post` on `post`, else 403) | readonly, idempotent |
-| `affibloom/list-products` | PRODUCTS | readonly, idempotent |
-| `affibloom/get-product` | PRODUCTS | readonly, idempotent |
-| `affibloom/list-product-locations` | PRODUCTS | readonly, idempotent |
-| `affibloom/get-bulk-add-status` | PRODUCTS | readonly, idempotent |
-| `affibloom/preview-product` | PRODUCTS | readonly, idempotent |
-| `affibloom/get-dashboard-summary` | PRODUCTS | readonly, idempotent |
-| `affibloom/get-click-report` | PRODUCTS | readonly, idempotent |
-| `affibloom/list-saved-views` | PRODUCTS | readonly, idempotent |
-| `affibloom/list-jobs` | PRODUCTS | readonly, idempotent |
-| `affibloom/list-link-issues` | PRODUCTS | readonly, idempotent |
-| `affibloom/export-data` | PRODUCTS | readonly, idempotent |
-| `affibloom/get-settings` | SETTINGS | readonly, idempotent |
-| `affibloom/get-display-settings` | SETTINGS | readonly, idempotent |
-| `affibloom/preview-display` | SETTINGS | readonly, idempotent |
-| `affibloom/list-icons` | SETTINGS | readonly, idempotent |
-| `affibloom/get-link-index-status` | SETTINGS | readonly, idempotent |
-| `affibloom/get-logs` | SETTINGS | readonly, idempotent |
-| `affibloom/list-tables` | PRODUCTS or INSERT_BOXES | readonly, idempotent |
-| `affibloom/get-table` | PRODUCTS | readonly, idempotent |
-| `affibloom/list-table-locations` | PRODUCTS | readonly, idempotent |
-| `affibloom/preview-table` | PRODUCTS | readonly, idempotent |
+The catalog has 106 abilities: 39 reads (readonly) and 67 writes (Task AG56 lists the writes; generated from the
+catalog). "write" means not readonly. The Amazon abilities that ask Amazon (`search-amazon`, `lookup-amazon-item`) are
+writes because they spend Amazon quota. Confirm: `always` refuses without `confirm: true` (a 400
+`affibloom_confirm_required`); `when` refuses only when the call would remove or change something stored; a `dry_run`
+is never counted and writes nothing. SETTINGS and PRODUCTS follow the Settings, Permissions setting (administrators by
+default); INSERT_BOXES is `edit_posts`; the `manage_options` rows never open for anyone else.
+
+| Ability | Who may call | Annotations | Confirm |
+|---|---|---|---|
+| `affibloom/get-system-status` | SETTINGS | readonly, idempotent | none |
+| `affibloom/get-amazon-status` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/preview-location` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/list-opportunities` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/list-posts-using-affibloom` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/parse-shortcode` | INSERT_BOXES | readonly, idempotent | none |
+| `affibloom/build-shortcode` | INSERT_BOXES | readonly, idempotent | none |
+| `affibloom/shortcode-reference` | INSERT_BOXES | readonly, idempotent | none |
+| `affibloom/render-display` | INSERT_BOXES (and `edit_post` on `post_id`, when given) | readonly, idempotent | none |
+| `affibloom/get-schema-preview` | INSERT_BOXES (and `edit_post` on `post`, when given) | readonly, idempotent | none |
+| `affibloom/list-fields` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/get-field` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/list-groups` | INSERT_BOXES | readonly, idempotent | none |
+| `affibloom/get-group` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/guide` | INSERT_BOXES | readonly, idempotent | none |
+| `affibloom/detect-affiliate-network` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/resolve-cloaked-link` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/inspect-post-links` | PRODUCTS (and `edit_post` on `post`, else 403) | readonly, idempotent | none |
+| `affibloom/list-products` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/get-product` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/list-product-locations` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/get-bulk-add-status` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/preview-product` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/get-dashboard-summary` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/get-click-report` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/list-saved-views` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/list-jobs` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/list-link-issues` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/export-data` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/get-settings` | SETTINGS | readonly, idempotent | none |
+| `affibloom/get-display-settings` | SETTINGS | readonly, idempotent | none |
+| `affibloom/preview-display` | SETTINGS | readonly, idempotent | none |
+| `affibloom/list-icons` | SETTINGS | readonly, idempotent | none |
+| `affibloom/get-link-index-status` | SETTINGS | readonly, idempotent | none |
+| `affibloom/get-logs` | SETTINGS | readonly, idempotent | none |
+| `affibloom/list-tables` | PRODUCTS or INSERT_BOXES | readonly, idempotent | none |
+| `affibloom/get-table` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/list-table-locations` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/preview-table` | PRODUCTS | readonly, idempotent | none |
+| `affibloom/search-amazon` | PRODUCTS | write, open-world | none |
+| `affibloom/lookup-amazon-item` | PRODUCTS (`raw: true` also SETTINGS) | write, open-world | none |
+| `affibloom/refresh-product-amazon` | PRODUCTS | write, open-world | none |
+| `affibloom/start-amazon-bulk-sync` | PRODUCTS | write, open-world | none; `dry_run` previews |
+| `affibloom/validate-amazon-credentials` | SETTINGS | write, destructive, open-world | when it would remove or change something (`confirm: true`) |
+| `affibloom/set-default-tracking-id` | SETTINGS | write, idempotent | none |
+| `affibloom/set-opportunity-dismissed` | PRODUCTS (and `edit_post` on the post the link is in) | write, idempotent | none |
+| `affibloom/assign-opportunity-product` | PRODUCTS (and `edit_post` on the post the link is in) | write, idempotent | none |
+| `affibloom/create-products-from-detected-links` | PRODUCTS | write, open-world | none |
+| `affibloom/create-field` | PRODUCTS | write | none |
+| `affibloom/update-field` | PRODUCTS | write, idempotent | none |
+| `affibloom/delete-field` | PRODUCTS | write, destructive | always (`confirm: true`) |
+| `affibloom/create-group` | PRODUCTS | write | none |
+| `affibloom/update-group` | PRODUCTS | write, idempotent | none |
+| `affibloom/delete-group` | PRODUCTS | write, destructive | always (`confirm: true`) |
+| `affibloom/add-group-products` | PRODUCTS | write | none |
+| `affibloom/remove-group-products` | PRODUCTS | write, idempotent | none |
+| `affibloom/set-group-products` | PRODUCTS | write, destructive, idempotent | when it would remove or change something (`confirm: true`) |
+| `affibloom/add-products-to-groups` | PRODUCTS | write | none |
+| `affibloom/add-icon` | SETTINGS (and `read_post` on `attachment_id`) | write | none |
+| `affibloom/remove-icon` | SETTINGS | write, destructive | always (`confirm: true`) |
+| `affibloom/check-product-link` | PRODUCTS | write, open-world | none |
+| `affibloom/run-due-jobs` | PRODUCTS | write, open-world | none |
+| `affibloom/import-product` | `manage_options` (administrators only) | write, destructive | always (`confirm: true`) |
+| `affibloom/migrate-product-meta` | `manage_options` (administrators only) | write, destructive | always (`confirm: true`) |
+| `affibloom/import-amazon-data` | `manage_options` (administrators only) | write, destructive, idempotent | always (`confirm: true`) |
+| `affibloom/import-link-issue` | `manage_options` (administrators only) | write, destructive, idempotent | always (`confirm: true`) |
+| `affibloom/import-clicks` | `manage_options` (administrators only) | write, destructive, idempotent | always (`confirm: true`) |
+| `affibloom/set-original-link` | `manage_options` (administrators only) | write, destructive, idempotent | always (`confirm: true`) |
+| `affibloom/manage-ai-text` | `manage_options` (administrators only) | write, destructive, idempotent | always (`confirm: true`) |
+| `affibloom/put-table` | `manage_options` (administrators only) | write, destructive | always (`confirm: true`) |
+| `affibloom/dismiss-notice` | PRODUCTS for `amazon_bulk_sync`, `amazon_import`, `intro_links`, `intro_domains`, `intro_content`, `dashboard_tour`; SETTINGS for `sitestripe`, `setup_wizard` | write, idempotent | none |
+| `affibloom/update-product` | PRODUCTS | write, idempotent, open-world | none; `dry_run` previews |
+| `affibloom/create-products` | PRODUCTS | write, open-world | none |
+| `affibloom/start-bulk-add` | PRODUCTS | write, open-world | none; `dry_run` previews |
+| `affibloom/trash-products` | PRODUCTS | write, destructive | always (`confirm: true`) |
+| `affibloom/restore-products` | PRODUCTS | write, idempotent | none |
+| `affibloom/delete-product` | PRODUCTS | write, destructive | always (`confirm: true`) |
+| `affibloom/repoint-product` | PRODUCTS | write, destructive | always (`confirm: true`) |
+| `affibloom/set-product-variants` | PRODUCTS | write, destructive, idempotent | when it would remove or change something (`confirm: true`) |
+| `affibloom/set-product-fields` | PRODUCTS | write, destructive, idempotent | when it would remove or change something (`confirm: true`) |
+| `affibloom/dismiss-product-alert` | PRODUCTS (and `edit_post` on the product, `id`) | write, idempotent | none |
+| `affibloom/save-view` | PRODUCTS | write | none |
+| `affibloom/delete-view` | PRODUCTS | write, destructive | always (`confirm: true`) |
+| `affibloom/update-settings` | SETTINGS | write, idempotent, open-world | when it would remove or change something (`confirm: true`) |
+| `affibloom/update-display-settings` | SETTINGS | write, idempotent | none |
+| `affibloom/reset-display-settings` | SETTINGS | write, destructive, idempotent | always (`confirm: true`) |
+| `affibloom/apply-link-default-to-all` | SETTINGS | write, destructive, idempotent | always (`confirm: true`); `dry_run` previews |
+| `affibloom/rebuild-link-index` | SETTINGS (and `edit_post` on `post_id` when `scope` is `post`) | write | none; `dry_run` previews |
+| `affibloom/run-background-task` | SETTINGS | write, open-world | none |
+| `affibloom/run-cleanup-task` | SETTINGS | write, destructive, idempotent | always (`confirm: true`); `dry_run` previews |
+| `affibloom/repair-database` | SETTINGS | write, idempotent | none |
+| `affibloom/run-upgrade` | `manage_options` (administrators only) | write | none |
+| `affibloom/create-table` | PRODUCTS | write | none |
+| `affibloom/update-table` | PRODUCTS | write, idempotent | none |
+| `affibloom/clone-table` | PRODUCTS | write | none |
+| `affibloom/delete-table` | PRODUCTS | write, destructive | always (`confirm: true`) |
+| `affibloom/add-table-products` | PRODUCTS | write | none |
+| `affibloom/remove-table-product` | PRODUCTS | write, destructive | always (`confirm: true`) |
+| `affibloom/set-table-product-badge` | PRODUCTS | write, idempotent | none |
+| `affibloom/add-table-row` | PRODUCTS | write | none |
+| `affibloom/remove-table-row` | PRODUCTS | write, destructive | always (`confirm: true`) |
+| `affibloom/add-table-row-field` | PRODUCTS | write | none |
+| `affibloom/remove-table-row-field` | PRODUCTS | write | none |
+| `affibloom/move-table-field` | PRODUCTS | write | none |
+| `affibloom/reorder-table` | PRODUCTS | write, idempotent | none |
+| `affibloom/set-table-cell` | PRODUCTS | write, idempotent | none |
 
 ## Hooks on every request (`init`, `admin_init`)
 

@@ -65,7 +65,7 @@ final class GuideAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/guide',
 			__( 'Affibloom guide', 'affibloom' ),
-			__( 'A guide to Affibloom for AI agents, in Markdown: what products, groups, fields, tables, displays, cloaked links, opportunities, link health, the link index and Amazon are, which ability answers common requests and with which inputs, what agents cannot do yet, and the rules agents meet (permissions, hidden posts, paging limits). Read it first. Read-only; it changes with the plugin, never with the site.', 'affibloom' ),
+			__( 'A guide to Affibloom for AI agents, in Markdown: what products, groups, fields, tables, displays, cloaked links, opportunities, link health, the link index and Amazon are, which ability answers common requests and with which inputs, what agents cannot do, and the rules agents meet (permissions, hidden posts, paging limits). Read it first. Read-only; it changes with the plugin, never with the site.', 'affibloom' ),
 			Category::System,
 			Annotations::read(),
 			array(

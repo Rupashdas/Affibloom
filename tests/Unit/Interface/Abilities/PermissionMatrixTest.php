@@ -15,10 +15,12 @@ use ReflectionClass;
 use ReflectionNamedType;
 
 /**
- * Phase A, Task AG27 step 1: who may call each of the 39 abilities. Three people (an administrator, an Editor while
- * Settings, Permissions says Administrator, and an Author) are run through the permission callback of every ability in the
- * catalog, with their capabilities worked out by the real PermissionCaps, and the answers are compared with the table in
- * MATRIX. The list of abilities comes from the catalog, so a new ability with no row in the table fails here.
+ * Phase A, Tasks AG27 and AG56: who may call each of the 106 abilities. Four people (an administrator; an Editor while
+ * Settings, Permissions says Editor, who holds P and S; an Editor while it says Administrator, who holds nothing but IB; and
+ * an Author, who holds IB only) are run through the permission callback of every ability in the catalog, with their
+ * capabilities worked out by the real PermissionCaps, and the answers are compared with the table in MATRIX (the rights each
+ * ability declares in the guide's "Who may call what", not what the code answers). The list of abilities comes from the
+ * catalog, so a new ability with no row in the table fails here.
  */
 final class PermissionMatrixTest extends TestCase {
 
@@ -28,6 +30,9 @@ final class PermissionMatrixTest extends TestCase {
 	private const EDITOR = 2;
 	private const AUTHOR = 3;
 
+	/** An Editor while Settings, Permissions says Editor: act_as() gives this person that setting (the Editor above has Administrator). */
+	private const EDITOR_PERMITTED = 4;
+
 	/** The Author wrote this post; the administrator wrote the other. */
 	private const AUTHORS_POST = 10;
 	private const OTHERS_POST  = 20;
@@ -36,38 +41,43 @@ final class PermissionMatrixTest extends TestCase {
 	 * What each level lets in. P is the right to manage products, S the right to manage settings, IB the right to insert
 	 * boxes (edit_posts), P/IB is either of P and IB, M is manage_options (an administrator only: Settings, Permissions never opens it).
 	 *
-	 * | level | administrator | Editor, Permission = Administrator | Author |
-	 * |-------|---------------|------------------------------------|--------|
-	 * | P     | yes           | no                                 | no     |
-	 * | S     | yes           | no                                 | no     |
-	 * | IB    | yes           | yes                                | yes    |
-	 * | P/IB  | yes           | yes                                | yes    |
-	 * | M     | yes           | no                                 | no     |
+	 * | level | administrator | Editor, Permission = Administrator | Editor, Permission = Editor | Author |
+	 * |-------|---------------|------------------------------------|-----------------------------|--------|
+	 * | P     | yes           | no                                 | yes                         | no     |
+	 * | S     | yes           | no                                 | yes                         | no     |
+	 * | IB    | yes           | yes                                | yes                         | yes    |
+	 * | P/IB  | yes           | yes                                | yes                         | yes    |
+	 * | M     | yes           | no                                 | no                          | no     |
 	 */
 	private const LEVELS = array(
 		'P'    => array(
 			self::ADMIN  => true,
 			self::EDITOR => false,
+			self::EDITOR_PERMITTED => true,
 			self::AUTHOR => false,
 		),
 		'S'    => array(
 			self::ADMIN  => true,
 			self::EDITOR => false,
+			self::EDITOR_PERMITTED => true,
 			self::AUTHOR => false,
 		),
 		'IB'   => array(
 			self::ADMIN  => true,
 			self::EDITOR => true,
+			self::EDITOR_PERMITTED => true,
 			self::AUTHOR => true,
 		),
 		'P/IB' => array(
 			self::ADMIN  => true,
 			self::EDITOR => true,
+			self::EDITOR_PERMITTED => true,
 			self::AUTHOR => true,
 		),
 		'M'    => array(
 			self::ADMIN  => true,
 			self::EDITOR => false,
+			self::EDITOR_PERMITTED => false,
 			self::AUTHOR => false,
 		),
 	);
@@ -188,6 +198,7 @@ final class PermissionMatrixTest extends TestCase {
 		self::ADMIN  => array( 'manage_options', 'edit_others_posts', 'publish_posts', 'edit_posts', 'read' ),
 		self::EDITOR => array( 'edit_others_posts', 'publish_posts', 'edit_posts', 'read' ),
 		self::AUTHOR => array( 'publish_posts', 'edit_posts', 'read' ),
+		self::EDITOR_PERMITTED => array( 'edit_others_posts', 'publish_posts', 'edit_posts', 'read' ),
 	);
 
 	/**
@@ -240,10 +251,13 @@ final class PermissionMatrixTest extends TestCase {
 	/**
 	 * Makes this person the acting user, with the capabilities PermissionCaps gives them under this Permissions setting.
 	 *
-	 * @param int    $user       ADMIN, EDITOR or AUTHOR.
+	 * @param int    $user       ADMIN, EDITOR, AUTHOR or EDITOR_PERMITTED (always under Permission = Editor).
 	 * @param string $permission The Settings, Permissions value.
 	 */
 	private function act_as( int $user, string $permission = 'administrator' ): void {
+		if ( self::EDITOR_PERMITTED === $user ) {
+			$permission = 'editor';
+		}
 		$this->user = $user;
 		$this->held = ( new PermissionCaps( new InMemorySettingsRepository( array( 'permission' => $permission ) ) ) )->grant( array_fill_keys( self::ROLES[ $user ], true ) );
 	}
@@ -308,7 +322,85 @@ final class PermissionMatrixTest extends TestCase {
 				++$checked;
 			}
 		}
-		$this->assertSame( 106 * 3, $checked );
+		$this->assertSame( 106 * 4, $checked );
+	}
+
+	/**
+	 * The abilities whose answer also depends on the input: the same four people, each input, and the answer worked out from
+	 * the declared rights (the base right of the ability, and edit_post on the named post where the guide says so), not from
+	 * the code. The Author's own post is 10, someone else's 20: an Author never edits the latter.
+	 */
+	public function test_input_dependent_abilities_give_each_person_the_declared_answer_for_each_input(): void {
+		$all  = self::registered();
+		$post = static fn( int $id ): array => array(
+			'post' => $id,
+			'url'  => 'https://shop.example/boots',
+		);
+		// ability => [ base right, input maker, whether the right to edit the post is needed ].
+		$cases = array(
+			'affibloom/dismiss-product-alert'      => array( 'P', static fn( int $id ): array => array( 'id' => $id ), true ),
+			'affibloom/set-opportunity-dismissed'  => array( 'P', $post, true ),
+			'affibloom/assign-opportunity-product' => array( 'P', $post, true ),
+			'affibloom/render-display'             => array( 'IB', static fn( int $id ): array => array( 'post_id' => $id ), true ),
+			'affibloom/get-schema-preview'         => array(
+				'IB',
+				static fn( int $id ): array => array(
+					'product' => 1,
+					'post'    => $id,
+				),
+				true,
+			),
+			// add-icon asks only S and read_post, which anyone signed in holds for the item.
+			'affibloom/add-icon'                   => array( 'S', static fn( int $id ): array => array( 'attachment_id' => $id ), false ),
+		);
+		// Who may edit which post: the administrator and both Editors any post; the Author only their own.
+		$may_edit = static fn( int $user, int $id ): bool => self::AUTHOR !== $user || self::AUTHORS_POST === $id;
+
+		$rows = 0;
+		foreach ( $cases as $name => $case ) {
+			list( $level, $input, $needs_edit ) = $case;
+			foreach ( array_keys( self::LEVELS[ $level ] ) as $user ) {
+				foreach ( array( self::AUTHORS_POST, self::OTHERS_POST ) as $id ) {
+					$this->act_as( $user );
+					$expected = self::LEVELS[ $level ][ $user ] && ( ! $needs_edit || $may_edit( $user, $id ) );
+					$this->assertSame( $expected, ( $all[ $name ]->permission )( $input( $id ) ), "$name with post $id for user $user" );
+					++$rows;
+				}
+			}
+		}
+		$this->assertSame( count( $cases ) * 4 * 2, $rows );
+	}
+
+	/**
+	 * dismiss-notice, per notice and per person: P for six notices and S for two (sitestripe, setup_wizard), so the answer
+	 * for each person is the one their right gives; unknown or missing notices are refused to all four.
+	 */
+	public function test_dismiss_notice_gives_each_person_the_right_answer_for_each_notice(): void {
+		$ability = self::registered()['affibloom/dismiss-notice'];
+		$notices = array(
+			'amazon_bulk_sync' => 'P',
+			'amazon_import'    => 'P',
+			'intro_links'      => 'P',
+			'intro_domains'    => 'P',
+			'intro_content'    => 'P',
+			'dashboard_tour'   => 'P',
+			'sitestripe'       => 'S',
+			'setup_wizard'     => 'S',
+		);
+		$rows    = 0;
+		foreach ( $notices as $notice => $level ) {
+			foreach ( self::LEVELS[ $level ] as $user => $expected ) {
+				$this->act_as( $user );
+				$this->assertSame( $expected, ( $ability->permission )( array( 'notice' => $notice ) ), "$notice for user $user" );
+				++$rows;
+			}
+		}
+		$this->assertSame( 8 * 4, $rows );
+		foreach ( array_keys( self::LEVELS['P'] ) as $user ) {
+			$this->act_as( $user );
+			$this->assertFalse( ( $ability->permission )( array() ), "no notice, user $user" );
+			$this->assertFalse( ( $ability->permission )( array( 'notice' => 'intro_box' ) ), "unknown notice, user $user" );
+		}
 	}
 
 	public function test_a_person_with_no_right_at_all_is_refused_everything(): void {
