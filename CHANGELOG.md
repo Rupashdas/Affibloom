@@ -22,6 +22,11 @@ the connector's approval step or the AI app's own tool permissions. `confirm` an
 7.2 reads true and false (`true`, `false`, `1`, `0`, as text or numbers) on every supported WordPress version, and
 anything else is refused.
 
+### Admin
+
+The flower in the admin menu is now shown in Affibloom's green (a lighter green on dark menus, the brand green on the
+Light colour scheme) instead of the admin colour scheme's colour.
+
 ### Front end: links, buttons, lists and table cells are back
 
 Giving template variables the plugin prefix in 1.0.13 renamed what the callers set but not what four shared files

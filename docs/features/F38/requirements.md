@@ -187,6 +187,9 @@ Settled by Claude from Lasso and the records (none drops anything of Lasso's own
 - **D3 The current tab follows Lasso's page groups** (R3); product pages already mark Dashboard.
 - **D4 The WordPress menu** keeps Lasso's position 20 (Affibloom sits at 26 today) and submenu order (R11) for the
   screens Affibloom has; detail pages are registered and hidden as the product page is now. The icon stays Affibloom's.
+  *Update (1.0.4 / 1.1.0):* the directory's review (2026-11-28) asked for a lower place, so since 1.0.4 the menu
+  sits at 58.6, in the band plugins share (below Comments, above Appearance), and AC2 checks that place. Since 1.1.0
+  the flower is Affibloom's green (`#2d9f6a`, `#1e6b47` on the Light scheme), not the colour scheme's.
 - **D5 Highlight:** a hidden page names its parent menu item (`parent_file` / `submenu_file`) instead of Lasso's
   script (R12).
 - **D6 Browser titles** are the screen names, "Link Details" for a product page (R13 without the concatenation).

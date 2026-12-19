@@ -365,6 +365,7 @@ Every task in this phase starts only after you have approved Task 6 (gate 4 for 
 *Note (2026-11-28, the user):* the menu item carries Affibloom's flower, not `dashicons-cart`. `add_menu_page()` is
 given `'none'` and `AdminMenu::menu_icon()` adds one rule to `admin-menu`: the mark of `partials/logo.php` as a mask
 filled with `currentColor`, so it dims, lights up and follows every admin colour scheme as WordPress's own icons do.
+*Update (1.1.0):* the fill is now Affibloom's green, `#2d9f6a` on every scheme but Light and the brand green `#1e6b47` on Light, so it no longer follows the scheme.
 
 **Roadmap:** 2.0 (admin shell and UI kit)
 

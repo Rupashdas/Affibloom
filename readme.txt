@@ -165,6 +165,7 @@ If your permalinks are set to Plain, give your AI client the connector's `?rest_
 
 = 1.1.0 =
 * AI agents: AI assistants can now use Affibloom through any MCP connector that supports the WordPress Abilities API, such as the MCP Adapter or Easy MCP AI. 106 abilities (39 that read, 67 that change) cover products, groups, fields, comparison tables, displays, settings, links, Amazon, opportunities, migration and the system tools. Each one checks the permissions of the user the assistant signs in as, and every call is written to the AI Agents log.
+* The flower in the admin menu is now shown in Affibloom's green (a lighter green on dark menus) instead of the admin colour scheme's colour.
 * Fixed: since 1.0.13, links in product boxes had lost their address, boxes had lost their buttons, List displays stopped with an error, and comparison table cells were empty. All four are back.
 * A URL variant's key can no longer take an address WordPress already answers at: a feed, `wp-json`, a file such as `robots.txt`, a page or post of any status, a post type's archive, or one of WordPress's reserved words. A key saved earlier that now clashes is refused the next time that product's variants are saved, and the message names it.
 * The Fields screen refuses to delete a field that a comparison table shows, and names the tables, instead of quietly dropping that column.

@@ -6,7 +6,7 @@ import { blockTrackers, createProduct, setSettings, unique, wp } from '../utils'
 // F38 Admin shell (docs/features/F38/requirements.md). Task ON1 owns AC1-AC3 (header, WordPress menu, titles, footer);
 // ON2 adds AC4-AC6. Lasso's rules: the header lists Dashboard, Opportunities, Tables, Groups (each once its screen
 // exists), then Affibloom's Settings; the tab of the page's group is current; below 992 px a Menu button folds the
-// tabs. The WordPress menu sits after Pages (position 20) with Lasso's submenu order; detail pages are not listed but
+// tabs. The WordPress menu sits below Comments and above Appearance (position 58.6, with its flower in Affibloom's green) with Lasso's submenu order; detail pages are not listed but
 // highlight their list's item. Every page ends with "Version <x.y.z>". Other plugins' notices are removed on Affibloom's
 // pages; Affibloom's own go to one region under the header (PHP providers, and affibloomNotice() for scripts).
 
@@ -83,12 +83,18 @@ test.describe( 'F38 Admin shell', () => {
 		await expect( tabs( page ).first() ).toBeVisible();
 	} );
 
-	test( 'AC2 the WordPress menu sits after Pages in Lasso\'s order and highlights detail pages', async ( { page } ) => {
+	test( 'AC2 the WordPress menu sits between Comments and Appearance, with its flower in Affibloom\'s green, in Lasso\'s order and highlights detail pages', async ( { page } ) => {
 		const product = createProduct( { name: unique( 'F38 menu' ) } );
 		try {
 			await page.goto( DASHBOARD );
 			const order = await page.locator( '#adminmenu > li' ).evaluateAll( ( items ) => items.map( ( li ) => li.id ) );
-			expect( order.indexOf( 'toplevel_page_affibloom' ) ).toBe( order.indexOf( 'menu-pages' ) + 1 );
+			// Other plugins can sit between, so the menu is only checked to lie between Comments and Appearance.
+			const place = order.indexOf( 'toplevel_page_affibloom' );
+			expect( place ).toBeGreaterThan( order.indexOf( 'menu-comments' ) );
+			expect( place ).toBeLessThan( order.indexOf( 'menu-appearance' ) );
+			// The flower is Affibloom's green (#2d9f6a) on the default scheme, not the scheme's own colour.
+			const flower = await page.locator( '#toplevel_page_affibloom .wp-menu-image' ).evaluate( ( el ) => getComputedStyle( el, '::before' ).backgroundColor );
+			expect( flower ).toBe( 'rgb(45, 159, 106)' );
 
 			await expect( submenu( page ) ).toHaveText( [ 'Dashboard', 'Opportunities', 'Tables', 'Groups', 'Fields', 'Settings' ] );
 			await expect( page ).toHaveTitle( /^Dashboard ‹ / );

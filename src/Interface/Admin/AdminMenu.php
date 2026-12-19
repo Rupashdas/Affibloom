@@ -12,8 +12,9 @@ namespace Affibloom\Interface\Admin;
 use Affibloom\Module;
 
 /**
- * The Affibloom admin menu: Lasso's place (after Pages) and submenu order (F38 R10-R12, D4, D5), from the navigation
- * the header uses too.
+ * The Affibloom admin menu: its place in the band plugins share (58.6, below Comments and above Appearance, since
+ * 1.0.4; Lasso's was 20, after Pages) and Lasso's submenu order (F38 R10-R12, D4, D5), from the navigation the header
+ * uses too.
  */
 final class AdminMenu implements Module {
 
@@ -25,6 +26,18 @@ final class AdminMenu implements Module {
 	 * Appearance. The fraction keeps it off another plugin's slot.
 	 */
 	private const POSITION = 58.6;
+
+	/**
+	 * The flower's green on every admin colour scheme except Light: a lighter green of the brand hue, because the brand
+	 * green is too dark to read on a dark menu.
+	 */
+	private const ICON_GREEN = '#2d9f6a';
+
+	/**
+	 * The flower's green on the Light scheme (`admin-color-light` on the body): Affibloom's brand green
+	 * (`--affibloom-brand-600`, the logo mark's colour), which reads well on the light menu.
+	 */
+	private const ICON_GREEN_LIGHT = '#1e6b47';
 
 	/**
 	 * What each listed page prints, by slug.
@@ -85,9 +98,10 @@ final class AdminMenu implements Module {
 
 	/**
 	 * Affibloom's flower in the admin menu, in place of WordPress's shopping cart (2026-11-28, the user). The menu
-	 * shows it through a mask filled with the link's own colour, so it dims, lights up and follows every admin colour
-	 * scheme exactly as WordPress's own icons do, which a picture could not. `add_menu_page()` is told 'none', so
-	 * WordPress leaves the icon to this rule (`menu-header.php`).
+	 * shows it through a mask filled with Affibloom's own green (a lighter one on every scheme but Light, the brand
+	 * green on Light), so it keeps its colour in the normal, hover and current states: WordPress's rules for those set
+	 * `color`, not `background-color`, and the fill no longer reads it. `add_menu_page()` is told 'none', so WordPress
+	 * leaves the icon to this rule (`menu-header.php`). Both rules name Affibloom's own menu item only.
 	 */
 	public function menu_icon(): void {
 		$petal  = '<ellipse cy="-7.4" rx="4.7" ry="7.4"%s/>';
@@ -106,7 +120,8 @@ final class AdminMenu implements Module {
 			. '<circle cx="16" cy="16" r="3.6" fill="#000"/><circle cx="16" cy="16" r="1.5" fill="#fff"/></mask>'
 			. '<rect width="32" height="32" fill="#000" mask="url(#a)"/></svg>';
 		$mask   = 'url("data:image/svg+xml,' . rawurlencode( $flower ) . '") no-repeat center / 20px 20px';
-		$css    = '#adminmenu #toplevel_page_' . self::SLUG . ' .wp-menu-image::before{content:"";display:block;width:20px;height:20px;margin:7px auto 0;padding:0;line-height:1;background-color:currentColor;-webkit-mask:' . $mask . ';mask:' . $mask . ';}';
+		$css    = '#adminmenu #toplevel_page_' . self::SLUG . ' .wp-menu-image::before{content:"";display:block;width:20px;height:20px;margin:7px auto 0;padding:0;line-height:1;background-color:' . self::ICON_GREEN . ';-webkit-mask:' . $mask . ';mask:' . $mask . ';}'
+			. '.admin-color-light #adminmenu #toplevel_page_' . self::SLUG . ' .wp-menu-image::before{background-color:' . self::ICON_GREEN_LIGHT . ';}';
 		wp_add_inline_style( 'admin-menu', wp_strip_all_tags( $css ) );
 	}
 
@@ -142,7 +157,7 @@ final class AdminMenu implements Module {
 			Capabilities::PRODUCTS,
 			self::SLUG,
 			$this->screens[ self::SLUG ],
-			// The icon is Affibloom's flower, drawn by menu_icon() so it takes the admin's own colours.
+			// The icon is Affibloom's flower, drawn by menu_icon() in Affibloom's own green, not the admin colour scheme's.
 			'none',
 			self::POSITION
 		);
