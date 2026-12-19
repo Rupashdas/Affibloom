@@ -49,6 +49,17 @@ final class CatalogRulesTest extends TestCase {
 		return array_values( ( new Catalog( $definitions ) )->all() );
 	}
 
+	public function test_every_text_an_ability_sends_to_an_agent_is_valid_utf8(): void {
+		foreach ( self::abilities() as $ability ) {
+			foreach ( array( $ability->label, $ability->description ) as $text ) {
+				$this->assertTrue( mb_check_encoding( $text, 'UTF-8' ), "{$ability->name}: invalid UTF-8 (a connector cannot encode it)" );
+			}
+			foreach ( array( $ability->input_schema, $ability->output_schema ) as $schema ) {
+				$this->assertNotFalse( json_encode( $schema ), "{$ability->name}: a schema is not valid UTF-8" );
+			}
+		}
+	}
+
 	public function test_the_catalog_has_106_abilities_and_the_ledger_no_pending_key(): void {
 		$abilities = self::abilities();
 		$reads     = array_filter( $abilities, static fn( Ability $a ): bool => $a->annotations->readonly );
