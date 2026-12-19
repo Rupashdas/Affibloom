@@ -1792,15 +1792,19 @@ Every other method it calls is outside part 3's changes.
   - **Restore:** before the run, `wp db export` to a scratch file; afterwards, `wp db import` of that file, which restores every setting it saved (`permission` included).
   - **Output:** each call's answer or exception goes to `baseline.json`.
   - **Expected:** no PHP warning, and no exception other than the ones the harness provokes on purpose. Under 300 requests.
-- [ ] **Step 3 (after AG55): live run on the new code.** The same harness → `after.json`; `diff` against `baseline.json`. Expected: the only differences are the table's rows, which the harness provokes on purpose:
+- [x] **Step 3 (after AG55): live run on the new code.** The same harness → `after.json`; `diff` against `baseline.json`. Expected: the only differences are the table's rows, which the harness provokes on purpose:
   - `trash_product`, `date_product`, `dismiss_issue` and `import_clicks` on a page ID;
   - `retire_product` with a deleted `to`;
   - `set_group_members` with one unpublished product, after which the group's members are unchanged.
+
+  **Result (2026-12-19, at `702cd30`, Migrator 1.0.10 extracted from the zip, not installed):** 200 calls in each context (WP-CLI and `DOING_CRON`), no signed-in user, database exported before and imported after each run. The same 13 calls differ from the baseline in both contexts, and all are the listed changes or what follows from them: `trash_product`, `date_product`, `dismiss_issue` and `import_clicks` on the page now throw `InvalidArgumentException` ("Could not trash product N.", "No product N."), so the page stays published (meta `page_status` publish, was trash) and the follow-up reads `imported_clicks` and `issue_dismissed_until` on the page answer 0 (were 5 and a date); `date_product` on a deleted product throws "No product N." (the same rule: a deleted product is no longer a product); `retire_product` to a deleted product, to the page and to itself throws `to: not_a_product`, `to: not_a_product` and `to: same_product`, so product d stays unretired; `set_group_members` with one unpublished product and with the page leaves the group as it was (`[product_b]`; it used to become `[product_a]` and `[]`). Warnings: the same blocked wp-cron spawn as the baseline in the WP-CLI run, none under cron. Files: `.superpowers/sdd/phase-a-ai-agents/ag58/after-cli.json`, `after-cron.json`.
 - [ ] **Step 4 (skipped by Rupash on 2026-12-18; reported as not run): a full migration.** plugin-dev has no Lasso and no Lasso data, so a real migration cannot run there. If Rupash provides a Local site that has them:
   - **Before part 3:** with no `--user`, run `wp affibloom-lasso migrate --dry-run`, then `migrate`, then `verify`, and keep the reports.
   - **After part 3:** run the same three commands again on a fresh copy of that site and compare the reports.
   - Otherwise this step is reported as not run, and steps 1–3 are the evidence.
-- [ ] **Step 5:** `composer lint && composer analyse && composer test:unit`.
+
+  **Not run** (Rupash's decision, confirmed again for C.10 on 2026-12-19).
+- [x] **Step 5:** `composer lint && composer analyse && composer test:unit`.
 - [ ] **Step 6: Commit** "Pin the Extension API the Lasso Migrator relies on" (steps 1–2 commit with batch C.1 as "Pin the Extension API's behaviour before part 3").
 
 ## Exit check for part 3
