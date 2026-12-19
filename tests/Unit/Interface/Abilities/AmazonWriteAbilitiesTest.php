@@ -1611,18 +1611,23 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 				),
 				array( 'credential_id', 'secret', 'version', 'partner_tag', 'country' ),
 			),
+			'a new Secret over stored credentials marked refused' => array( array( 'secret' => 'made-up-new-secret-1' ), array( 'secret' ), true ),
 		);
 	}
 
 	/**
 	 * @dataProvider replacements
-	 * @param array<string, mixed> $change Keys to change in the unchanged call.
-	 * @param list<string>         $named  The fields the refusal names, in order.
+	 * @param array<string, mixed> $change  Keys to change in the unchanged call.
+	 * @param list<string>         $named   The fields the refusal names, in order.
+	 * @param bool                 $refused Whether the stored credentials are marked refused first.
 	 */
-	public function test_replacing_a_stored_value_needs_confirm_names_the_field_and_changes_nothing( array $change, array $named ): void {
+	public function test_replacing_a_stored_value_needs_confirm_names_the_field_and_changes_nothing( array $change, array $named, bool $refused = false ): void {
 		$this->caps = array( 'affibloom_settings' );
-		$input      = array_merge( $this->unchanged(), $change );
-		$settings   = $this->settings->get()->to_array();
+		if ( $refused ) {
+			$this->credentials->refusal = new Refusal( 'HTTP 401, invalid_client', '2026-12-19 10:00:00' );
+		}
+		$input    = array_merge( $this->unchanged(), $change );
+		$settings = $this->settings->get()->to_array();
 
 		$answer = $this->assertRefused( $this->call( 'validate-amazon-credentials', $input ), 'affibloom_confirm_required', 400 );
 
@@ -1636,7 +1641,7 @@ final class AmazonWriteAbilitiesTest extends TestCase {
 		$this->assertSame( array(), $this->catalog->verified, 'Amazon is not asked' );
 		$this->assertEquals( $this->stored_before(), $this->credentials->stored );
 		$this->assertSame( $settings, $this->settings->get()->to_array() );
-		$this->assertNull( $this->credentials->refusal );
+		$this->assertSame( $refused ? 'HTTP 401, invalid_client' : null, $this->credentials->refusal?->reason, 'The refusal mark is as it was' );
 		$this->assertSame( array( 'Agent admin affibloom/validate-amazon-credentials refused affibloom_confirm_required' ), $this->log_lines );
 		foreach ( $this->everything_seen( array( $answer ) ) as $text ) {
 			foreach ( array( self::SECRET, self::CREDENTIAL_ID, 'made-up-new-secret-1', 'made-up-new-id-1', self::TYPED_SECRET, self::TYPED_ID ) as $value ) {

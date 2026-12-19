@@ -17,6 +17,7 @@ use Affibloom\Extension\ClickAccess;
 use Affibloom\Extension\IssueAccess;
 use Affibloom\Extension\OpportunityAccess;
 use Affibloom\Extension\ProductAccess;
+use Affibloom\Infrastructure\WordPress\ProductPostType;
 use Affibloom\Interface\Abilities\Ability;
 use Affibloom\Interface\Abilities\AbilityDefinitions;
 use Affibloom\Interface\Abilities\AbilityFailure;
@@ -75,6 +76,24 @@ final class MigrationAbilities implements AbilityDefinitions {
 			}
 		}
 		$fields['buttons']['items']['additionalProperties'] = false;
+		// The screen's save has no length or count limit (field_args() has none), so these are generous ceilings for an agent's call, as update-product's ten buttons is.
+		foreach ( array(
+			'button_text' => 2000,
+			'theme'       => 200,
+			'image_url'   => 2000,
+			'badge'       => 2000,
+			'price'       => 2000,
+			'description' => 65535,
+			'disclosure'  => 65535,
+			'permalink'   => 200,
+		) as $field => $max ) {
+			$fields[ $field ]['maxLength'] = $max;
+		}
+		$fields['features']['maxItems']                                = 50;
+		$fields['features']['items']['maxLength']                      = 2000;
+		$fields['buttons']['maxItems']                                 = 10;
+		$fields['buttons']['items']['properties']['url']['maxLength']  = 2000;
+		$fields['buttons']['items']['properties']['text']['maxLength'] = 2000;
 
 		return new Ability(
 			'affibloom/import-product',
@@ -89,10 +108,12 @@ final class MigrationAbilities implements AbilityDefinitions {
 				'properties'           => array(
 					'name'    => array(
 						'type'        => 'string',
+						'maxLength'   => 2000,
 						'description' => __( 'The name; not empty.', 'affibloom' ),
 					),
 					'url'     => array(
 						'type'        => 'string',
+						'maxLength'   => 2000,
 						'description' => __( "The product's primary link, kept as given, or a bare Amazon ASIN.", 'affibloom' ),
 					),
 					'dates'   => array(
@@ -166,7 +187,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 		return new Ability(
 			'affibloom/migrate-product-meta',
 			__( 'Migrate a product\'s address, dates, domain and retirement', 'affibloom' ),
-			__( 'Migration: skips the checks the screens make. Sets the parts of a product that a migration from another plugin carries over, as a helper plugin does through Affibloom\'s Extension API. Send id and only what to change; a key you leave out keeps what it has. slug, old_slugs and cloak are the cloaked address: the slug, the old slugs that keep answering and the cloaking switch (a product another one answers at is refused, so no address changes hands; the product keeps its dates; a retired product stays retired). domain is the base domain Link Opportunities matches the product by, and needs a published product. created and modified are the date created and date changed, both "Y-m-d H:i:s" in the site\'s time, sent together; they are written last, so a status change in the same call does not stamp now over them, and they work on a trashed or retired product too. retire_to retires the product, as a merge does: a product id it points at (any status), or 0 to retire it with no pointer; its boxes then draw the product it points at, and its address keeps working. It is the plain retire a migration needs, so it does not check ownership of the link or move the product\'s places: use repoint-product for the screen\'s repoint. It may overwrite the product\'s slug, old slugs, cloak, domain, both dates and its published status (a retired product is no longer shown); it deletes no product and no post, and a retire is not undone by this ability. The call is checked as a whole first: when any key is refused (an id that is no product, a retire_to that is the product itself or no product, a slug another product answers at, a date that is no date or one sent without the other, a domain that is no domain or for a product that is not published) it is a 422 affibloom_invalid_input naming the key, and nothing is written. Answers id and changed, the keys written, in the order slug, old_slugs, cloak, domain, retire_to, created, modified. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing changes: the refusal carries no preview, so say to the user what will change and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
+			__( 'Migration: skips the checks the screens make. Sets the parts of a product that a migration from another plugin carries over, as a helper plugin does through Affibloom\'s Extension API. Send id and only what to change; a key you leave out keeps what it has. slug, old_slugs and cloak are the cloaked address: the slug, the old slugs that keep answering and the cloaking switch (a product another one answers at is refused, so no address changes hands; the product keeps its dates; a retired product stays retired). Changing only slug drops the old address: the current slug keeps answering only if you list it in old_slugs, because that list is replaced, not added to. A slug WordPress would change on save (a reserved one such as feed, or one another post holds) is refused as "slug: taken (...)" before anything is written. domain is the base domain Link Opportunities matches the product by, and needs a published product. created and modified are the date created and date changed, both "Y-m-d H:i:s" in the site\'s time, sent together; they are written last, so a status change in the same call does not stamp now over them, and they work on a trashed or retired product too. retire_to needs a published product (a retired or trashed one is a 422 "retire_to: product_not_published") and retires it, as a merge does: a product id it points at (any status), or 0 to retire it with no pointer; its boxes then draw the product it points at, and its address keeps working. It is the plain retire a migration needs, so it does not check ownership of the link or move the product\'s places: use repoint-product for the screen\'s repoint. It may overwrite the product\'s slug, old slugs, cloak, domain, both dates and its published status (a retired product is no longer shown); it deletes no product and no post, and a retire is not undone by this ability. The call is checked as a whole first: when any key is refused (an id that is no product, a retire_to that is the product itself or no product, a slug another product answers at, a date that is no date or one sent without the other, a domain that is no domain or for a product that is not published) it is a 422 affibloom_invalid_input naming the key, and nothing is written. The keys are then written one after the other, so a rare save failure part-way (a 500, not a 422) may leave the earlier keys written; read the product with get-product before you repeat the call. Answers id and changed, the keys written, in the order slug, old_slugs, cloak, domain, retire_to, created, modified. It needs manage_options (administrator), whatever Settings, Permissions allows, and without confirm: true it is refused with 400 affibloom_confirm_required and nothing changes: the refusal carries no preview, so say to the user what will change and send confirm: true only after they agreed. There is no dry run.', 'affibloom' ),
 			Category::Products,
 			new Annotations( false, true, false, false ),
 			array(
@@ -193,7 +214,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 							'maxLength' => 200,
 						),
 						'maxItems'    => 50,
-						'description' => __( 'The old slugs that keep answering; replaces the whole list.', 'affibloom' ),
+						'description' => __( 'The old slugs that keep answering; replaces the whole list (the current slug keeps answering only if it is listed here).', 'affibloom' ),
 					),
 					'cloak'     => array(
 						'type'        => 'boolean',
@@ -218,7 +239,7 @@ final class MigrationAbilities implements AbilityDefinitions {
 					'retire_to' => array(
 						'type'        => 'integer',
 						'minimum'     => 0,
-						'description' => __( 'Retire the product, pointing at this product (any status, not itself); 0 retires it with no pointer.', 'affibloom' ),
+						'description' => __( 'Retire the product (it must be published), pointing at this product (any status, not itself); 0 retires it with no pointer.', 'affibloom' ),
 					),
 					'confirm'   => Schemas::confirm(),
 				),
@@ -263,6 +284,17 @@ final class MigrationAbilities implements AbilityDefinitions {
 					throw self::refusal( 'domain: product_not_published' );
 				}
 				$retire = isset( $input['retire_to'] ) && is_int( $input['retire_to'] ) ? $input['retire_to'] : null;
+				if ( null !== $retire && null === ( $this->products )()->get( $id ) ) {
+					throw self::refusal( 'retire_to: product_not_published' );
+				}
+				// A published product's save lets WordPress change a slug (a reserved one such as "feed", or one a draft or another post type holds); the adapter would only notice after it saved, so ask first.
+				if ( is_string( $input['slug'] ?? null ) && null !== $address && ! $address['retired'] ) {
+					$wanted = sanitize_title( $input['slug'] );
+					$unique = '' === $wanted ? $wanted : wp_unique_post_slug( $wanted, $id, 'publish', ProductPostType::NAME, 0 );
+					if ( $unique !== $wanted ) {
+						throw self::refusal( "slug: taken ($wanted, saved as $unique)" ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					}
+				}
 				try {
 					if ( null !== $retire ) {
 						$access->check_retire( $id, $retire );

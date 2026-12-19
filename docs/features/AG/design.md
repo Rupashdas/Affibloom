@@ -480,7 +480,7 @@ Columns:
 | `refresh-product-amazon` | affibloom | Refresh a product's Amazon name, image, features, price and stock now | W O Q | P | `AmazonDataService::refresh` |
 | `start-amazon-bulk-sync` | affibloom | Sync up to 500 pending products in the background | W O Q | P | `BulkSyncService::start` |
 | `get-amazon-status` | admin | Credentials state, partner tag, API version, refusal reason and time (never the secret or credential ID), countries, default country, **quota left today**, bulk-sync status + pending IDs + failures + whether this user dismissed the banner, import status, price-refresh status | R | P | `CredentialsService::state`, `GuardedCatalog::left_today`, `BulkSyncService::status/pending_ids`, `AmazonImportStatusService::status`, `PriceRefreshService` |
-| `validate-amazon-credentials` | admin | Save and validate Creators API credentials (`credential_id`, `secret`, `partner_tag`, `version`, `country`) | W O | S | `CredentialsService::validate`, `AmazonResults` |
+| `validate-amazon-credentials` | admin | Save and validate Creators API credentials (`credential_id`, `secret`, `partner_tag`, `version`, `country`); `confirm` when it would replace stored credentials (owner's decision after C.8) | D O | S | `CredentialsService::validate`, `AmazonResults` |
 | `set-default-tracking-id` | admin | Make a tracking ID the site default | W I | S | `SettingsService::set_tracking_id` |
 
 ### 5.8 Settings and system: `affibloom-admin` server (20 tools + 2 resources)

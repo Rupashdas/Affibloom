@@ -53,6 +53,7 @@ final class MigrationAbilitiesTest extends TestCase {
 		Functions\when( 'wp_kses' )->returnArg();
 		Functions\when( 'esc_html' )->returnArg();
 		Functions\when( 'sanitize_title' )->alias( static fn ( string $title ): string => trim( (string) preg_replace( '/[^a-z0-9_]+/', '-', strtolower( $title ) ), '-' ) );
+		Functions\when( 'wp_unique_post_slug' )->returnArg();
 		Functions\when( 'current_user_can' )->alias( fn ( string $cap ): bool => in_array( $cap, $this->caps, true ) );
 		Functions\when( 'get_current_user_id' )->justReturn( 7 );
 		$this->products = new InMemoryProductRepository();
@@ -450,6 +451,67 @@ final class MigrationAbilitiesTest extends TestCase {
 		$this->assertNothingWritten( 2 );
 		$this->assertTrue( $this->access()->address( $id )['cloak'], 'The cloak was not changed' );
 		$this->assertNotNull( $this->products->get( $id ), 'Not retired' );
+	}
+
+	public function test_a_slug_wordpress_would_change_on_save_is_refused_before_anything_is_written(): void {
+		$id = $this->product();
+		$this->access()->set_address( $id, 'shoe', array( 'old-shoe' ), true );
+		$asked = array();
+		// WordPress keeps "feed" (a reserved flat slug) or a slug a draft holds for itself: it answers a suffixed one.
+		Functions\when( 'wp_unique_post_slug' )->alias(
+			static function ( string $slug, int $post_id, string $status, string $type, int $parent ) use ( &$asked ): string {
+				$asked[] = array( $slug, $post_id, $status, $type, $parent );
+
+				return 'feed' === $slug ? 'feed-2' : $slug;
+			}
+		);
+		$this->dates = array();
+
+		$answer = $this->assertRefused( $this->call( 'migrate-product-meta', array( 'id' => $id, 'slug' => 'Feed', 'old_slugs' => array(), 'cloak' => false, 'domain' => 'x.com', 'retire_to' => 0, 'created' => '2024-01-02 03:04:05', 'modified' => '2024-02-03 04:05:06', 'confirm' => true ) ), 'affibloom_invalid_input', 422 );
+
+		$this->assertSame( 'slug: taken (feed, saved as feed-2)', $answer->get_error_message() );
+		$this->assertSame( array( array( 'feed', $id, 'publish', 'affibloom_product', 0 ) ), $asked );
+		$this->assertNothingWritten( 1 );
+		$this->assertSame( array( 'slug' => 'shoe', 'old_slugs' => array( 'old-shoe' ), 'cloak' => true, 'retired' => false ), $this->access()->address( $id ), 'The address is untouched' );
+		$this->assertNotNull( $this->products->get( $id ), 'Not retired' );
+	}
+
+	public function test_a_retire_to_on_a_retired_or_trashed_product_is_a_422_and_writes_nothing(): void {
+		$target  = $this->product( 'Target', 'https://t.example/' );
+		$retired = $this->product( 'Old', 'https://b.example/' );
+		$trashed = $this->product( 'Gone', 'https://c.example/' );
+		$this->access()->retire( $retired, 0 );
+		$this->access()->trash( $trashed );
+		$this->dates = array();
+
+		foreach ( array( $retired, $trashed ) as $id ) {
+			$answer = $this->assertRefused( $this->call( 'migrate-product-meta', array( 'id' => $id, 'retire_to' => $target, 'created' => '2024-01-02 03:04:05', 'modified' => '2024-02-03 04:05:06', 'confirm' => true ) ), 'affibloom_invalid_input', 422 );
+			$this->assertSame( 'retire_to: product_not_published', $answer->get_error_message() );
+		}
+		$this->assertSame( array(), $this->dates );
+		$this->assertSame( 0, $this->products->repointed_to( $retired ), 'Still as it was retired' );
+	}
+
+	public function test_the_description_says_the_partial_write_slug_and_retire_rules(): void {
+		$migrate = $this->ability( 'migrate-product-meta' )->description;
+		foreach ( array( 'retire_to needs a published product', 'old_slugs', 'replaced, not added to', 'keeps answering only if', 'may leave the earlier keys written', '500' ) as $words ) {
+			$this->assertStringContainsString( $words, $migrate, $words );
+		}
+	}
+
+	public function test_import_product_bounds_its_text_and_lists(): void {
+		$schema = $this->ability( 'import-product' )->input_schema['properties'];
+		foreach ( array( 'name', 'url', 'button_text', 'theme', 'image_url', 'badge', 'price', 'description', 'disclosure', 'permalink' ) as $field ) {
+			$this->assertArrayHasKey( 'maxLength', $schema[ $field ], $field );
+		}
+		$this->assertArrayHasKey( 'maxItems', $schema['features'] );
+		$this->assertArrayHasKey( 'maxLength', $schema['features']['items'] );
+		$this->assertArrayHasKey( 'maxItems', $schema['buttons'] );
+		$this->assertArrayHasKey( 'maxLength', $schema['buttons']['items']['properties']['url'] );
+		$this->assertArrayHasKey( 'maxLength', $schema['buttons']['items']['properties']['text'] );
+		$import = $this->ability( 'import-product' );
+		$this->assertFalse( self::accepts( $import, array( 'name' => str_repeat( 'a', 70000 ), 'url' => 'https://a.example/' ) ) );
+		$this->assertFalse( self::accepts( $import, array( 'name' => 'Shoe', 'url' => 'https://a.example/', 'features' => array_fill( 0, 500, 'x' ) ) ) );
 	}
 
 	public function test_an_id_that_is_no_product_is_a_422_for_every_key(): void {
