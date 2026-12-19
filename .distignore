@@ -1,6 +1,7 @@
 # What a release leaves out (the same as `files` in package.json keeps in).
 /.git
 /.github
+/.claude
 /.local
 /.wp-env.json
 /.wp-env.override.json
