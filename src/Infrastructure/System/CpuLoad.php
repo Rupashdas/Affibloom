@@ -12,7 +12,7 @@ namespace Affibloom\Infrastructure\System;
 use Closure;
 
 /**
- * The server's load as a percentage of its processors (F21 D12; Lasso's cpu_threshold): the one-minute load average
+ * The server's load as a percentage of its processors (F21 D12; the CPU threshold): the one-minute load average
  * divided by the number of processors. Null where PHP cannot tell, so the CPU threshold is then not applied: Windows has
  * no `sys_getloadavg`, and a host that hides `/proc/cpuinfo` (CloudLinux, seen on staging 2026-11-24) gives no
  * processor count while its load average is the whole server's. Where `open_basedir` leaves the list out, it is not

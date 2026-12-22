@@ -11,7 +11,7 @@ namespace Affibloom\Application\Shell;
 
 /**
  * Whether the Dashboard tour has been ended (F38 R59, R62, R63; Task ON8): one site-wide state, so one user's Done or
- * Skip ends it for every user, as Lasso's option does.
+ * Skip ends it for every user.
  */
 interface TourState {
 

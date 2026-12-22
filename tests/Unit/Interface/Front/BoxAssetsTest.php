@@ -1,11 +1,16 @@
 <?php
 namespace Affibloom\Tests\Unit\Interface\Front;
 
+use Affibloom\Application\Display\DisplaySettingsService;
+use Affibloom\Infrastructure\WordPress\BoxDetector;
 use Affibloom\Interface\Front\BoxAssets;
-use PHPUnit\Framework\TestCase;
+use Affibloom\Tests\Unit\Fakes\InMemoryDisplaySettingsRepository;
+use Affibloom\Tests\Unit\Fakes\InMemorySettingsRepository;
+use Affibloom\Tests\Unit\TestCase;
+use Brain\Monkey\Functions;
 
 /**
- * The AMP stylesheet (F4 R75) and the Font Awesome config (R49).
+ * The AMP stylesheet (F4 R75).
  */
 final class BoxAssetsTest extends TestCase {
 
@@ -25,9 +30,28 @@ final class BoxAssetsTest extends TestCase {
 		self::assertDoesNotMatchRegularExpression( '#url\(\'(?!images/)#', $css );
 	}
 
-	public function test_the_font_awesome_config_follows_the_setting(): void {
-		// The line, without a tag of its own: wp_add_inline_script() writes the tag (the review of 2026-11-28).
-		self::assertSame( 'window.FontAwesomeConfig = { autoReplaceSvg: true };', BoxAssets::font_awesome_config( true ) );
-		self::assertStringContainsString( 'autoReplaceSvg: false }', BoxAssets::font_awesome_config( false ) );
+	/**
+	 * wp_kses() rewrites "<", ">" and "&", so neither the stylesheet nor what is added to it may hold one.
+	 */
+	public function test_the_amp_css_is_printed_through_wp_kses_with_nothing_for_it_to_rewrite(): void {
+		Functions\when( 'esc_url_raw' )->returnArg();
+		Functions\expect( 'wp_kses' )->once()->andReturnUsing(
+			function ( string $css, array $allowed ): string {
+				self::assertSame( array(), $allowed );
+				self::assertDoesNotMatchRegularExpression( '/[<>&]/', $css );
+
+				return $css;
+			}
+		);
+		$settings = new InMemorySettingsRepository( array() );
+		$display  = new DisplaySettingsService( new InMemoryDisplaySettingsRepository(), $settings );
+		$assets   = new BoxAssets( dirname( __DIR__, 4 ) . '/', 'https://site.test/a&b/', '0.1.0', $display, $settings, new BoxDetector() );
+
+		ob_start();
+		$assets->print_amp_css();
+		$css = (string) ob_get_clean();
+
+		self::assertStringContainsString( ':root{--affibloom-main:', $css );
+		self::assertStringContainsString( "url('https://site.test/a%26b/assets/front/images/", $css );
 	}
 }

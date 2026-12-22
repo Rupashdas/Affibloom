@@ -12,9 +12,9 @@ namespace Affibloom\Interface\Editor;
 use Affibloom\Domain\Display\OverrideCatalog;
 
 /**
- * Lasso's labels and help texts for Customize Display (F4 R35-R38; lasso-constant.php 388-713), minus its name: its
- * examples on its own site read example.com, "Lasso Links" read "products", and the reference-guide notice and the
- * brag field are left out (D5, deviation 52; decision B9). The help texts keep Lasso's `<code>`, `<i>` and `<br/>`.
+ * The labels and help texts for Customize Display (F4 R35-R38): the
+ * examples read example.com, the links are called "products", and the reference-guide notice and the
+ * brag field are left out (D5, deviation 52; decision B9). The help texts keep `<code>`, `<i>` and `<br/>`.
  */
 final class OverrideTexts {
 
@@ -102,7 +102,7 @@ final class OverrideTexts {
 	}
 
 	/**
-	 * One field's label and help text; a few help texts differ by type, as Lasso's do.
+	 * One field's label and help text; a few help texts differ by type.
 	 *
 	 * @param string $type  The display type.
 	 * @param string $field The shortcode attribute.

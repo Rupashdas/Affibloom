@@ -42,7 +42,7 @@ final class ShortcodeCodec {
 	public function __construct( private GroupService $groups ) {}
 
 	/**
-	 * The attributes of typed `[affibloom …]` text, repaired as Lasso reads them; null for text that is not one such shortcode.
+	 * The attributes of typed `[affibloom …]` text, repaired leniently; null for text that is not one such shortcode.
 	 *
 	 * @param string $text What was typed.
 	 * @return array<string, string>|null
@@ -359,7 +359,7 @@ final class ShortcodeCodec {
 
 	/**
 	 * The attributes in the order the editor writes them: the target (`id`, `type`, `group`), then the kind's overrides in
-	 * Lasso's order, then the rest as the reference lists them.
+	 * a fixed order, then the rest as the reference lists them.
 	 *
 	 * @param string                $kind   The kind.
 	 * @param array<string, string> $front  The target's attributes.

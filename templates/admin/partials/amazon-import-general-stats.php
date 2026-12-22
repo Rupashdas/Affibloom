@@ -1,8 +1,8 @@
 <?php
 /**
- * Settings → General, the Link Index card's Amazon figures (F35 R34, D21; Task AM5; Lasso's
- * render_general_settings_stats_html): "Amazon import" with the Dashboard and queue, or "Complete" with the Dashboard;
- * "Link Index vs Dashboard"; and Lasso's explainer. Shown under R32's rule (AmazonImportStatusService::general()).
+ * Settings → General, the Link Index card's Amazon figures (F35 R34, D21; Task AM5):
+ * "Amazon import" with the Dashboard and queue, or "Complete" with the Dashboard;
+ * "Link Index vs Dashboard"; and an explainer. Shown under R32's rule (AmazonImportStatusService::general()).
  *
  * @package Affibloom
  * @var array{status: \Affibloom\Domain\Monetize\AmazonImportStatus} $view

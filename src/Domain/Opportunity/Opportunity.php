@@ -13,7 +13,7 @@ use Affibloom\Domain\LinkIndex\ProductLocation;
 
 /**
  * A row of Link Opportunities (F22 R8, R11, D4; Task O1): an untied link in a post, to the domain of a product the site
- * already has (the Suggestion). One per location and product, as Lasso lists them.
+ * already has (the Suggestion). One per location and product.
  */
 final class Opportunity {
 

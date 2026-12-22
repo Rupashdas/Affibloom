@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's rule for a box's disclosure.
+ * The rule for a box's disclosure.
  *
  * @package Affibloom
  */
@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Box;
 
 /**
- * The disclosure a box prints (F5 R24, R25; Lasso's Helper 3236-3268): the product's own text, trimmed, else the
+ * The disclosure a box prints (F5 R24, R25): the product's own text, trimmed, else the
  * site's; shown when the product's Show Disclosure is on and there is text. The site's "Disclosure in Single Display" is
  * only the default a new product starts with; a box's `disclosure_text` (R73, Task 20B) replaces the text and forces it on.
  */

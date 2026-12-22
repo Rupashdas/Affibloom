@@ -12,7 +12,7 @@ namespace Affibloom\Domain\Analytics;
 use Affibloom\Domain\Settings\Settings;
 
 /**
- * Settings → General → Google Analytics as the site uses it (C3 R1-R6, D5; Task C3A): the IDs (Lasso reads the field as
+ * Settings → General → Google Analytics as the site uses it (C3 R1-R6, D5; Task C3A): the IDs (the field is read as
  * a list split on commas and trimmed, R6; no format is checked, R4), Click Tracking, Pageview and IP Anonymization.
  * Click Tracking needs an ID and the other two need Click Tracking (R3), so a stored value that breaks a rule reads off.
  */

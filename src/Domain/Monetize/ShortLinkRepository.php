@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Monetize;
 
 /**
- * The Amazon short-link map (F35 D14; Task AM2; Lasso's `lasso_amazon_shortened_url`): one row per short link, with
+ * The Amazon short-link map (F35 D14; Task AM2; the short-link table): one row per short link, with
  * where it leads ('' until resolved), the product made for it (0 until then) and how many times resolving failed.
  */
 interface ShortLinkRepository {

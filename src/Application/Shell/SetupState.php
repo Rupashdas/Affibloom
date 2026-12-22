@@ -11,8 +11,8 @@ namespace Affibloom\Application\Shell;
 
 /**
  * When the setup wizard opens by itself (F38 R46, N1, D13; Tasks ON6, ON7): once, on the first visit to an Affibloom
- * page after the first activation on a site with no Affibloom settings. Lasso's wizard was the licence gate's page
- * (not built, decision B1); a site moving from Lasso is the migrator's to judge (`affibloom_setup_wanted`, deviation 153).
+ * page after the first activation on a site with no Affibloom settings. A licence gate wizard is
+ * not built (decision B1); a site moving from another plugin is the migrator's to judge (`affibloom_setup_wanted`, deviation 153).
  */
 final class SetupState {
 

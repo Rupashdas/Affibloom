@@ -1,6 +1,6 @@
 <?php
 /**
- * An in-place list's footer (Tasks O1-O3): Lasso's "a-b of N" and the page links, built on the list's own address (never
+ * An in-place list's footer (Tasks O1-O3): "a-b of N" and the page links, built on the list's own address (never
  * the current request's: inside a REST route that is the API's). Taken out of the Link Opportunities list on its second
  * use (Task O2).
  *

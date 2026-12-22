@@ -14,14 +14,14 @@ use Affibloom\Domain\Logs\LogType;
 use Closure;
 
 /**
- * Repairs Affibloom's tables after an SQL error that says they are out of date (F37 R12, AC5; Task TL4), as Lasso's
- * model does: every SQL error on an Affibloom table goes to SQL Errors, forced; one that says a table does not exist, a
+ * Repairs Affibloom's tables after an SQL error that says they are out of date (F37 R12, AC5; Task TL4):
+ * every SQL error on an Affibloom table goes to SQL Errors, forced; one that says a table does not exist, a
  * column is unknown or collations clash recreates all the tables, at most three times, then once an hour, so a table the
  * database refuses to create is not tried on every request.
  */
 final class TableRepair {
 
-	/** The errors a repair can cure (Lasso's three). */
+	/** The errors a repair can cure (three kinds). */
 	private const CURABLE = '/doesn\'t exist|Unknown column|Illegal mix of collations/i';
 
 	/** Repairs before the hourly limit applies. */

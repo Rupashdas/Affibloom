@@ -41,10 +41,10 @@ use Affibloom\Domain\Settings\Settings;
 use Affibloom\Domain\Variant\VariantRepository;
 
 /**
- * The box engine (F5 D1, D2): Lasso's Single rules, computed without side effects. Every box caller (the block, the
+ * The box engine (F5 D1, D2): the Single type's rules, computed without side effects. Every box caller (the block, the
  * shortcodes, the previews) builds through it, with the settings it has; nothing here reads WordPress.
  *
- * Task 18A draws Lasso's advanced (v2) box, which every live box is; the classic branch is Task 18K. Further buttons
+ * Task 18A draws the advanced (v2) box, which every live box is; the classic branch is Task 18K. Further buttons
  * are 19A, the overrides 20A-20C, the stars and fields 21A-21C, and price, disclosure and date their own rules in 22A-22C.
  */
 final class BoxBuilder {
@@ -112,7 +112,7 @@ final class BoxBuilder {
 		// R28 reads the Show Price saved on the product, not the box's `price`.
 		$stored_show_price = $product->show_price;
 		// C1 R48, N3: an Amazon product's price is the stored Amazon data's, when Amazon's API gave it within 24 hours;
-		// the box's `price` replaces it after (Lasso's order).
+		// the box's `price` replaces it after.
 		$amazon_discount = '';
 		if ( ProductType::Amazon === $product->type ) {
 			$shown           = ShownPrice::of( $amazon, null === $this->clock ? new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) : ( $this->clock )() );
@@ -124,13 +124,13 @@ final class BoxBuilder {
 		$theme = ThemeResolver::resolve( $config->theme(), $product->theme, $overrides->theme );
 		$id    = (int) $product->id;
 
-		// R68: the box's title replaces the name everywhere it shows (links, alt); `hide` empties it. R12: Lasso prints
-		// the name through html_entity_decode; the template escapes it again.
+		// R68: the box's title replaces the name everywhere it shows (links, alt); `hide` empties it. R12: the name
+		// is printed through html_entity_decode; the template escapes it again.
 		$name  = BoxOverrides::hides( $overrides->title ) ? '' : ( '' === $overrides->title ? $product->name : $overrides->title );
 		$name  = html_entity_decode( $name, ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 		$links = new LinkAttributes( $id, $name );
 		// The public link (R40; F24 R13, Task CL6): the cloaked address of a cloaked non-Amazon product, else the
-		// destination, Amazon's with its tag. A box's own primary URL is printed as given (Lasso's single.php, button.php).
+		// destination, Amazon's with its tag. A box's own primary URL is printed as given.
 		$href = '' === $overrides->primary_url && null !== $this->public_link ? ( $this->public_link )( $product ) : $product->url->value();
 		$link = $links->primary( $href, $product->new_tab, $product->nofollow, $product->sponsored );
 		// R76: the box's title URL takes the title and the image elsewhere, with the product's target and rel (R87).
@@ -154,19 +154,19 @@ final class BoxBuilder {
 
 		return new BoxView(
 			family: $sitestripe ? LayoutFamily::SiteStripe : LayoutFamily::of( $theme ),
-			// R9, R81: the box's anchor ID, else Lasso's anchor with the box's link ID or, without one, uniqid(), so two boxes
+			// R9, R81: the box's anchor ID, else the default anchor with the box's link ID or, without one, uniqid(), so two boxes
 			// of one product never share an ID.
 			anchor: '' !== $overrides->anchor_id ? $overrides->anchor_id : 'affibloom-anchor-id-' . $id . '-' . ( '' !== $overrides->link_id ? $overrides->link_id : uniqid() ),
 			// R6, R80: `mobile` or `desktop` (the box's style, or a text widget's box) after the slug.
 			theme: 'affibloom-' . strtolower( $theme->name() ),
 			classes: $sitestripe ? 'affibloom-display sitestripe affibloom-url-' . $product->slug : implode( ' ', array_filter( array( 'affibloom-display', 'affibloom-' . strtolower( $theme->name() ), 'affibloom-url-' . $product->slug, $overrides->style, $advanced ? 'affibloom-advanced' : '' ) ) ),
 			// R64: the classic box has no v2 wrapper attributes; its colours come through the page's :root block.
-			// R13: the card has only its size, Lasso's default 240 x 400 unless the box gives its own style.
+			// R13: the card has only its size, the default 240 x 400 unless the box gives its own style.
 			wrapper: $sitestripe ? array( 'style' => '' === $overrides->sitestripe_style ? 'width:240px;height:400px;' : $overrides->sitestripe_style ) : ( $advanced ? DisplayPresentation::wrapper( $config, $display->columns(), null !== $disclosure, $elements->hidden() ) : array() ),
 			badge: BoxOverrides::hides( $overrides->badge ) ? '' : ( '' === $overrides->badge ? $product->badge : $overrides->badge ),
 			badge_override: $advanced && $elements->badge_overrides(),
 			link: $title_link,
-			// R69: the box's picture and alternative text; a hidden picture keeps the product's address (Lasso prints
+			// R69: the box's picture and alternative text; a hidden picture keeps the product's address (never
 			// `src="hide"`, a broken request) and is hidden by the wrapper's flag.
 			image_src: '' === $overrides->image_url || BoxOverrides::hides( $overrides->image_url ) ? $this->picture( $product, $settings ) : $overrides->image_url,
 			image_alt: '' === $overrides->image_alt ? $name : $overrides->image_alt,
@@ -199,7 +199,7 @@ final class BoxBuilder {
 	 * The product's buttons in its order (F29 D7, F6): the default button (the product's own link and switches) where
 	 * it was put among the added ones; the first printed is `affibloom-button-1`, the others `affibloom-button-2` with
 	 * their number. An added button needs a URL that is not the post the box is in (R40), takes the Single type's
-	 * secondary label when its text is empty (R41) and Lasso's secondary `rel` (F6 AC3).
+	 * secondary label when its text is empty (R41) and the secondary `rel` (F6 AC3).
 	 *
 	 * @param Product               $product   The product.
 	 * @param LinkAttributes        $links     The product's link attributes.
@@ -248,12 +248,12 @@ final class BoxBuilder {
 	}
 
 	/**
-	 * The product as this box sees it (F5 R73, R75, R82; Lasso's single.php 177-200 and Shortcode 434-440): the box's
+	 * The product as this box sees it (F5 R73, R75, R82): the box's
 	 * primary URL and text replace the product's link and button text; its secondary URL and text replace the first added
-	 * button's (Lasso's second button), adding one when there is none; its disclosure text replaces the product's and
+	 * button's (the second button), adding one when there is none; its disclosure text replaces the product's and
 	 * shows it; its price hides, shows or replaces the price (R77); its tracking ID retags the Amazon link and that second
-	 * button. `hide` stays the text, as Lasso prints
-	 * it in classic rendering (edge case 10); advanced rendering hides the button (R60).
+	 * button. `hide` stays the text, as it is printed
+	 * in classic rendering (edge case 10); advanced rendering hides the button (R60).
 	 *
 	 * @param Product                $product   The product.
 	 * @param BoxOverrides           $overrides The box's values.
@@ -265,8 +265,8 @@ final class BoxBuilder {
 		$url     = $product->url;
 		$buttons = $product->buttons->all();
 
-		// Lasso's shortcode retags the product's own links first; the box's URLs (single.php) replace them after. The box's
-		// tag is kept only when the site's whitelist allows it (F31 A38, Lasso's get_amazon_product_url), else the site's.
+		// The product's own links are retagged first; the box's URLs replace them after. The box's
+		// tag is kept only when the site's whitelist allows it (F31 A38), else the site's.
 		$amazon = AmazonUrl::from( $url );
 		if ( '' !== $overrides->tracking_id && null !== $amazon ) {
 			$tag    = TrackingIds::from_settings( $settings, $variants )->tag_for( $overrides->tracking_id );
@@ -312,10 +312,10 @@ final class BoxBuilder {
 	}
 
 	/**
-	 * A button's attributes with its number before `rel`, where Lasso prints `data-lasso-button` (F12's
+	 * A button's attributes with its number before `rel`, where the button number attribute goes (F12's
 	 * `data-affibloom-btn`, deviation 132).
 	 *
-	 * @param array<string, string> $attributes The link's attributes, in Lasso's order.
+	 * @param array<string, string> $attributes The link's attributes, in print order.
 	 * @param int                   $number     The button's place in the box, from 1.
 	 * @return array<string, string>
 	 */
@@ -329,7 +329,7 @@ final class BoxBuilder {
 	}
 
 	/**
-	 * Lasso's self-link check (single.php 226-229): the URL is the post the box is drawn in.
+	 * The self-link check: the URL is the post the box is drawn in.
 	 *
 	 * @param string $url     The button's URL.
 	 * @param int    $post_id The post the box is drawn in; 0 outside one, where nothing matches.
@@ -341,7 +341,7 @@ final class BoxBuilder {
 	/**
 	 * The Primary Rating's stars (R14, R70; F8 AC1-AC4): its row when visible and holding a value; the name when the row
 	 * shows it. The box's `rating` replaces the value (adding stars, without a name, when the product has none) or, set
-	 * to `hide`, leaves none. A value that is not a number draws no stars (Lasso prints it raw into `--rating`).
+	 * to `hide`, leaves none. A value that is not a number draws no stars (it is never put into `--rating`).
 	 *
 	 * @param BoxFields|null $fields The product's field rows and the library; null for none.
 	 * @param string         $box    The box's rating: '', `hide` or a value.
@@ -401,9 +401,9 @@ final class BoxBuilder {
 	}
 
 	/**
-	 * The fields as the box changes them (R71, R72; Lasso's single.php 93-175): its `pros` / `cons` replace the field's
+	 * The fields as the box changes them (R71, R72): its `pros` / `cons` replace the field's
 	 * lines (and its name, "Pros" / "Cons" unless a label is given) or add it last; a label alone renames it; `hide`
-	 * leaves no fields; `demo` shows Lasso's demo Pros & Cons while `show_pros_cons` is true, else none.
+	 * leaves no fields; `demo` shows demo Pros & Cons while `show_pros_cons` is true, else none.
 	 *
 	 * @param list<BoxField> $fields    The product's fields block.
 	 * @param BoxOverrides   $overrides The box's values.
@@ -415,8 +415,8 @@ final class BoxBuilder {
 		}
 		if ( 'demo' === $overrides->fields && null !== $overrides->show_pros_cons ) {
 			return $overrides->show_pros_cons ? array(
-				new BoxField( BoxField::PROS_CONS, 2, 'Pros', "Will make you more effective.\nQuick read and highly actionable." ),
-				new BoxField( BoxField::PROS_CONS, 3, 'Cons', 'You have to be open minded.' ),
+				new BoxField( BoxField::PROS_CONS, 2, 'Pros', "Sturdy and well made.\nSimple to set up." ),
+				new BoxField( BoxField::PROS_CONS, 3, 'Cons', 'Comes in one colour only.' ),
 			) : array();
 		}
 
@@ -444,7 +444,7 @@ final class BoxBuilder {
 
 	/**
 	 * The description block's text (R67): `hide` prints none; the box's own text replaces the product's and forces the
-	 * block on; else Lasso's rule for the product's.
+	 * block on; else the usual rule for the product's.
 	 *
 	 * @param Product      $product   The product.
 	 * @param BoxOverrides $overrides The box's values.

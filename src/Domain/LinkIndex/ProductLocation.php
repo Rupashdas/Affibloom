@@ -32,7 +32,7 @@ final class ProductLocation {
 	public const LIST    = 'list';
 	public const GALLERY = 'gallery';
 
-	/** A comparison table (Lasso's DISPLAY_TYPE_TABLE, a group display to its Type column). */
+	/** A comparison table (a group display to the Type column). */
 	public const TABLE = 'table';
 
 	/** How the index writes a block display's "URL": the block's name, a space, its addressing attributes as JSON. */
@@ -58,7 +58,7 @@ final class ProductLocation {
 	) {}
 
 	/**
-	 * What kind of place it is (Lasso's Type column, class-html-helper.php 622-659): a text or image link, a single
+	 * What kind of place it is (the Type column): a text or image link, a single
 	 * display, or a group display by its layout.
 	 */
 	public function kind(): string {
@@ -82,7 +82,7 @@ final class ProductLocation {
 
 	/**
 	 * "Link with Context": a text link's text (its address when it has none), an image link's address, a display's
-	 * shortcode. A block reads as the shortcode it equals, as Lasso shows a display's shortcode (F12 L7; Task 39A
+	 * shortcode. A block reads as the shortcode it equals, as a display's shortcode shows (F12 L7; Task 39A
 	 * finding UX1); one that names nothing that can be written (its group gone) keeps its markup.
 	 */
 	public function context(): string {

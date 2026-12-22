@@ -15,10 +15,10 @@ namespace Affibloom\Domain\Amazon;
  */
 final class Credentials {
 
-	/** The fields in the order Lasso names missing ones (R20): Credential ID, Secret, Version, Partner tag. */
+	/** The fields in the order missing ones are named (R20): Credential ID, Secret, Version, Partner tag. */
 	public const FIELDS = array( 'credential_id', 'secret', 'version', 'partner_tag' );
 
-	/** Lasso's token endpoints by Version (R7); any other Version uses 3.1's. */
+	/** The token endpoints by Version (R7); any other Version uses 3.1's. */
 	private const TOKEN_ENDPOINTS = array(
 		'2.1' => 'https://creatorsapi.auth.us-east-1.amazoncognito.com/oauth2/token',
 		'2.2' => 'https://creatorsapi.auth.eu-south-2.amazoncognito.com/oauth2/token',
@@ -70,7 +70,7 @@ final class Credentials {
 	}
 
 	/**
-	 * The fields that are empty, in Lasso's order (R20).
+	 * The fields that are empty, in the order of FIELDS (R20).
 	 *
 	 * @return list<string> Field names from FIELDS.
 	 */
@@ -79,7 +79,7 @@ final class Credentials {
 	}
 
 	/**
-	 * Lasso's "configured": all four fields set (R2). Lasso uses configured credentials even before they are verified
+	 * "Configured": all four fields set (R2). Configured credentials are used even before they are verified
 	 * (R1, D4).
 	 */
 	public function configured(): bool {
@@ -87,7 +87,7 @@ final class Credentials {
 	}
 
 	/**
-	 * Lasso's verification signature (R2): sha256 of the four values and the store's country, as JSON. A stored
+	 * The verification signature (R2): sha256 of the four values and the store's country, as JSON. A stored
 	 * signature equal to this one means Amazon granted a token for exactly these values.
 	 *
 	 * @param string $country The Default Tracking ID country.

@@ -11,17 +11,17 @@ namespace Affibloom\Domain\Fields;
 
 /**
  * The custom fields on one product, in display order (F1 requirements B6). Primary Rating always comes first, as
- * Lasso pins it ("Position in display is fixed."); a rating is kept as Lasso's box keeps it.
+ * it is pinned ("Position in display is fixed."); a rating is kept within the rating box's limits.
  */
 final class ProductFields {
 
-	/** Lasso's ID for Primary Rating (Fields::RATING_FIELD_ID). */
+	/** The ID for Primary Rating. */
 	public const RATING_ID = 1;
 
-	/** The built-in Pros field (Lasso's field 2). */
+	/** The built-in Pros field (field 2). */
 	public const PROS_ID = 2;
 
-	/** The built-in Cons field (Lasso's field 3). */
+	/** The built-in Cons field (field 3). */
 	public const CONS_ID = 3;
 
 	/**
@@ -142,8 +142,8 @@ final class ProductFields {
 	}
 
 	/**
-	 * The list with a field added at the end, as Lasso's add: the rating starting at 3.5, visible, its name not shown.
-	 * A field the product already has stays as it is (Lasso's ON DUPLICATE KEY UPDATE changes nothing).
+	 * The list with a field added at the end: the rating starting at 3.5, visible, its name not shown.
+	 * A field the product already has stays as it is (an add changes nothing).
 	 *
 	 * @param Field|null $field The field; null (unknown) changes nothing.
 	 */
@@ -165,9 +165,9 @@ final class ProductFields {
 	}
 
 	/**
-	 * The list as the editor left it: the rows' order, values and toggles (Lasso's lasso_save_field_positions). Only
-	 * fields the product has are kept (an update never adds one), each once; every value is cleaned as Lasso's save
-	 * cleans it (FieldValue), and a rating is kept as Lasso's box keeps it.
+	 * The list as the editor left it: the rows' order, values and toggles. Only
+	 * fields the product has are kept (an update never adds one), each once; every value is cleaned as the save
+	 * cleans it (FieldValue), and a rating is kept within the box's limits.
 	 *
 	 * @param FieldLibrary       $library The fields, for each one's type.
 	 * @param list<ProductField> $rows    The rows, in the order shown.
@@ -189,7 +189,7 @@ final class ProductFields {
 	}
 
 	/**
-	 * A rating as Lasso's box keeps it (url-details.php 906-916): 0, nothing or not a number is 1; above 5 is 5; one
+	 * A rating as the box keeps it: 0, nothing or not a number is 1; above 5 is 5; one
 	 * decimal.
 	 *
 	 * @param string $typed What was typed.

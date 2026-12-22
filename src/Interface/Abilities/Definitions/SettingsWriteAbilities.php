@@ -43,8 +43,8 @@ use WP_Error;
  * The Amazon credentials are not settings of a tab: the Secret and the Credential ID are never input here (they are
  * `validate-amazon-credentials`'s), and no answer, error or description holds them.
  *
- * Task AG47 adds `reset-display-settings` (the Display screen's Reset Settings) and `apply-link-default-to-all` (Lasso's
- * "Update Link Settings": one link switch set on every product), both destructive and needing `confirm: true`.
+ * Task AG47 adds `reset-display-settings` (the Display screen's Reset Settings) and `apply-link-default-to-all` (the
+ * "Update Link Settings" action: one link switch set on every product), both destructive and needing `confirm: true`.
  *
  * Task AG49 adds `rebuild-link-index` (Rebuild Database for every post in the background, or one post now as
  * `wp affibloom links rebuild --post` does, with a dry run for one post that only reads).

@@ -13,8 +13,7 @@ use Affibloom\Domain\Amazon\BulkSyncRun;
 use Affibloom\Domain\Amazon\BulkSyncRunRepository;
 
 /**
- * The bulk Amazon sync run in one option, not autoloaded (read only by the banner, its routes and the job); Lasso's
- * five lasso_bulk_sync_amazon_* options in one.
+ * The bulk Amazon sync run in one option, not autoloaded (read only by the banner, its routes and the job).
  */
 final class OptionBulkSyncRunRepository implements BulkSyncRunRepository {
 

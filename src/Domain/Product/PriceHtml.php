@@ -1,6 +1,6 @@
 <?php
 /**
- * A price's markup made ready to store, as Lasso stores it (F1 requirements 9, S3).
+ * A price's markup made ready to store, as it is stored (F1 requirements 9, S3).
  *
  * @package Affibloom
  */
@@ -10,9 +10,9 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * Lasso's `sanitize_price_html_for_storage()` before its `wp_kses()`: `<script>` and `<style>` blocks are dropped with
+ * Price sanitizing before `wp_kses()`: `<script>` and `<style>` blocks are dropped with
  * their content, and `color: rgb(…)` / `color: rgba(…)` become `color: #rrggbb` (an rgba colour blended on white), so
- * every stored price colour is a hex colour (`normalize_price_html_colors_for_storage()`). The allowed tags are applied
+ * every stored price colour is a hex colour. The allowed tags are applied
  * by the caller, which can call WordPress.
  */
 final class PriceHtml {
@@ -24,7 +24,7 @@ final class PriceHtml {
 	private const RGB = '/\bcolor\s*:\s*rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/i';
 
 	/**
-	 * The markup with Lasso's two rules applied, rgba first so an rgba colour is not half read as rgb.
+	 * The markup with both rules applied, rgba first so an rgba colour is not half read as rgb.
 	 *
 	 * @param string $html The price as the editor sent it.
 	 */

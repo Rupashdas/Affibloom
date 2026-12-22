@@ -1,13 +1,13 @@
 <?php
 /**
- * The dialog shown while the product page saves (Lasso's url-save.php; F1 requirements 9 S14, S10).
+ * The dialog shown while the product page saves (F1 requirements 9 S14, S10).
  *
- * First panel, "Updating Your Site": Lasso's static dialog with a moving bar and one line of text, "Just saving your URL
+ * First panel, "Updating Your Site": a static dialog with a moving bar and one line of text, "Just saving your URL
  * changes", or "Saving your changes." when only New Window or NoFollow changed. It has no close button: it closes
  * itself about a second after the answer.
  *
  * Second panel, "This Product Already Exists" (Task 15C): shown instead when the new Primary URL belongs to another
- * product. Lasso's words, both products with a View link, Cancel and Confirm. Confirm retires this product in favour
+ * product. The dialog shows both products with a View link, Cancel and Confirm. Confirm retires this product in favour
  * of the other; no post is touched.
  *
  * @package Affibloom

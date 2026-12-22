@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's "Monetize" (modals/link-monetize.php, rows/monetize-row.php; F22 R65, N1-A, N2; Task O10): **Create a Link**
+ * "Monetize" (F22 R65, N1-A, N2; Task O10): **Create a Link**
  * (Add a Link, the row's address filled in for an Amazon link; the new product monetizes the row), "Search URLs" (which
  * becomes "Search N URLs"), six published products a page with thumbnail, name, address and **Monetize**. Closing it
  * without a choice turns the switch off again. product-search.js draws the results; opportunities.js does the rest.

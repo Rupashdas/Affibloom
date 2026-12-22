@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's Product structured data for a box.
+ * Product structured data for a box.
  *
  * @package Affibloom
  */
@@ -10,8 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Application\Box;
 
 /**
- * The Product JSON-LD of the first box that asks for it (F5 R90-R92; Lasso's Hook::lasso_schema_markup_output and
- * Helper::get_pros_cons_items), as an array for `wp_json_encode`. Lasso's quirks are kept: the Review object carries the
+ * The Product JSON-LD of the first box that asks for it (F5 R90-R92), as an array for `wp_json_encode`. Quirks kept: the Review object carries the
  * author whenever Pro/Con notes are added, and the price drops only "$" before it is read as a number.
  */
 final class SchemaBuilder {
@@ -91,7 +90,7 @@ final class SchemaBuilder {
 	}
 
 	/**
-	 * The ListItems of one list (Lasso's get_pros_cons_items), empty lines left out.
+	 * The ListItems of one list, empty lines left out.
 	 *
 	 * @param list<string> $lines The field's lines.
 	 * @return list<array<string, mixed>>

@@ -1,5 +1,5 @@
 /**
- * Settings → Amazon, "Enable Amazon Auto-Monetization" (F35 R22, D17; Task AM3), as Lasso's settings.js guards it:
+ * Settings → Amazon, "Enable Amazon Auto-Monetization" (F35 R22, D17; Task AM3), guarded:
  * switching it on with no tracking ID says "Tracking ID must be set to use Auto-Amazon." and turns it back off; with one,
  * Allow Multiple Tracking IDs is switched on if it was off, then "Enable Auto-Amazon" asks: Create a Backup First turns
  * it back off (and Multiple IDs back as it was) and opens WordPress's backup guide; Enable keeps it on. Closing the

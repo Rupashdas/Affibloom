@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings → General, Advanced Click Tracking (F12 R14 replaced, D7; Task 33D): Lasso's section and toggle, on by
+ * Settings → General, Advanced Click Tracking (F12 R14 replaced, D7; Task 33D): a section and toggle, on by
  * default, switching Affibloom's own local counting (clicks.js and POST /clicks). The help text names no cloud: the
  * clicks are counted on this site and shown on the Dashboard and the Locations tabs.
  *

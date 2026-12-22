@@ -248,7 +248,7 @@ final class GroupsController implements Module {
 	}
 
 	/**
-	 * POST /groups: a new group (Lasso's `lasso_store_category`). An empty name or one in use is a 422 with the
+	 * POST /groups: a new group. An empty name or one in use is a 422 with the
 	 * sentence under Name; a good save answers with the address of the group's Details tab (D11).
 	 *
 	 * @param WP_REST_Request $request Request with "name" and "description".
@@ -399,7 +399,7 @@ final class GroupsController implements Module {
 	}
 
 	/**
-	 * The answer to a good save: the group and where its Details tab is, with Lasso's "saved" toast (D11).
+	 * The answer to a good save: the group and where its Details tab is, with the "saved" toast (D11).
 	 *
 	 * @param int $id The group's ID.
 	 * @return array{id: int, redirect_to: string}

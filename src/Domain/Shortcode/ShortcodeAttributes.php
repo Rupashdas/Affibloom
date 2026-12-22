@@ -1,6 +1,6 @@
 <?php
 /**
- * A shortcode's attributes as Lasso reads them.
+ * A shortcode's attributes read and repaired.
  *
  * @package Affibloom
  */
@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Shortcode;
 
 /**
- * Lasso's repairs of parsed attributes (F31 R4, R5; Lasso's shortcode 224-234, Helper 2104-2168): an integer key whose
+ * Repairs of parsed attributes (F31 R4, R5): an integer key whose
  * value holds `"` (a broken `key="value"` pair) becomes key = the part before the first `=`, value = the part after the
  * last, quotes removed; every value loses a leading and trailing `&quot;`; names are lower case, as WordPress gives them.
  */

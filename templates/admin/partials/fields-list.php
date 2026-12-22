@@ -1,7 +1,7 @@
 <?php
 /**
  * The Fields list region: the card with the table and its footer, or an empty state. GET /fields/list renders this same
- * partial for the in-place list (F26 D15). Empty is Lasso's own sentence (R11).
+ * partial for the in-place list (F26 D15). Empty, it says so in its own sentence (R11).
  *
  * @package Affibloom
  * @var array{listing: \Affibloom\Application\Fields\FieldListing, term: string, url: string} $view

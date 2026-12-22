@@ -1,6 +1,6 @@
 <?php
 /**
- * The price timestamp (F5 R29): always printed; when it shows, the last update and the info icon with Lasso's tooltip
+ * The price timestamp (F5 R29): always printed; when it shows, the last update and the info icon with its tooltip
  * (a CSS tooltip on `[data-tooltip]`).
  *
  * @package Affibloom

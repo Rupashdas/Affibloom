@@ -1,6 +1,6 @@
 <?php
 /**
- * The Dashboard row's green lightbulb (F22 R54, Task O8; Lasso's rows/url-row.php 131-136): "This URL has N possible
+ * The Dashboard row's green lightbulb (F22 R54, Task O8): "This URL has N possible
  * opportunities.", a link to the product's Opportunities tab. Nothing when the product has none.
  *
  * @package Affibloom

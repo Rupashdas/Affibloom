@@ -43,7 +43,7 @@ enum DisplayKind: string {
 		if ( '' !== trim( $attributes['prompt'] ?? '' ) && '' === trim( $attributes['id'] ?? '' ) && '' === trim( $attributes['slug'] ?? '' ) ) {
 			return self::AiText;
 		}
-		// F30 R2: a group (`group`, or Lasso's `category`/`categories`, F31 A8) is a list with type list, a gallery with
+		// F30 R2: a group (`group`, or the `category`/`categories` alias, F31 A8) is a list with type list, a gallery with
 		// type gallery, any other type a grid.
 		if ( '' !== GroupAttributes::slug( $attributes ) ) {
 			return match ( $type ) {
@@ -58,7 +58,7 @@ enum DisplayKind: string {
 		if ( 'link' === $type ) {
 			return self::Link;
 		}
-		// F31 D2: [affibloom] asks for an inline value with type field and a value part (Lasso: fields and value).
+		// F31 D2: [affibloom] asks for an inline value with type field and a value part (the legacy form: fields and value).
 		if ( 'field' === $type ) {
 			return self::Field;
 		}

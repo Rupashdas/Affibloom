@@ -1,14 +1,14 @@
 /**
  * The product page's image (F1, Task 14B). "Update Image" opens WordPress's media library for one image, which fills
- * the image link, the media item and the preview. Apply checks a pasted link as Lasso's upload_thumbnail does ("Image
+ * the image link, the media item and the preview. Apply checks a pasted link ("Image
  * URL is required.", "Invalid image url.", no data: links) and shows it. Neither stores anything: Save Changes does
- * (Task 15; F1 requirements D2), where Lasso's Apply wrote the link at once.
+ * (Task 15; F1 requirements D2).
  */
 ( function () {
 	'use strict';
 
 	/**
-	 * Lasso 370's Share kit (Task 14D): each button copies its snippet from the page as it is now and says "Copied!" for
+	 * The Share kit (Task 14D): each button copies its snippet from the page as it is now and says "Copied!" for
 	 * 1.5 seconds; its name stays the action. The shareable URL is the public link under the heading (F24 R14), the
 	 * destination URL the Primary Destination URL as typed.
 	 *
@@ -149,7 +149,7 @@
 	}
 
 	/**
-	 * Permalink (F24 R8, D10; Task CL3): as Lasso's, what is typed becomes its slug form (anything that is not a letter
+	 * Permalink (F24 R8, D10; Task CL3): what is typed becomes its slug form (anything that is not a letter
 	 * or digit one hyphen, no hyphens at the ends once the field is left); while Link Cloaking is on, the line under the heading shows the
 	 * address it will have, prefix included. The line's link changes only with the save.
 	 *
@@ -168,7 +168,7 @@
 			}
 		};
 		// While typing, a separator becomes a hyphen at once, so "Air Cat" can be typed; leaving the field takes the
-		// hyphens off its ends (Lasso trims on every key, which swallows a space before it can become a hyphen).
+		// hyphens off its ends (trimming on every key would swallow a space before it can become a hyphen).
 		var tidy = function ( ends ) {
 			var slug = input.value.replace( /[\W_]+/g, '-' ).replace( ends ? /^-+|-+$/g : /^-+/g, '' );
 			if ( slug !== input.value ) {
@@ -245,7 +245,7 @@
 			shareKit( kit );
 		}
 
-		// "No" on the tracking-ID offer hides it for now, as Lasso's does; it shows again on the next visit.
+		// "No" on the tracking-ID offer hides it for now; it shows again on the next visit.
 		var offer = document.querySelector( '[data-tracking-notice]' );
 		var no = offer && offer.querySelector( '[data-tracking-dismiss]' );
 		var yes = offer && offer.querySelector( '[data-tracking-save]' );
@@ -333,7 +333,7 @@
 			fail( '' );
 		} );
 
-		// Lasso's Refresh (C1D, R35): asks Amazon now. The answer is already stored, so it fills the image link, the
+		// Refresh (C1D, R35): asks Amazon now. The answer is already stored, so it fills the image link, the
 		// preview, the read-only price and a placeholder name, and the unsaved-changes guard counts none of them.
 		var refresh = document.querySelector( '[data-image-refresh]' );
 		if ( refresh && window.wp && window.wp.apiFetch ) {
@@ -385,7 +385,7 @@
 		if ( window.affibloomMedia.available() ) {
 			choose.hidden = false;
 			choose.addEventListener( 'click', function () {
-				// Lasso's media frame: "Select an Image", images only, one, "Select Image" (admin.js).
+				// The media frame: "Select an Image", images only, one, "Select Image" (admin.js).
 				window.affibloomMedia.pick( { title: choose.dataset.mediaTitle, button: choose.dataset.mediaButton }, function ( image ) {
 					link.value = image.url;
 					media.value = String( image.id );

@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Cloak;
 
 /**
- * The networks Lasso knows (F24 R22, D7): a link of one of them takes a reader's `sid` as its first sub-ID parameter.
+ * The known networks (F24 R22, D7): a link of one of them takes a reader's `sid` as its first sub-ID parameter.
  */
 interface NetworkSubIds {
 

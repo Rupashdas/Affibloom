@@ -2,7 +2,7 @@
 /**
  * The display modal (F4 D1): one modal for the block, the Classic editor's button and the Elementor widget, printed on
  * their screens by EditorAssets and driven by assets/editor/display-modal.js. Task 23A builds its frame and the first
- * step, Lasso's "Choose a Display Type" (display-add.php 13-74; R9): two rows of four, AI Text left out (B5). Each type
+ * step, "Choose a Display Type" (R9): two rows of four, AI Text left out (B5). Each type
  * opens its step (Single, Button and Image the links, Grid, List and Gallery the groups, Table the tables), which the
  * tasks 23B-23F add as `<section data-step>` parts (Table's with F25, Task 23F). The look is the design system's Modal (Meadow); the root carries `.affibloom-admin` for its tokens.
  *
@@ -51,7 +51,7 @@ $affibloom_display_types = array(
 		</section>
 
 		<?php
-		// "Choose a Link" (Task 23B; display-add.php 76-103, R12-R15): Single, Button and Image pick a product here. Five a
+		// "Choose a Link" (Task 23B; R12-R15): Single, Button and Image pick a product here. Five a
 		// page, newest changed first; the search runs on Enter only, spaces as wildcards (GET /products).
 		?>
 		<section class="affibloom-modal-step" data-step="links" aria-labelledby="affibloom-display-links-title" hidden
@@ -94,7 +94,7 @@ $affibloom_display_types = array(
 		</section>
 
 		<?php
-		// "Choose a Group" (Task 23D; display-add.php 105-131, R17-R18): Grid, List and Gallery show a group. Five a page with
+		// "Choose a Group" (Task 23D; R17-R18): Grid, List and Gallery show a group. Five a page with
 		// each group's link count; the search runs on Enter only (GET /groups).
 		/* translators: %s: how many links a group holds (one). */
 		$affibloom_group_one = _n( '%s link', '%s links', 1, 'affibloom' );
@@ -143,7 +143,7 @@ $affibloom_display_types = array(
 			</template>
 		</section>
 		<?php
-		// "Choose a Table" (Task 23F; display-add.php 133-154, F4 R24, F25 R55): five tables a page, newest first, "Search
+		// "Choose a Table" (Task 23F; F4 R24, F25 R55): five tables a page, newest first, "Search
 		// tables" on Enter; Create Table opens the Tables screen's dialog in a new tab; Add inserts the table.
 		?>
 		<section class="affibloom-modal-step" data-step="tables" aria-labelledby="affibloom-display-tables-title" hidden
@@ -186,7 +186,7 @@ $affibloom_display_types = array(
 if ( ! $view['can_manage'] ) {
 	return;
 }
-// "Add a New Group" (Task 23E; Lasso's #lasso-create-group-modal, R19): Name, Description, Save Changes.
+// "Add a New Group" (Task 23E; R19): Name, Description, Save Changes.
 ?>
 <div id="affibloom-create-group-modal" class="affibloom-admin affibloom-modal affibloom-block-modal affibloom-sub-modal" hidden data-create-group-modal
 	data-required="<?php esc_attr_e( 'Name is required.', 'affibloom' ); ?>"
@@ -218,7 +218,7 @@ if ( ! $view['can_manage'] ) {
 </div>
 
 <?php
-// "Add to Group" (Task 23E; Lasso's #lasso-add-links-to-group-modal, R20-R23): the group's search of products, five a page.
+// "Add to Group" (Task 23E; R20-R23): the group's search of products, five a page.
 ?>
 <div id="affibloom-add-to-group-modal" class="affibloom-admin affibloom-modal affibloom-block-modal affibloom-sub-modal" hidden data-add-to-group-modal
 	data-empty="<?php esc_attr_e( 'No links found.', 'affibloom' ); ?>"
@@ -275,7 +275,7 @@ if ( ! $view['can_manage'] ) {
 </div>
 
 <?php
-// "Add A New Link", the editor's variant (Task 23G; F18 D6, Lasso's url-add.php 127-206, R25): the URL tab only (F18 D5).
+// "Add A New Link", the editor's variant (Task 23G; F18 D6, R25): the URL tab only (F18 D5).
 ?>
 <div id="affibloom-create-link-modal" class="affibloom-admin affibloom-modal affibloom-block-modal affibloom-sub-modal" hidden data-create-link-modal
 	data-failed="<?php esc_attr_e( 'Could not add the link. Please try again.', 'affibloom' ); ?>">
@@ -303,7 +303,7 @@ if ( ! $view['can_manage'] ) {
 </div>
 
 <?php
-// The quick detail (Task 23G; Lasso's url-quick-detail.php, R26-R30): the product's page, framed to its form and live
+// The quick detail (Task 23G; R26-R30): the product's page, framed to its form and live
 // preview (AdminAssets::framed), so every field, help text, the preview and the Media Library are the product page's.
 // + Add saves that form, then inserts the product, or adds it to the pending group; Cancel returns to the list.
 ?>

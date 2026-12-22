@@ -12,8 +12,8 @@ namespace Affibloom\Application\Amazon;
 use RuntimeException;
 
 /**
- * An Amazon search or selection that could not be done (C1M), and why: no credentials, Amazon unavailable (Lasso's
- * HttpError and AuthFailed, R68, and a throttled request), Amazon's error answer, or an item the person was not shown.
+ * An Amazon search or selection that could not be done (C1M), and why: no credentials, Amazon unavailable
+ * (HttpError and AuthFailed, R68, and a throttled request), Amazon's error answer, or an item the person was not shown.
  */
 final class SearchRefused extends RuntimeException {
 

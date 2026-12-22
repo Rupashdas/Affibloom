@@ -30,13 +30,13 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * REST routes for Amazon. The first is the Product Data API card's Validate (C1A; Lasso's
- * lasso_verify_amazon_creators_credentials, R19-R22): it checks the typed credentials and answers with the message and
+ * REST routes for Amazon. The first is the Product Data API card's Validate (C1A;
+ * R19-R22): it checks the typed credentials and answers with the message and
  * the card's new state. Its answers never carry the Secret or the Credential ID (AC5). The second is the product page's
- * Refresh (C1D; Lasso's upload_thumbnail for an Amazon product, R35). The last three are the bulk sync banner's: status,
- * start and dismiss (C1I; Lasso's lasso_bulk_sync_amazon_* AJAX actions, R42). The search is Add A New Link's Amazon
- * tab (C1M; Lasso's lasso_pro_marketplace_search, R69, on the Creators API). The last dismisses the SiteStripe notice
- * for the site (C1N; Lasso's lasso_disable_auto_amazon_notification, R72).
+ * Refresh (C1D; R35). The last three are the bulk sync banner's: status,
+ * start and dismiss (C1I; R42). The search is Add A New Link's Amazon
+ * tab (C1M; R69, on the Creators API). The last dismisses the SiteStripe notice
+ * for the site (C1N; R72).
  */
 final class AmazonController implements Module {
 
@@ -99,7 +99,7 @@ final class AmazonController implements Module {
 			)
 		);
 
-		// The bulk sync banner (C1I; Lasso's lasso_bulk_sync_amazon_* AJAX actions, R42).
+		// The bulk sync banner (C1I; R42).
 		register_rest_route(
 			ProductsController::NAMESPACE,
 			'/amazon/bulk-sync',
@@ -116,7 +116,7 @@ final class AmazonController implements Module {
 				),
 			)
 		);
-		// The SiteStripe notice's × (C1N; Lasso: manage_options, R72).
+		// The SiteStripe notice's × (C1N; R72).
 		register_rest_route(
 			ProductsController::NAMESPACE,
 			SiteStripeNotice::DISMISS_ROUTE,
@@ -127,7 +127,7 @@ final class AmazonController implements Module {
 			)
 		);
 
-		// Add A New Link's Amazon tab (C1M; Lasso: edit_posts, R69).
+		// Add A New Link's Amazon tab (C1M; R69).
 		register_rest_route(
 			ProductsController::NAMESPACE,
 			'/amazon/search',
@@ -190,7 +190,7 @@ final class AmazonController implements Module {
 	}
 
 	/**
-	 * GET /amazon/bulk-sync: how the last run stands (Lasso's _status).
+	 * GET /amazon/bulk-sync: how the last run stands.
 	 */
 	public function bulk_sync_status(): WP_REST_Response {
 		return new WP_REST_Response( array( 'data' => self::sync_status( $this->sync->status() ) ) );
@@ -198,7 +198,7 @@ final class AmazonController implements Module {
 
 	/**
 	 * POST /amazon/bulk-sync: 202 with the new run's status; 409 while one runs or without credentials; 400 when nothing
-	 * is pending, in Lasso's words (R42).
+	 * is pending, with a message (R42).
 	 */
 	public function bulk_sync_start(): WP_REST_Response|WP_Error {
 		try {
@@ -220,7 +220,7 @@ final class AmazonController implements Module {
 	}
 
 	/**
-	 * A run's status for the banner's script, its failures in Lasso's words (R44; AmazonStatus keeps them).
+	 * A run's status for the banner's script, its failures in words (R44; AmazonStatus keeps them).
 	 *
 	 * @param array{running: bool, percent: int, total: int, counts: array{succeeded: int, skipped: int, failed: int}, failures: list<array{id: int, reason: string}>, completed: bool, pending: int} $status From BulkSyncService.
 	 * @return array<string, mixed>
@@ -230,7 +230,7 @@ final class AmazonController implements Module {
 	}
 
 	/**
-	 * Only people who change settings may validate credentials (Lasso: manage_options).
+	 * Only people who change settings may validate credentials.
 	 */
 	public function can_change_settings(): bool {
 		return current_user_can( Capabilities::SETTINGS );
@@ -246,7 +246,7 @@ final class AmazonController implements Module {
 	/**
 	 * POST /products/{id}/amazon/refresh: 200 with the product's name and image link and the stored price, stock and
 	 * time; 404 no such product; 422 not an Amazon product with an ASIN; 409 no credentials; 502 Amazon failed or gave
-	 * no image, with Lasso's message.
+	 * no image, with a message.
 	 *
 	 * @param WP_REST_Request $request The product's ID.
 	 * @phpstan-param WP_REST_Request<array{id: int}> $request
@@ -262,7 +262,7 @@ final class AmazonController implements Module {
 	}
 
 	/**
-	 * The error for a refused Refresh, in Lasso's words where it has them (R35; AmazonResults keeps them).
+	 * The error for a refused Refresh, in words (R35; AmazonResults keeps them).
 	 *
 	 * @param RefreshFailed $refused Why.
 	 */
@@ -280,7 +280,7 @@ final class AmazonController implements Module {
 	}
 
 	/**
-	 * POST /amazon/validate: 200 with Lasso's success message and the state "validated"; 422 with the missing fields;
+	 * POST /amazon/validate: 200 with a success message and the state "validated"; 422 with the missing fields;
 	 * 401 when Amazon refused them (kept, marked refused: C1Q0); 503 when Amazon was unavailable (nothing changed).
 	 *
 	 * @param WP_REST_Request $request The four typed values and the selected country.

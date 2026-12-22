@@ -1,6 +1,6 @@
 <?php
 /**
- * One value of a product inline (F31 R11; Lasso's aawp/fields.php under Affibloom's names): `span.affibloom-aawp-fields`
+ * One value of a product inline (F31 R11): `span.affibloom-aawp-fields`
  * holding the part's value, a linked thumbnail, the product's button, Amazon's stars or a link; nothing for an unknown
  * part.
  *

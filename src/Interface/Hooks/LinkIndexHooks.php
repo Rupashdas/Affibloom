@@ -10,7 +10,9 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Hooks;
 
 use Affibloom\Application\LinkIndex\LinkIndexer;
+use Affibloom\Application\Logs\Logger;
 use Affibloom\Domain\LinkIndex\LinkLocationRepository;
+use Affibloom\Domain\Logs\LogType;
 use Affibloom\Infrastructure\WordPress\HostQuery;
 use Affibloom\Module;
 use Throwable;
@@ -36,8 +38,9 @@ final class LinkIndexHooks implements Module {
 	 * @param LinkIndexer            $indexer Indexes one post.
 	 * @param LinkLocationRepository $rows    The index, for a deleted post's rows.
 	 * @param HostQuery              $hosts   The indexed post types.
+	 * @param Logger                 $log     Affibloom's logs.
 	 */
-	public function __construct( private LinkIndexer $indexer, private LinkLocationRepository $rows, private HostQuery $hosts ) {}
+	public function __construct( private LinkIndexer $indexer, private LinkLocationRepository $rows, private HostQuery $hosts, private Logger $log ) {}
 
 	/**
 	 * Hooks into WordPress.
@@ -65,8 +68,8 @@ final class LinkIndexHooks implements Module {
 	}
 
 	/**
-	 * A published Mediavine Create card: the posts it is shown in (its `associated_posts`, Lasso's
-	 * get_mediavine_create_post_ids_to_scan) are indexed again.
+	 * A published Mediavine Create card: the posts it is shown in (its `associated_posts`)
+	 * are indexed again.
 	 *
 	 * @param mixed $creation The card, as Create passes it.
 	 */
@@ -139,9 +142,7 @@ final class LinkIndexHooks implements Module {
 			$this->indexer->index( $post_id );
 		} catch ( Throwable $failure ) {
 			do_action( 'affibloom_link_index_failed', $post_id, $failure );
-			if ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-				error_log( 'Affibloom: the link index was not updated for post ' . $post_id . '. ' . $failure->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- D4: the debug log line, only with WP_DEBUG_LOG.
-			}
+			$this->log->write( LogType::LinkDatabase, 'The link index was not updated for post ' . $post_id . '. ' . $failure->getMessage() );
 		}
 	}
 }

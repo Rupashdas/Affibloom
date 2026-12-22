@@ -16,7 +16,7 @@ use Affibloom\Domain\Logs\LogType;
  */
 interface LogFiles {
 
-	/** Days a log is kept (Lasso's clean-up). */
+	/** Days a log is kept (the clean-up). */
 	public const KEEP_DAYS = 14;
 
 	/**

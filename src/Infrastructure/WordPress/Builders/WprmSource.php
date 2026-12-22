@@ -12,7 +12,7 @@ namespace Affibloom\Infrastructure\WordPress\Builders;
 use WP_Post;
 
 /**
- * F21 R32 (Lasso's scan_site_stripe_data_wp_recipe_maker): each recipe a post embeds (`[wprm-recipe id]`, a WPRM
+ * F21 R32: each recipe a post embeds (`[wprm-recipe id]`, a WPRM
  * block's `id`, or `<!--WPRM Recipe <id>-->`), or the recipe a `wprm_recipe` post is, adds the place `wprm:<id>`: its
  * notes, its instructions (a bare Amazon address there counts as a link), its ingredients' notes and links (the
  * recipe's own links when it uses custom ones, else each ingredient term's link and affiliate HTML) and its equipment
@@ -146,7 +146,7 @@ final class WprmSource implements BuilderSource {
 	}
 
 	/**
-	 * A bare Amazon address in an instruction made a link, as Lasso treats it (R32).
+	 * A bare Amazon address in an instruction made a link (R32).
 	 *
 	 * @param string $html The instruction.
 	 */

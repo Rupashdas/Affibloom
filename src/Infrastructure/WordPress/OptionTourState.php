@@ -12,8 +12,8 @@ namespace Affibloom\Infrastructure\WordPress;
 use Affibloom\Application\Shell\TourState;
 
 /**
- * The Dashboard tour's state in `affibloom_tour_done` (F38 R62; Task ON8), '1' once ended; Phase M's 26M copies Lasso's
- * `lasso_dashboard_tour_done` into it. Autoloaded: the Dashboard reads it on every load.
+ * The Dashboard tour's state in `affibloom_tour_done` (F38 R62; Task ON8), '1' once ended; a migration (26M) may set
+ * it. Autoloaded: the Dashboard reads it on every load.
  */
 final class OptionTourState implements TourState {
 

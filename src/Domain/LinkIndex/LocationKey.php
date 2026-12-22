@@ -16,7 +16,7 @@ namespace Affibloom\Domain\LinkIndex;
 final class LocationKey {
 
 	/**
-	 * Lasso's md5_link_slug (R2): the URL without its trailing slashes.
+	 * The location key (R2): the URL without its trailing slashes.
 	 *
 	 * @param string $url The link as written.
 	 */

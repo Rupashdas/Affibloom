@@ -199,7 +199,7 @@ final class TableData {
 	}
 
 	/**
-	 * A button cell, stored as Lasso's {"button_text", "url"} JSON.
+	 * A button cell, stored as {"button_text", "url"} JSON.
 	 *
 	 * @param string $stored The cell as stored.
 	 * @return array{button_text: string, url: string}

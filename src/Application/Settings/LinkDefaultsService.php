@@ -13,8 +13,8 @@ use Affibloom\Domain\Product\ProductRepository;
 use InvalidArgumentException;
 
 /**
- * Pushing a changed link default to every existing product (Task 9D; Lasso's "Update Link Settings" dialog and its
- * lasso_override_display_option). Only the switches a product has a field for can be pushed; Link Cloaking writes the
+ * Pushing a changed link default to every existing product (Task 9D: the "Update Link Settings" dialog).
+ * Only the switches a product has a field for can be pushed; Link Cloaking writes the
  * product's own cloak flag, Amazon products included (F24 R31, D15; Task CL5); Detect Opportunities the product's own
  * switch (F22 R41-R43, D9; Task O6).
  */

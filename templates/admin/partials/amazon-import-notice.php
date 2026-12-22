@@ -1,6 +1,6 @@
 <?php
 /**
- * The Amazon import banner in the notice region (F35 R30, D19; Task AM4; Lasso's #lasso-amazon-auto-monetize-banner):
+ * The Amazon import banner in the notice region (F35 R30, D19; Task AM4):
  * the status block, which amazon-import-status.js redraws every 15 seconds and hides at completion, and × for this
  * person (POST /amazon-import/dismiss).
  *

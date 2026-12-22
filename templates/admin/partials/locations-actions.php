@@ -1,6 +1,6 @@
 <?php
 /**
- * A product page tab's head action (F12 L4, D23; Task 36B; the Opportunities tab, F22 R35, Task O5): Lasso's "Search",
+ * A product page tab's head action (F12 L4, D23; Task 36B; the Opportunities tab, F22 R35, Task O5): "Search",
  * level with the title. Without JavaScript it is a form that reloads the tab; the tab's script redraws the list in place
  * instead. The Locations tab's by default; another tab gives its key, the box's id and its label.
  *

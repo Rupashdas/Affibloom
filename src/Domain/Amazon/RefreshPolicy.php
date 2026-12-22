@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's rules for the scheduled Amazon refresh.
+ * The rules for the scheduled Amazon refresh.
  *
  * @package Affibloom
  */
@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Amazon;
 
 /**
- * Lasso's rules for the scheduled Amazon refresh (C1 R37, R38; C1Q4b): data is due after 24 hours, and a run takes a
+ * The rules for the scheduled Amazon refresh (C1 R37, R38; C1Q4b): data is due after 24 hours, and a run takes a
  * twentieth of what is due, at least 100 and at most 500, never more than is due.
  */
 final class RefreshPolicy {

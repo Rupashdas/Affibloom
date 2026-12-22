@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Group;
 
 /**
- * One page of the Groups list, and the total behind it. Its page arithmetic is ProductPage's (Lasso's pager draws one
+ * One page of the Groups list, and the total behind it. Its page arithmetic is ProductPage's (the pager draws one
  * page for an empty list; a page past the end is the last page).
  */
 final class GroupPage {

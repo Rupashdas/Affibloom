@@ -1,9 +1,9 @@
 <?php
 /**
- * Settings → Amazon, in Lasso's structure (the user, 2026-11-13): two columns of cards, Amazon Associates Accounts
+ * Settings → Amazon (the user, 2026-11-13): two columns of cards, Amazon Associates Accounts
  * on the left, Auto-Monetize Amazon Links and Amazon Preferences on the right, switches left of their labels with
  * "?" help tips, and Save at the bottom right. Affibloom's colours and type. Controls, order and help texts:
- * docs/features/F17/requirements.md. The Product Data API card (C1A) sits under Amazon Associates Accounts, as in Lasso.
+ * docs/features/F17/requirements.md. The Product Data API card (C1A) sits under Amazon Associates Accounts.
  *
  * @package Affibloom
  * @var array{tab: string, tabs: list<string>, settings: \Affibloom\Domain\Settings\Settings, rest_path: string, notice: string, failed: bool, api: array{state: string, partner_tag: string, version: string, has_credential_id: bool, has_secret: bool, countries: array<string, string>}} $view
@@ -14,12 +14,12 @@ defined( 'ABSPATH' ) || exit;
 $affibloom_settings      = $view['settings'];
 $affibloom_tracking_rule = '^[a-zA-Z0-9\-_.]+-[0-9]{2,3}$';
 
-// Lasso's Amazon Preferences, in Lasso's order, with Lasso's help texts (product name removed). Commission Upgrades,
-// Mobile Deep Linking and Send Readers to Their Local Store are left out: they worked only through Lasso's cloud
+// The Amazon Preferences, with their order and help texts. Commission Upgrades,
+// Mobile Deep Linking and Send Readers to Their Local Store are left out: they need a cloud service
 // (deviation 52; decision B4 reversed 2026-11-25).
 // Force changes from link details is left out too: it did not do what its help text said (2026-11-25).
 $affibloom_preferences = array(
-	'show_prime'                      => array( __( 'Show Prime Logo In Displays', 'affibloom' ), __( 'Show the blue Prime logo beside the price for all eligible Amazon products in your Displays.', 'affibloom' ) ),
+	'show_prime'                      => array( __( 'Show Prime Badge In Displays', 'affibloom' ), __( 'Show a Prime badge beside the price for all eligible Amazon products in your Displays.', 'affibloom' ) ),
 	'show_discount_pricing'           => array( __( 'Show Discount Pricing', 'affibloom' ), __( 'Show the base Amazon price as strikethrough text, followed by the discounted price in bold.', 'affibloom' ) ),
 	'update_pricing_daily'            => array( __( 'Update Amazon pricing daily', 'affibloom' ), __( 'Scan and update all of your Amazon links for the latest price.', 'affibloom' ) ),
 	'pricing_locations_only'          => array( __( 'Only update products with Locations', 'affibloom' ), __( 'When enabled, Amazon pricing and link status checks only run for links that appear in Locations. Turn off to include your full catalog.', 'affibloom' ) ),
@@ -72,7 +72,7 @@ $affibloom_preferences = array(
 
 								<div class="affibloom-field affibloom-field--spaced">
 									<label class="affibloom-label" for="affibloom-setting-tracking_id_whitelist"><?php esc_html_e( 'Tracking ID Whitelist', 'affibloom' ); ?></label>
-									<?php // A plain space-separated field; the script turns it into removable tags, as Lasso's tag list. ?>
+									<?php // A plain space-separated field; the script turns it into removable tags. ?>
 									<input type="text" class="affibloom-input" id="affibloom-setting-tracking_id_whitelist"
 										name="settings[tracking_id_whitelist]" value="<?php echo esc_attr( $affibloom_settings->string( 'tracking_id_whitelist' ) ); ?>"
 										placeholder="<?php esc_attr_e( 'Select Tracking IDs', 'affibloom' ); ?>" data-tag-list data-tracking-rule="<?php echo esc_attr( $affibloom_tracking_rule ); ?>"

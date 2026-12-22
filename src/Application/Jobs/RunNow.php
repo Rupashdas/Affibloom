@@ -52,7 +52,7 @@ final class RunNow {
 	/** The clean-ups `cleanup()` runs. */
 	public const CLEANUPS = array( 'click_retention', 'log_prune' );
 
-	/** Links an Amazon import run takes (Lasso's batch). */
+	/** Links an Amazon import run takes (the batch size). */
 	public const IMPORT_BATCH = 100;
 
 	/** A guarded batch ran. */

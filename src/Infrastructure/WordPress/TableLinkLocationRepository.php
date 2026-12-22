@@ -21,10 +21,10 @@ use Affibloom\Domain\Table\TableRepository;
 use RuntimeException;
 
 /**
- * `{prefix}affibloom_link_locations` (F21 D1): Lasso's link_locations columns in Affibloom's names, without Lasso's
- * stamp column (deviation 146: the content holds no Lasso IDs after the migration), with `assigned_product_id` (F22
+ * `{prefix}affibloom_link_locations` (F21 D1): the link locations columns, without an ID
+ * stamp column (deviation 146: the content holds no stamped IDs), with `assigned_product_id` (F22
  * N1-A). A host's rows are replaced in one transaction; a row with the same key keeps its first URL, its dismissal and
- * its assignment (D10). Indexes: Lasso's lookups by product, host, domain and display type, and the opportunity cover.
+ * its assignment (D10). Indexes: lookups by product, host, domain and display type, and the opportunity cover.
  */
 final class TableLinkLocationRepository implements LinkLocationRepository {
 
@@ -163,81 +163,10 @@ KEY display_type (display_type)";
 	}
 
 	/**
-	 * "This product is used somewhere" as SQL (F12 L1, D20; the Placements filter, Task 36D): a row tied or assigned to
-	 * it, or a group display of one of its groups. Written for the indexes: product_id and assigned_product_id each,
-	 * in a test of their own (one test with "assigned OR (no assignment AND tied)" could use neither; Task 37B, P2).
-	 *
-	 * @param string $alias  The outer query's table (or its alias) that holds the product's ID.
-	 * @param string $column That table's ID column.
-	 */
-	public static function used_sql( string $alias, string $column ): string {
-		global $wpdb;
-
-		$table = $wpdb->prefix . self::TABLE;
-		$sql   = $wpdb->prepare(
-			"( EXISTS ( SELECT 1 FROM %i AS afl_t WHERE afl_t.assigned_product_id = %i.%i )
-				OR EXISTS ( SELECT 1 FROM %i AS afl_u WHERE afl_u.product_id = %i.%i AND afl_u.assigned_product_id = 0 )
-				OR EXISTS ( SELECT 1 FROM %i AS afl_g JOIN %i AS afl_tt ON afl_tt.taxonomy = %s AND afl_g.display_ref = CONCAT('group:', afl_tt.term_id)
-					JOIN %i AS afl_tr ON afl_tr.term_taxonomy_id = afl_tt.term_taxonomy_id WHERE afl_tr.object_id = %i.%i ) )",
-			$table,
-			$alias,
-			$column,
-			$table,
-			$alias,
-			$column,
-			$table,
-			$wpdb->term_taxonomy,
-			GroupTaxonomy::NAME,
-			$wpdb->term_relationships,
-			$alias,
-			$column
-		);
-
-		return $sql;
-	}
-
-	/**
-	 * A product's Locations count as an SQL value (F12 L1; the Locations sort, Task 13K): the rows tied or assigned to
-	 * it plus the group displays of its groups, as counts_for() counts them. The rows assigned to it and the rows tied
-	 * to it with no assignment are two counts, each on its index: one count with "assigned OR (no assignment AND tied)"
-	 * could use neither and read every row once per product, ~1.7 s for 740 products against ~0.08 s (Task 37B,
-	 * finding P2). The two sets never overlap (an assigned row has an assignment).
-	 *
-	 * @param string $alias  The outer query's table (or its alias) that holds the product's ID.
-	 * @param string $column That table's ID column.
-	 */
-	public static function count_sql( string $alias, string $column ): string {
-		global $wpdb;
-
-		$table = $wpdb->prefix . self::TABLE;
-		$sql   = $wpdb->prepare(
-			"( ( SELECT COUNT(*) FROM %i AS afc_t WHERE afc_t.assigned_product_id = %i.%i )
-				+ ( SELECT COUNT(*) FROM %i AS afc_u WHERE afc_u.product_id = %i.%i AND afc_u.assigned_product_id = 0 )
-				+ ( SELECT COUNT(*) FROM %i AS afc_g JOIN %i AS afc_tt ON afc_tt.taxonomy = %s AND afc_g.display_ref = CONCAT('group:', afc_tt.term_id)
-					JOIN %i AS afc_tr ON afc_tr.term_taxonomy_id = afc_tt.term_taxonomy_id
-					WHERE afc_tr.object_id = %i.%i AND afc_tr.object_id <> IF(afc_g.assigned_product_id > 0, afc_g.assigned_product_id, afc_g.product_id) ) )",
-			$table,
-			$alias,
-			$column,
-			$table,
-			$alias,
-			$column,
-			$table,
-			$wpdb->term_taxonomy,
-			GroupTaxonomy::NAME,
-			$wpdb->term_relationships,
-			$alias,
-			$column
-		);
-
-		return $sql;
-	}
-
-	/**
 	 * How many places each product is used in (F12 L1, D20; the Dashboard's column, Task 36A; the export's
 	 * location_count, Task 31D): its rows, an editor's assignment first, plus the group displays (`display_ref`
 	 * "group:<term id>") whose group holds it, read from the group's members now (F21 D2), plus the comparison table
-	 * displays ("table:<id>") whose table holds it, as Lasso's map rows count them (staging audit 2026-11-30). A display
+	 * displays ("table:<id>") whose table holds it, as the map rows count them (staging audit 2026-11-30). A display
 	 * tied to the product itself is not counted twice. Trashed hosts have no rows (F21 D6).
 	 *
 	 * @param list<int> $product_ids The products.
@@ -265,11 +194,7 @@ KEY display_type (display_type)";
 					WHERE tr.object_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')
 						AND tr.object_id <> IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id)
 				) AS used GROUP BY used.product',
-				$table,
-				...$ids,
-				...$ids,
-				...array( $table, $wpdb->term_taxonomy, GroupTaxonomy::NAME, $wpdb->term_relationships ),
-				...$ids
+				array_merge( array( $table ), $ids, $ids, array( $table, $wpdb->term_taxonomy, GroupTaxonomy::NAME, $wpdb->term_relationships ), $ids )
 			),
 			ARRAY_A
 		);
@@ -327,7 +252,7 @@ KEY display_type (display_type)";
 	 * @param string    $order      'asc' or 'desc', by host title.
 	 * @param int       $page       The page, from 1.
 	 * @param int       $per_page   Hosts per page.
-	 * @param list<int> $hidden  Hosts to leave out of every query (host_id NOT IN, one %d each); none for the admin and REST path, whose SQL is then unchanged.
+	 * @param list<int> $hidden  Hosts to leave out of every query (host_id NOT IN, one %d each); none for the admin and REST path.
 	 */
 	public function product_locations( int $product_id, string $search, string $order, int $page, int $per_page, array $hidden = array() ): LocationPage {
 		global $wpdb;
@@ -345,15 +270,15 @@ KEY display_type (display_type)";
 		// Each query takes one array, in the order its placeholders come: the two tables first, then the filter -- the
 		// product, a %s per display reference, and the four search terms -- and last whatever that query adds.
 		$filter = array_merge( array( $table, $wpdb->posts, $product_id ), $refs, array( $like, $like, $like, $like ) );
-		// The hidden hosts, one "%d" placeholder each, bound right after the filter. One entry in $some when hosts are hidden, none when not: the clause is written once or not at all (none hidden, the SQL as it always was).
-		$some = array() === $hidden ? array() : array( 1 );
+		// The hidden hosts, one "%d" placeholder each, bound right after the filter. No post has the ID 0, so with none hidden the 0 leaves nothing out.
+		$hidden = array() === $hidden ? array( 0 ) : $hidden;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one admin screen. The dynamic pieces are "%s" and "%d" placeholders for the display references and the hidden hosts, bound with them.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT COUNT(DISTINCT l.host_id) FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
 				WHERE ( IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d OR l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )
-					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )' . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $hidden ), '%d' ) ) . ')' ) ),
+					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s ) AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $hidden ), '%d' ) ) . ')',
 				array_merge( $filter, $hidden )
 			)
 		);
@@ -362,7 +287,7 @@ KEY display_type (display_type)";
 			$wpdb->prepare(
 				'SELECT l.host_id, p.post_title, p.post_status, MAX(l.host_url) AS host_url FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
 				WHERE ( IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d OR l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )
-					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )' . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $hidden ), '%d' ) ) . ')' ) ) . '
+					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s ) AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $hidden ), '%d' ) ) . ')
 				GROUP BY l.host_id, p.post_title, p.post_status
 				ORDER BY CASE WHEN %s = \'asc\' THEN p.post_title END ASC, CASE WHEN %s = \'asc\' THEN l.host_id END ASC,
 					CASE WHEN %s = \'desc\' THEN p.post_title END DESC, CASE WHEN %s = \'desc\' THEN l.host_id END DESC
@@ -377,7 +302,7 @@ KEY display_type (display_type)";
 			$wpdb->prepare(
 				'SELECT l.id, l.host_id, l.display_type, l.url, l.anchor_text, l.display_ref FROM %i AS l JOIN %i AS p ON p.ID = l.host_id
 				WHERE ( IF(l.assigned_product_id > 0, l.assigned_product_id, l.product_id) = %d OR l.display_ref IN (' . implode( ',', array_fill( 0, count( $refs ), '%s' ) ) . ') )
-					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s )' . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $hidden ), '%d' ) ) . ')' ) ) . '
+					AND ( %s = \'\' OR p.post_title LIKE %s OR l.anchor_text LIKE %s OR l.url LIKE %s ) AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $hidden ), '%d' ) ) . ')
 					AND l.host_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')
 				ORDER BY l.id',
 				array_merge( $filter, $hidden, $ids )

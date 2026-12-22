@@ -82,7 +82,7 @@ final class ProductAccess {
 	}
 
 	/**
-	 * Sets a product's base domain (F22 D5), Lasso's form ("usa.mizuno.com"); an empty one changes nothing.
+	 * Sets a product's base domain (F22 D5), a host such as "usa.mizuno.com"; an empty one changes nothing.
 	 *
 	 * @param int    $id     The product.
 	 * @param string $domain The domain.
@@ -159,7 +159,7 @@ final class ProductAccess {
 	 * stays retired (the cutover rehearsal's F2). Slugs are taken in WordPress's form (sanitize_title(): another
 	 * plugin's post slugs, underscores and full length kept); one another product answers at, as its slug or an old
 	 * one, is refused, so no address changes hands. Setting the address is no edit: the product keeps its dates, so the
-	 * Dashboard, which lists by date changed as Lasso's does, keeps the record's order (staging audit 2026-11-30).
+	 * Dashboard, which lists by date changed, keeps the record's order (staging audit 2026-11-30).
 	 *
 	 * @param int          $id        The product.
 	 * @param string       $slug      Its slug.

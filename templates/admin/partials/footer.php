@@ -1,6 +1,6 @@
 <?php
 /**
- * The end of every Affibloom page: the plugin's version, as Lasso's footer badge (F38 R16, D7). WordPress's own version
+ * The end of every Affibloom page: the plugin's version, as a footer badge (F38 R16, D7). WordPress's own version
  * line is blanked on these pages (AdminMenu::update_footer).
  *
  * @package Affibloom

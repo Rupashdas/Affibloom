@@ -14,7 +14,7 @@ use Affibloom\Domain\Table\Table;
 use Affibloom\Interface\Template;
 
 /**
- * Lasso's table builder (F25 R13-R16, R34, D4, D5, D16; Task T3): `admin.php?page=affibloom-table&id=N`, or without an
+ * The table builder (F25 R13-R16, R34, D4, D5, D16; Task T3): `admin.php?page=affibloom-table&id=N`, or without an
  * id a table not yet named ("Untitled Table"), which naming creates. The settings save as they change and the builder is
  * redrawn from each answer (table-builder.js); a table that is gone sends the editor back to the list.
  */
@@ -55,7 +55,7 @@ final class TableScreen {
 	 * Prints the page. WordPress has already checked the capability (Capabilities::PRODUCTS, D3).
 	 */
 	public function render(): void {
-		// The Description Editor keeps Lasso's toolbar, whatever other plugins do to editors (F25 D10, Task T7).
+		// The Description Editor keeps its own toolbar, whatever other plugins do to editors (F25 D10, Task T7).
 		RichEditorSettings::apply();
 		$this->template->render(
 			'admin/table',

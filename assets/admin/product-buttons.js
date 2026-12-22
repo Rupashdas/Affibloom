@@ -2,7 +2,7 @@
  * The product page's buttons (F29, Task 14H; register U12; the user, 2026-11-13).
  *
  * One button by default, the product's own link. "Add Another Button" clones the page's <template> (giving its ids a
- * key of their own); any block, the default one included, is dragged by its grip to a new place, as Lasso drags its
+ * key of their own); any block, the default one included, is dragged by its grip to a new place, like the other
  * rows (drag-rows.js; Arrow Up and Arrow Down on the grip from the keyboard; the user, 2026-11-16); Remove takes
  * an added block out, asking first (in the page's own dialog, Task 2X1) when its link is filled. After every change the blocks are renumbered: each group's
  * name "Button <n>", the added buttons' field names buttons[<i>][…] in their order, the hidden primary_position (where

@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Application\Upgrade;
 
 /**
- * Runs the pending schema and data steps once (F37 D2), as Lasso's Update_DB: under a lock, so two requests never run
+ * Runs the pending schema and data steps once (F37 D2): under a lock, so two requests never run
  * them together, and the lock is given back however the run ends.
  */
 final class Upgrader {

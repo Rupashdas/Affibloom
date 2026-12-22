@@ -13,7 +13,7 @@ use Affibloom\Application\Amazon\BulkSyncService;
 use Affibloom\Module;
 
 /**
- * The WP-Cron event that runs a bulk Amazon sync's passes (C1 D12; Lasso's lasso_bulk_sync_amazon queue).
+ * The WP-Cron event that runs a bulk Amazon sync's passes (C1 D12).
  */
 final class AmazonBulkSyncCron implements Module {
 

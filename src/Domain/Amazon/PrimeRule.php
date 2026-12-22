@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's rule for the Prime logo.
+ * The rule for the Prime badge.
  *
  * @package Affibloom
  */
@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Amazon;
 
 /**
- * When a box shows the Prime logo (C1 R46, R47, D9, N2; decision C4; F5 R20, D7): Lasso shows it on every Amazon product
+ * When a box shows the Prime badge (C1 R46, R47, D9, N2; decision C4; F5 R20, D7): it shows on every Amazon product
  * with an ASIN while the site's "Show Prime Logo In Displays" is on, not by the product's real Prime status. Affibloom
  * keeps the product page's switch as an opt-out that is on unless an editor turned it off.
  */

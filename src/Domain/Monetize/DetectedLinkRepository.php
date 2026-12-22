@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Monetize;
 
 /**
- * The detected network links (F35 R10, R11, D4; Task C2B; Lasso's `lasso_auto_monetize`): one row per URL, with what the
+ * The detected network links (F35 R10, R11, D4; Task C2B; the detected links table): one row per URL, with what the
  * link carries and the product made for it (0 until one is).
  */
 interface DetectedLinkRepository {

@@ -1,7 +1,7 @@
 <?php
 /**
  * Settings → General, Performance (F9 R22-R23; Task 9H): the CPU level that background work waits under (CpuGuard).
- * Lasso's Performance Mode presets are not here: the stored mode was read by nothing (removed 2026-11-25).
+ * There are no Performance Mode presets: the stored mode was read by nothing (removed 2026-11-25).
  *
  * @package Affibloom
  * @var array{settings: \Affibloom\Domain\Settings\Settings} $view

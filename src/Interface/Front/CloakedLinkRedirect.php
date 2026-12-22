@@ -23,12 +23,12 @@ use InvalidArgumentException;
  * to its destination, before any template, with `X-Redirect-By: Affibloom`, `X-Robots-Tag: noindex, nofollow` when
  * the product has NoFollow or Link Cloaking on, and `Cache-Control: private, no-store, no-cache, must-revalidate`
  * (LiteSpeed Cache told so through its own API, which it reads instead); an
- * empty destination goes to the home page. Like Lasso's, it does not look at the cloaking flag (an Amazon product's
+ * empty destination goes to the home page. It does not look at the cloaking flag (an Amazon product's
  * slug answers too). A retired product repointed to a published one answers with that one (the user, 2026-11-24;
  * deviation 165). A post or page with the slug wins; requests in the admin are never redirected. WordPress's
  * canonical guess for a product's path is cancelled, and Rank Math's redirections step aside for it.
- * `affibloom_before_link_redirect( product ID, referrer )` runs first. The request's query passes through by Lasso's
- * rules (RedirectQuery; Task CL2).
+ * `affibloom_before_link_redirect( product ID, referrer )` runs first. The request's query passes through by the
+ * redirect query rules (RedirectQuery; Task CL2).
  */
 final class CloakedLinkRedirect implements Module {
 
@@ -133,7 +133,7 @@ final class CloakedLinkRedirect implements Module {
 
 	/**
 	 * The product a link to this site's own cloaked address answers for, or null (F24 R36; Task CL11): Add Link takes
-	 * it as that product, as Lasso's get_lasso_post_id_by_url does for its own permalinks.
+	 * it as that product.
 	 *
 	 * @param string $url A pasted link.
 	 */

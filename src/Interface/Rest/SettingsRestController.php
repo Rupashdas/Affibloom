@@ -29,12 +29,12 @@ use WP_REST_Server;
 
 /**
  * REST routes for Settings. Every settings screen saves here and stays on the page, as the product, group and field
- * screens do (the user, 2026-11-16, deviation 143; Lasso reloads after its AJAX save): a tab of Settings, the Display
+ * screens do (the user, 2026-11-16, deviation 143): a tab of Settings, the Display
  * screen and its Reset Settings, and the product page's tracking-ID offer. The forms are sent as they are (multipart),
  * so their `settings[…]` and `display[…]` fields arrive as arrays. Each answer carries the toast's words; a save that
  * refused some values also names them, so the screen marks them.
  *
- * And Lasso's "Override All Links": the Update Link Settings dialog pushes a changed link default to every existing
+ * And "Override All Links": the Update Link Settings dialog pushes a changed link default to every existing
  * product at once, before and apart from Save (F9 D7, R48).
  */
 final class SettingsRestController implements Module {
@@ -180,7 +180,7 @@ final class SettingsRestController implements Module {
 		}
 
 		// Each field is sanitised and validated by type in SettingsService. Off mode: a checkbox that is not posted is off; anyone who
-		// is not an administrator keeps `permission` and `delete_data_on_uninstall` as stored (F37 R34, Task TL6), silently, as Lasso drops them.
+		// is not an administrator keeps `permission` and `delete_data_on_uninstall` as stored (F37 R34, Task TL6), silently.
 		$input = self::posted( $request, 'settings' );
 		$saved = $this->save->tab( $tab, $input, false, current_user_can( Capabilities::PERMISSION ), self::api_fields( self::posted( $request, 'amazon_api' ) ) );
 		// The Amazon tab and the setup wizard's Amazon step (Task ON7) also save the Product Data API card.
@@ -204,7 +204,7 @@ final class SettingsRestController implements Module {
 	}
 
 	/**
-	 * POST /settings/display: saves the Display screen, which edits two stores as Lasso's does: the per-type display
+	 * POST /settings/display: saves the Display screen, which edits two stores: the per-type display
 	 * model (every type the screen sends), and the site-wide display settings (disclosure, Show Price, Site
 	 * Stripe).
 	 *
@@ -217,7 +217,7 @@ final class SettingsRestController implements Module {
 		// Display screen's other switches are not turned off.
 		$tab = 'setup_display' === $request->get_param( 'tab' ) ? 'setup_display' : 'display';
 
-		// The screen holds every type and sends those it showed (`display[<type>][…]`), as Lasso saves them all at
+		// The screen holds every type and sends those it showed (`display[<type>][…]`), and all are saved at
 		// once (deviation 144). Each value is cleaned by type in DisplaySettingsService and SettingsService.
 		$display = self::posted( $request, 'display' );
 		$refused = array();
@@ -233,8 +233,8 @@ final class SettingsRestController implements Module {
 	}
 
 	/**
-	 * POST /settings/display/reset: puts every Display setting back to Lasso's factory defaults, as its Reset Settings
-	 * does. Every field of the screen changes, so the answer names the address that shows them; the screen loads it.
+	 * POST /settings/display/reset: puts every Display setting back to the factory defaults (Reset Settings).
+	 * Every field of the screen changes, so the answer names the address that shows them; the screen loads it.
 	 *
 	 * @param WP_REST_Request $request Request with the display type shown.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request

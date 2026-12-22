@@ -19,8 +19,8 @@ use Closure;
 use Throwable;
 
 /**
- * The scheduled Amazon refresh (C1Q4b, C1E brought forward; Lasso's lasso_cron_update_amazon, R37-R39). Every hour,
- * while "Update Amazon pricing daily" is on and the credentials can be used, a run takes Lasso's batch of the due rows
+ * The scheduled Amazon refresh (C1Q4b, C1E brought forward; R37-R39). Every hour,
+ * while "Update Amazon pricing daily" is on and the credentials can be used, a run takes a batch of the due rows
  * (RefreshPolicy), oldest first, and refreshes them one a second in background passes. It writes Amazon's stored data
  * only (D7). A row Amazon has not found keeps its data and waits 24 hours; any other Amazon failure ends the run and
  * leaves every row as it was (the next hour tries again; C1Q6 adds the back-off).
@@ -103,7 +103,7 @@ final class PriceRefreshService {
 	}
 
 	/**
-	 * The hourly event: starts a run with Lasso's batch of the due rows and does its first pass. Nothing while switched
+	 * The hourly event: starts a run with a batch of the due rows and does its first pass. Nothing while switched
 	 * off or without usable credentials, and nothing new while a run is still going.
 	 */
 	public function tick(): void {

@@ -1,8 +1,8 @@
 <?php
 /**
  * Test only: answers Affibloom's Amazon requests with recorded responses, so acceptance tests never reach Amazon
- * (docs/features/C1/analysis.md, "Tests"). affibloom.php loads this file only on a local site
- * (wp_get_environment_type() is "local"), and even there it does nothing unless the option affibloom_test_amazon_stub
+ * (docs/features/C1/analysis.md, "Tests"). The mu-plugin tests/E2E/mu/affibloom-e2e-stubs.php loads this file
+ * on a local site only (wp_get_environment_type() is "local"), and even there it does nothing unless the option affibloom_test_amazon_stub
  * (the AFFIBLOOM_TEST_AMAZON_STUB switch) names a scenario:
  *
  * - "ok": tokens are granted (token.json); getItems answers getItems-ok.json, or getItems-empty.json (not found) for an

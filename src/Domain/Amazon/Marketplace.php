@@ -10,13 +10,13 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Amazon;
 
 /**
- * The Amazon stores the Creators API serves (Lasso_Amazon_Api::get_amazon_api_countries(), its two-letter keys, in
- * Lasso's order; C1 R10, R17): the country code, the store's name for the Default Tracking ID select, and the
+ * The Amazon stores the Creators API serves (two-letter keys, in
+ * a fixed order; C1 R10, R17): the country code, the store's name for the Default Tracking ID select, and the
  * marketplace host the API is asked with.
  */
 final class Marketplace {
 
-	/** Code => [ name, marketplace host ], in Lasso's order. */
+	/** Code => [ name, marketplace host ], in that order. */
 	private const STORES = array(
 		'us' => array( 'United States', 'www.amazon.com' ),
 		'au' => array( 'Australia', 'www.amazon.com.au' ),
@@ -38,7 +38,7 @@ final class Marketplace {
 		'gb' => array( 'United Kingdom', 'www.amazon.co.uk' ),
 	);
 
-	/** Lasso's fallback store (R10). */
+	/** The fallback store (R10). */
 	public const DEFAULT_COUNTRY = 'us';
 
 	/**
@@ -51,7 +51,7 @@ final class Marketplace {
 	}
 
 	/**
-	 * The stores for the Default Tracking ID select, code => name, in Lasso's order.
+	 * The stores for the Default Tracking ID select, code => name, in the list's order.
 	 *
 	 * @return array<string, string>
 	 */

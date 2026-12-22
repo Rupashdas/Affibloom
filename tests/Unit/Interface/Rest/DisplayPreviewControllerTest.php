@@ -27,18 +27,18 @@ final class DisplayPreviewControllerTest extends TestCase {
 
 		$single = $this->preview( $kit, array( 'type' => DisplayType::SINGLE ) );
 		$this->assertSame( array( 'html', 'styles', 'script', 'root' ), array_keys( $single ) );
-		$this->assertSame( 'BOX Essentialism: The Disciplined Pursuit of Less | $15.99', $single['html'] );
+		$this->assertSame( 'BOX Harbor Trail Insulated Bottle | $15.99', $single['html'] );
 		$this->assertCount( 2, $single['styles'] );
 		$this->assertStringContainsString( 'box-layout.css', $single['styles'][1] );
 		$this->assertStringContainsString( 'box-layout.js', $single['script'] );
 		$this->assertStringContainsString( ':root', $single['root'] );
 
 		$grid = $this->preview( $kit, array( 'type' => DisplayType::GRID ) );
-		$this->assertStringStartsWith( 'GRID 3 [none]:BOX Essentialism', $grid['html'] );
-		$this->assertStringContainsString( 'BOX Atomic Habits: A Proven Way to Build Good Habits | $10.99;', $grid['html'] );
+		$this->assertStringStartsWith( 'GRID 3 [none]:BOX Harbor Trail', $grid['html'] );
+		$this->assertStringContainsString( 'BOX Lumen Arc Desk Lamp | $10.99;', $grid['html'] );
 
 		$list = $this->preview( $kit, array( 'type' => DisplayType::LIST ) );
-		$this->assertSame( 'LIST 3:Essentialism: The Disciplined Pursuit of Less;Atomic Habits: A Proven Way to Build Good Habits;Effortless: Make It Easier to Do What Matters Most;', $list['html'] );
+		$this->assertSame( 'LIST 3:Harbor Trail Insulated Bottle;Lumen Arc Desk Lamp;Cedar Dock Wireless Charger;', $list['html'] );
 		$this->assertSame( $single['styles'], $list['styles'] );
 		$this->assertSame( $single['script'], $grid['script'] );
 	}

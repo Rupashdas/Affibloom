@@ -3,8 +3,8 @@
  * The Groups list region: the card with the table and its footer, or an empty state. GET /groups renders this same
  * partial for the in-place list (F23 D13).
  *
- * Empty with no search is Lasso's education panel (`admin/views/education/groups.php`: its heading and text; the link
- * to Lasso's help site is left out, as the Learn link is); empty after a search says so.
+ * Empty with no search is an education panel (its heading and text; there is no
+ * help link, as there is no Learn link); empty after a search says so.
  *
  * @package Affibloom
  * @var array{groups: \Affibloom\Domain\Group\GroupPage, term: string, url: string} $view

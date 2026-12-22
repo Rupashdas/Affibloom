@@ -17,7 +17,7 @@ use Affibloom\Domain\Product\Product;
 /**
  * A table field as `templates/front/partials/table-field.php` prints it (F25 R48-R50; Task T12): the field, the cell's
  * value, the product and its Single box view (the image and title links, the buttons, the live price and Prime, R50:
- * the box's own link attributes), whether its name label shows (R49), and whether the name carries the Prime logo
+ * the box's own link attributes), whether its name label shows (R49), and whether the name carries the Prime badge
  * (a table without a Price field).
  */
 final class TableCell {
@@ -36,7 +36,7 @@ final class TableCell {
 	 * @param Product $product       The product.
 	 * @param BoxView $box           The product's Single box view.
 	 * @param bool    $label         The field's name label shows.
-	 * @param bool    $prime_in_name The product name carries the Prime logo.
+	 * @param bool    $prime_in_name The product name carries the Prime badge.
 	 */
 	public function __construct(
 		public readonly Field $field,

@@ -14,8 +14,8 @@ use Affibloom\Application\Upgrade\StepFailed;
 use Throwable;
 
 /**
- * The numbered schema and data steps, gated by affibloom_db_version (F37 D2; Lasso's lasso_version checks in
- * Update_DB). Each step is recorded as soon as it finishes, so a failed step is retried on the next run and the steps
+ * The numbered schema and data steps, gated by affibloom_db_version (F37 D2).
+ * Each step is recorded as soon as it finishes, so a failed step is retried on the next run and the steps
  * before it are not run again.
  */
 final class Migrator implements Migrations {

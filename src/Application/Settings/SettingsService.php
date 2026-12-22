@@ -53,7 +53,6 @@ final class SettingsService {
 			'cron_interval'            => 'cron_interval',
 			'manual_process_limit'     => 'process_limit',
 			'process_limit'            => 'bool',
-			'fontawesome_svg'          => 'bool',
 		),
 		'display'         => array(
 			'disclosure_text'         => 'text',
@@ -127,7 +126,6 @@ final class SettingsService {
 		'cron_interval',
 		'manual_process_limit',
 		'process_limit',
-		'fontawesome_svg',
 	);
 
 	/** The form field that says the support fields were on the page. */
@@ -261,7 +259,7 @@ final class SettingsService {
 				continue;
 			}
 			// Only a checkbox says something by being absent (unticked). Any other field that was not posted, such as
-			// the whitelist while it is disabled, keeps its value, as Lasso's save does.
+			// the whitelist while it is disabled, keeps its value.
 			if ( 'bool' !== $type && ! array_key_exists( $key, $input ) ) {
 				continue;
 			}
@@ -287,8 +285,8 @@ final class SettingsService {
 			$after = $after->with( array( 'cloak_prefix_history' => CloakPrefix::history( $before->list( 'cloak_prefix_history' ), $before->string( 'link_prefix' ), $after->string( 'link_prefix' ) ) ) );
 		}
 
-		// Lasso adds every ID removed from the whitelist to a blacklist, which the link rewriter uses to replace
-		// that tag (Helper::update_amazon_blacklist_ids). The removal can only be seen now, so it is recorded now.
+		// Every ID removed from the whitelist is added to a blacklist, which the link rewriter uses to replace
+		// that tag. The removal can only be seen now, so it is recorded now.
 		if ( 'amazon' === $tab && array_key_exists( 'tracking_id_whitelist', $changes ) ) {
 			$removed = array_diff( $before->list( 'tracking_id_whitelist' ), $after->list( 'tracking_id_whitelist' ) );
 			if ( array() !== $removed ) {
@@ -308,7 +306,7 @@ final class SettingsService {
 
 	/**
 	 * Sets the tracking ID alone, by the Amazon tab's rule: the product page's offer to save a link's tag as the site's
-	 * (Lasso's amazon-url-detected notice, lasso_save_amazon_tracking_id; Task 14D). Every other setting stays as it
+	 * (the Amazon URL detected notice; Task 14D). Every other setting stays as it
 	 * is, which update_tab( 'amazon', … ) would not do (an absent checkbox there means "off").
 	 *
 	 * @param string $id The tracking ID.
@@ -325,8 +323,8 @@ final class SettingsService {
 	}
 
 	/**
-	 * Puts every field of one tab back to its default, as Lasso's Reset Settings does for the Display tab. Keys
-	 * shared with another tab (show_disclosure is also on General) are reset with it, as in Lasso.
+	 * Puts every field of one tab back to its default, as Reset Settings does for the Display tab. Keys
+	 * shared with another tab (show_disclosure is also on General) are reset with it.
 	 *
 	 * @param string $tab Tab key.
 	 * @throws InvalidArgumentException For an unknown tab.
@@ -341,7 +339,7 @@ final class SettingsService {
 	}
 
 	/**
-	 * Google Analytics' switches depend on each other as in Lasso's form (F9 R12): Click Tracking needs a Tracking ID,
+	 * Google Analytics' switches depend on each other as in the form (F9 R12): Click Tracking needs a Tracking ID,
 	 * Pageview and IP Anonymization need Click Tracking. A disabled switch posts nothing, so the browser already saves
 	 * them off; this is the same rule on the server, for a request that did not come from the form.
 	 *
@@ -374,7 +372,7 @@ final class SettingsService {
 	}
 
 	/**
-	 * Lasso's keyup rule for the Cloaked Link Prefix, stored through sanitize_title (F9 R17): lower case, anything that
+	 * The keyup rule for the Cloaked Link Prefix, stored through sanitize_title (F9 R17): lower case, anything that
 	 * is not a letter or digit is a dash, no dashes at the ends. Nothing left means no prefix.
 	 *
 	 * @param mixed $raw Raw value.
@@ -401,7 +399,7 @@ final class SettingsService {
 	}
 
 	/**
-	 * The Processes limit: Lasso clamps it to 1-3 instead of refusing it (F9 R43).
+	 * The Processes limit: it is clamped to 1-3 instead of refusing it (F9 R43).
 	 *
 	 * @param mixed $raw Raw value.
 	 */
@@ -467,7 +465,7 @@ final class SettingsService {
 	}
 
 	/**
-	 * Lasso's rule for an Amazon Associates tracking ID (Lasso_Amazon_Api::TRACKING_ID_REGEX): letters, digits,
+	 * The rule for an Amazon Associates tracking ID: letters, digits,
 	 * dashes, underscores and dots, then a dash and two or three digits, in any case.
 	 *
 	 * @param string $id A tracking ID.
@@ -477,7 +475,7 @@ final class SettingsService {
 	}
 
 	/**
-	 * The whitelist, as Lasso keeps it: IDs separated by spaces, sorted, each once. One invalid ID refuses the list.
+	 * The whitelist, as it is kept: IDs separated by spaces, sorted, each once. One invalid ID refuses the list.
 	 *
 	 * @param mixed $raw Raw value: a space-separated string, or a list of IDs.
 	 * @return list<string>|null
@@ -502,7 +500,7 @@ final class SettingsService {
 	}
 
 	/**
-	 * A whole number of days from 0 to 30, Lasso's range for out-of-stock alerts.
+	 * A whole number of days from 0 to 30, the range for out-of-stock alerts.
 	 *
 	 * @param mixed $raw Raw value.
 	 */
@@ -570,13 +568,13 @@ final class SettingsService {
 			'boxes'      => self::clean_boxes( $raw ),
 			'tracking_id'  => is_string( $raw ) && ( '' === trim( $raw ) || self::is_tracking_id( trim( $raw ) ) ) ? trim( $raw ) : null,
 			'tracking_ids' => $this->clean_tracking_ids( $raw ),
-			// Lasso's number field takes 0-30 (amazon.php: min="0" max="30").
+			// The number field takes 0-30 (min="0" max="30").
 			'days'         => self::clean_days( $raw ),
 			'country'      => is_string( $raw ) && Marketplace::is_country( $raw ) ? $raw : null,
 			'ga_ids'           => is_string( $raw ) && strlen( $raw ) <= 200 ? trim( sanitize_text_field( $raw ) ) : null,
 			'slug'             => self::clean_slug( $raw ),
 			'permission'       => is_string( $raw ) && null !== Permission::tryFrom( $raw ) ? $raw : null,
-			// Lasso stores anything and reads abs( int ); a whole number from 1 to 100 is the only sensible CPU level (edge case 2).
+			// A whole number from 1 to 100 is the only sensible CPU level (edge case 2).
 			'percent'          => self::clean_range( $raw, 1, 100 ),
 			'cron_interval'    => self::clean_range( $raw, 0, 3 ),
 			'process_limit'    => self::clamp_process_limit( $raw ),

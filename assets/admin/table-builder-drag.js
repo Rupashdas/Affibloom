@@ -1,9 +1,9 @@
 /* global wp */
 /**
- * The table builder's drag-and-drop (F25 R36-R39, D9 as changed by deviation 151; Lasso's sortable, without jQuery UI).
+ * The table builder's drag-and-drop (F25 R36-R39, D9 as changed by deviation 151; without jQuery UI).
  *
  * - A product moves by its grip or its header cell; a row (Vertical) or column (Horizontal) by its gutter; a field by
- *   its grip or its card (never from its inputs, editors, image or buttons: Lasso's cancel list). A drag starts after
+ *   its grip or its card (never from its inputs, editors, image or buttons: the cancel list). A drag starts after
  *   the pointer has moved a few pixels, so a click stays a click.
  * - While dragging, the others make room: a product's or a row's cells are placed again on the grid (grid-row and
  *   grid-column) as the pointer passes the others' middles; a field card moves into the list under the pointer, in

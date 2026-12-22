@@ -13,7 +13,7 @@ use Affibloom\Domain\Product\Product;
 use RuntimeException;
 
 /**
- * The Primary URL being saved belongs to another published product (Lasso's repoint_offer, F1 requirements 9 S10).
+ * The Primary URL being saved belongs to another published product (a repoint offer, F1 requirements 9 S10).
  * The product page offers "This Product Already Exists" with that product.
  */
 final class DuplicateLink extends RuntimeException {

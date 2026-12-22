@@ -2,10 +2,9 @@
 /**
  * The rail's site-wide accordion under Colors & labels: Disclosure & behavior.
  *
- * Lasso's controls, order and help texts (admin/views/settings/display.php 639-735). These settings are not per
- * display type; they post as `settings[…]` and are saved with the other site-wide settings. Help texts that name
- * Lasso ("your clickable Lasso Link", "Lasso renders…", "customize Lasso") describe the same behaviour without the
- * product name. Lasso's Brag mode (its own logo, linking to its affiliate sign-up) is left out: decision B9.
+ * The controls, order and help texts. These settings are not per
+ * display type; they post as `settings[…]` and are saved with the other site-wide settings. Help texts carry
+ * no product name. There is no Brag mode (a logo linking to an affiliate sign-up): decision B9.
  *
  * @package Affibloom
  * @var array{settings: \Affibloom\Domain\Settings\Settings} $view
@@ -19,7 +18,7 @@ $affibloom_toggles  = array(
 	'show_price'              => array( __( 'Show Price', 'affibloom' ), __( 'Turn this on to show the price in Displays by default. You can override this per display.', 'affibloom' ) ),
 	'show_disclosure'         => array( __( 'Disclosure in Single Display', 'affibloom' ), $affibloom_per_type ),
 	'show_disclosure_grid'    => array( __( 'Disclosure in Grids', 'affibloom' ), $affibloom_per_type ),
-	// Lasso's "Disclosure in Lists & Tables" wrote a list key and this one; lists show each card's own disclosure, so
+	// The disclosure in lists and tables: lists show each card's own disclosure, so
 	// only the tables' key is left (2026-11-25).
 	'show_disclosure_table'   => array( __( 'Disclosure in Tables', 'affibloom' ), __( 'Turn this on to show the disclosure in comparison tables by default.', 'affibloom' ) ),
 	'link_from_display_title' => array( __( 'Link from Display Title', 'affibloom' ), __( 'When enabled, your Display titles will be your clickable link. Toggle this off to have Display titles only appear as text.', 'affibloom' ) ),

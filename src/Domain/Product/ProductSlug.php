@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * Lasso's Permalink rules (F24 R4, R8, D11, D12): anything that is not a letter or digit becomes one hyphen, hyphens
+ * The Permalink rules (F24 R4, R8, D11, D12): anything that is not a letter or digit becomes one hyphen, hyphens
  * at the ends go, the case is lowered as WordPress stores post names, and a trailing repeat such as `-2-2-2` is cut back
  * to its base (the uniqueness suffix is WordPress's to add again). An empty result asks for the name's slug.
  */
@@ -37,7 +37,7 @@ final class ProductSlug {
 	}
 
 	/**
-	 * Lasso's slug form: anything that is not a letter or digit one hyphen, none at the ends, lower case.
+	 * The slug form: anything that is not a letter or digit one hyphen, none at the ends, lower case.
 	 *
 	 * @param string $text A name or what the Permalink field holds.
 	 */

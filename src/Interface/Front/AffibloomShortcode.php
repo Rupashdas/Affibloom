@@ -10,15 +10,17 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Front;
 
 use Affibloom\Application\Display\AiTextService;
+use Affibloom\Application\Logs\Logger;
 use Affibloom\Application\Shortcode\ShortcodeRenderer;
+use Affibloom\Domain\Logs\LogType;
 use Affibloom\Domain\Shortcode\DisplayKind;
 use Affibloom\Domain\Shortcode\DisplayRequest;
 use Affibloom\Module;
 
 /**
- * `[affibloom id|slug …]` (F31 D1, D2; Task 18S1): Affibloom's own shortcode, in Lasso's attribute language, drawing the
+ * `[affibloom id|slug …]` (F31 D1, D2; Task 18S1): Affibloom's own shortcode, in an attribute language, drawing the
  * same box the block draws. A box that cannot draw prints nothing (D4) and is reported to `affibloom_box_failed` and,
- * with WP_DEBUG_LOG, to the debug log.
+ * with "Enable Logs" on, to the Link Database log.
  */
 final class AffibloomShortcode implements Module {
 
@@ -36,12 +38,14 @@ final class AffibloomShortcode implements Module {
 	 * @param BoxHtml           $html     The box's printer.
 	 * @param DisplayHtml       $displays The group displays' and the AI text's printer (F30 DT2-DT9).
 	 * @param AiTextService     $ai_texts The stored AI texts (F30 DT9).
+	 * @param Logger            $log      Affibloom's logs.
 	 */
 	public function __construct(
 		private readonly ShortcodeRenderer $renderer,
 		private readonly BoxHtml $html,
 		private readonly DisplayHtml $displays,
 		private readonly AiTextService $ai_texts,
+		private readonly Logger $log,
 	) {}
 
 	/**
@@ -95,9 +99,7 @@ final class AffibloomShortcode implements Module {
 		$view = $this->renderer->view( $request, $this->drawn + 1, (int) get_the_ID() );
 		if ( null === $view ) {
 			do_action( 'affibloom_box_failed', $attributes, (int) get_the_ID() );
-			if ( defined( 'WP_DEBUG_LOG' ) && WP_DEBUG_LOG ) {
-				error_log( 'Affibloom: [affibloom] drew nothing in post ' . (int) get_the_ID() . ' (no published product for ' . wp_json_encode( $attributes ) . ').' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- D4: the debug log line, only with WP_DEBUG_LOG.
-			}
+			$this->log->write( LogType::LinkDatabase, '[affibloom] drew nothing in post ' . (int) get_the_ID() . ' (no published product for ' . wp_json_encode( $attributes ) . ').' );
 			return '';
 		}
 		++$this->drawn;

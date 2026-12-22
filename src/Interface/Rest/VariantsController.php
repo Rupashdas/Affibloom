@@ -26,9 +26,9 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * PUT stores the product's whole list, as Lasso's lasso_save_url_variants does (R11, R14, R16), and answers with the
+ * PUT stores the product's whole list (R11, R14, R16), and answers with the
  * rows drawn again and the count; a refusal is 422 with the words under that row's key (`variants.<i>.key`, D2).
- * Lasso's `edit_post` and nonce checks are Capabilities::PRODUCTS and the REST nonce, as everywhere.
+ * The edit-post and nonce checks are Capabilities::PRODUCTS and the REST nonce, as everywhere.
  */
 final class VariantsController implements Module {
 
@@ -50,7 +50,7 @@ final class VariantsController implements Module {
 	}
 
 	/**
-	 * A product deleted for good takes its variants with it (F27 edge case 3: Lasso leaves them, and they would redirect
+	 * A product deleted for good takes its variants with it (F27 edge case 3: left behind, they would redirect
 	 * nowhere); a retired or trashed product keeps them.
 	 *
 	 * @param int   $id   The deleted post's ID.

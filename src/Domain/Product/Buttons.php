@@ -13,7 +13,7 @@ namespace Affibloom\Domain\Product;
  * A product's added buttons, in order, and where its default button sits among them (F29 requirements B1, D1, D4, D6).
  * The default button is the product's own link (Primary Destination URL) and is not in this list; the user decided
  * (2026-11-13) that it moves among the others like any button, and that the first button in a box is its primary one
- * (D7). Lasso's secondary button is the first added one. There is no limit (D1).
+ * (D7). The secondary button is the first added one. There is no limit (D1).
  */
 final class Buttons {
 
@@ -44,7 +44,7 @@ final class Buttons {
 
 	/**
 	 * The list from storage (`_affibloom_buttons`). A row that is not an array is skipped; a toggle stored as a boolean
-	 * or as "1"/"0" is read as such, and a missing one as on, Lasso's new-record default.
+	 * or as "1"/"0" is read as such, and a missing one as on, the new-record default.
 	 *
 	 * @param array<mixed> $stored        Rows as to_array() writes them.
 	 * @param int          $main_position Where the default button sits (`_affibloom_primary_position`).
@@ -96,7 +96,7 @@ final class Buttons {
 
 	/**
 	 * The added buttons' links, in order, without the empty ones: what the Dashboard's search finds a product by (Task
-	 * 13G; F19 D4). Lasso's search reads the second button's link only, never its text.
+	 * 13G; F19 D4). The search reads the second button's link only, never its text.
 	 *
 	 * @return list<string>
 	 */

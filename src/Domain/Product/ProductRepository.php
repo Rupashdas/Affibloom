@@ -50,7 +50,7 @@ interface ProductRepository {
 
 	/**
 	 * Stores a product's custom fields, as each change is made (F1 requirements B6). It does not count as changing the
-	 * product (Lasso's field saves leave its record alone), so the Dashboard's order is unchanged.
+	 * product (field saves leave the product record alone), so the Dashboard's order is unchanged.
 	 *
 	 * @param int           $id     Post ID.
 	 * @param ProductFields $fields The fields.
@@ -65,8 +65,8 @@ interface ProductRepository {
 	public function find_by_url_key( string $key ): ?Product;
 
 	/**
-	 * The published product whose link, without its query string, has this key (PlainUrlKey; Task 9C, the way Lasso's
-	 * `url_without_arguments` finds the same page behind two different links). Only products stored with a plain key
+	 * The published product whose link, without its query string, has this key (PlainUrlKey; Task 9C, which
+	 * finds the same page behind two different links). Only products stored with a plain key
 	 * can be found; Amazon products never have one.
 	 *
 	 * @param string $key From PlainUrlKey::of(), never empty.
@@ -76,7 +76,7 @@ interface ProductRepository {
 	/**
 	 * Sets one of the link switches (`new_tab`, `nofollow`, `sponsored`, `show_disclosure`, `cloak`,
 	 * `detect_opportunities`) on every product, whatever
-	 * its status, adding it where it is missing (Task 9D; Lasso's lasso_override_display_option).
+	 * its status, adding it where it is missing (Task 9D).
 	 *
 	 * @param string $field The product field.
 	 * @param bool   $value The new value.
@@ -96,8 +96,8 @@ interface ProductRepository {
 	public function count_flag_differing( string $field, bool $value ): int;
 
 	/**
-	 * The published Amazon product with this ASIN on this store, or null (Lasso_DB::get_lasso_id_by_product_id_and_type).
-	 * The ASIN is compared without case, as Lasso's MySQL lookup does.
+	 * The published Amazon product with this ASIN on this store, or null.
+	 * The ASIN is compared without case, as a MySQL lookup does.
 	 *
 	 * @param string $asin    The ASIN.
 	 * @param string $country The store's country code.
@@ -105,8 +105,8 @@ interface ProductRepository {
 	public function find_amazon( string $asin, string $country ): ?Product;
 
 	/**
-	 * The published product whose Amazon search has this key, or null (Lasso_DB::get_url_details_by_search_key),
-	 * compared without case as Lasso's MySQL columns are.
+	 * The published product whose Amazon search has this key, or null,
+	 * compared without case as MySQL columns are.
 	 *
 	 * @param string $key From AmazonUrl::search_key().
 	 */
@@ -114,7 +114,7 @@ interface ProductRepository {
 
 	/**
 	 * The IDs of published products whose Primary URL is a geni.us link, highest first, below an ID (the geni.us
-	 * clean-up job, C1P; Lasso's get_genius_links: lasso_custom_redirect LIKE '%geni.us%', lasso_id DESC).
+	 * clean-up job, C1P; destination LIKE '%geni.us%', ID DESC).
 	 *
 	 * @param int $before Only IDs below this one; 0 for no limit.
 	 * @param int $limit  At most this many.
@@ -123,12 +123,12 @@ interface ProductRepository {
 	public function genius_ids( int $before, int $limit ): array;
 
 	/**
-	 * One page of the published products, most recently changed first, as Lasso orders its Dashboard
-	 * (Lasso_DB::get_dashboard_query_without_filter: ORDER BY p.post_modified DESC), the higher ID first on a tie
+	 * One page of the published products, most recently changed first
+	 * (ORDER BY p.post_modified DESC), the higher ID first on a tie
 	 * (F19 D9).
 	 *
 	 * @param SearchTerm        $term      What to look for; an empty term lists everything.
-	 * @param LinkKind          $link_kind Lasso's "Link type" filter (Task 13E).
+	 * @param LinkKind          $link_kind The "Link type" filter (Task 13E).
 	 * @param int               $page      Page number, from 1.
 	 * @param int               $per_page  Products per page; 0 counts only (the total, no items: Task 37B).
 	 * @param int               $group     The Group filter (F23 R22): 0 for all, -1 for products in no group, else a group's ID.
@@ -141,8 +141,8 @@ interface ProductRepository {
 	public function page( SearchTerm $term, LinkKind $link_kind, int $page, int $per_page, int $group = 0, int $post_id = 0, ?AlertListing $alerts = null, Placement $placement = Placement::Any, ListOrder $order = new ListOrder(), TableFilter $tables = TableFilter::Any ): ProductPage;
 
 	/**
-	 * How many published products the library holds, whatever is being searched for. Lasso counts the same way
-	 * for its search box's placeholder ("Search all 263 links…": Lasso_DB::get_dashboard_link_count with no
+	 * How many published products the library holds, whatever is being searched for. It is counted the same way
+	 * for its search box's placeholder ("Search all 263 links…", counted with no
 	 * search).
 	 */
 	public function count(): int;
@@ -150,7 +150,7 @@ interface ProductRepository {
 	/**
 	 * Gives a stored product a new name (its own name to keep it); returns it renamed. Either way it is stored again
 	 * and becomes the most recently changed product, as wp_update_post() makes it, so it moves to the top of the
-	 * Dashboard: "Add A New Link" relies on that for a link the site already has (Lasso's re-save).
+	 * Dashboard: "Add A New Link" relies on that for a link the site already has (a re-save).
 	 *
 	 * @param Product $product A stored product.
 	 * @param string  $name    Its new name.
@@ -178,7 +178,7 @@ interface ProductRepository {
 
 	/**
 	 * Sets the base domain Link Opportunities matches a stored product by (F22 D5) alone, without making it the most
-	 * recently changed: Lasso's url_details.base_domain, the domain where the product's link ends, for a link stored
+	 * recently changed: the domain where the product's link ends, for a link stored
 	 * as a redirect (an `sjv.io` link that ends at `usa.mizuno.com`). save() keeps it while the link stays the same.
 	 *
 	 * @param int    $id     A stored product.
@@ -195,8 +195,8 @@ interface ProductRepository {
 
 	/**
 	 * Retires a product in favour of another (the repoint, Task 15C): it remembers which product it now points to, so
-	 * what draws it by its ID can draw that one instead (Lasso's lasso_repointed_to_lasso_id), and leaves the library
-	 * as retired (its own status, Lasso's lasso_delete; Task 17C), never emptied away like the trash. No post is touched.
+	 * what draws it by its ID can draw that one instead (the repoint pointer), and leaves the library
+	 * as retired (its own status; Task 17C), never emptied away like the trash. No post is touched.
 	 *
 	 * @param Product $product A stored product.
 	 * @param int     $to      The product it points to.
@@ -205,8 +205,8 @@ interface ProductRepository {
 	public function retire( Product $product, int $to ): void;
 
 	/**
-	 * The product a product was repointed to, whatever its status (Lasso's front end reads
-	 * lasso_repointed_to_lasso_id so), for the box's resolver (Task 18A).
+	 * The product a product was repointed to, whatever its status (the front end reads
+	 * the pointer so), for the box's resolver (Task 18A).
 	 *
 	 * @param int $id A product's ID.
 	 * @return int|null The target's ID, 0 when it points nowhere, null when no product with this ID exists.
@@ -215,7 +215,7 @@ interface ProductRepository {
 
 	/**
 	 * The published or retired product with this slug, or null (F24 D3: the cloaked address of a retired product still
-	 * answers, as Lasso's lasso_delete links do).
+	 * answers).
 	 *
 	 * @param string $slug A slug.
 	 */
@@ -249,7 +249,7 @@ interface ProductRepository {
 	public function find_by_old_slug( string $slug ): ?Product;
 
 	/**
-	 * The ID of the product with this slug, whatever its status (F31 A2: Lasso looks a slug up so; the resolver then
+	 * The ID of the product with this slug, whatever its status (F31 A2: a product can be named by slug; the resolver then
 	 * decides what draws), or null.
 	 *
 	 * @param string $slug A product's slug.
@@ -301,7 +301,7 @@ interface ProductRepository {
 	public function removed( RemovedStatus $status, int $page, int $per_page ): ProductPage;
 
 	/**
-	 * The trashed or retired product a link belongs to, or null (Task 17D; Lasso's is_lasso_url_exist matches records of
+	 * The trashed or retired product a link belongs to, or null (Task 17D; the lookup matches records of
 	 * any status). The arms are the published lookups' (a link's key, an Amazon ASIN on its store, an Amazon search key),
 	 * tried in that order; within an arm the newest product wins. An empty key or ASIN skips its arm.
 	 *
@@ -313,7 +313,7 @@ interface ProductRepository {
 	public function find_deleted( array $url_keys, string $asin, string $country, string $search_key ): ?Product;
 
 	/**
-	 * Publishes a trashed or retired product again, as Lasso's add flow does with wp_update_post( publish ); a retired
+	 * Publishes a trashed or retired product again, as the add flow does with wp_update_post( publish ); a retired
 	 * one loses its pointer, so its boxes show it again (F1 D42). It keeps everything else stored on it.
 	 *
 	 * @param Product $product A trashed or retired product.

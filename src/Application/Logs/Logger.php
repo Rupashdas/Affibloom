@@ -13,7 +13,7 @@ use Affibloom\Domain\Logs\LogType;
 
 /**
  * Writes a line to a log (F37 R4, R5; Task TL3). With "Enable Logs" off only forced lines are written: SQL errors and
- * table repairs, as Lasso forces them.
+ * table repairs, which are always forced.
  */
 interface Logger {
 

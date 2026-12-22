@@ -38,7 +38,7 @@ interface AmazonProductRepository {
 	public function save( AmazonProduct $product ): void;
 
 	/**
-	 * Moves a row's last-updated time on and changes nothing else (C1Q4b; Lasso's job does this for an item Amazon has
+	 * Moves a row's last-updated time on and changes nothing else (C1Q4b; the job does this for an item Amazon has
 	 * not found, so it is not asked again for 24 hours, R39). No row, nothing happens.
 	 *
 	 * @param string $asin    The ASIN.

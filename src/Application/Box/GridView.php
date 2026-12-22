@@ -20,7 +20,7 @@ final class GridView {
 	 *
 	 * @param string                $anchor     The wrapper's `id`.
 	 * @param string                $classes    The wrapper's classes.
-	 * @param array<string, string> $wrapper    The wrapper's attributes (customised settings; Lasso leaves out the price flag).
+	 * @param array<string, string> $wrapper    The wrapper's attributes (customised settings; the price flag is left out).
 	 * @param list<BoxView>         $cards      The cards in the group's order.
 	 * @param string|null           $disclosure The disclosure text after the cards; null when it does not show.
 	 * @param int|null              $per_row    Classic settings: the cards in rows of this many (R16); null one row

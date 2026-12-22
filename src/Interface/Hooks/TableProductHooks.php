@@ -16,7 +16,7 @@ use WP_Post;
 
 /**
  * F25 R60, D15 (Task T17): when a product's post is deleted for good (the product page's Delete, emptying the trash,
- * WP-CLI), every table drops it and its values, so no table keeps an orphan (Lasso left its cells behind). Trashing
+ * WP-CLI), every table drops it and its values, so no table keeps an orphan (no cells are left behind). Trashing
  * keeps it: a trashed product can come back.
  */
 final class TableProductHooks implements Module {

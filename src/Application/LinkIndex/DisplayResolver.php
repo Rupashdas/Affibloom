@@ -17,7 +17,7 @@ use Closure;
 /**
  * A display's product (F31 A1: its slug when that finds a published product, else its ID; else its `amazon_url` or
  * `geni_url` as a link) and its group as `display_ref` "group:<term id>" (F21 D2: the members are read when counted,
- * not stored), or its comparison table as "table:<id>", which is no product's (Lasso's map rows count each of the
+ * not stored), or its comparison table as "table:<id>", which is no product's (map rows count each of the
  * table's products; staging audit 2026-11-30). Published products only, as the resolver of links.
  */
 final class DisplayResolver {

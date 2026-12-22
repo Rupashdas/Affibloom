@@ -1,7 +1,7 @@
 <?php
 /**
  * One display type's part of the Display rail: its theme row, its Layout & spacing panel or its colours and labels.
- * All three types are on the page, as in Lasso (display.php, settings.js 2073-2087; deviation 144): the type shown is
+ * All three types are on the page (deviation 144): the type shown is
  * live in the form, the other two wait in a <template>, and display-settings.js swaps them when Single, Grid or List is
  * chosen, so the page does not reload and one Save Changes stores every type that was edited.
  *

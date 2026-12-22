@@ -19,7 +19,7 @@ final class TablePage {
 
 	use PageNumbers;
 
-	/** Lasso's page size. */
+	/** The page size. */
 	public const PER_PAGE = 10;
 
 	/**

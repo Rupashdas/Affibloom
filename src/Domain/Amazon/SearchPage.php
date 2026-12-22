@@ -15,7 +15,7 @@ namespace Affibloom\Domain\Amazon;
  */
 final class SearchPage {
 
-	/** Items on a page (Lasso's itemCount). */
+	/** Items on a page (the itemCount). */
 	public const SIZE = 10;
 
 	/** The last page Amazon gives (searchItems' itemPage is 1 to 10). */

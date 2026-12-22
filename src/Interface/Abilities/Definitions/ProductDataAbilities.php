@@ -137,7 +137,7 @@ final class ProductDataAbilities implements AbilityDefinitions {
 				} catch ( RuntimeException ) {
 					// As VariantsController answers a list the storage refused.
 					$failure = Errors::variants_not_saved();
-					throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+					throw $failure;
 				}
 				$view = VariantUrls::rows( $product, $stored, home_url() );
 
@@ -330,7 +330,7 @@ final class ProductDataAbilities implements AbilityDefinitions {
 				if ( null !== ( $input['until'] ?? null ) ) {
 					if ( ! current_user_can( 'manage_options' ) ) {
 						$failure = Errors::forbidden( __( 'Only an administrator may choose when the bar opens again. Leave out until to close it for 7 days.', 'affibloom' ) );
-						throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+						throw $failure;
 					}
 					$until = self::time( (string) $input['until'] );
 				}
@@ -384,7 +384,7 @@ final class ProductDataAbilities implements AbilityDefinitions {
 		}
 		if ( null === $time ) {
 			$failure = Errors::invalid_input( __( 'until is not a date. Send one such as 2027-01-31.', 'affibloom' ) );
-			throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			throw $failure;
 		}
 
 		return $time;

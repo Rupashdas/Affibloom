@@ -120,8 +120,7 @@ final class UpgradeHooksTest extends TestCase {
 	}
 
 	/**
-	 * Task ON2: Affibloom's pages hide every admin_notices notice (F38 D9), so the failure also goes to the notice
-	 * region, for the same people.
+	 * Task ON2: the failure also goes to the notice region of Affibloom's pages, for the same people.
 	 */
 	public function test_a_failed_step_is_also_a_notice_in_the_region(): void {
 		Functions\when( 'wp_doing_ajax' )->justReturn( false );
@@ -133,6 +132,15 @@ final class UpgradeHooksTest extends TestCase {
 
 		$hooks->upgrade();
 		$notices = $hooks->notices( 'affibloom' );
+
+		// Not twice on an Affibloom page: the region shows it there.
+		$_GET['page'] = 'affibloom';
+		Functions\when( 'is_admin' )->justReturn( true );
+		Functions\when( 'wp_unslash' )->returnArg();
+		Functions\when( 'sanitize_key' )->returnArg();
+		$this->expectOutputString( '' );
+		$hooks->failure_notice();
+		unset( $_GET['page'] );
 
 		self::assertCount( 1, $notices );
 		self::assertSame( 'upgrade_failed', $notices[0]->key );

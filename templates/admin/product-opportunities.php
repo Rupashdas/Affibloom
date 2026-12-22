@@ -1,6 +1,6 @@
 <?php
 /**
- * Product page, Opportunities tab (F22 R34-R36, D7; Task O5; Lasso's dashboard/url-opportunities.php): the product's
+ * Product page, Opportunities tab (F22 R34-R36, D7; Task O5): the product's
  * head and tabs as on Details, "Search" right of the title, and the product's Link Opportunities in O1's columns
  * without the filter links. The list partial is the one GET /opportunities/links?product=&context=product renders, so
  * the page and the in-place list (opportunities.js) share one template.

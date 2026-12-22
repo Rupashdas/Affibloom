@@ -4,6 +4,28 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-12-23
+
+WordPress.org review fixes.
+
+### Removed
+
+- Affibloom no longer hides other plugins' notices on its screens.
+- The limit of eight revisions for posts, pages and scanned post types; WordPress's own setting applies.
+- The "Font Awesome JS Render SVG" setting and its `window.FontAwesomeConfig` line.
+- The Prime logo picture; the box draws a text "Prime" badge.
+
+### Changed
+
+- The Display preview's samples are invented products with our own SVG pictures.
+- DB Status checks and repairs the tables only from its "Check and repair tables" button.
+- CSV export routes answer JSON (`filename`, `csv`) and the browser makes the file; a cell holding `;` is quoted.
+- The broken-links notice on the WordPress Dashboard can be dismissed (`POST /notices/broken-links/dismiss`).
+- The Elementor widget filters what it prints, so it no longer outputs `<script>` tags. Frames, form fields and
+  responsive pictures from shortcodes are kept.
+- A box that cannot draw and a failed link index write go to Affibloom's Link Database log (with "Enable Logs" on)
+  instead of PHP's debug log.
+
 ## [1.1.1] - 2026-12-19
 
 WordPress.org's review of 1.0.13.

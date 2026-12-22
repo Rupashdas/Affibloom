@@ -17,7 +17,7 @@ namespace Affibloom\Domain\Amazon;
 interface PendingAmazonSync {
 
 	/**
-	 * Their IDs, lowest first, as Lasso orders them.
+	 * Their IDs, lowest first.
 	 *
 	 * @param int $limit At most this many; 0 for all.
 	 * @return list<int>

@@ -13,7 +13,7 @@ use RuntimeException;
 
 /**
  * Refresh could not bring a product's Amazon data (C1 R35): no such product, not an Amazon product with an ASIN, no
- * configured credentials, or Amazon failed (with Lasso's error code) or gave no image.
+ * configured credentials, or Amazon failed (with an error code) or gave no image.
  */
 final class RefreshFailed extends RuntimeException {
 
@@ -27,7 +27,7 @@ final class RefreshFailed extends RuntimeException {
 	 * Builds the refusal.
 	 *
 	 * @param string $reason One of the constants.
-	 * @param string $kind   For FAILED, Lasso's error code (CatalogError::NOT_FOUND …); else ''.
+	 * @param string $kind   For FAILED, the error code (CatalogError::NOT_FOUND …); else ''.
 	 */
 	public function __construct( public readonly string $reason, public readonly string $kind = '' ) {
 		parent::__construct( $reason );

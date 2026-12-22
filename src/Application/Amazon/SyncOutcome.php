@@ -12,8 +12,8 @@ namespace Affibloom\Application\Amazon;
 use Affibloom\Domain\Amazon\BulkSyncRun;
 
 /**
- * How syncing one product went (Lasso's sync_amazon_metadata_for_post, C1 R44): succeeded, skipped or failed, and why,
- * as a reason the Interface puts into Lasso's words.
+ * How syncing one product went (C1 R44): succeeded, skipped or failed, and why,
+ * as a reason the Interface puts into words.
  */
 final class SyncOutcome {
 
@@ -48,7 +48,7 @@ final class SyncOutcome {
 	}
 
 	/**
-	 * Not an Amazon product: nothing to do (Lasso counts it skipped).
+	 * Not an Amazon product: nothing to do (counted as skipped).
 	 */
 	public static function skipped(): self {
 		return new self( BulkSyncRun::SKIPPED, self::NOT_AMAZON );

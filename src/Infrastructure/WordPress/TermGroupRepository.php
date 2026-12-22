@@ -16,7 +16,7 @@ use Affibloom\Domain\Product\SearchTerm;
 
 /**
  * Groups kept as terms of the group taxonomy (F23 D1). The list's count joins the published products of the group, as
- * Lasso's `get_groups_query` does: a trashed or retired product is not counted (F23 edge case 3).
+ * the groups query does: a trashed or retired product is not counted (F23 edge case 3).
  */
 final class TermGroupRepository implements GroupRepository {
 
@@ -33,10 +33,10 @@ final class TermGroupRepository implements GroupRepository {
 	public function page( SearchTerm $term, int $page, int $per_page ): GroupPage {
 		global $wpdb;
 
-		// Names only: Lasso's `t.name LIKE` with the spaces as wildcards (R2); '' matches every name.
+		// Names only: a `t.name LIKE` with the spaces as wildcards (R2); '' matches every name.
 		$like = $term->is_empty() ? '' : $term->like( static fn( string $value ): string => $wpdb->esc_like( $value ) );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the count of members per group is a join WP_Term_Query cannot make (Lasso's get_groups_query does the same).
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- the count of members per group is a join WP_Term_Query cannot make.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM %i AS t INNER JOIN %i AS tt ON t.term_id = tt.term_id AND tt.taxonomy = %s WHERE ( %s = '' OR t.name LIKE %s )",

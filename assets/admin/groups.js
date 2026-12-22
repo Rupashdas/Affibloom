@@ -109,7 +109,7 @@
 	}
 
 	/* ---------------------------------------------------------------------------------------------------------
-	 * The group form (Lasso's settings.js 3100-3185): an empty name is refused before anything is sent; a good save
+	 * The group form: an empty name is refused before anything is sent; a good save
 	 * shows "Updating Group", stores the group (POST for a new one, PATCH for an existing one) and opens its Details
 	 * tab with "Group saved.".
 	 * ------------------------------------------------------------------------------------------------------- */
@@ -159,7 +159,7 @@
 	}
 
 	/* ---------------------------------------------------------------------------------------------------------
-	 * Delete This Group (Lasso's settings.js 3149-3185). A group that shows links opens "Hold Up" and nothing else; the
+	 * Delete This Group. A group that shows links opens "Hold Up" and nothing else; the
 	 * count is the page's, but the server checks again (D4), so a group filled meanwhile answers 409 and opens it too.
 	 * Delete asks first, then goes to the Groups list with "Successfully deleted the Group.".
 	 * ------------------------------------------------------------------------------------------------------- */

@@ -1,6 +1,6 @@
 <?php
 /**
- * One row of a field's Links tab (Lasso's `admin/views/rows/field-url-row.php`): the product's picture at 50 px, its name,
+ * One row of a field's Links tab: the product's picture at 50 px, its name,
  * which opens the product's page, and its permalink as `/slug/`.
  *
  * @package Affibloom

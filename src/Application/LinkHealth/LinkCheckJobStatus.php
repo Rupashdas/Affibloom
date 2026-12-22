@@ -14,7 +14,7 @@ use Affibloom\Domain\LinkHealth\CheckPassRepository;
 use Affibloom\Domain\Shell\JobProgress;
 
 /**
- * "Checking for broken links" (F11 R36, D23; Lasso's Verbiage name; Task 32E): while the day's pass has products
+ * "Checking for broken links" (F11 R36, D23; Task 32E): while the day's pass has products
  * queued, its products checked of those queued, in the header's Automations list (ON3).
  */
 final class LinkCheckJobStatus implements JobStatus {

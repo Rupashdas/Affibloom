@@ -1,8 +1,8 @@
 <?php
 /**
  * Settings → General, Uninstall (F37 R14-R19, N1; F9 R63-R65, AC16; Task 38, TL5): the opt-in that lets deleting the
- * plugin remove its data, and the posts that still use Affibloom. Lasso's card offered "Uninstall Lasso", which rewrote
- * every post; that is not built (decision A8): nothing here rewrites a post. Deactivating removes nothing.
+ * plugin remove its data, and the posts that still use Affibloom. An uninstall action that rewrites
+ * every post is not built (decision A8): nothing here rewrites a post. Deactivating removes nothing.
  *
  * @package Affibloom
  * @var array{settings: \Affibloom\Domain\Settings\Settings, uninstall: array{ids: list<int>, total: int}} $view

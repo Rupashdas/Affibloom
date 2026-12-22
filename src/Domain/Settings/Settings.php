@@ -16,10 +16,10 @@ use InvalidArgumentException;
  */
 final class Settings {
 
-	/** Defaults for a fresh install. Task 26 imports the site's real values from Lasso. */
+	/** Defaults for a fresh install. Task 26 imports the site's real values from an older plugin. */
 	public const DEFAULTS = array(
-		// General: Link Defaults. Lasso's factory defaults are all on (admin/lasso-constant.php 152, 163-168, 172, 382-383;
-		// F9 D4), Sponsored included; the Lasso import brings the site's own values.
+		// General: Link Defaults. Factory defaults are all on (
+		// F9 D4), Sponsored included; an import brings the site's own values.
 		'new_tab'                         => true,
 		'nofollow'                        => true,
 		'sponsored'                       => true,
@@ -33,14 +33,14 @@ final class Settings {
 		'ga_click_tracking'               => false,
 		'ga_pageview'                     => false,
 		'ga_anonymize_ip'                 => false,
-		// General: Advanced Click Tracking (F12 D7; Task 33D). Lasso's performance_event_tracking, on by default.
+		// General: Advanced Click Tracking (F12 D7; Task 33D), on by default.
 		'click_tracking'                  => true,
 		// General: Cloaked Link Prefix and Smart CSS Loading (Task 9G). Smart CSS is on for a fresh install (decision C5).
 		'link_prefix'                     => '',
 		// Earlier prefixes, which keep answering (F24 N2; Task CL5). Kept by the save, not a field.
 		'cloak_prefix_history'            => array(),
 		'smart_css'                       => true,
-		// General: Performance (Task 9H): the CPU level, Lasso's Balanced mode's 65.
+		// General: Performance (Task 9H): the CPU level, the balanced default of 65.
 		// General → Permissions (F37 R31-R35; Task TL6): the lowest role that may use Affibloom; administrators by default.
 		'permission'                      => 'administrator',
 		'cpu_threshold'                   => 65,
@@ -60,20 +60,19 @@ final class Settings {
 		'cron_interval'                   => 0,
 		'manual_process_limit'            => 2,
 		'process_limit'                   => false,
-		'fontawesome_svg'                 => false,
 		// Display, site-wide. The per-type theme, colours and labels live in the display model
-		// (Domain\Display\DisplaySettings), because Lasso keeps one set per display type.
+		// (Domain\Display\DisplaySettings), because one set is kept per display type.
 		'disclosure_text'                 => 'We earn a commission if you make a purchase, at no additional cost to you.',
 		'link_from_display_title'         => true,
-		// Lasso's factory defaults (admin/lasso-constant.php 171-176, 236-240).
+		// Factory defaults.
 		'show_price'                      => true,
 		'show_disclosure_grid'            => false,
 		'show_disclosure_table'           => true,
 		'keep_site_stripe_ui'             => false,
-		// The picture a box shows for a product without one (Lasso's default_thumbnail); '' means Affibloom's own
-		// (F5 D14: Lasso's points into its plugin folder, which goes when Lasso is deleted).
+		// The picture a box shows for a product without one (the default thumbnail); '' means Affibloom's own
+		// (F5 D14: a picture inside another plugin's folder would go with that plugin).
 		'default_thumbnail'               => '',
-		// Amazon: Lasso's factory defaults (admin/lasso-constant.php 111-160; docs/features/F17).
+		// Amazon: factory defaults (docs/features/F17).
 		'tracking_id'                     => '',
 		'multiple_tracking_ids'           => true,
 		'tracking_id_whitelist'           => array(),
@@ -88,7 +87,7 @@ final class Settings {
 		'keep_genius_formatting'          => true,
 		'scan_sitestripe_in_post_content' => false,
 		'days_before_out_of_stock_alerts' => 0,
-		// Amazon: the Product Data API card's Default Tracking ID (C1 R17, D2; Lasso's amazon_default_tracking_country).
+		// Amazon: the Product Data API card's Default Tracking ID (C1 R17, D2; the default tracking country).
 		'default_country'                 => 'us',
 	);
 

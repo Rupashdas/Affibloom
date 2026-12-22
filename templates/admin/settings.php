@@ -1,9 +1,9 @@
 <?php
 /**
- * Settings → General, in Lasso's structure (F9 R2, D2; Task 9B; the user, 2026-11-13, for the Amazon tab and now this
+ * Settings → General (F9 R2, D2; Task 9B; the user, 2026-11-13, for the Amazon tab and now this
  * one): two columns of cards, switches left of their labels with "?" help tips, and Save Changes at the bottom right,
- * disabled until something changes. Affibloom's colours and type. Labels, help texts and order are Lasso's
- * (docs/features/F9/requirements.md); the cards Lasso shows that Affibloom does not build yet (Link Index, Permissions,
+ * disabled until something changes. Affibloom's colours and type. Labels, help texts and order follow
+ * docs/features/F9/requirements.md; the cards Affibloom does not build yet (Link Index, Permissions,
  * Uninstall) are not shown until their tasks.
  *
  * @package Affibloom
@@ -42,7 +42,7 @@ $affibloom_card_data = array(
 						$this->render( 'admin/partials/settings-general-click-tracking', $affibloom_card_data );
 						$this->render( 'admin/partials/settings-general-prefix', $affibloom_card_data );
 						$this->render( 'admin/partials/settings-general-smart-css', $affibloom_card_data );
-						// Lasso's left column ends with Permissions and its Uninstall card (general.php; Task 39A, UX2).
+						// The left column ends with Permissions and the Uninstall card (Task 39A, UX2).
 						$this->render( 'admin/partials/settings-general-permissions', $affibloom_card_data );
 						$this->render( 'admin/partials/settings-general-uninstall', $affibloom_card_data + array( 'uninstall' => $view['uninstall'] ) );
 						if ( $view['support'] ) {

@@ -12,10 +12,10 @@ namespace Affibloom\Domain\LinkHealth;
 use DateTimeImmutable;
 
 /**
- * A product's Alert cell (F11 R21, R22, D13, D14; Lasso's url-row.php 112-158): broken (red unlink, "Broken since"),
+ * A product's Alert cell (F11 R21, R22, D13, D14): broken (red unlink, "Broken since"),
  * out of stock (orange box, "Out of stock since", after the grace days), checked (green tick: checked and no issue
  * shows), pending (grey clock: published in the last 24 hours and not checked yet), or nothing. The days line counts
- * the day of detection as day 1 (Lasso: days + 1).
+ * the day of detection as day 1 (days + 1).
  */
 final class AlertState {
 
@@ -61,7 +61,7 @@ final class AlertState {
 	}
 
 	/**
-	 * The issue's date as Lasso writes it ("Nov 16, 2026"); '' when there is none.
+	 * The issue's date as it is written ("Nov 16, 2026"); '' when there is none.
 	 */
 	public function since(): string {
 		return null === $this->detected ? '' : $this->detected->format( 'M j, Y' );

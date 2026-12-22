@@ -12,7 +12,7 @@ namespace Affibloom\Infrastructure\WordPress\Builders;
 use WP_Post;
 
 /**
- * F21 R32 (Lasso's scan_post_content for `tablepress_table`): a table is a post of its own whose `post_content` is the
+ * F21 R32 (`tablepress_table` posts): a table is a post of its own whose `post_content` is the
  * cells as JSON rows; the cells' HTML, in order, is the table's "content". Tables are indexed while TablePress is
  * active. TablePress prints a table through `tablepress_table_output`, where render time finds its post (35H).
  */

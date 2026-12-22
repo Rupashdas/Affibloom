@@ -1,6 +1,6 @@
 <?php
 /**
- * A comparison table's phone cards (F25 R47, R53; Task T14; Lasso's displays/table-mobile.php): `div.table-vertical
+ * A comparison table's phone cards (F25 R47, R53; Task T14): `div.table-vertical
  * .table-vertical-mobile.tb-vt.tb-vt-mb.template-1`, a `div.mobile-box` per product (its badge first when it has one),
  * then a `div.mobile-item-child.mb-i-chl.field` per field in the layout's order. table.css shows the cards and hides
  * the desktop table at 767px and narrower.

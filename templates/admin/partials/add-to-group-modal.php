@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's "Add to Group" (admin/views/modals/link-monetize.php in its group mode, R20): "Search URLs", ten results a
+ * "Add to Group" (R20): "Search URLs", ten results a
  * page, an Add button on each, Done. The results come from GET /products?search=&page=&group= and are drawn by
  * assets/admin/group-members.js; each added row appears on the Links tab at once.
  *

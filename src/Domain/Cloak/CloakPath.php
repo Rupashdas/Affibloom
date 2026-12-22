@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Cloak;
 
 /**
- * Lasso's matching (F24 R16, R17, D4, N6): the request path without its query and without the site's subdirectory;
+ * Path matching (F24 R16, R17, D4, N6): the request path without its query and without the site's subdirectory;
  * none with `/favicon.ico` or `/admin`; with a Cloaked Link Prefix only `/<prefix>/<slug>/`, without one only
  * `/<slug>/` (longer paths are not matched, N6). The slug is compared as WordPress stores post names.
  */

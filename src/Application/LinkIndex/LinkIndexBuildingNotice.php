@@ -15,7 +15,7 @@ use Affibloom\Domain\Shell\ShellNotice;
 
 /**
  * "We're rounding up a list of your links. See the progress." on every Affibloom page while a rebuild runs (F38 R25,
- * D14; Task ON4): Locations and opportunities are incomplete until it ends. Like Lasso's, it has no ×; the link goes to
+ * D14; Task ON4): Locations and opportunities are incomplete until it ends. It has no ×; the link goes to
  * Settings → General's Link Index card.
  */
 final class LinkIndexBuildingNotice implements NoticeProvider {

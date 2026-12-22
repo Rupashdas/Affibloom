@@ -1,6 +1,6 @@
 <?php
 /**
- * The bulk Amazon sync banner in the notice region (C1I; Lasso's amazon-bulk-sync-pending.php, R41): "Bulk Amazon
+ * The bulk Amazon sync banner in the notice region (C1I; R41): "Bulk Amazon
  * sync", the pending count, Sync Amazon data (disabled while a run is going, and without credentials with "Needs the
  * Amazon API", D12), the run's summary, which amazon-bulk-sync.js fills, and × for this person.
  *

@@ -1,6 +1,6 @@
 /*
- * Fields (F26): the Fields list and, from Task FL2, a field's page. Aurora's tokens; Lasso's arrangement (a table with
- * Name, Type and Usage). Kept in its own file so the Fields screens do not share a stylesheet that other tasks edit.
+ * Fields (F26): the Fields list and, from Task FL2, a field's page. Aurora's tokens; a table with
+ * Name, Type and Usage. Kept in its own file so the Fields screens do not share a stylesheet that other tasks edit.
  */
 
 /* The Fields list: Name (bold, its description under it), Type (an icon), Usage (a number). */
@@ -41,7 +41,7 @@
 .affibloom-table--field-links .affibloom-row__name { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 .affibloom-admin .affibloom-table--field-links .affibloom-row__name { text-decoration: none; }
 .affibloom-admin .affibloom-table--field-links .affibloom-row__name:hover { text-decoration: underline; }
-/* The number on the Links tab (Lasso's badge). */
+/* The number on the Links tab (a badge). */
 .affibloom-tabs__count {
 	display: inline-block;
 	min-width: 20px;
@@ -68,7 +68,7 @@
 	.affibloom-table--fields .affibloom-col-usage { width: 72px; }
 }
 
-/* A field's form (Lasso's field-details.php): Title and Type side by side, Description below, filling the card as the
+/* A field's form: Title and Type side by side, Description below, filling the card as the
    group's form does (the user, 2026-11-17: no empty half beside the fields). */
 .affibloom-fieldform__fields { display: grid; gap: 20px; padding-top: 28px; padding-bottom: 28px; }
 .affibloom-fieldpage .affibloom-card__foot { justify-content: flex-end; align-items: center; }

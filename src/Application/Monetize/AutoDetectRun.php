@@ -20,7 +20,7 @@ use Affibloom\Domain\Settings\SettingsRepository;
  */
 final class AutoDetectRun {
 
-	/** Links a run takes (Lasso's batch). */
+	/** Links a run takes (the batch size). */
 	public const BATCH = 100;
 
 	/**

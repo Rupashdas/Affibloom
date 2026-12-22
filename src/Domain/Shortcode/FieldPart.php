@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Shortcode;
 
 /**
- * The parts `type="field" value="<part>"` prints (F31 R11, A14; Lasso's AAWP_SUPPORT_FIELDS_VALUE); any other value
+ * The parts `type="field" value="<part>"` prints (F31 R11, A14; the supported AAWP field values); any other value
  * prints nothing.
  */
 enum FieldPart: string {

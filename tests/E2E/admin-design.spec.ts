@@ -420,7 +420,7 @@ test( 'the Display and Amazon tabs use the design system', async ( { page } ) =>
 	expect( right.x ).toBeGreaterThan( left.x + left.width - 1 ); // side by side
 	const tracking = page.getByLabel( 'Tracking ID for This Site' );
 	expect( await css( tracking, 'height' ) ).toBe( '38px' );
-	const prime = page.locator( '.affibloom-toggle-row' ).filter( { has: page.getByLabel( 'Show Prime Logo In Displays' ) } );
+	const prime = page.locator( '.affibloom-toggle-row' ).filter( { has: page.getByLabel( 'Show Prime Badge In Displays' ) } );
 	const [ switchBox, labelBox ] = [ await box( prime.locator( '.affibloom-toggle' ) ), await box( prime.locator( 'label' ) ) ];
 	expect( switchBox.x ).toBeLessThan( labelBox.x ); // the switch sits left of its label, as in Lasso
 	await expect( page.getByRole( 'button', { name: 'Save Changes' } ) ).toBeVisible();

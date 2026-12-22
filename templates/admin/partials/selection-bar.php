@@ -1,7 +1,7 @@
 <?php
 /**
- * Lasso's selection bar (dashboard.php, links-selected-wrapper): it appears with the first ticked row and offers
- * Select All, Clear Selection, Delete and Add to Group, with Lasso's labels. The selection is the page's (F1 D36):
+ * The selection bar: it appears with the first ticked row and offers
+ * Select All, Clear Selection, Delete and Add to Group. The selection is the page's (F1 D36):
  * Select All ticks the page's rows. Delete moves the ticked rows to the trash (Task 17B); Add to Group opens the group
  * picker (Task G5). The words the script needs are here, so they are translated with the rest.
  *
@@ -33,7 +33,7 @@ $affibloom_deleted_many = _n( '%s product deleted.', '%s products deleted.', 2, 
 		<?php $this->render( 'admin/partials/icon', array( 'name' => 'trash' ) ); ?>
 		<span><?php esc_html_e( 'Delete', 'affibloom' ); ?></span>
 	</button>
-	<?php // Lasso's Add to Group (view-js.php 456-575, Task G5): the button turns into the group picker and Save Changes. ?>
+	<?php // Add to Group (Task G5): the button turns into the group picker and Save Changes. ?>
 	<button type="button" class="affibloom-button affibloom-button--small affibloom-button--secondary" data-add-to-group>
 		<?php $this->render( 'admin/partials/icon', array( 'name' => 'folder' ) ); ?>
 		<span><?php esc_html_e( 'Add to Group', 'affibloom' ); ?></span>

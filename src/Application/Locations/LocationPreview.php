@@ -16,7 +16,7 @@ use Affibloom\Domain\LinkIndex\LocationSnippet;
 use Affibloom\Domain\LinkIndex\ProductLocation;
 
 /**
- * Lasso's "Link with Context" preview (F12 L10, D24; Task 36C): a location's index row and, for a link, the block
+ * The "Link with Context" preview (F12 L10, D24; Task 36C): a location's index row and, for a link, the block
  * that holds it in the host's stored content now (null when the content no longer holds it, or for a display, which
  * the caller draws). Nothing is written.
  */

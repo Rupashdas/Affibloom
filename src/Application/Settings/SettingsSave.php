@@ -135,7 +135,7 @@ final class SettingsSave {
 	}
 
 	/**
-	 * Puts the whole Display screen back to Lasso's factory defaults, as its Reset Settings does (Task AG47): every display
+	 * Puts the whole Display screen back to its factory defaults, as Reset Settings does (Task AG47): every display
 	 * type (theme, colours and labels, elements, density, layout) and the grid's column count, and every field of the
 	 * display tab, which includes `show_disclosure`, a key the General tab shares. No other setting changes, and no
 	 * `affibloom_settings_saved` hook fires (the screen's reset fires none).
@@ -191,7 +191,7 @@ final class SettingsSave {
 
 	/**
 	 * Tells site code a Settings tab was saved: `affibloom_settings_saved` with the tab and every setting as stored
-	 * (Lasso's `lasso_after_saved_settings`, which gets its options). Values a save refused are their old ones.
+	 * with the options. Values a save refused are their old ones.
 	 *
 	 * @param string $tab The tab saved.
 	 */

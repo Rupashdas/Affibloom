@@ -13,7 +13,7 @@ use WP_Post;
 
 /**
  * Where a plugin keeps a post's links outside `post_content` (F21 R23, R32; Task 35E), read only while the plugin is
- * active (Lasso's rule) and never written (D3). Each reader gets the post's places so far and answers with them
+ * active and never written (D3). Each reader gets the post's places so far and answers with them
  * changed: it replaces "content" (Thrive, TablePress) or adds places of its own (`wprm:<id>`, `mv:<id>`).
  */
 interface BuilderSource {

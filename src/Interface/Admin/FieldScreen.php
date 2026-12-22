@@ -1,6 +1,6 @@
 <?php
 /**
- * One field's page, or "Add a New Field": Lasso's field page (F26, Tasks FL2-FL3).
+ * One field's page, or "Add a New Field": the field page (F26, Tasks FL2-FL3).
  *
  * @package Affibloom
  */
@@ -15,9 +15,9 @@ use Affibloom\Domain\Fields\FieldType;
 use Affibloom\Interface\Template;
 
 /**
- * One field's page, or "Add a New Field" when no field is named (`admin/views/fields/{header,field-details}.php`; F26
+ * One field's page, or "Add a New Field" when no field is named (F26
  * R12-R13). Reached from the Fields list, never from the menu. Task FL2 builds the new-field form; FL3 a field's Details
- * tab, with Delete This Field; FL4 its Links tab, which an existing field opens on, as Lasso's list row does (R10).
+ * tab, with Delete This Field; FL4 its Links tab, which an existing field opens on, as the list row does (R10).
  */
 final class FieldScreen {
 

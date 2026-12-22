@@ -1,7 +1,7 @@
 <?php
 /**
- * Settings → General, Link Defaults: the defaults a new link takes (F9 R30; Task 9B), in Lasso's order with Lasso's
- * help texts (product name removed). Changing one of the switches that products also carry opens "Update Link Settings"
+ * Settings → General, Link Defaults: the defaults a new link takes (F9 R30; Task 9B), with their
+ * help texts. Changing one of the switches that products also carry opens "Update Link Settings"
  * (Task 9D), which is why those rows say which setting they are.
  *
  * @package Affibloom

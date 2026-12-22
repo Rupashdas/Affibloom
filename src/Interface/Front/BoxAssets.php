@@ -17,19 +17,18 @@ use Affibloom\Infrastructure\WordPress\BoxDetector;
 use Affibloom\Module;
 
 /**
- * What a box needs on the page, by Lasso's rules (F5 R42-R43, R45-R51; Tasks 18B, 18C):
+ * What a box needs on the page (F5 R42-R43, R45-R51; Tasks 18B, 18C):
  *
  * - `assets/front/box.css`, then `box-layout.css` (the advanced box's rules) and the phone-layout script
- *   `box-layout.js`, versioned by their file times as Lasso's are; in `<head>` one style element with the `:root`
+ *   `box-layout.js`, versioned by their file times; in `<head>` one style element with the `:root`
  *   colours and density of the Single type.
  * - Smart CSS Loading (`smart_css`, on by default; decision C5): a page the detector finds no box on gets none of
  *   that; off, every front-end page gets it. Every box drawn enqueues it as a safety net (a widget, a theme template),
  *   printed in the footer when late, with the `<head>` block added inline when it was skipped; once per request.
- * - On every page the Font Awesome config (`fontawesome_svg`) and the body class `affibloom-v<version>`; on AMP pages
- *   the inline CSS; with Jetpack, the boxes' own images kept original (F31 D11; Lasso keeps every image of the page).
+ * - On every page the body class `affibloom-v<version>`; on AMP pages the inline CSS; with Jetpack, the boxes' own images kept original (F31 D11).
  *
  * Every box is advanced until classic rendering exists (Task 18K), so the layout rules and script always come along.
- * Lasso's copy-to-clipboard script, which it loads on every page, loads with the box (Task 21C, deviation 136).
+ * The copy-to-clipboard script loads with the box (Task 21C, deviation 136).
  */
 final class BoxAssets implements Module {
 
@@ -39,13 +38,6 @@ final class BoxAssets implements Module {
 	public const TABLE_STYLE  = 'affibloom-table';
 	public const LAYOUT_JS    = 'affibloom-box-layout';
 	public const COPY_JS      = 'affibloom-copy-clipboard';
-
-	/**
-	 * The handle the Font Awesome setting is added to: a script with no file of its own, which WordPress prints in the
-	 * head. Registered so the line goes through wp_add_inline_script() instead of being echoed (the directory's review,
-	 * 2026-11-28).
-	 */
-	public const CONFIG_JS = 'affibloom-config';
 
 	/**
 	 * Whether this request's page needs the box's assets, once asked.
@@ -113,26 +105,21 @@ final class BoxAssets implements Module {
 	}
 
 	/**
-	 * The box's assets when the page needs them (R45), the `<head>` block's CSS with them (R43, R46), and the Font
-	 * Awesome setting, which every page carries (R49). All three go through WordPress's own enqueue functions, so the
-	 * plugin prints no tag of its own (the directory's review, 2026-11-28).
+	 * The box's assets when the page needs them (R45), the `<head>` block's CSS with them (R43, R46). Both go through
+	 * WordPress's own enqueue functions, so the plugin prints no tag of its own (the directory's review, 2026-11-28).
 	 */
 	public function enqueue(): void {
 		if ( $this->needed() ) {
 			$this->enqueue_box();
-			wp_add_inline_style( self::STYLE, wp_strip_all_tags( $this->head_css() ) );
+			wp_add_inline_style( self::STYLE, $this->head_css() );
 			$this->head_printed = true;
 		}
-
-		wp_register_script( self::CONFIG_JS, false, array(), $this->version, false );
-		wp_enqueue_script( self::CONFIG_JS );
-		wp_add_inline_script( self::CONFIG_JS, 'window.FontAwesomeConfig = ' . wp_json_encode( array( 'autoReplaceSvg' => $this->settings->get()->bool( 'fontawesome_svg' ) ) ) . ';' );
 	}
 
 	/**
 	 * The safety net (R47), called for every box drawn: the assets are enqueued (WordPress prints a late stylesheet in
 	 * the footer), with the `<head>` block inline when it was skipped. Jetpack's image CDN is told to keep the box's
-	 * own image original (R50; F31 D11 narrows Lasso's every image of the page). Once per request; nothing in the admin
+	 * own image original (R50; F31 D11 narrows it from every image of the page). Once per request; nothing in the admin
 	 * (the previews load their own, Tasks 10D and 14E).
 	 *
 	 * @param string $image The box's image address; '' none.
@@ -154,7 +141,7 @@ final class BoxAssets implements Module {
 
 		$this->enqueue_box();
 		if ( ! $this->head_printed ) {
-			wp_add_inline_style( self::STYLE, wp_strip_all_tags( $this->head_css() ) );
+			wp_add_inline_style( self::STYLE, $this->head_css() );
 		}
 		add_filter( 'jetpack_photon_skip_for_url', array( $this, 'photon_skip' ), 1000, 2 );
 	}
@@ -165,7 +152,7 @@ final class BoxAssets implements Module {
 	 */
 	public function enqueue_for_editor(): void {
 		$this->enqueue_box();
-		wp_add_inline_style( self::STYLE, wp_strip_all_tags( $this->head_css() ) );
+		wp_add_inline_style( self::STYLE, $this->head_css() );
 	}
 
 	/**
@@ -203,21 +190,13 @@ final class BoxAssets implements Module {
 		$display = $this->display->current();
 		$amp     = (string) file_get_contents( $this->dir . 'assets/front/box-amp.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a file of the plugin's own.
 
-		$css = DisplayPresentation::root( $display->config( DisplayType::single() ), $display->columns(), false )
-			. str_replace( "url('images/", "url('" . esc_url_raw( $this->url . 'assets/front/images/' ), $amp );
+		// wp_kses() would write "&" as "&amp;", and a quote would end url('…'), so both are percent-encoded in the address.
+		$images = str_replace( array( '&', "'" ), array( '%26', '%27' ), esc_url_raw( $this->url . 'assets/front/images/' ) );
+		$css    = DisplayPresentation::root( $display->config( DisplayType::single() ), $display->columns(), false )
+			. str_replace( "url('images/", "url('" . $images, $amp );
 
-		// CSS, printed inside AMP's own style element: no tag can be in it.
-		echo wp_strip_all_tags( $css ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_strip_all_tags() removes every tag; CSS has no other context to escape for.
-	}
-
-	/**
-	 * Lasso's Font Awesome config (R49): whether Font Awesome's script, if another plugin loads it, turns icons into
-	 * SVGs. The line itself; WordPress wraps it in the tag (enqueue(), handle CONFIG_JS).
-	 *
-	 * @param bool $svg The `fontawesome_svg` setting.
-	 */
-	public static function font_awesome_config( bool $svg ): string {
-		return 'window.FontAwesomeConfig = { autoReplaceSvg: ' . ( $svg ? 'true' : 'false' ) . ' };';
+		// CSS, printed inside AMP's own style element: no tag is allowed. box-amp.css holds no "<", ">" or "&", which wp_kses() would rewrite.
+		echo wp_kses( $css, array() );
 	}
 
 	/**
@@ -238,8 +217,7 @@ final class BoxAssets implements Module {
 		/*
 		 * Both scripts only act on markup that is already there -- one binds the Copy button, the other reflows the
 		 * advanced box once -- so neither has to block parsing (NonBlockingScripts). Neither carries an inline script,
-		 * which is what makes WordPress serve a blocking tag instead (clicks.js and the Font Awesome line do, so they
-		 * keep theirs).
+		 * which is what makes WordPress serve a blocking tag instead (clicks.js does, so it keeps its own).
 		 */
 		$deferred = array(
 			'in_footer' => true,
@@ -247,7 +225,7 @@ final class BoxAssets implements Module {
 		);
 
 		wp_enqueue_style( self::STYLE, $this->url . 'assets/front/box.css', array(), $this->file_version( 'assets/front/box.css' ) );
-		// F25 R52 (Task T12): the comparison tables' stylesheet, with the box's, as Lasso loads its own.
+		// F25 R52 (Task T12): the comparison tables' stylesheet, loaded with the box's.
 		wp_enqueue_style( self::TABLE_STYLE, $this->url . 'assets/front/table.css', array( self::STYLE ), $this->file_version( 'assets/front/table.css' ) );
 		// R36 (deviation 136): the Copy to Clipboard button's script, in the footer, wherever a box is.
 		wp_enqueue_script( self::COPY_JS, $this->url . 'assets/front/copy-field.js', array(), $this->file_version( 'assets/front/copy-field.js' ), $deferred );
@@ -260,7 +238,7 @@ final class BoxAssets implements Module {
 	}
 
 	/**
-	 * The `<head>` block's CSS for this site: the `:root` block, each value `!important` as Lasso prints it (also a table preview's frame, F25 Task T15).
+	 * The `<head>` block's CSS for this site: the `:root` block, each value printed `!important` (also a table preview's frame, F25 Task T15).
 	 */
 	public function head_css(): string {
 		$display = $this->display->current();
@@ -299,7 +277,7 @@ final class BoxAssets implements Module {
 	}
 
 	/**
-	 * A file's version: its modification time, as Lasso versions its files (R42), so a changed file is fetched again.
+	 * A file's version: its modification time (R42), so a changed file is fetched again.
 	 *
 	 * @param string $file The file, from the plugin's folder.
 	 */

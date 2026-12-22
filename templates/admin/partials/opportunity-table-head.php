@@ -2,7 +2,7 @@
 /**
  * An Opportunities table's header row (F22 R7, R10, R19, R21, R26; Tasks O1-O3): each column's label, a sort button
  * for the list's sortable columns (in-place-list.js reads data-list-orderby and data-list-sort; the caret shows the
- * applied order) and Lasso's tooltip. Taken out of the Link Opportunities list on its second use (Task O2).
+ * applied order) and a tooltip. Taken out of the Link Opportunities list on its second use (Task O2).
  *
  * @package Affibloom
  * @var array{columns: list<array{0: string, 1: string, 2: string, 3: string}>, query: \Affibloom\Domain\Opportunity\OpportunityQuery} $view

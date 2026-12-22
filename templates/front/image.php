@@ -1,6 +1,6 @@
 <?php
 /**
- * A product placed as a lone image (F31 R10, A10; Lasso's image.php under Affibloom's names): the linked picture,
+ * A product placed as a lone image (F31 R10, A10): the linked picture,
  * 500 x 500, its link the product's.
  *
  * @package Affibloom

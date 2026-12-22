@@ -12,7 +12,7 @@ namespace Affibloom\Domain\Amazon;
 /**
  * What an Amazon item is (C1Q2): its maker, model, size and colour, codes, category and rank, parent ASIN and every
  * image, read from getItems' itemInfo, browseNodeInfo, images and parentASIN. A group Amazon leaves out stays empty.
- * Lasso reads none of it (R11).
+ * None of it is used (R11).
  */
 final class ItemDetails {
 

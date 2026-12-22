@@ -12,8 +12,8 @@ namespace Affibloom\Domain\LinkHealth;
 use DateTimeImmutable;
 
 /**
- * How one check changes a product's row (F11 R13, D4, D6). Lasso's rule with Affibloom's second check in place of
- * Lasso's cloud: a 200 resolves the row and keeps its code and date; an HTTP failure counts once, and a second failure
+ * How one check changes a product's row (F11 R13, D4, D6). A second check is used in place of
+ * a cloud: a 200 resolves the row and keeps its code and date; an HTTP failure counts once, and a second failure
  * in a row for the same destination, at least an hour after the first (D4), opens the issue dated by the first (one
  * sooner changes nothing, so the second check stays due on time, whichever event runs first); a certain result (blank
  * destination, product API) opens at once; an open issue that fails again stays open with its date; a check that never

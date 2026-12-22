@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's checks before a product's variants are stored.
+ * Checks before a product's variants are stored.
  *
  * @package Affibloom
  */
@@ -13,7 +13,7 @@ use Affibloom\Domain\InvalidField;
 use Affibloom\Domain\Product\Product;
 
 /**
- * F27 R15 (Lasso's class-url-variants.php 231-284), row by row, the first refusal winning: an empty key, a key over the column's 191 characters, a key twice in
+ * F27 R15 (URL variant rules), row by row, the first refusal winning: an empty key, a key over the column's 191 characters, a key twice in
  * the list; for permalinks also a word WordPress answers at, the product's own slug, another product's variant, a post or page, another product's
  * slug or old slug (D7). Amazon tags are unique per product only. The refusal names the row's key field,
  * `variants.<i>.key`, under which the tab shows it.
@@ -107,7 +107,7 @@ final class VariantRules {
 	 * @param Product                                $product The product.
 	 * @param VariantKind                            $kind    The product's kind.
 	 * @param SlugTaken                              $taken   Who else answers at a slug.
-	 * @throws InvalidField At the first row Lasso refuses, with the reason code.
+	 * @throws InvalidField At the first row that is refused, with the reason code.
 	 */
 	public static function check( array $rows, Product $product, VariantKind $kind, SlugTaken $taken ): void {
 		$seen       = array();

@@ -1,5 +1,5 @@
 /**
- * The bulk Amazon sync banner (C1I; Lasso's amazon-bulk-sync-banner.js, R43): Sync Amazon data starts a run
+ * The bulk Amazon sync banner (C1I; R43): Sync Amazon data starts a run
  * ("Starting…"), the run's status is read every 3 seconds ("Syncing… N%"), and when it ends the button is itself again
  * and the summary says how it went, with the first five failures; the banner goes when nothing is pending any more.
  * × hides it for this person until the pending set changes. Its words are the banner's data attributes.
@@ -18,7 +18,7 @@
 	var path = '/affibloom/v1/amazon/bulk-sync';
 	var timer = null;
 
-	/** The summary of a finished run, line by line, each failure as "#id: message" (Lasso's renderSummary). */
+	/** The summary of a finished run, line by line, each failure as "#id: message". */
 	function showSummary( status ) {
 		if ( ! status.completed ) {
 			return;
@@ -67,7 +67,7 @@
 		window.wp.apiFetch( { path: path } ).then( function ( answer ) {
 			show( answer.data );
 		} ).catch( function () {
-			// The next poll tries again, as Lasso's.
+			// The next poll tries again.
 		} );
 	}
 

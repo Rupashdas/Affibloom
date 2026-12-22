@@ -23,7 +23,7 @@ final class OptionSettingsRepository implements SettingsRepository {
 
 	/**
 	 * Settings that were removed, which schema steps take out of the stored option (2026-11-25): Commission Upgrades,
-	 * Mobile Deep Linking and Send Readers to Their Local Store worked only through Lasso's cloud (deviation 52; decision
+	 * Mobile Deep Linking and Send Readers to Their Local Store worked only through an external cloud service (deviation 52; decision
 	 * B4 reversed; step 13); the others were read by nothing or did less than they said (deviation 168; step 14).
 	 */
 	public const RETIRED = array(

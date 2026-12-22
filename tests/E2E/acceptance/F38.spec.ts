@@ -136,7 +136,7 @@ test.describe( 'F38 Admin shell', () => {
 		expect( wp( 'eval', 'wp_set_current_user( 1 ); require_once ABSPATH . "wp-admin/includes/admin.php"; unset( $_GET["page"] ); echo apply_filters( "update_footer", "" );' ).trim() ).toMatch( /^Version \d/ );
 	} );
 
-	test( 'AC4 other plugins\' notices are not shown on Affibloom\'s pages, and are on WordPress\'s', async ( { page } ) => {
+	test( 'AC4 other plugins\' notices are shown on Affibloom\'s pages, below the header', async ( { page } ) => {
 		// The fixture stands in for another plugin: an admin notice and a line in the admin header.
 		const muPlugins = join( __dirname, '..', '..', '..', '..', '..', 'mu-plugins' );
 		const made = ! existsSync( muPlugins );
@@ -151,8 +151,8 @@ test.describe( 'F38 Admin shell', () => {
 			for ( const url of [ DASHBOARD, '/wp-admin/admin.php?page=affibloom-groups', '/wp-admin/admin.php?page=affibloom-settings&tab=amazon' ] ) {
 				await page.goto( url );
 				await expect( page.locator( '.affibloom-header' ), url ).toBeVisible();
-				await expect( page.locator( '#affibloom-e2e-foreign-notice' ), url ).toHaveCount( 0 );
-				await expect( page.locator( '#affibloom-e2e-foreign-header' ), url ).toHaveCount( 0 );
+				await expect( page.locator( '.wp-header-end ~ #affibloom-e2e-foreign-notice' ), url ).toBeVisible();
+				await expect( page.locator( '#affibloom-e2e-foreign-header' ), url ).toHaveCount( 1 );
 				// WordPress's own admin bar stays.
 				await expect( page.locator( '#wpadminbar' ), url ).toBeVisible();
 			}
@@ -379,7 +379,7 @@ test.describe( 'F38 Admin shell', () => {
 			await expect( amazon.getByRole( 'button', { name: 'Validate' } ) ).toBeVisible();
 			await expect( amazon.getByText( 'Commission Upgrades' ) ).toHaveCount( 0 );
 			await amazon.getByLabel( 'Tracking ID for This Site' ).fill( 'wizardtest-20' );
-			await amazon.getByRole( 'switch', { name: 'Show Prime Logo In Displays' } ).setChecked( ! kept.show_prime );
+			await amazon.getByRole( 'switch', { name: 'Show Prime Badge In Displays' } ).setChecked( ! kept.show_prime );
 			await amazon.getByRole( 'button', { name: 'Save and Continue →' } ).click();
 			await expect( page.getByRole( 'heading', { name: 'Google Analytics', level: 1 } ) ).toBeFocused();
 			const afterAmazon = JSON.parse( wp( 'eval', '$s = get_option( "affibloom_settings" ); echo wp_json_encode( array( $s["tracking_id"], ! empty( $s["show_prime"] ), ! empty( $s["update_pricing_daily"] ) ) );' ) );

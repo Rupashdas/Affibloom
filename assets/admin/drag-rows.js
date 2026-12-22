@@ -1,6 +1,6 @@
 /**
  * Rows put in a new order by dragging their grip ([data-grip]), with pointer events (a group's Links tab, Task G4; a
- * product's fields, Task FL5; its buttons and features, as Lasso drags its rows, the user 2026-11-16). Taken out of
+ * product's fields, Task FL5; its buttons and features, the user 2026-11-16). Taken out of
  * group-members.js on its second use.
  *
  * The drag looks like a card board's (Trello's; the user, 2026-11-16): the row lifts out of the list under the

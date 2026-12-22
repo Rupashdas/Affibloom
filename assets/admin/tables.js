@@ -1,7 +1,7 @@
 /* global wp */
 /**
  * The Tables list (F25 R8, D16; Task T1): search on Enter and the page links redraw the list in place through
- * GET /tables (in-place-list.js), keeping `s` and `paged` in the address, as Lasso's list does.
+ * GET /tables (in-place-list.js), keeping `s` and `paged` in the address.
  *
  * Create Table (R12; Task T2): an empty name is refused without a request; otherwise POST /tables, a busy button, and
  * the address the answer names; a refusal shows the server's words and gives the button back. `&create=1` (the

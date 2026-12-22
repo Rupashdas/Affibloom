@@ -18,7 +18,7 @@ use Affibloom\Domain\Product\PlainUrlKey;
 use Affibloom\Domain\Product\ProductRepository;
 
 /**
- * URL → product (F21 D8 without Lasso's own lookups, deviation 146): the product whose link is this link, then whose
+ * URL → product (F21 D8, deviation 146): the product whose link is this link, then whose
  * link is this link without its query (Task 9C's plain key), then the Amazon product with this ASIN on this store.
  * Published products only; with two candidates, the first by ID (edge case 6). The cloaked permalink is CL1's arm; the
  * product recorded for a detected affiliate link comes last (F35 R15; Task C2C).

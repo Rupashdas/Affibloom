@@ -615,30 +615,16 @@ test.describe( 'F4 Displays in the editor', () => {
 		await expect( page.locator( '.affibloom-box .affibloom-title', { hasText: name } ) ).toBeVisible();
 	} );
 
-	test( 'AC3 the empty panel waits for the modal: "Loading..." then Add a Display', async ( { page } ) => {
-		let release = (): void => {};
-		const held = new Promise<void>( ( resolve ) => ( release = resolve ) );
-		await page.route( MODAL_SCRIPT, async ( route ) => {
-			await held;
-			await route.continue();
-		} );
-
+	test( 'AC3 the modal script is enqueued: the empty panel offers Add a Display', async ( { page } ) => {
 		const block = await insertProductBox( page );
 		await expect( block ).toContainText( 'Choose a Link to display.' );
-		await expect( block.getByRole( 'button', { name: 'Loading…' } ) ).toBeDisabled();
-		release();
 		await expect( block.getByRole( 'button', { name: 'Add a Display' } ) ).toBeEnabled();
 	} );
 
-	test( 'AC3 a modal script that fails to load gives "Retry Add a Display", which retries', async ( { page } ) => {
+	test( 'AC3 a modal script that fails to load asks for a reload', async ( { page } ) => {
 		await page.route( MODAL_SCRIPT, ( route ) => route.abort() );
 		const block = await insertProductBox( page );
-		const retry = block.getByRole( 'button', { name: 'Retry Add a Display' } );
-		await expect( retry ).toBeEnabled();
-
-		await page.unroute( MODAL_SCRIPT );
-		await retry.click();
-		await expect( block.getByRole( 'button', { name: 'Add a Display' } ) ).toBeEnabled();
+		await expect( block.getByRole( 'button', { name: 'Reload to add a display' } ) ).toBeDisabled();
 	} );
 
 	test( 'AC4 Add a Display opens "Choose a Display Type"; ×, Escape and the backdrop close it', async ( { page } ) => {

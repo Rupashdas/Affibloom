@@ -1,6 +1,6 @@
 <?php
 /**
- * "Enable Auto-Amazon" (F35 R22, D17, D22; Task AM3; Lasso's auto-monetize-flip.php), in Affibloom's Modal: Lasso's
+ * "Enable Auto-Amazon" (F35 R22, D17, D22; Task AM3), in Affibloom's Modal: the
  * title and advice, **Create a Backup First** (the switch goes back off, Allow Multiple Tracking IDs back as it was,
  * WordPress's backup guide opens in a new tab) and **Enable**. assets/admin/amazon-auto-monetize.js opens it.
  *

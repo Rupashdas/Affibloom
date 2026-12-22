@@ -1,6 +1,6 @@
 <?php
 /**
- * The Opportunities lists' head action (F22 R4; Task O1): Lasso's "Search", level with the title. Without JavaScript
+ * The Opportunities lists' head action (F22 R4; Task O1): "Search", level with the title. Without JavaScript
  * it is a form that reloads the list; opportunities.js redraws it in place instead. It keeps the product filter.
  *
  * @package Affibloom

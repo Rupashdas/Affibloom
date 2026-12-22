@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's repairs of Kadence Blocks' FAQ schema.
+ * Repairs of Kadence Blocks' FAQ schema.
  *
  * @package Affibloom
  */
@@ -13,10 +13,10 @@ use Affibloom\Module;
 use WP_Post;
 
 /**
- * Lasso repairs two Kadence Blocks FAQ schema faults (pages/class-hook-frontend.php 60-106), and Affibloom keeps them
- * so a Kadence site does not get them back after the cutover (Task GF4): an FAQPage whose `mainEntity` is empty is
+ * Two Kadence Blocks FAQ schema faults are repaired here
+ * so a Kadence site does not get them after a cutover (Task GF4): an FAQPage whose `mainEntity` is empty is
  * invalid and is not printed; a post with Yoast's FAQ block gets Yoast's FAQ schema only, not a second FAQPage.
- * Both run at priority 5, as Lasso's; without Kadence the filters are never applied.
+ * Both run at priority 5; without Kadence the filters are never applied.
  */
 final class KadenceFaqSchema implements Module {
 

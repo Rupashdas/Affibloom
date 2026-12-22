@@ -14,8 +14,8 @@ use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Domain\Variant\VariantRepository;
 
 /**
- * The product a cloaked slug names (F24 R17, D3): a published or retired product with that slug (Lasso redirects its
- * `lasso_delete` links too; a trashed product's slug carries `__trashed`, so it is not found), else the product that had
+ * The product a cloaked slug names (F24 R17, D3): a published or retired product with that slug (redirected for
+ * retired links too; a trashed product's slug carries `__trashed`, so it is not found), else the product that had
  * it before (F24 N1; Task CL10): no post is rewritten when a slug changes, so the old address keeps answering. A URL
  * variant's permalink answers as its product (F27 R18; Task V3), at the root only and after every product's slug.
  */
@@ -40,7 +40,7 @@ final class CloakResolver {
 
 	/**
 	 * The product whose link an address sends readers to (F24 D3, the user's decision of 2026-11-24; deviation 165): a
-	 * retired product that points at a published one sends them there, as Lasso's repoint does for its boxes; any other
+	 * retired product that points at a published one sends them there, as a repoint does for boxes; any other
 	 * product, or one whose target is gone, sends them to its own link.
 	 *
 	 * @param Product $product The product at the address.

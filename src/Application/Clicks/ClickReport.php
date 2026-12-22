@@ -12,7 +12,7 @@ namespace Affibloom\Application\Clicks;
 use Affibloom\Domain\Clicks\ClickStore;
 
 /**
- * Lasso's fixed 30 days (F12 R4, D8; Tasks 34A-34C): today (UTC) and the 29 days before. The Dashboard's Clicks column
+ * A fixed 30 days (F12 R4, D8; Tasks 34A-34C): today (UTC) and the 29 days before. The Dashboard's Clicks column
  * reads each product's figure; its head the sum over published products (Task 34B).
  */
 final class ClickReport {

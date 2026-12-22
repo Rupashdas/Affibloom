@@ -14,16 +14,16 @@ use InvalidArgumentException;
 /**
  * Which parts of a box one display type shows.
  *
- * Lasso's Elements panel has an eleventh row, Disclosure, which is not stored here: it reads and writes the
+ * The Elements panel has an eleventh row, Disclosure, which is not stored here: it reads and writes the
  * site-wide disclosure settings (show_disclosure, _grid, _list, _table; requirements B5).
  *
  * Price follows the site-wide Show Price setting until the Elements panel is saved with it (requirements B5a;
- * Lasso's display.php fills a missing price from show_price). Until then it is not stored, so it keeps following.
+ * a missing price is filled from show_price). Until then it is not stored, so it keeps following.
  */
 final class Elements {
 
 	/**
-	 * The ten stored elements, in the order Lasso's panel lists them.
+	 * The ten stored elements, in the order the panel lists them.
 	 *
 	 * @var list<string>
 	 */
@@ -38,7 +38,7 @@ final class Elements {
 	private function __construct( private readonly array $flags, private readonly bool $price_inherited ) {}
 
 	/**
-	 * Every element shown, Lasso's default for every type (Helper::get_display_elements_defaults).
+	 * Every element shown, the default for every type.
 	 */
 	public static function defaults(): self {
 		return new self( array_fill_keys( self::KEYS, true ), true );
@@ -106,8 +106,8 @@ final class Elements {
 	}
 
 	/**
-	 * Whether any element is hidden (F5 R53): Lasso's defaults show every one. Price is skipped while it still follows
-	 * Show Price, as Lasso skips it while the elements were never saved.
+	 * Whether any element is hidden (F5 R53): the defaults show every one. Price is skipped while it still follows
+	 * Show Price, which is skipped while the elements were never saved.
 	 */
 	public function customised(): bool {
 		foreach ( $this->flags as $key => $shown ) {

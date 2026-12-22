@@ -21,7 +21,7 @@ use Closure;
 use RuntimeException;
 
 /**
- * Lasso's detection during its scan (F35 R10, R12, D3; Task C2B), on the rows the link index has just written for a
+ * Affiliate link detection during the scan (F35 R10, R12, D3; Task C2B), on the rows the link index has just written for a
  * post: each text or image link of one of the 32 detected networks (Amazon is the Amazon import's, the four of R8 are
  * never detected) is recorded once per URL, tied to its product when the link already is one. Nothing in the post
  * changes.
@@ -31,7 +31,7 @@ final class AffiliateDetector {
 	/**
 	 * Builds the detector.
 	 *
-	 * @param NetworkRegistry        $networks Lasso's networks.
+	 * @param NetworkRegistry        $networks The affiliate networks.
 	 * @param DetectedLinkRepository $detected Where the links are kept.
 	 * @param ProductService|null    $products The add path, which makes their products (Task C2C).
 	 * @param FailedLinks|null       $failures The record of links that failed lately, which a run leaves for later (item 8).
@@ -49,7 +49,7 @@ final class AffiliateDetector {
 	 * A run goes on from the link after the last one the previous run reached (the cursor) and, when that leaves the
 	 * batch short, wraps round to the start, so every link gets its turn however many others keep failing.
 	 *
-	 * @param int     $limit    At most this many (Lasso's 100).
+	 * @param int     $limit    At most this many (100).
 	 * @param Closure $still_on Whether Auto-Detect is still on: fn(): bool, asked before each link.
 	 * @return int How many products were recorded.
 	 */

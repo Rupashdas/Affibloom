@@ -24,17 +24,17 @@ use Closure;
 use Throwable;
 
 /**
- * Bulk Amazon sync (C1 R40-R44, D12; Lasso_Process_Bulk_Sync_Amazon): the banner's state per person, a run of at most
- * 500 pending products started from it, synced one at a time in the background (WP-Cron, ADR-4) with Lasso's one
+ * Bulk Amazon sync (C1 R40-R44, D12): the banner's state per person, a run of at most
+ * 500 pending products started from it, synced one at a time in the background (WP-Cron, ADR-4) with one
  * second between products, and the run's progress and summary. A run is refused while one is going, when nothing is
  * pending, and without credentials.
  */
 final class BulkSyncService {
 
-	/** Seconds one background pass may run; WP Background Processing's limit, which Lasso's queue uses. */
+	/** Seconds one background pass may run; WP Background Processing's limit. */
 	private const BUDGET_SECONDS = 20.0;
 
-	/** Lasso's TASK_PACING_SECONDS: one product a second, Amazon's request rate. */
+	/** The pacing: one product a second, Amazon's request rate. */
 	private const PACING_SECONDS = 1;
 
 	/**
@@ -112,7 +112,7 @@ final class BulkSyncService {
 	}
 
 	/**
-	 * Starts a run with the pending products (Lasso's process(), R42-R43).
+	 * Starts a run with the pending products (R42-R43).
 	 *
 	 * @return array{running: bool, percent: int, total: int, counts: array{succeeded: int, skipped: int, failed: int}, failures: list<array{id: int, reason: string}>, completed: bool, pending: int}
 	 * @throws BulkSyncRefused When one is running, Amazon cannot be asked, or nothing is pending.
@@ -161,7 +161,7 @@ final class BulkSyncService {
 	}
 
 	/**
-	 * How the last run stands, and how many products are pending now (Lasso's get_status_payload). While it is going,
+	 * How the last run stands, and how many products are pending now. While it is going,
 	 * the job is woken too, as bulk add's progress does: a pass WordPress's spawn lock delayed runs while the banner
 	 * watches.
 	 *
@@ -216,7 +216,7 @@ final class BulkSyncService {
 	}
 
 	/**
-	 * Hides the banner for a person until the pending set changes (Lasso's dismiss_banner_for_user).
+	 * Hides the banner for a person until the pending set changes.
 	 *
 	 * @param int $user The person's user ID.
 	 */
@@ -337,7 +337,7 @@ final class BulkSyncService {
 	}
 
 	/**
-	 * An Amazon link without an ASIN, followed where Lasso follows it (Lasso's get_redirect_final_target): the product
+	 * An Amazon link without an ASIN, followed to where it redirects: the product
 	 * with the ASIN, store and stored link of where it leads; or, for a search page, the outcome after its link and
 	 * placeholder name are updated; or "Could not resolve Amazon ASIN.".
 	 *
@@ -388,7 +388,7 @@ final class BulkSyncService {
 	}
 
 	/**
-	 * The pending set's fingerprint, as Lasso's MD5 of the IDs joined by commas.
+	 * The pending set's fingerprint, as the MD5 of the IDs joined by commas.
 	 *
 	 * @param list<int> $ids The pending products, lowest first.
 	 */

@@ -2,11 +2,11 @@
 /**
  * Settings → Display: one configuration per display type (docs/features/F16/requirements.md).
  *
- * The structure is Lasso's (the user, 2026-11-13, amending ADR-8): a split card with the preview and its
+ * The structure (the user, 2026-11-13, amending ADR-8): a split card with the preview and its
  * toolbar on the left and the settings rail on the right, holding the theme row, the section tabs and the
  * label-left / control-right rows. Only the colours and the typography are Affibloom's.
  *
- * The rail has Lasso's two tabs, Layout & spacing first. Task 10C adds the Layout accordion, Task 10E the
+ * The rail has two tabs, Layout & spacing first. Task 10C adds the Layout accordion, Task 10E the
  * site-wide behaviour, and Task 10D the preview itself.
  *
  * @package Affibloom
@@ -90,7 +90,7 @@ $affibloom_regions  = static function ( string $region, string $partial, callabl
 									<?php endforeach; ?>
 								</nav>
 
-								<?php // Lasso's device segment: it edits the phone layout and sizes the preview (Task 10D). ?>
+								<?php // The device segment: it edits the phone layout and sizes the preview (Task 10D). ?>
 								<div class="affibloom-segment affibloom-segment--icons" role="group" aria-label="<?php esc_attr_e( 'Preview device width', 'affibloom' ); ?>" data-device-toggle hidden>
 									<button type="button" class="affibloom-segment__item is-active" data-device="desktop" aria-pressed="true" title="<?php esc_attr_e( 'Desktop (1280px)', 'affibloom' ); ?>">
 										<?php $this->render( 'admin/partials/icon', array( 'name' => 'desktop' ) ); ?>
@@ -183,7 +183,7 @@ $affibloom_regions  = static function ( string $region, string $partial, callabl
 								</div>
 							</div>
 
-							<?php // Lasso keeps Reset and Save together at the foot of the rail (display.php 737-742). ?>
+							<?php // Reset and Save stay together at the foot of the rail. ?>
 							<div class="affibloom-rail-save">
 								<button type="submit" form="affibloom-display-reset" class="affibloom-button affibloom-button--secondary" data-reset-button hidden>
 									<?php esc_html_e( 'Reset Settings', 'affibloom' ); ?>

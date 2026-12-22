@@ -1,7 +1,7 @@
 <?php
 /**
  * Settings → General, Notifications (F9 R51-R54; Task 9K): the switch that turns off the "?" help tips, through a body
- * class from HelpTips. Lasso's Configure Amazon and Import notification switches are not here: no notice read them
+ * class from HelpTips. There are no Configure Amazon or Import notification switches: no notice read them
  * (removed 2026-11-25).
  *
  * @package Affibloom

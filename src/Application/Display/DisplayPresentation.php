@@ -14,15 +14,15 @@ use Affibloom\Domain\Display\Elements;
 use Affibloom\Domain\Display\Layout;
 
 /**
- * The advanced wrapper of a box (F5 R54-R58; F16's contract; Lasso's Helper 3197-3226, 3356-3431, 4301-4329), under
- * Affibloom's names (ADR-6): Lasso's `data-v2-hide-<element>` is `data-hide-<element>` and its `--lasso-*` properties
- * are `--affibloom-*`; the `data-layout-*` and `data-density-*` names are Lasso's. The stylesheet (Task 18B) and the
+ * The advanced wrapper of a box (F5 R54-R58; F16's contract), under
+ * Affibloom's names (ADR-6): hidden elements are `data-hide-<element>` and the custom properties
+ * are `--affibloom-*`; layouts and densities use `data-layout-*` and `data-density-*`. The stylesheet (Task 18B) and the
  * phone script (18C) key on them.
  */
 final class DisplayPresentation {
 
 	/**
-	 * Layout keys and their attribute names, in Lasso's order.
+	 * Layout keys and their attribute names, in print order.
 	 *
 	 * @var array<string, string>
 	 */
@@ -37,7 +37,7 @@ final class DisplayPresentation {
 	);
 
 	/**
-	 * Palette keys and their property names, in Lasso's order.
+	 * Palette keys and their property names, in print order.
 	 *
 	 * @var array<string, string>
 	 */
@@ -53,7 +53,7 @@ final class DisplayPresentation {
 	);
 
 	/**
-	 * Density keys and their property names, in Lasso's order; the line clamps are counts, the rest pixels.
+	 * Density keys and their property names, in print order; the line clamps are counts, the rest pixels.
 	 *
 	 * @var array<string, string>
 	 */
@@ -71,7 +71,7 @@ final class DisplayPresentation {
 	);
 
 	/**
-	 * The wrapper's attributes, in Lasso's order, ending with `style`.
+	 * The wrapper's attributes, in print order, ending with `style`.
 	 *
 	 * @param DisplayConfig     $config           The display type's settings.
 	 * @param int               $columns          The grid's column count (site-wide).
@@ -111,13 +111,13 @@ final class DisplayPresentation {
 	}
 
 	/**
-	 * The page's `:root` block (F5 R43; Lasso's Helper::build_lasso_display_css_root_block): the same properties as a
-	 * wrapper's, for the boxes' own CSS and the site's Additional CSS, which key on them. Lasso takes the colours from
+	 * The page's `:root` block (F5 R43): the same properties as a
+	 * wrapper's, for the boxes' own CSS and the site's Additional CSS, which key on them. The colours come from
 	 * the Single type, so this is called with the Single type's settings.
 	 *
 	 * @param DisplayConfig $config    The Single type's settings.
 	 * @param int           $columns   The grid's column count.
-	 * @param bool          $important Each value `!important`, as Lasso's `<head>` block and late net print it (not on AMP,
+	 * @param bool          $important Each value `!important`, as the `<head>` block and late net print it (not on AMP,
 	 *                                 which allows no `!important`).
 	 */
 	public static function root( DisplayConfig $config, int $columns, bool $important ): string {
@@ -140,7 +140,8 @@ final class DisplayPresentation {
 	private static function properties( DisplayConfig $config, int $columns ): array {
 		$properties = array();
 		foreach ( self::COLOURS as $key => $name ) {
-			$properties[ $name ] = $config->palette()->value( $key );
+			// Stored colours are printed into a style element, so only what a hex, named, rgb() or hsl() colour is written with stays.
+			$properties[ $name ] = (string) preg_replace( '~[^a-zA-Z0-9#(),.%/\s-]~', '', $config->palette()->value( $key ) );
 		}
 
 		$density                      = $config->density();

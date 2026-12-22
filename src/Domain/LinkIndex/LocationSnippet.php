@@ -16,7 +16,7 @@ use DOMNode;
 // phpcs:disable WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHP's DOM API names its properties (parentNode, tagName, childNodes, ownerDocument).
 
 /**
- * Lasso's "Link with Context" (F12 L10, D24; Task 36C): the block that holds the n-th link to a URL in a piece of stored
+ * "Link with Context" (F12 L10, D24; Task 36C): the block that holds the n-th link to a URL in a piece of stored
  * content (a paragraph, list item, heading, cell or quote), as HTML, with that link marked
  * (`class="affibloom-preview__hit"`). The caller escapes it down to its links before printing it.
  */

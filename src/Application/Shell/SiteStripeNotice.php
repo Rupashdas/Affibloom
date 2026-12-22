@@ -1,6 +1,6 @@
 <?php
 /**
- * The state of Lasso's "Migrating from Amazon SiteStripe?" notice.
+ * The state of the "Migrating from Amazon SiteStripe?" notice.
  *
  * @package Affibloom
  */
@@ -11,7 +11,7 @@ namespace Affibloom\Application\Shell;
 
 /**
  * Whether the "Migrating from Amazon SiteStripe?" notice (C1N; R72) was dismissed, and dismissing it: one state for the
- * whole site, the option `affibloom_sitestripe_notice` set to "0", as Lasso's lasso_enable_auto_amazon_notification.
+ * whole site, the option `affibloom_sitestripe_notice` set to "0".
  * The admin notice, its × route, the Extension API, get-system-status and `dismiss-notice` all read and write it here
  * (Phase A, Task AG52). It checks no capability: the callers do.
  */
@@ -28,7 +28,7 @@ final class SiteStripeNotice {
 	}
 
 	/**
-	 * Dismisses the notice for the whole site (Lasso's lasso_disable_auto_amazon_notification); a repeat changes nothing.
+	 * Dismisses the notice for the whole site; a repeat changes nothing.
 	 */
 	public function dismiss(): void {
 		update_option( self::OPTION, '0' );

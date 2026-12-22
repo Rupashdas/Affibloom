@@ -108,12 +108,12 @@ final class TableOpportunityRepositoryHiddenTest extends TestCase {
 	/**
 	 * @dataProvider lists
 	 */
-	public function test_with_nothing_hidden_the_queries_are_the_ones_the_screen_always_ran( string $method, string $kind ): void {
+	public function test_with_nothing_hidden_the_exclusion_list_is_one_zero( string $method, string $kind ): void {
 		$this->read( $method, $kind, array() );
 
 		$this->assertNotEmpty( $this->wpdb->ran );
 		foreach ( $this->wpdb->ran as $sql ) {
-			$this->assertStringNotContainsString( 'host_id NOT IN', $sql, $method );
+			$this->assertStringContainsString( 'l.host_id NOT IN (0)', $sql, $method );
 		}
 	}
 
@@ -139,10 +139,9 @@ final class TableOpportunityRepositoryHiddenTest extends TestCase {
 	/**
 	 * @dataProvider exports
 	 */
-	public function test_the_admin_export_with_nothing_hidden_runs_the_query_it_always_ran( string $method ): void {
+	public function test_the_export_with_nothing_hidden_excludes_only_zero( string $method ): void {
 		( new TableOpportunityRepository() )->$method( new OpportunityQuery( 'secret', '', '', 1, 0, OpportunityQuery::CONTENT ), new ContentFilter(), '2026-01-01' );
 
-		$this->assertStringNotContainsString( 'host_id NOT IN', $this->wpdb->ran[0] );
-		$this->assertStringContainsString( "WHERE h.post_status = 'publish'\n", $this->wpdb->ran[0] );
+		$this->assertStringContainsString( "h.post_status = 'publish' AND l.host_id NOT IN (0)\n", $this->wpdb->ran[0] );
 	}
 }

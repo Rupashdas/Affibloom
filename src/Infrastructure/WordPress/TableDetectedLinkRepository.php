@@ -13,9 +13,9 @@ use Affibloom\Domain\Monetize\DetectedLink;
 use Affibloom\Domain\Monetize\DetectedLinkRepository;
 
 /**
- * `{prefix}affibloom_detected_links` (F35 D4, R11; Task C2B): Lasso's `lasso_auto_monetize` columns under Affibloom's
- * names, unique by the URL's MD5. Its network is the stored display name (R7, "Commission Junction"), wider than
- * Lasso's 20 characters.
+ * `{prefix}affibloom_detected_links` (F35 D4, R11; Task C2B): the auto-monetize columns under Affibloom's
+ * names, unique by the URL's MD5. Its network is the stored display name (R7, "Commission Junction"), which
+ * can be longer than 20 characters.
  */
 final class TableDetectedLinkRepository implements DetectedLinkRepository {
 
@@ -78,31 +78,26 @@ KEY product_id (product_id)";
 	public function without_product( int $limit, array $skip = array(), int $after = 0, int $up_to = 0 ): ?array {
 		global $wpdb;
 
-		// The skipped IDs are cast to integers. One entry in $some when any are skipped, none when not: that clause is written once or not at all.
-		$skip  = array_values( array_unique( array_map( 'intval', $skip ) ) );
-		$some  = array() === $skip ? array() : array( 1 );
+		// The skipped IDs are cast to integers. No row has the ID 0, so with none skipped the 0 leaves nothing out.
+		$skip  = array() === $skip ? array( 0 ) : array_values( array_unique( array_map( 'intval', $skip ) ) );
 		$after = max( 0, $after );
-		$upto  = $up_to > 0 ? array( $up_to ) : array();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, one background run; one "%d" placeholder per skipped row and per bound limit.
+		$up_to = max( 0, $up_to );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one background run; one "%d" placeholder per skipped row (or a 0 for none).
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				'SELECT d.id, d.url FROM %i AS d LEFT JOIN %i AS p ON p.ID = d.product_id AND p.post_type = %s AND p.post_status = \'publish\''
 				. ' WHERE (d.product_id = 0 OR p.ID IS NULL)'
-				. implode( '', array_fill( 0, count( $some ), ' AND d.id NOT IN (' . implode( ',', array_fill( 0, count( $skip ), '%d' ) ) . ')' ) )
-				. ' AND d.id > %d'
-				. implode( '', array_fill( 0, count( $upto ), ' AND d.id <= %d' ) )
-				. ' ORDER BY d.id LIMIT %d',
-				$wpdb->prefix . self::TABLE,
-				$wpdb->posts,
-				ProductPostType::NAME,
-				...$skip,
-				...array( $after ),
-				...$upto,
-				...array( max( 1, $limit ) )
+				. ' AND d.id NOT IN (' . implode( ',', array_fill( 0, count( $skip ), '%d' ) ) . ')'
+				. ' AND d.id > %d AND ( %d = 0 OR d.id <= %d ) ORDER BY d.id LIMIT %d',
+				array_merge(
+					array( $wpdb->prefix . self::TABLE, $wpdb->posts, ProductPostType::NAME ),
+					$skip,
+					array( $after, $up_to, $up_to, max( 1, $limit ) )
+				)
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		if ( ! is_array( $rows ) || '' !== (string) $wpdb->last_error ) {
 			return null;
 		}

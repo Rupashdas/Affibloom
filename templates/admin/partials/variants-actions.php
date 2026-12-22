@@ -1,6 +1,6 @@
 <?php
 /**
- * The Variants tab's toolbar right of the title (Lasso's header.php 306-319, F27 R5): the search, which narrows the
+ * The Variants tab's toolbar right of the title (F27 R5): the search, which narrows the
  * loaded rows as you type (by name, key or address, any case) without a request, and Add Variant (Task V2).
  *
  * @package Affibloom

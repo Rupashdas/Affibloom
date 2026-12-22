@@ -23,7 +23,7 @@ use WP_REST_Server;
 
 /**
  * REST routes for bulk add (F18 section 8): POST starts a run, GET reports it. Both check the REST nonce and the
- * capability; Lasso's progress endpoint checks neither.
+ * capability.
  */
 final class BulkAddController implements Module {
 
@@ -98,7 +98,7 @@ final class BulkAddController implements Module {
 
 	/**
 	 * GET /products/bulk: how the run stands, and where to go when it is done: the Dashboard, reloaded with no
-	 * message, as Lasso's heartbeat does at 100%. The new products are at the top of its list.
+	 * message. The new products are at the top of its list.
 	 */
 	public function progress(): WP_REST_Response {
 		$data                = $this->bulk->progress();

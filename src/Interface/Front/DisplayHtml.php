@@ -91,7 +91,7 @@ final class DisplayHtml {
 	}
 
 	/**
-	 * A stored AI text's HTML (F30 R43): the text through `wp_kses_post` (D14), in Lasso's three containers.
+	 * A stored AI text's HTML (F30 R43): the text through `wp_kses_post` (D14), in three containers.
 	 *
 	 * @param string $text The stored text.
 	 */

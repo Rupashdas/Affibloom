@@ -1,6 +1,6 @@
 <?php
 /**
- * What an editor typed in the Dashboard's search box, cleaned as Lasso cleans it.
+ * What an editor typed in the Dashboard's search box, cleaned.
  *
  * @package Affibloom
  */
@@ -10,26 +10,25 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * What an editor typed in the Dashboard's search box, cleaned as Lasso cleans it, and the shapes that mean
+ * What an editor typed in the Dashboard's search box, cleaned, and the shapes that mean
  * more than their text.
  *
- * Lasso's rules, copied exactly (F19 requirements, section 3):
+ * The rules (F19 requirements, section 3):
  * - the box's focusout replaces every character that is not `a-zA-Z0-9+-.#` or CJK with a space, then trims
- *   (`admin/assets/js/view-js.php`: `value.replace( /[^a-zA-Z0-9\+\-\.\#一-鿿]/g, ' ' ).trim()`);
- * - the handler then turns each space into `%` and wraps the result in `%…%`
- *   (`classes/class-lasso-db.php::build_dashboard_search_term_string`), so a pasted link still finds the
+ *   (`value.replace( /[^a-zA-Z0-9\+\-\.\#一-鿿]/g, ' ' ).trim()`);
+ * - the handler then turns each space into `%` and wraps the result in `%…%`, so a pasted link still finds the
  *   product it belongs to;
  * - an all-digits term is also a record ID, and a term shaped like an ASIN is also an exact ASIN.
  *
- * Runs of removed characters are collapsed to one space here. Lasso leaves them, which gives `a%%%b`; in a
+ * Runs of removed characters are collapsed to one space here. Leaving them would give `a%%%b`; in a
  * LIKE that matches exactly what `a%b` matches, so only the text put back in the box differs.
  */
 final class SearchTerm {
 
-	/** Everything Lasso keeps: letters, digits, + - . # and CJK. Anything else becomes a space. */
+	/** Everything kept: letters, digits, + - . # and CJK. Anything else becomes a space. */
 	private const KEEP = '/[^A-Za-z0-9+\-.#\x{4e00}-\x{9fff}]+/u';
 
-	/** Lasso's ASIN shape for the exact-match arm, matched without case. */
+	/** The ASIN shape for the exact-match arm, matched without case. */
 	private const ASIN = '/^B[A-Z0-9]{8,}$/i';
 
 	/**
@@ -67,7 +66,7 @@ final class SearchTerm {
 	/**
 	 * The term as one LIKE pattern, with its spaces as wildcards: "Wave Momentum" becomes
 	 * "%Wave%Momentum%". Each word is escaped first, so a % or _ an editor types is that character and not a
-	 * wildcard; Lasso escapes neither.
+	 * wildcard.
 	 *
 	 * @param callable(string): string $escape Escapes a LIKE value; the repository passes $wpdb->esc_like().
 	 */
@@ -78,7 +77,7 @@ final class SearchTerm {
 	}
 
 	/**
-	 * The product ID this term also is, or null: Lasso matches `p.ID = %d` for an all-digits term.
+	 * The product ID this term also is, or null: it matches `p.ID = %d` for an all-digits term.
 	 */
 	public function post_id(): ?int {
 		if ( '' === $this->text || ! ctype_digit( $this->text ) ) {
@@ -91,8 +90,8 @@ final class SearchTerm {
 	}
 
 	/**
-	 * The ASIN this term also is, upper-cased, or null: Lasso adds an exact `product_id` match for a term
-	 * shaped like one.
+	 * The ASIN this term also is, upper-cased, or null: an exact `product_id` match is added for a
+	 * term shaped like one.
 	 */
 	public function asin(): ?string {
 		return 1 === preg_match( self::ASIN, $this->text ) ? strtoupper( $this->text ) : null;

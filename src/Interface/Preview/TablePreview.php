@@ -17,7 +17,7 @@ use Affibloom\Interface\Front\DisplayHtml;
 use Affibloom\Interface\IconStyles;
 
 /**
- * Lasso's Preview Table (F25 R54, D18; Task T15): the table the shortcode draws, with what a preview frame needs to
+ * The Preview Table action (F25 R54, D18; Task T15): the table the shortcode draws, with what a preview frame needs to
  * draw it apart from the admin screen (admin.js's affibloomBoxFrame): the box's and the table's stylesheets, the
  * site's `:root` block and icons, the phone script.
  */

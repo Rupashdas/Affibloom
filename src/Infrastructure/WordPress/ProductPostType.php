@@ -19,7 +19,7 @@ final class ProductPostType implements Module {
 	public const NAME = 'affibloom_product';
 
 	/**
-	 * The status of a product retired by the repoint (Task 17C; F1 requirements 11, X10, D41), Lasso's lasso_delete. Not
+	 * The status of a product retired by the repoint (Task 17C; F1 requirements 11, X10, D41). Not
 	 * the trash: WordPress deletes posts that wp_trash_post() trashed 30 days ago, and with them the pointer old boxes
 	 * follow.
 	 */
@@ -42,7 +42,7 @@ final class ProductPostType implements Module {
 	}
 
 	/**
-	 * Registers the retired status as Lasso registers lasso_delete, but out of sight: no public view, no search, and
+	 * Registers the retired status, out of sight: no public view, no search, and
 	 * not in core's lists (the post type has no core screens anyway).
 	 */
 	public function register_status(): void {

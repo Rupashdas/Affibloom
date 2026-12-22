@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\LinkIndex;
 
 /**
- * Lasso's affiliate_platform (F21 R2): Skimlinks, Genius, TinyURL, or any "go." subdomain, read from the link's host.
+ * The affiliate platform (F21 R2): Skimlinks, Genius, TinyURL, or any "go." subdomain, read from the link's host.
  */
 final class AffiliatePlatform {
 

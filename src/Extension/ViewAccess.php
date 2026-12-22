@@ -21,7 +21,7 @@ use InvalidArgumentException;
  * What the extension API may do with saved Dashboard views (Task 26M): read a user's views and save one, through the
  * Save View dialog's rules; read or end the Dashboard's first-visit tour; and read or set the dismissals of the bulk
  * Amazon sync banner and the SiteStripe notice (staging, 2026-12-02: both showed again after the migration, though
- * live's editors had closed Lasso's).
+ * live's editors had closed them).
  */
 final class ViewAccess {
 

@@ -14,7 +14,7 @@ use Affibloom\Domain\Monetize\NetworkRegistry;
 
 /**
  * Which affiliate network a link belongs to and what it carries (F35 R2-R9; Task C2A): `wp affibloom links detect` and the
- * detect-affiliate-network ability. It reads the text of the link only, with Lasso's patterns: it follows no redirect,
+ * detect-affiliate-network ability. It reads the text of the link only, with fixed patterns: it follows no redirect,
  * resolves no short link and writes nothing, so nothing is learned or saved.
  */
 final class NetworkDetection {
@@ -22,14 +22,14 @@ final class NetworkDetection {
 	/**
 	 * Builds the detection.
 	 *
-	 * @param NetworkRegistry $networks Lasso's affiliate networks.
+	 * @param NetworkRegistry $networks The affiliate networks.
 	 */
 	public function __construct( private NetworkRegistry $networks ) {}
 
 	/**
 	 * The network of a link and what it carries, or null when it is no network's link.
 	 *
-	 * Amazon is named but not read (R5: it is the Amazon import's), and the four networks Lasso never auto-detects (R8) are
+	 * Amazon is named but not read (R5: it is the Amazon import's), and the four networks never auto-detected (R8) are
 	 * named without IDs.
 	 *
 	 * @param string $url The link.

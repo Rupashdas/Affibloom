@@ -1,6 +1,6 @@
 <?php
 /**
- * The Groups list: Lasso's Groups page (F23, Task G1).
+ * The Groups list: the Groups page (F23, Task G1).
  *
  * @package Affibloom
  */
@@ -14,7 +14,7 @@ use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Interface\Template;
 
 /**
- * The Groups list: Lasso's Groups page (`admin/views/groups/groups.php`; F23 R2-R3). The page prints the first list;
+ * The Groups list: the Groups page (F23 R2-R3). The page prints the first list;
  * search and page links redraw it in place through GET /groups, which renders the same partial.
  */
 final class GroupsScreen {

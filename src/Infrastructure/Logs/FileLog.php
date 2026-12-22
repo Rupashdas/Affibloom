@@ -18,11 +18,11 @@ use Closure;
 
 /**
  * Affibloom's logs as files (F37 R3-R6, D3; Task TL3): `<Y_m_d>_<type>-<token>.log` in `uploads/affibloom-logs`, one
- * line `[d/M/Y:H:i:s] <message>` per entry, times in UTC, as Lasso's `logs/<Y_m_d>_<type>.log` but outside the plugin
- * folder (Lasso's are public and lost on every update). Plain text, never PHP. Kept from the web three ways: the token
+ * line `[d/M/Y:H:i:s] <message>` per entry, times in UTC, kept outside the plugin
+ * folder (files there are public and lost on every update). Plain text, never PHP. Kept from the web three ways: the token
  * is a keyed hash of the name with the site's own salts, so no one can guess a file's address on any server (nginx
  * ignores .htaccess); the folder has a deny-all `.htaccess`; and an empty `index.html` stops a listing. Nothing to
- * download or clear, as Lasso.
+ * download or clear.
  */
 final class FileLog implements Logger, LogFiles {
 

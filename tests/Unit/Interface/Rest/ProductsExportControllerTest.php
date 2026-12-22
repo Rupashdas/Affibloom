@@ -35,7 +35,7 @@ final class ProductsExportControllerTest extends TestCase {
 	/** @return list<list<string>> */
 	private function lines(): array {
 		$controller = new ProductsExportController( $this->kit->product_service(), $this->kit->group_service(), new ProductResource() );
-		$csv        = (string) $controller->export()->get_data();
+		$csv        = $controller->export()->get_data()['csv'];
 
 		return array_map( static fn( string $line ): array => str_getcsv( $line, ',', '"', '\\' ), array_values( array_filter( explode( "\n", $csv ), static fn( string $line ): bool => '' !== $line ) ) );
 	}
@@ -107,9 +107,10 @@ final class ProductsExportControllerTest extends TestCase {
 		$this->add( 'Boots', 'https://shop.example/boots' );
 		$controller = new ProductsExportController( $this->kit->product_service(), $this->kit->group_service(), new ProductResource() );
 
-		$headers = $controller->export()->get_headers();
+		$response = $controller->export();
+		$headers  = $response->get_headers();
 
-		$this->assertSame( 'attachment; filename="affibloom-products-2026-12-18.csv"', $headers['Content-Disposition'] );
+		$this->assertSame( 'affibloom-products-2026-12-18.csv', $response->get_data()['filename'] );
 		$this->assertSame( '1', $headers['X-Affibloom-Exported'] );
 	}
 }

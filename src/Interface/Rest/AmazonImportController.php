@@ -42,14 +42,13 @@ final class AmazonImportController implements Module {
 	 * Registers the routes.
 	 */
 	public function routes(): void {
-		$can = static fn(): bool => current_user_can( Capabilities::PRODUCTS );
 		register_rest_route(
 			ProductsController::NAMESPACE,
 			'/amazon-import',
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( $this, 'show' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 			)
 		);
 		register_rest_route(
@@ -58,9 +57,16 @@ final class AmazonImportController implements Module {
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => array( $this, 'dismiss' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 			)
 		);
+	}
+
+	/**
+	 * Who may use these routes: people who manage products.
+	 */
+	public function can_manage(): bool {
+		return current_user_can( Capabilities::PRODUCTS );
 	}
 
 	/**

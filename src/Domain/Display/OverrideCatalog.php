@@ -13,15 +13,15 @@ use Affibloom\Domain\Box\BoxOverrides;
 use Affibloom\Domain\Shortcode\GroupAttributes;
 
 /**
- * Lasso's Customize Display catalogue (F4 R35-R40; lasso-constant.php LASSO_LINK_CUSTOMIZE_DISPLAY), by shortcode
- * attribute name, in Lasso's order per type. Three toggles are on unless set to `hide` (price, field, rating), two are
+ * The Customize Display catalogue (F4 R35-R40), by shortcode
+ * attribute name, in a fixed order per type. Three toggles are on unless set to `hide` (price, field, rating), two are
  * off unless set to `enable` (data_nosnippet, disclosure); a toggle stores only its non-default value (R39). A value
  * loses its double quotes, `anchor_id` its spaces to `-` (R40); an empty value is no override. The labels and help texts
  * are the Interface's (OverrideTexts), which can translate them.
  */
 final class OverrideCatalog {
 
-	/** The fields of each type, in Lasso's order (R36-R38), without Lasso's Brag (decision B9; removed 2026-11-25). */
+	/** The fields of each type, in order (R36-R38), without Brag (decision B9; removed 2026-11-25). */
 	private const FIELDS = array(
 		'single'  => array( 'title', 'title_url', 'title_type', 'description', 'badge', 'price', 'field', 'rating', 'theme', 'primary_url', 'primary_text', 'secondary_url', 'secondary_text', 'image_url', 'disclosure_text', 'anchor_id' ),
 		'button'  => array( 'theme', 'button_type', 'primary_url', 'primary_text', 'anchor_id' ),
@@ -175,7 +175,7 @@ final class OverrideCatalog {
 	}
 
 	/**
-	 * A toggle's stored value: its own, or '' for its default. Compact keeps whatever Lasso's shortcode could say
+	 * A toggle's stored value: its own, or '' for its default. Compact keeps whatever the shortcode could say
 	 * (GroupAttributes::COMPACT) by storing `hide` for any of them, so a converted box keeps its compact cards.
 	 *
 	 * @param string $field The toggle's attribute.

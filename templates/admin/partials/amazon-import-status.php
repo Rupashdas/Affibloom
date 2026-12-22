@@ -1,6 +1,6 @@
 <?php
 /**
- * The Amazon import's status block (F35 R31, D19; Task AM4; Lasso's amazon-auto-monetize-status-inner.php): the
+ * The Amazon import's status block (F35 R31, D19; Task AM4): the
  * heading, the Dashboard and queue line, the current batch while a run is going, and the placements with the index
  * versus Dashboard tip. GET /amazon-import renders this same partial, so the poller redraws it as the page drew it.
  *

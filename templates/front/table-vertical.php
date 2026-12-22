@@ -1,6 +1,6 @@
 <?php
 /**
- * A Vertical comparison table (F25 R45; Task T13; Lasso's displays/table-vertical.php): `div.table-vertical
+ * A Vertical comparison table (F25 R45; Task T13): `div.table-vertical
  * .table-vertical-desktop.template-1[.include-badge][.table-vertical-scroll]` > `table.affibloom-table.table-borderless
  * .table-title`; a row per field, a `td.text-center.field.field-group-detail` per product, `100/n %` wide up to four
  * products (past four no width, and the row scrolls); the first row's cells start with the badge (or a space); a cell

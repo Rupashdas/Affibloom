@@ -14,8 +14,8 @@ use Affibloom\Domain\Display\AiTextRepository;
 
 /**
  * The text `[affibloom prompt]` shows (F30 R39, R40, R43; D14; decision B5): the stored text for the prompt and format,
- * when it has words once its tags are gone, as Lasso uses its cached text; otherwise none. It never asks a service for
- * one (Lasso's page view could, R42).
+ * when it has words once its tags are gone; otherwise none. It never asks a service for
+ * one, not even on a page view (R42).
  */
 final class AiTextService {
 
@@ -42,12 +42,12 @@ final class AiTextService {
 	}
 
 	/**
-	 * Keeps a text for a prompt and format (Lasso's cached text, brought by the migrator; Task LM5); an empty prompt
+	 * Keeps a text for a prompt and format (a cached text, brought by the migrator; Task LM5); an empty prompt
 	 * or text is not kept.
 	 *
 	 * @param string $prompt The shortcode's `prompt`.
 	 * @param string $format The shortcode's `format` ('' is `html`).
-	 * @param string $text   The text, as Lasso cached it.
+	 * @param string $text   The text, as cached.
 	 */
 	public function store( string $prompt, string $format, string $text ): void {
 		if ( '' !== trim( $prompt ) && '' !== wp_strip_all_tags( $text ) ) {

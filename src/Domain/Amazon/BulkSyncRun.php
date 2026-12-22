@@ -10,19 +10,19 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Amazon;
 
 /**
- * One bulk Amazon sync (C1 R43, D12; Lasso_Process_Bulk_Sync_Amazon): the products still to sync, how many there were,
- * the succeeded, skipped and failed counts, the failures (the newest 200, Lasso's MAX_FAILURE_ROWS) with why, and when
+ * One bulk Amazon sync (C1 R43, D12): the products still to sync, how many there were,
+ * the succeeded, skipped and failed counts, the failures (the newest 200) with why, and when
  * it started and finished.
  */
 final class BulkSyncRun {
 
-	/** Lasso's DEFAULT_BATCH_SIZE: at most 500 products a run. */
+	/** At most 500 products a run. */
 	public const LIMIT = 500;
 
-	/** Lasso keeps the newest 200 failures. */
+	/** The newest 200 failures are kept. */
 	public const MAX_FAILURES = 200;
 
-	/** Lasso_Process::AGE_OUT: a run older than six hours no longer counts as running. */
+	/** A run older than six hours no longer counts as running. */
 	public const AGE_OUT_SECONDS = 6 * 3600;
 
 	public const SUCCEEDED = 'succeeded';
@@ -70,7 +70,7 @@ final class BulkSyncRun {
 	}
 
 	/**
-	 * Share synced, 0-100 (Lasso's get_progress_percent).
+	 * Share synced, 0-100.
 	 */
 	public function percent(): int {
 		$done = $this->total - count( $this->pending );

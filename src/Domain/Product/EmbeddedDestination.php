@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * The destination an affiliate link carries inside itself: Lasso_Helper::get_final_url_from_url_param(). Lasso names a
- * link after this destination's site without requesting anything, which is how the site's Impact links become
+ * The destination an affiliate link carries inside itself: the final URL from a URL parameter. A
+ * link is named after this destination's site without requesting anything, which is how the site's Impact links become
  * "Mizunousa".
  */
 final class EmbeddedDestination {
@@ -44,7 +44,7 @@ final class EmbeddedDestination {
 	}
 
 	/**
-	 * Lasso_Helper::validate_url(): starts with "http://" or "https://" and passes PHP's URL filter, with spaces read
+	 * A valid URL starts with "http://" or "https://" and passes PHP's URL filter, with spaces read
 	 * as %20 and characters outside Latin-1 ignored.
 	 *
 	 * @param string $url Candidate.
@@ -57,7 +57,7 @@ final class EmbeddedDestination {
 	}
 
 	/**
-	 * One query argument (Lasso_Helper::get_argument_from_url(), which reads "&amp;" as "&").
+	 * One query argument (which reads "&amp;" as "&").
 	 *
 	 * @param string $link Link.
 	 * @param string $name Argument name.

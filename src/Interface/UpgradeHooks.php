@@ -14,11 +14,12 @@ use Affibloom\Application\Shell\NoticeProvider;
 use Affibloom\Application\Upgrade\Upgrader;
 use Affibloom\Application\Upgrade\UpgradeResult;
 use Affibloom\Domain\Shell\ShellNotice;
+use Affibloom\Interface\Admin\AdminMenu;
 use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Module;
 
 /**
- * Runs the upgrade on admin pages (not AJAX or cron, as Lasso's Update_DB) and watches the plugin version on init.
+ * Runs the upgrade on admin pages (not AJAX or cron) and watches the plugin version on init.
  */
 final class UpgradeHooks implements Module, NoticeProvider {
 
@@ -61,16 +62,20 @@ final class UpgradeHooks implements Module, NoticeProvider {
 	}
 
 	/**
-	 * The failed step and its error, for those who manage the plugin's settings, on WordPress's own pages.
+	 * The failed step and its error, for those who manage the plugin's settings, on WordPress's own pages. Affibloom's
+	 * pages show it in their notice region instead (notices()).
 	 */
 	public function failure_notice(): void {
+		if ( str_starts_with( AdminMenu::requested_page(), AdminMenu::SLUG ) ) {
+			return;
+		}
 		foreach ( $this->notices( '' ) as $notice ) {
 			printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( NoticeText::for( $notice )['text'] ) );
 		}
 	}
 
 	/**
-	 * The same failure in the notice region of Affibloom's pages, which hide every admin_notices notice (Task ON2).
+	 * The same failure in the notice region of Affibloom's pages (Task ON2).
 	 *
 	 * @param string $page The Affibloom admin page slug being shown.
 	 * @return list<ShellNotice>

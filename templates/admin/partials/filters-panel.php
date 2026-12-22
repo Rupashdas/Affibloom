@@ -1,10 +1,10 @@
 <?php
 /**
- * Lasso's Filters button and panel (dashboard.php, lasso-dashboard-filters-panel), with Lasso's fields, options,
+ * The Filters button and panel, with its fields, options,
  * labels and help text: Link type (Task 13E), Group (Task G5), Placements (Task 36D) and Comparison table (F25 R59,
  * Task T16).
  *
- * Lasso opens the panel beside the table; here it is a card under the button, because eight columns in a 1320px
+ * The panel is a card under the button, not beside the table, because eight columns in a 1320px
  * column leave no room for a 280px side panel without squeezing the Link Name.
  *
  * @package Affibloom
@@ -46,7 +46,7 @@ $affibloom_active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 =
 			aria-label="<?php esc_attr_e( 'Active filters', 'affibloom' ); ?>"><?php echo esc_html( (string) $affibloom_active ); ?></span>
 	</button>
 
-	<?php // Lasso's saved-view messages (view-js.php 1383-1476; Task 13J, F19 D14), shown by dashboard.js. ?>
+	<?php // The saved-view messages (Task 13J, F19 D14), shown by dashboard.js. ?>
 	<section id="affibloom-filters-panel" class="affibloom-filters__panel" hidden aria-labelledby="affibloom-filters-title"
 		data-saved-text="<?php esc_attr_e( 'View saved.', 'affibloom' ); ?>"
 		data-deleted-text="<?php esc_attr_e( 'View deleted.', 'affibloom' ); ?>"
@@ -63,7 +63,7 @@ $affibloom_active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 =
 		<div class="affibloom-filters__body">
 			<?php
 			// The working filters are one GET form (Task 13F; F19 D17): with JavaScript they load as you toggle, as
-			// Lasso's do; without it, Apply submits them with the list's other arguments.
+			// this does; without it, Apply submits them with the list's other arguments.
 			?>
 			<form class="affibloom-filters__form" method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>">
 			<?php
@@ -75,7 +75,7 @@ $affibloom_active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 =
 				)
 			);
 			?>
-			<?php // Lasso's Group filter (dashboard.php 158-165, Task G5): all groups, "Not in Groups", then every group. ?>
+			<?php // The Group filter (Task G5): all groups, "Not in Groups", then every group. ?>
 			<div class="affibloom-filters__field">
 				<label class="affibloom-filters__label" for="affibloom-filter-group"><?php esc_html_e( 'Group', 'affibloom' ); ?></label>
 				<select id="affibloom-filter-group" class="affibloom-select" name="group">
@@ -95,7 +95,7 @@ $affibloom_active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 =
 					<?php endforeach; ?>
 				</select>
 			</div>
-			<?php // Lasso's Placements (dashboard.php 174-181; F12 L13, Task 36D): used somewhere by the Locations count's rule, or not. ?>
+			<?php // Placements (F12 L13, Task 36D): used somewhere by the Locations count's rule, or not. ?>
 			<div class="affibloom-filters__field">
 				<label class="affibloom-filters__label" for="affibloom-filter-placements"><?php esc_html_e( 'Placements', 'affibloom' ); ?></label>
 				<select id="affibloom-filter-placements" class="affibloom-select" name="placements">
@@ -104,7 +104,7 @@ $affibloom_active     = ( LinkKind::All === $view['link_kind'] ? 0 : 1 ) + ( 0 =
 					<?php endforeach; ?>
 				</select>
 			</div>
-			<?php // Lasso's Comparison table (dashboard.php 182-189; F25 R59, Task T16): in a table, or in none. ?>
+			<?php // Comparison table (F25 R59, Task T16): in a table, or in none. ?>
 			<div class="affibloom-filters__field">
 				<label class="affibloom-filters__label" for="affibloom-filter-table"><?php esc_html_e( 'Comparison table', 'affibloom' ); ?></label>
 				<select id="affibloom-filter-table" class="affibloom-select" name="comparison_table">

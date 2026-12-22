@@ -1,6 +1,6 @@
 <?php
 /**
- * What the block editor needs for Affibloom's displays: the display modal's styles and markup, and where its script is.
+ * What the block editor needs for Affibloom's displays: the display modal's styles, script and markup.
  *
  * @package Affibloom
  */
@@ -15,15 +15,18 @@ use Affibloom\Interface\Template;
 use Affibloom\Module;
 
 /**
- * The display modal on block-editor screens (F4 D1, Task 23A; Lasso's R57 without its libraries): Meadow's fonts and
- * admin styles plus the modal's own, the modal's markup in the footer, and the address of its script for the block,
- * which loads it on first use (blocks/product-box/modal-loader.js). In the editor's canvas, the box's own styles, so a
+ * The display modal on block-editor screens (F4 D1, Task 23A; R57 without extra libraries): Meadow's fonts and
+ * admin styles plus the modal's own, the modal's markup in the footer, and its script, enqueued in the footer (after
+ * the markup). In the editor's canvas, the box's own styles, so a
  * preview looks as the page will (R34, Task 23C).
  */
 final class EditorAssets implements Module {
 
 	/** The block's editor script, as WordPress names it from block.json (generate_block_asset_handle). */
 	public const BLOCK_SCRIPT = 'affibloom-product-box-editor-script';
+
+	/** The display modal's script. */
+	public const MODAL_SCRIPT = 'affibloom-display-modal';
 
 	/**
 	 * Builds the assets.
@@ -60,7 +63,7 @@ final class EditorAssets implements Module {
 
 	/**
 	 * Rank Math's content analysis reads the blocks' previews (Task ED3, F4 R73-R74): assets/editor/rank-math.js, on
-	 * block-editor screens where Rank Math's analyzer is registered, as Lasso's check.
+	 * block-editor screens where Rank Math's analyzer is registered.
 	 */
 	public function enqueue_rank_math(): void {
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
@@ -80,7 +83,7 @@ final class EditorAssets implements Module {
 	}
 
 	/**
-	 * The modal's styles (the design system's, which its root's `.affibloom-admin` scopes) and its script's address.
+	 * The modal's styles (the design system's, which its root's `.affibloom-admin` scopes) and its script.
 	 */
 	public function enqueue(): void {
 		$this->enqueue_for( self::BLOCK_SCRIPT );
@@ -90,18 +93,19 @@ final class EditorAssets implements Module {
 	}
 
 	/**
-	 * The modal's styles, and `window.affibloomEditor` before a script that opens the modal: the block's, the Classic
+	 * The modal's styles and script, and `window.affibloomEditor` before a script that opens the modal: the block's, the Classic
 	 * editor's button's (Task ED1) or the Elementor widget's (ED2).
 	 *
 	 * @param string $handle The script's handle.
 	 */
 	public function enqueue_for( string $handle ): void {
 		$this->styles();
+		wp_enqueue_script( self::MODAL_SCRIPT, $this->plugin_url . 'assets/editor/display-modal.js', array( 'wp-api-fetch' ), $this->version, true );
 		wp_add_inline_script( $handle, 'window.affibloomEditor = ' . wp_json_encode( $this->config() ) . ';', 'before' );
 	}
 
 	/**
-	 * The Classic editor's screens (Task ED1): while ClassicButton is active, the same styles and the modal's address for
+	 * The Classic editor's screens (Task ED1): while ClassicButton is active, the same styles and the modal's script for
 	 * the TinyMCE button, with WordPress's apiFetch, which the Classic editor does not load itself.
 	 *
 	 * @param string $hook_suffix The admin page, e.g. "post.php".
@@ -125,18 +129,17 @@ final class EditorAssets implements Module {
 	}
 
 	/**
-	 * `window.affibloomEditor`: the modal's address, the sidebar's fields (Task 24A) with the icon library and the icon
+	 * `window.affibloomEditor`: the sidebar's fields (Task 24A) with the icon library and the icon
 	 * picker's words (24G), the Classic button's words (ED1) and the Elementor widget's (ED2).
 	 *
 	 * @return array<string, mixed>
 	 */
 	private function config(): array {
 		$config = array(
-			'modalScript' => add_query_arg( 'ver', $this->version, $this->plugin_url . 'assets/editor/display-modal.js' ),
-			'overrides'   => OverrideTexts::catalog(),
-			'icons'       => $this->icons(),
+			'overrides'  => OverrideTexts::catalog(),
+			'icons'      => $this->icons(),
 			// The table builder's words for its icon picker (table-inspector.php).
-			'iconLabels'  => array(
+			'iconLabels' => array(
 				'dialog' => __( 'Choose an icon', 'affibloom' ),
 				'search' => __( 'Search icons', 'affibloom' ),
 				'none'   => __( 'No icon', 'affibloom' ),
@@ -144,18 +147,16 @@ final class EditorAssets implements Module {
 				/* translators: 1: the field's label, 2: the icon's name, "No icon" or an unknown class. */
 				'button' => __( 'Icon for %1$s: %2$s', 'affibloom' ),
 			),
-			// Lasso's button words (R61-R62), with Affibloom's name in place of Lasso's.
-			'classic'     => array(
-				'add'     => __( 'Add A Display', 'affibloom' ),
-				'loading' => __( 'Loading Display...', 'affibloom' ),
-				'retry'   => __( 'Retry Add A Display', 'affibloom' ),
+			// The button words (R61-R62), with Affibloom's name.
+			'classic'    => array(
+				'add'    => __( 'Add A Display', 'affibloom' ),
+				'failed' => __( 'Reload to add a display', 'affibloom' ),
 			),
 			// The Elementor widget's (ED2): the block's words.
-			'elementor'   => array(
-				'loading' => __( 'Loading…', 'affibloom' ),
-				'retry'   => __( 'Retry Add a Display', 'affibloom' ),
-				'empty'   => __( 'This display has nothing to show: its product is gone or not published.', 'affibloom' ),
-				'failed'  => __( 'The preview could not be loaded.', 'affibloom' ),
+			'elementor'  => array(
+				'unloaded' => __( 'Reload to add a display', 'affibloom' ),
+				'empty'    => __( 'This display has nothing to show: its product is gone or not published.', 'affibloom' ),
+				'failed'   => __( 'The preview could not be loaded.', 'affibloom' ),
 			),
 		);
 

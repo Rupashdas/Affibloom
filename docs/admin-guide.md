@@ -122,7 +122,7 @@ product (Locations shows where).
 - **The box's content:** the image (upload, or **Refresh** for an Amazon product), **Badge Text**, **Price** and **Show Price**,
   **Description**, **Features** and **Show Features**.
 - **Disclosure & link attributes:** the disclosure text and **Show Disclosure**, **Sponsored**, **Detect
-  Opportunities**, **Link Cloaking** and, for Amazon products, **Show Prime Logo**.
+  Opportunities**, **Link Cloaking** and, for Amazon products, **Show Prime Badge**.
 
 **Cloaking and the link prefix.** With Link Cloaking on, the product's links in posts use the site's own address
 (`/<prefix>/<permalink>/`), which redirects readers to the destination. The prefix is set under Settings → General →
@@ -319,7 +319,7 @@ phone (390 px) width. **Reset Settings** returns to the defaults.
 - **Amazon Associates Accounts:** the site's tracking ID, **Allow Multiple Tracking IDs** and the **Tracking ID
   Whitelist** (IDs Affibloom leaves alone in links).
 - **Auto-Monetize Amazon Links** (section 10).
-- **Amazon Preferences:** Show Prime Logo, discount pricing, Update Amazon pricing daily (and only for products used
+- **Amazon Preferences:** Show Prime Badge, discount pricing, Update Amazon pricing daily (and only for products used
   in content), how a link change affects the product, Days before out of stock alerts.
 
 Commission Upgrades, Mobile Deep Linking and Send Readers to Their Local Store are not here: they worked only through
@@ -334,8 +334,9 @@ Logs and DB Status are not in the menu (as in Lasso); open them by their address
 - **Logs** (`wp-admin/admin.php?page=affibloom-logs`): what Affibloom did in the background, by kind (Link Discovery,
   Amazon Processing, Amazon Product API Errors, Link Alerts, Duplicate Slug Changes, SQL Errors, AI Agents), newest file of each.
   **Enable Logs** writes them all; when off, only database errors, table repairs and AI agent calls are written. Logs are kept 14 days.
-- **DB Status** (`…page=affibloom-db-status`): Affibloom's database tables and whether each is current. A table that is
-  missing or out of date is repaired by itself the first time an error names it.
+- **DB Status** (`…page=affibloom-db-status`): **Check and repair tables** creates or updates Affibloom's database
+  tables and lists what happened to each; opening the page changes nothing. A table that is missing or out of date is
+  also repaired by itself the first time an error names it.
 - **Export:** the Dashboard's **Export CSV** downloads the whole library (with no tab chosen) or the current issue
   tab, with Lasso's 24 columns.
 - **Uninstall:** deactivating Affibloom keeps everything. Deleting it keeps everything too, unless Settings → General →
@@ -348,7 +349,7 @@ Logs and DB Status are not in the menu (as in Lasso); open them by their address
 Amazon's product data comes from the **Amazon Creators API**, which needs credentials from your Associates account
 (Settings → Amazon → Product Data API, then **Validate**). Until they are entered and valid, these stay dormant:
 
-- prices, discount pricing and the Prime logo from Amazon;
+- prices, discount pricing and Prime status from Amazon;
 - **Refresh** of a product's image and data, and the hourly **Update Amazon pricing daily** refresh;
 - **bulk Amazon sync** of existing products, and the **Amazon** search tab of Add A New Link;
 - link health for Amazon products (broken and out of stock, section 8);

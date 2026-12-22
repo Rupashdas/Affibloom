@@ -34,28 +34,28 @@ final class Product {
 	 * @param string       $search_key      An Amazon search page's "<host>|<keywords>" (AmazonUrl::search_key()), or ''.
 	 * @param string       $image_url       The product's image, as a URL; '' when it has none. Read by the Dashboard's
 	 *                                      Image column (Task 13C); edited on the product page (Task 14).
-	 * @param string       $button_text     The primary button's text; '' means the Display setting's text (Lasso's
-	 *                                      buy_btn_text, whose placeholder is the site's).
+	 * @param string       $button_text     The primary button's text; '' means the Display setting's text (the
+	 *                                      buy button text, whose placeholder is the site's).
 	 * @param Buttons      $buttons         The buttons added to the default one (whose link is $url), in order, and where
 	 *                                      the default one sits among them (F29, Task 14H).
-	 * @param Theme|null   $theme           The box theme for this product; null means the display type's (Lasso's
-	 *                                      custom_theme, "Default (<type's theme>)").
-	 * @param string       $badge           The badge text; '' for none (Lasso's badge_text).
-	 * @param string       $price           The price as typed, small HTML allowed; '' for none (Lasso's price).
-	 * @param bool|null    $show_price      Show the price in the box; null means the site's Show Price (Lasso's
-	 *                                      show_price: '' falls back to the setting).
-	 * @param string       $description     The description, rich text (Lasso's affiliate_desc).
-	 * @param string       $disclosure      The disclosure; '' means the site's text (Lasso's disclosure_text).
-	 * @param bool         $prime           The Prime logo's opt-out switch (C1G, decision C4): on unless an editor turns it off.
+	 * @param Theme|null   $theme           The box theme for this product; null means the display type's
+	 *                                      (custom theme, "Default (<type's theme>)").
+	 * @param string       $badge           The badge text; '' for none.
+	 * @param string       $price           The price as typed, small HTML allowed; '' for none.
+	 * @param bool|null    $show_price      Show the price in the box; null means the site's Show Price
+	 *                                      ('' falls back to the setting).
+	 * @param string       $description     The description, rich text.
+	 * @param string       $disclosure      The disclosure; '' means the site's text.
+	 * @param bool         $prime           The Prime badge's opt-out switch (C1G, decision C4): on unless an editor turns it off.
 	 * @param int          $image_id        The image's media library item, when it was picked there; 0 otherwise.
 	 * @param list<string> $features        The product's feature bullets, in order (C1Q4: Amazon's on add and Refresh,
 	 *                                      editable; separate from the description; shown in the box under the
 	 *                                      description when $show_features is on).
-	 * @param string       $old_genius_url The last geni.us link given as the Primary URL (Lasso's old_genius_url, C1K).
-	 * @param string       $old_genius_url2 The last geni.us link given to the second button, the first added one (Lasso's
-	 *                                      old_second_btn_genius_url).
-	 * @param bool|null    $show_description Show the description in the box; null when never stored, which Lasso reads
-	 *                                       as on (Lasso's show_description; F5 R22).
+	 * @param string       $old_genius_url The last geni.us link given as the Primary URL (C1K).
+	 * @param string       $old_genius_url2 The last geni.us link given to the second button, the first added one
+	 *                                      (old second-button geni.us URL).
+	 * @param bool|null    $show_description Show the description in the box; null when never stored, which reads
+	 *                                       as on (F5 R22).
 	 * @param string       $slug            The product's slug (its post name); the box's `affibloom-url-<slug>` class.
 	 * @param bool         $cloak           Link Cloaking: its links show the cloaked address (F24 D1; meta `_affibloom_cloak`).
 	 * @param list<string> $old_slugs       Slugs it had before, which keep answering (F24 N1; meta `_affibloom_old_slugs`).
@@ -99,8 +99,8 @@ final class Product {
 	) {}
 
 	/**
-	 * A new, unsaved product with the site's link defaults as they are now. Lasso copies them when it creates a link
-	 * (save_lasso_url reads get_lasso_url( 0 )'s new-record values and writes them as meta), so a later change of a
+	 * A new, unsaved product with the site's link defaults as they are now. They are copied when a link is created
+	 * (the new-record values are written as meta), so a later change of a
 	 * site default does not reach products that already exist. Link Cloaking is copied too, and the slug is the name's
 	 * (F24 R3, R12; Task CL4). Detect Opportunities is copied too (F22 D9; Task O5); Commission Upgrades is left out (deviation 52).
 	 *

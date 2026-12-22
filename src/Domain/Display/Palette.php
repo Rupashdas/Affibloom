@@ -14,14 +14,14 @@ use InvalidArgumentException;
 /**
  * The colours and button labels of one display type.
  *
- * Values are kept as given: Lasso stores CSS keywords as well as hex colours ("black", "white"), and the
+ * Values are kept as given: CSS keywords are stored as well as hex colours ("black", "white"), and the
  * button labels carry the site's icon markup. Cleaning belongs to the application layer, which knows about
  * WordPress; this object only knows the shape.
  */
 final class Palette {
 
 	/**
-	 * The colour keys, in the order Lasso's form shows them.
+	 * The colour keys, in the order the form shows them.
 	 *
 	 * @var list<string>
 	 */
@@ -35,11 +35,11 @@ final class Palette {
 	public const TEXT_KEYS = array( 'primary_button_text', 'secondary_button_text', 'badge_text' );
 
 	/**
-	 * Lasso's defaults for every type (admin/lasso-constant.php 184-224), as hex.
+	 * The defaults for every type, as hex.
 	 *
-	 * Lasso writes the first four as the CSS keywords "black" and "white"; Affibloom stores the same colours as
+	 * The first four are the CSS keywords "black" and "white"; Affibloom stores the same colours as
 	 * hex, so the colour picker and the stored value always agree (the user, 2026-11-13). Keywords are still
-	 * accepted when they are typed or migrated from Lasso, so no existing value is lost.
+	 * accepted when they are typed or migrated, so no existing value is lost.
 	 *
 	 * @var array<string, string>
 	 */
@@ -121,7 +121,7 @@ final class Palette {
 
 	/**
 	 * Whether another palette holds the same colours and labels (F5 R53): colours compared as values (a CSS colour name
-	 * as its hex, three-digit hex in full, case ignored), labels as text — Lasso's normalize_display_color_for_compare.
+	 * as its hex, three-digit hex in full, case ignored), labels as text — normalised for comparison.
 	 *
 	 * @param Palette $other The other palette.
 	 */
@@ -141,7 +141,7 @@ final class Palette {
 	}
 
 	/**
-	 * A colour in the form Lasso compares: the basic CSS names as hex, `#abc` as `#aabbcc`, lower case.
+	 * A colour in the form it is compared: the basic CSS names as hex, `#abc` as `#aabbcc`, lower case.
 	 *
 	 * @param string $colour A stored colour.
 	 */

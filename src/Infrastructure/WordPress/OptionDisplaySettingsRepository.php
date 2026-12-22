@@ -15,8 +15,8 @@ use Affibloom\Domain\Display\DisplaySettingsRepository;
 /**
  * The display configurations in a WordPress option.
  *
- * They are read on every page that shows a box, so the option autoloads. Lasso keeps the same data in five
- * keys of its own settings option; Affibloom keeps it apart from the link defaults because its shape is
+ * They are read on every page that shows a box, so the option autoloads. Affibloom
+ * keeps them apart from the link defaults because their shape is
  * nested, while affibloom_settings is a flat map.
  */
 final class OptionDisplaySettingsRepository implements DisplaySettingsRepository {

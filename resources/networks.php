@@ -1,13 +1,13 @@
 <?php
 /**
- * Lasso's affiliate-network registry, as data (F35 R2-R9, D2; Task C2A): its `files/affiliates.json` (37 entries, in
- * file order), the display name of the 32 networks it detects automatically (`classes/auto-monetize/`, Appendix B)
- * with their extraction rules, and its Impact (805) and Amazon Associates (21) host lists. Lasso's regexes are kept
+ * The affiliate-network registry, as data (F35 R2-R9, D2; Task C2A): 37 network entries (in
+ * file order), the display name of the 32 networks detected automatically (Appendix B)
+ * with their extraction rules, and the Impact (805) and Amazon Associates (21) host lists. The regexes are kept
  * exactly as written (R6). Read by Domain\Monetize\NetworkRegistry.
  *
  * Per entry: slug, name; method ('impact', 'amazon', 'post_affiliate_pro' or '' for the regex); pattern (a PCRE with its
- * delimiters, '' for a method); sub_ids; integration (the name stored for a detected link; '' when Lasso never
- * detects it, R8); affiliate and advertiser (query keys tried in order, '@impact' for Impact's path rule); deep_link
+ * delimiters, '' for a method); sub_ids; integration (the name stored for a detected link; '' when it is never
+ * detected, R8); affiliate and advertiser (query keys tried in order, '@impact' for Impact's path rule); deep_link
  * (a query key, '@destination' for Partnerize's path, '' for none).
  *
  * @package Affibloom

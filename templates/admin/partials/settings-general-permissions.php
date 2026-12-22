@@ -1,7 +1,7 @@
 <?php
 /**
  * Settings → General, Permissions (F37 R31-R35, AC7; F9 R67; Task TL6; decision C3): the lowest role that may use
- * Affibloom, Lasso's select with its five roles; Administrator by default. Only administrators change it: for anyone
+ * Affibloom, a select with five roles; Administrator by default. Only administrators change it: for anyone
  * else the select is disabled, and the server keeps the stored value whatever is sent (SettingsRestController).
  *
  * @package Affibloom

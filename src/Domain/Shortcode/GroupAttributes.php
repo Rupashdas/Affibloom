@@ -17,13 +17,13 @@ namespace Affibloom\Domain\Shortcode;
 final class GroupAttributes {
 
 	/**
-	 * Lasso's count for a `limit` that is 0 or not a number (R6).
+	 * The count for a `limit` that is 0 or not a number (R6).
 	 */
 	public const FALLBACK_LIMIT = 10;
 
 	/**
 	 * The `compact` values that hide the cards' description, fields and disclosure: PHP's boolean filter's true
-	 * values, as Lasso reads it (R13), and `hide`, which its help text names (N1).
+	 * values (R13), and `hide`, which its help text names (N1).
 	 */
 	public const COMPACT = array( '1', 'true', 'yes', 'on', 'hide' );
 
@@ -52,7 +52,7 @@ final class GroupAttributes {
 	) {}
 
 	/**
-	 * The group's slug (F31 A8, D2): `group`, else Lasso's `categories`, which wins over its `category`.
+	 * The group's slug (F31 A8, D2): `group`, else the `categories` alias, which wins over its `category`.
 	 *
 	 * @param array<string, string> $attributes Repaired attributes.
 	 */
@@ -69,7 +69,7 @@ final class GroupAttributes {
 
 	/**
 	 * The attributes of a repaired shortcode. R6: an empty `limit` is no limit; otherwise its whole number, and 0 (or
-	 * anything that is not a number) is 10. `latest` only as `true`, as Lasso compares it.
+	 * anything that is not a number) is 10. `latest` only as `true`.
 	 *
 	 * @param array<string, string> $attributes Repaired attributes.
 	 */

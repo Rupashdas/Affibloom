@@ -1,7 +1,7 @@
 /**
  * The Copy to Clipboard field's button (F5 R36; Task 21C): a click on `.affibloom-copy-clipboard-btn` copies its
- * `data-copy-value` with the Clipboard API, else through a hidden textarea and `execCommand( 'copy' )`, as Lasso's
- * lasso-copy-clipboard.min.js does. No visible confirmation, as in Lasso. Loaded with the box's assets.
+ * `data-copy-value` with the Clipboard API, else through a hidden textarea and `execCommand( 'copy' )`.
+ * No visible confirmation. Loaded with the box's assets.
  */
 ( function () {
 	'use strict';

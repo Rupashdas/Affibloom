@@ -14,14 +14,14 @@ use Affibloom\Domain\Product\ProductRepository;
 
 /**
  * The product a box draws (Phase 3 decisions, "Kept from old Task 18A"; F1 D14, X10, D41, D43). A product retired by a
- * repoint is drawn as the product it points to, as Lasso's front end follows lasso_repointed_to_lasso_id: whatever the
+ * repoint is drawn as the product it points to, following the repoint: whatever the
  * status, up to 50 hops, stopping at a target that no longer exists (a product deleted for good) or that was already
  * seen. The product reached is drawn only when it is published; otherwise the box prints nothing (F5 R1).
  * Shared by the block and Affibloom's shortcode (18S1).
  */
 final class RepointResolver {
 
-	/** Lasso's limit on hops. */
+	/** The limit on hops. */
 	private const MAX_HOPS = 50;
 
 	/**

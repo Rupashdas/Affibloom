@@ -12,22 +12,22 @@ namespace Affibloom\Domain\Fields;
 use Affibloom\Domain\InvalidField;
 
 /**
- * Every custom field: Lasso's nine built-in ones, which live in code with Lasso's IDs, and the ones created here
+ * Every custom field: nine built-in ones, which live in code with fixed IDs, and the ones created here
  * (100 and up). A built-in field's title can be changed (F26 R2, R14); the rename is kept beside the fields created
  * here. Six built-ins (99989-99994) are comparison-table columns: they are listed on the Fields screens but are not
  * offered to a product (F26 D2).
  */
 final class FieldLibrary {
 
-	/** The first ID of a field created here, clear of Lasso's built-in ones. */
+	/** The first ID of a field created here, clear of the built-in ones. */
 	private const FIRST_ID = 100;
 
 	/** The highest ID a field may take. A stored ID above it is not trusted, so a bad value cannot push the counter into a float. */
 	public const MAX_ID = 2147483647;
 
 	/**
-	 * Lasso's built-in fields (`models/class-fields.php` 16-24 and the rows `Fields::create_table` writes): ID, name, kind,
-	 * description, whether tables fill it. Field 1's name is this site's, "Primary Rating" (Lasso 369 says "Our Rating").
+	 * The built-in fields: ID, name, kind,
+	 * description, whether tables fill it. Field 1's name is this site's, "Primary Rating".
 	 */
 	private const BUILT_IN = array(
 		array( 1, 'Primary Rating', FieldType::Rating, 'Editor Rating. Position in display is fixed.', false ),
@@ -42,7 +42,7 @@ final class FieldLibrary {
 	);
 
 	/**
-	 * Whether this is the ID of one of Lasso's nine built-in fields.
+	 * Whether this is the ID of one of the nine built-in fields.
 	 *
 	 * @param int $id The ID.
 	 */
@@ -92,7 +92,7 @@ final class FieldLibrary {
 	}
 
 	/**
-	 * Lasso's nine built-in fields, under their own titles where one was given.
+	 * The nine built-in fields, under their own titles where one was given.
 	 *
 	 * @param array<int, string> $names The titles given to built-in fields, by ID.
 	 * @return list<Field>
@@ -186,7 +186,7 @@ final class FieldLibrary {
 	}
 
 	/**
-	 * Every field, by ID: the nine built-in ones, then the created ones in creation order (Lasso's list has no ORDER
+	 * Every field, by ID: the nine built-in ones, then the created ones in creation order (with no ORDER
 	 * BY, which comes to the same).
 	 *
 	 * @return list<Field>
@@ -210,7 +210,7 @@ final class FieldLibrary {
 	}
 
 	/**
-	 * A library with a new field, and that field (Lasso's "Create Field").
+	 * A library with a new field, and that field ("Create Field").
 	 *
 	 * @param string    $name        1-80 characters, trimmed.
 	 * @param FieldType $type        The kind of value.
@@ -250,7 +250,7 @@ final class FieldLibrary {
 
 	/**
 	 * A library with a built-in field under another title. The title is the one thing a save changes on a built-in field: its
-	 * kind and description are never taken from the request (F26 D4), which fixes Lasso's bug of writing the select's value
+	 * kind and description are never taken from the request (F26 D4), so the select's value is never written
 	 * into the type (R16). The default title is no rename; another ID is ignored.
 	 *
 	 * @param int    $id   The built-in field's ID.
@@ -306,7 +306,7 @@ final class FieldLibrary {
 	}
 
 	/**
-	 * One page of fields whose name holds the words typed, in any case, in that order: Lasso's `field_name LIKE %…%` with
+	 * One page of fields whose name holds the words typed, in any case, in that order: a `field_name LIKE %…%` with
 	 * each space a wildcard (F26 R8, D11), so "pri rat" finds Primary Rating. `%` and `_` are ordinary characters here.
 	 *
 	 * @param string    $search        What was typed; '' for every field.

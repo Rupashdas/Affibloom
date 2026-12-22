@@ -1,6 +1,6 @@
 <?php
 /**
- * The Dashboard tour (F38 R59-R63, D18, AC12; Task ON8): Lasso's steps and words (its name taken out; the Help and Chat
+ * The Dashboard tour (F38 R59-R63, D18, AC12; Task ON8): the steps and words (the Help and Chat
  * steps not built, decisions B2, B10), each pointing at a part of the page; tour.js shows them one at a time and drops
  * any whose part is not on the page. Printed only while the tour is due.
  *

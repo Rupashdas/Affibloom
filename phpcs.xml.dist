@@ -27,7 +27,7 @@
 
 	<!-- Every exception is built before it is thrown, so the sniff that counts @throws tags cannot read the type off
 	     the `throw` and asks for fewer tags than the method really documents. The tags are right; the count is not.
-	     (ExceptionNotEscaped needs no exclusion any more: nothing is passed straight to `throw`.) -->
+	     (ExceptionNotEscaped needs no exclusion any more: what is thrown is built first.) -->
 	<rule ref="Squiz.Commenting.FunctionCommentThrowTag.WrongNumber">
 		<exclude-pattern>src/Application/Products/ProductService.php</exclude-pattern>
 		<exclude-pattern>src/Application/Fields/FieldsService.php</exclude-pattern>

@@ -1,6 +1,6 @@
 <?php
 /**
- * A product's field value as Lasso stores it (F26, Task FL5).
+ * A product's field value as it is stored (F26, Task FL5).
  *
  * @package Affibloom
  */
@@ -12,8 +12,8 @@ namespace Affibloom\Domain\Fields;
 use Affibloom\Domain\InvalidField;
 
 /**
- * A product's field value as Lasso stores it: lasso_save_field_positions trims each line and drops the blank ones
- * (F26 R26, D10), and lasso_field_mapping's value holds 1,000 characters (R5, D9).
+ * A product's field value as it is stored: each line is trimmed and blank ones are dropped
+ * (F26 R26, D10), and the stored value holds 1,000 characters (R5, D9).
  */
 final class FieldValue {
 

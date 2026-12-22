@@ -16,7 +16,7 @@
 .affibloom-toggle-row:has( .affibloom-toggle__input:disabled ) .affibloom-toggle-row__label { color: var(--affibloom-ink-400); cursor: not-allowed; }
 .affibloom-toggle-row:has( .affibloom-toggle__input:disabled ) .affibloom-toggle { opacity: 0.55; }
 
-/* Lasso's orange warning under the Tracking ID. */
+/* The orange warning under the Tracking ID. */
 .affibloom-field__warning {
 	margin: 8px 0 0;
 	padding: 8px 12px;

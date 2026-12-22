@@ -1,6 +1,6 @@
 /* global wp */
 /**
- * Affibloom Dashboard: Lasso's selection (Tasks 13C and 17B), the list without page reloads (Task 13D), the filters
+ * Affibloom Dashboard: selection (Tasks 13C and 17B), the list without page reloads (Task 13D), the filters
  * panel with saved views (Task 13E), the row's quick edit (Tasks 16A-16C), and the selection's Delete (Task 17B).
  *
  * The server renders every piece of markup (the list, the saved-view bar) with the same partials the page printed,
@@ -17,7 +17,7 @@
 	}
 
 	/* ---------------------------------------------------------------------------------------------------------
-	 * Selection, as Lasso's (view-js.php, dashboard_selected_ids; Tasks 13C and 17B, F1 D36): a row's box, the page's
+	 * Selection (Tasks 13C and 17B, F1 D36): a row's box, the page's
 	 * box, and the bar that appears with the first tick ("1 link selected", "N links selected"). The selection is the
 	 * page's: Select All ticks the page's rows, and every list load keeps only the IDs it draws, so Delete never reaches
 	 * a product the editor cannot see. Every listener is on the list region, since the rows are replaced.
@@ -31,7 +31,7 @@
 		return Object.keys( selected );
 	}
 
-	/** The page's boxes; a disabled one (a product in use, Task 36) cannot be ticked, as Lasso's. */
+	/** The page's boxes; a disabled one (a product in use, Task 36) cannot be ticked. */
 	function rowBoxes() {
 		return Array.prototype.slice.call( region.querySelectorAll( 'tbody .affibloom-check' ) );
 	}
@@ -95,7 +95,7 @@
 		sync();
 	}
 
-	/** After a list load: only the rows drawn stay selected (Lasso filters dashboard_selected_ids the same way). */
+	/** After a list load: only the rows drawn stay selected. */
 	function keepDrawn() {
 		var drawn = {};
 		rowBoxes().forEach( function ( box ) {
@@ -137,7 +137,7 @@
 	sync();
 
 	/* ---------------------------------------------------------------------------------------------------------
-	 * The list without page reloads (Task 13D), as Lasso's is an AJAX view.
+	 * The list without page reloads (Task 13D).
 	 * ------------------------------------------------------------------------------------------------------- */
 
 	var search = document.getElementById( 'affibloom-search' );
@@ -158,7 +158,7 @@
 		placements: params.get( 'placements' ) || '',
 		// The Comparison table filter (F25 Task T16): '', in_table or not_in_table.
 		comparison_table: params.get( 'comparison_table' ) || '',
-		// Lasso's ?post_id= (Task 13F; F19 D24): one product, kept by every list change until Reset or a pill.
+		// ?post_id= (Task 13F; F19 D24): one product, kept by every list change until Reset or a pill.
 		post_id: parseInt( params.get( 'post_id' ), 10 ) || 0,
 		paged: parseInt( params.get( 'paged' ), 10 ) || 1,
 		// The header sort (Task 13K; F19 D8: orderby=alert|locations|clicks&order=asc|desc) and the alert tab (31B: filter=).
@@ -222,7 +222,7 @@
 
 	/**
 	 * The library's size in the Products tile and the search placeholder, from the list answer (Task 13I; F19 D18):
-	 * Lasso rewrites its counts after every load, so a delete, a revive or a quick edit shows at once. Not announced:
+	 * The counts are rewritten after every load, so a delete, a revive or a quick edit shows at once. Not announced:
 	 * the status line says the range only.
 	 *
 	 * @param {number} library Published products.
@@ -282,7 +282,7 @@
 	}
 
 	// A tab lists only its products from page 1, oldest issue first (Opportunities: most opportunities first, F22 R51); the
-	// tab on screen clicked again lists them all (Lasso's view-js.php 1185-1262). A real link, so a modified click still
+	// tab on screen clicked again lists them all. A real link, so a modified click still
 	// opens it elsewhere.
 	var alertTiles = document.querySelector( '[data-alert-tiles]' );
 	if ( alertTiles ) {
@@ -300,7 +300,7 @@
 		} );
 	}
 
-	/** Marks the pill whose list is on screen, as Lasso marks the active view; "All links" when none is. */
+	/** Marks the pill whose list is on screen; "All links" when none is. */
 	function markActivePill() {
 		var pills = Array.prototype.slice.call( document.querySelectorAll( '[data-views] .affibloom-pill' ) );
 		var match = null;
@@ -432,7 +432,7 @@
 		} );
 	}
 
-	// Search on Enter, as Lasso's box does; the page goes back to 1.
+	// Search on Enter; the page goes back to 1.
 	if ( search && search.form ) {
 		search.form.addEventListener( 'submit', function ( event ) {
 			event.preventDefault();
@@ -444,7 +444,7 @@
 
 	// Page links. A Ctrl-, Cmd- or Shift-click still opens a new tab or window, as any link does.
 	// Export CSV on the broken and out-of-stock tabs (Task 31D; F11 R28, D18): the list as it stands, downloaded as
-	// the server names it; "Exported N links." on success, the server's message (or Lasso's) on failure.
+	// the server names it; "Exported N links." on success, the server's message (or a fallback) on failure.
 	region.addEventListener( 'click', function ( event ) {
 		var button = event.target.closest( '[data-export-csv]' );
 		if ( ! button || button.disabled ) {
@@ -494,7 +494,7 @@
 		}, link, true );
 	} );
 
-	// The page size: a new size starts again at page 1, as Lasso's does.
+	// The page size: a new size starts again at page 1.
 	region.addEventListener( 'change', function ( event ) {
 		var size = event.target;
 		if ( 'affibloom-per-page' === size.id ) {
@@ -535,15 +535,15 @@
 	} );
 
 	/* ---------------------------------------------------------------------------------------------------------
-	 * The filters panel and saved views (Task 13E), as Lasso's. "Filters apply as you toggle": changing one loads
+	 * The filters panel and saved views (Task 13E). "Filters apply as you toggle": changing one loads
 	 * the list at once.
 	 * ------------------------------------------------------------------------------------------------------- */
 
 	var toggle = document.querySelector( '.affibloom-filters__toggle' );
 	var panel = document.getElementById( 'affibloom-filters-panel' );
 
-	// Whether the panel was left open (Task 13J; F19 R17, D16), as Lasso's lasso_dashboard_filters_panel_open. Lasso
-	// writes it from the Filters button and × only, so a panel closed with Escape or an outside click came back on
+	// Whether the panel was left open is remembered (Task 13J; F19 R17, D16). It is
+	// written from the Filters button and × only, so a panel closed with Escape or an outside click came back on
 	// every load; here every way of closing it writes it (deviation, see progress.md). Storage that throws (a private
 	// window) is ignored, and the panel then opens closed.
 	var PANEL_KEY = 'affibloom_filters_open';
@@ -653,14 +653,14 @@
 			} );
 		}
 
-		// Lasso's "Reset filters": search, filters and page size back to the defaults.
+		// "Reset filters": search, filters and page size back to the defaults.
 		panel.querySelector( '.affibloom-filters__reset' ).addEventListener( 'click', function ( event ) {
 			guarded( reset, event.currentTarget, true );
 		} );
 	}
 
 	/**
-	 * Lasso's Reset filters (view-js.php 1252-1299): All links, an empty search, all types and groups, 10 a page, page 1.
+	 * Reset filters: All links, an empty search, all types and groups, 10 a page, page 1.
 	 * Also what the active pill clicked again, and deleting the active view, do (Task 13J; F19 R13, R15). Callers go
 	 * through guarded(), so a quick edit with changes asks first.
 	 */
@@ -690,7 +690,7 @@
 			var pill = event.target.closest( '.affibloom-pill' );
 			if ( pill && 0 === event.button && ! event.ctrlKey && ! event.metaKey && ! event.shiftKey && ! event.altKey ) {
 				event.preventDefault();
-				// "All links", or the marked pill clicked again, is Lasso's Reset filters (R13).
+				// "All links", or the marked pill clicked again, resets the filters (R13).
 				if ( pill === document.querySelector( '[data-views] .affibloom-pill' ) || 'true' === pill.getAttribute( 'aria-current' ) ) {
 					guarded( reset, pill, true );
 					return;
@@ -729,7 +729,7 @@
 			if ( ! id ) {
 				return;
 			}
-			// Whether the view being deleted is the one on screen: then All links comes back, as Lasso's does (R15).
+			// Whether the view being deleted is the one on screen: then All links comes back (R15).
 			var remove = document.querySelector( '.affibloom-pill__remove[data-view-id="' + CSS.escape( id ) + '"]' );
 			var pill = remove ? remove.parentNode.querySelector( '.affibloom-pill' ) : null;
 			var wasActive = !! pill && 'true' === pill.getAttribute( 'aria-current' );
@@ -775,7 +775,7 @@
 			nameField.classList.remove( 'is-invalid' );
 			nameField.removeAttribute( 'aria-invalid' );
 
-			// Lasso checks the name before it asks the server (R14): an empty one sends nothing.
+			// The name is checked before the server is asked (R14): an empty one sends nothing.
 			var name = nameField.value.trim();
 			if ( '' === name ) {
 				refuse( panel.dataset.nameFirstText );
@@ -800,7 +800,7 @@
 	}
 
 	/* ---------------------------------------------------------------------------------------------------------
-	 * Quick edit (Task 16A; F1 requirements 10), as Lasso's (view-js.php 735-863): Edit turns the row into a form
+	 * Quick edit (Task 16A; F1 requirements 10): Edit turns the row into a form
 	 * with the name, the link and the image; Save Changes stores those three through the product page's route, so
 	 * every other field stays as stored (Q6, D28), and loads the list again (Q7); Cancel brings the row back without
 	 * asking. One row at a time (Q4). The form is the row's template, printed by the server with the stored values
@@ -886,7 +886,7 @@
 	}
 
 	/**
-	 * Lasso's media frame for the image (Q5): the picture shows in the frame; its link and media item are sent.
+	 * The media frame for the image (Q5): the picture shows in the frame; its link and media item are sent.
 	 *
 	 * @param {HTMLButtonElement} frame The image frame.
 	 */
@@ -903,7 +903,7 @@
 
 	/**
 	 * Saves the open row (Q6-Q8): "Updating Your Site" with the product page's line (D22), then "Product saved." and
-	 * the list loaded again, the saved row's Edit focused when it is on the page (D27); a refused field gets Lasso's
+	 * the list loaded again, the saved row's Edit focused when it is on the page (D27); a refused field gets a
 	 * sentence under it and the failure toast, and the row stays open with its edits.
 	 *
 	 * @param {HTMLFormElement} form The row's form.
@@ -912,7 +912,7 @@
 	 */
 	function saveQuick( form, then ) {
 		if ( quick.saving ) {
-			return; // Lasso ignores a second click while saving.
+			return; // A second click while saving is ignored.
 		}
 		var id = quick.id;
 		var submit = form.querySelector( '[type="submit"]' );
@@ -951,9 +951,9 @@
 				} );
 			} );
 		} ).catch( function ( error ) {
-			// Another product has the new link (Task 16C; Q10, D21): nothing was saved, and the dialog turns into Lasso's
+			// Another product has the new link (Task 16C; Q10, D21): nothing was saved, and the dialog turns into
 			// "This Product Already Exists". Cancel keeps the row open with the typed link; Confirm opens the kept
-			// product. Lasso's own Dashboard drops this offer and says "saved".
+			// product.
 			if ( error && 'affibloom_duplicate' === error.code && error.data && error.data.to ) {
 				quick.saving = false;
 				quick.held = null;
@@ -1000,7 +1000,7 @@
 
 	/**
 	 * The row's Shortcode button (F31 R30, Task 18S10): copies `[affibloom id]` and its label reads "Copied" for 1.6 s; a
-	 * row in quick edit ignores it, as Lasso's does; a refused copy says so.
+	 * row in quick edit ignores it; a refused copy says so.
 	 *
 	 * @param {HTMLButtonElement} button The button.
 	 */
@@ -1037,8 +1037,8 @@
 	} );
 
 	/* ---------------------------------------------------------------------------------------------------------
-	 * Unsaved changes (Task 16B; F1 requirements 10 Q9, D29), as Lasso's run_page_action and its link and
-	 * beforeunload guards (view-js.php 163-165, 692-733, 927-934, 999-1021). With a row open and its name, link or
+	 * Unsaved changes (Task 16B; F1 requirements 10 Q9, D29): the link and
+	 * beforeunload guards. With a row open and its name, link or
 	 * image changed, anything that would redraw the list or leave the page asks "Unsaved Changes" first: Leave
 	 * Without Saving drops the edits and goes on; Save Changes saves and goes on only after a good save; × (or
 	 * Escape) stays. Closing or reloading the tab gets the browser's own question.
@@ -1055,7 +1055,7 @@
 	}
 
 	/**
-	 * Runs an action that would lose an open row's edits, or asks first (Lasso's run_page_action).
+	 * Runs an action that would lose an open row's edits, or asks first.
 	 *
 	 * @param {Function}         action  What the editor asked for.
 	 * @param {HTMLElement|null} opener  Where the focus returns when the dialog closes.
@@ -1116,7 +1116,7 @@
 	}
 
 	// A link that leaves the page: not "#…", "javascript:", a new tab, a modified or middle click, a link inside a
-	// dialog or inside the open row (Lasso's exceptions), and not one a list control has already taken.
+	// dialog or inside the open row (the exceptions), and not one a list control has already taken.
 	document.addEventListener( 'click', function ( event ) {
 		var link = event.target.closest( 'a[href]' );
 		if ( ! link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey ) {
@@ -1142,7 +1142,7 @@
 	} );
 
 	/* ---------------------------------------------------------------------------------------------------------
-	 * Delete on the selection bar (Task 17B; F1 requirements 11, X7, D36-D40), as Lasso's dashboard_process_delete_links:
+	 * Delete on the selection bar (Task 17B; F1 requirements 11, X7, D36-D40):
 	 * "Delete the selected links?", then DELETE /affibloom/v1/products?ids[]=… moves the ticked rows to the trash; the
 	 * selection is cleared, the dialog closes and the same list is loaded again (the server shows the last page when
 	 * this one is now past it), with "N products deleted.". The button goes through the quick edit's guard (D38): the
@@ -1195,7 +1195,7 @@
 	}
 
 	/* ---------------------------------------------------------------------------------------------------------
-	 * Add to Group on the selection bar (Task G5; F23 R23), as Lasso's (view-js.php 456-575): the button turns into the
+	 * Add to Group on the selection bar (Task G5; F23 R23): the button turns into the
 	 * group picker and Save Changes. The products join the chosen groups (new names become groups) and keep the ones
 	 * they have; with none chosen, "Select at least one group."; then the list is drawn again. The button goes through
 	 * the quick edit's guard, as Delete does, because the reload would wipe an open row's edits.

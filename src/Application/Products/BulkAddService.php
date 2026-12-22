@@ -18,11 +18,11 @@ use Throwable;
 
 /**
  * Bulk add (F18 section 8): up to ten links, each added as a single link would be, in the background so the editor
- * can leave the page. Invalid lines and duplicates are skipped silently, as in Lasso.
+ * can leave the page. Invalid lines and duplicates are skipped silently.
  */
 final class BulkAddService {
 
-	/** Seconds one background pass may run; WP Background Processing's limit, which Lasso's queue uses. */
+	/** Seconds one background pass may run; WP Background Processing's limit. */
 	private const BUDGET_SECONDS = 20.0;
 
 	/**
@@ -76,7 +76,7 @@ final class BulkAddService {
 
 	/**
 	 * What starting a run with these lines would do, read only: nothing is stored, started or asked of Amazon. A line that
-	 * is not a link still counts in the total (the run skips it later, as Lasso does). An Amazon link, a bare ASIN and a link the
+	 * is not a link still counts in the total (the run skips it later). An Amazon link, a bare ASIN and a link the
 	 * add flow follows (a geni.us link while "Keep geni.us formatting" is off, an Amazon short link) count as ones that may
 	 * spend a request, though one the site already has would not. Another short link that redirects to Amazon is not seen
 	 * without a request, so it is not counted.
@@ -161,7 +161,7 @@ final class BulkAddService {
 			$failed = null;
 			try {
 				$this->products->create_from_url( $link );
-			} catch ( InvalidField | RuntimeException $skipped ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Lasso skips a link it cannot add, silently.
+			} catch ( InvalidField | RuntimeException $skipped ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- A link that cannot be added is skipped silently.
 				unset( $skipped );
 			} catch ( Throwable $unexpected ) {
 				// Anything else must not stall the run: the link is recorded in the run and the others go on.

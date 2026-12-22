@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Application\Box;
 
 /**
- * One button in a box (F5 R37): its class, its link attributes in Lasso's order, and its text, which may hold the
+ * One button in a box (F5 R37): its class, its link attributes in order, and its text, which may hold the
  * site's icon span (the template prints it through the icon allowlist).
  */
 final class BoxButton {

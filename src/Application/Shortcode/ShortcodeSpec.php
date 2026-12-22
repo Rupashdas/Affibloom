@@ -79,7 +79,7 @@ final class ShortcodeSpec {
 	);
 
 	/**
-	 * The attributes that name no override and no target, by the kinds that read them (Lasso's table, runtime audit 4.1).
+	 * The attributes that name no override and no target, by the kinds that read them (the reference table, runtime audit 4.1).
 	 * Each is `array( kinds, type, values )`.
 	 */
 	private const OTHER = array(
@@ -121,7 +121,7 @@ final class ShortcodeSpec {
 	private static ?array $all = null;
 
 	/**
-	 * Every attribute, in the order the reference lists them: the target, the overrides in Lasso's order, then the rest.
+	 * Every attribute, in the order the reference lists them: the target, the overrides in a fixed order, then the rest.
 	 *
 	 * @return list<array{name: string, kinds: list<string>, type: string, values: list<string>, block: bool, block_kinds: list<string>, target: bool, alias_of: string}>
 	 */

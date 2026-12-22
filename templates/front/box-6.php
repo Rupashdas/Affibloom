@@ -1,6 +1,6 @@
 <?php
 /**
- * The 6-box layout (Cactus, Money; F5 R7): Lasso's layout-6-box.php under Affibloom's names (ADR-6). Box 1 holds the
+ * The 6-box layout (Cactus, Money; F5 R7; ADR-6). Box 1 holds the
  * title, price and description; box 2 the image; box 3 the first button; box 4 the others (printed empty without
  * one); box 5 the disclosure, only when it shows; box 6 the date.
  *

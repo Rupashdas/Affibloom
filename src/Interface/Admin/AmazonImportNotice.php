@@ -14,7 +14,7 @@ use Affibloom\Application\Shell\NoticeProvider;
 use Affibloom\Domain\Shell\ShellNotice;
 
 /**
- * Lasso's Amazon import banner (F35 R30, R31, D19; Task AM4; `#lasso-amazon-auto-monetize-banner`) on every Affibloom
+ * The Amazon import banner (F35 R30, R31, D19; Task AM4) on every Affibloom
  * page, in the notice region (Task ON2's NoticeBoard): while Auto-Monetization is on and the import has work, unless
  * this person dismissed these counts. partials/amazon-import-notice.php draws it; amazon-import-status.js keeps it
  * current.
@@ -40,7 +40,7 @@ final class AmazonImportNotice implements NoticeProvider {
 		if ( ! current_user_can( Capabilities::PRODUCTS ) ) {
 			return array();
 		}
-		// The banner on every Affibloom page, as Lasso's is_lasso_page(); on the Dashboard, once the import is idle, the
+		// The banner on every Affibloom page; on the Dashboard, once the import is idle, the
 		// first day's explanation instead (R32; Task AM5), which stays until it is dismissed.
 		$status  = $this->status->notice( get_current_user_id() );
 		$context = 0;

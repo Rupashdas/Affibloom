@@ -13,7 +13,7 @@ use Affibloom\Domain\Table\TableLocations;
 
 /**
  * F21's index as the tables' Locations (F25 R11, R40, D13; Tasks T1, T10): the rows whose display is `table:<id>`, in
- * posts that still exist, whatever their status (Lasso counts drafts too); the count, and the posts a page at a time.
+ * posts that still exist, whatever their status (drafts count too); the count, and the posts a page at a time.
  */
 final class IndexTableLocations implements TableLocations {
 

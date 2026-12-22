@@ -13,11 +13,11 @@ use Affibloom\Domain\Amazon\AmazonProduct;
 use Affibloom\Domain\Amazon\AmazonProductRepository;
 
 /**
- * Amazon's data per ASIN and store in `{prefix}affibloom_amazon_products` (C1 D5): Lasso's lasso_amazon_products
- * columns and key (ASIN + country), without rating and reviews (never written, R26), `is_manual` becoming `source`.
- * Text columns hold Lasso's sizes or more: the name 2,000 characters, links and the image as text. The column names
- * are Affibloom's (asin, name, price, image for amazon_id, default_product_name, latest_price, default_image); Task 26
- * maps Lasso's. No index on last_updated until the refresh job (C1E) reads by it.
+ * Amazon's data per ASIN and store in `{prefix}affibloom_amazon_products` (C1 D5): the key is ASIN + country,
+ * without rating and reviews (never written, R26), with a `source` column for where a row came from.
+ * The text columns are wide: the name 2,000 characters, links and the image as text. The column names
+ * are asin, name, price and image; Task 26
+ * maps an imported table onto them. No index on last_updated until the refresh job (C1E) reads by it.
  */
 final class TableAmazonProductRepository implements AmazonProductRepository {
 
@@ -90,20 +90,22 @@ PRIMARY KEY  (asin,country)";
 		}
 		global $wpdb;
 
-		$values = array( $wpdb->prefix . self::TABLE );
-		foreach ( $wanted as $key => $pair ) {
-			array_push( $values, $pair[0], $pair[1] );
+		foreach ( array_keys( $wanted ) as $key ) {
 			self::$read[ $key ] = null;
 		}
-		// The key is (asin, country), so the list is a row-value one: `IN ((%s, %s), (%s, %s), ...)`. WPCS models only a
-		// flat `IN (%s, %s)` -- analyse_implode() demands the filled value be exactly '%s' -- so it cannot count this one.
-		// A flat list would have to be CONCAT(asin, country), which the (asin, country) index could not serve.
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; the list holds only placeholders, one pair per key.
+		$asins     = array_values( array_unique( array_column( $wanted, 0 ) ) );
+		$countries = array_values( array_unique( array_column( $wanted, 1 ) ) );
+		// Two flat lists, each served by the (asin, country) index. They also match a wanted ASIN in another wanted
+		// store; such a row is a stored row like any other, so it is kept too.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table; the lists hold only placeholders.
 		$rows = $wpdb->get_results(
-			$wpdb->prepare( 'SELECT * FROM %i WHERE (asin, country) IN (' . implode( ', ', array_fill( 0, count( $wanted ), '(%s, %s)' ) ) . ')', $values ),
+			$wpdb->prepare(
+				'SELECT * FROM %i WHERE asin IN (' . implode( ',', array_fill( 0, count( $asins ), '%s' ) ) . ') AND country IN (' . implode( ',', array_fill( 0, count( $countries ), '%s' ) ) . ')',
+				array_merge( array( $wpdb->prefix . self::TABLE ), $asins, $countries )
+			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		foreach ( (array) $rows as $row ) {
 			self::$read[ $row['asin'] . '|' . $row['country'] ] = self::product( $row );
 		}

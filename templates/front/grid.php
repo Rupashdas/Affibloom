@@ -1,6 +1,6 @@
 <?php
 /**
- * A group shown as a grid (F30 R16; Lasso's grid.php under Affibloom's names): the wrapper; customised settings put
+ * A group shown as a grid (F30 R16): the wrapper; customised settings put
  * every card in one row (only when there are cards), classic ones in rows of N (`affibloom-grid-<N>`); then the grid's
  * disclosure (R17), which shows for an empty group too.
  *

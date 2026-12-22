@@ -42,7 +42,6 @@ final class ProductsExportController implements Module {
 	 */
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'routes' ) );
-		add_filter( 'rest_pre_serve_request', array( CsvResponse::class, 'serve' ), 10, 4 );
 	}
 
 	/**

@@ -16,8 +16,8 @@ use Affibloom\Interface\PublicLinks;
 use Affibloom\Module;
 
 /**
- * The classic "Insert/edit link" search lists products with their public link (F24 R28, D18; Task CL9), as Lasso's
- * `wp_link_query` filter does (class-post-type.php 29-45). WordPress labels each result by the public post types, so
+ * The classic "Insert/edit link" search lists products with their public link (F24 R28, D18; Task CL9), through the
+ * `wp_link_query` filter. WordPress labels each result by the public post types, so
  * the products are not added to its query (a private type would raise warnings there); they follow the posts on the
  * first page of a search, found as the Dashboard's search finds them, for someone who may edit posts.
  */

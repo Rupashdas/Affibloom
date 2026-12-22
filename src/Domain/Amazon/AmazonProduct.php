@@ -10,10 +10,10 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Amazon;
 
 /**
- * Amazon's data for one ASIN on one store (C1 D5; Lasso's lasso_amazon_products row, R26): what products with that ASIN
- * read their Amazon name, image, price and stock from. Every lookup and write carries the country (D5 fixes Lasso's
+ * Amazon's data for one ASIN on one store (C1 D5; one cached row, R26): what products with that ASIN
+ * read their Amazon name, image, price and stock from. Every lookup and write carries the country (D5 avoids an
  * ASIN-only update, R29). `source` says where it came from: "creators" (the Creators API) or "imported" (copied in by
- * a migration, such as the separate Lasso migrator's, deviation 146).
+ * a migration, such as a separate migrator's, deviation 146).
  */
 final class AmazonProduct {
 
@@ -24,7 +24,7 @@ final class AmazonProduct {
 	 * @param string       $country         The store's country code.
 	 * @param string       $name            Amazon's title.
 	 * @param string       $price           The display price, or ''.
-	 * @param string       $currency        The price's ISO currency, Lasso's default "USD".
+	 * @param string       $currency        The price's ISO currency, default "USD".
 	 * @param string       $base_url        The product's page on the store, without a tag.
 	 * @param string       $monetized_url   The link a product stores for it (the tag rule applied).
 	 * @param string       $image           The image link (never downloaded, R30).
@@ -35,8 +35,8 @@ final class AmazonProduct {
 	 * @param list<string> $features        The feature lines.
 	 * @param string       $source          "creators" or "imported".
 	 * @param string       $last_updated    When it was fetched, "Y-m-d H:i:s" in UTC.
-	 * @param bool         $is_prime        Lasso's Prime flag, history only: no fetch writes it (R14), Task 26 copies it, and
-	 *                                      a newer row keeps the older one's (over()). The box's Prime logo follows the ASIN
+	 * @param bool         $is_prime        The Prime flag, history only: no fetch writes it (R14), Task 26 copies it, and
+	 *                                      a newer row keeps the older one's (over()). The box's Prime badge follows the ASIN
 	 *                                      (R46), not this.
 	 * @param float|null   $price_amount    The price as a number, or null (C1Q3: the discount rule compares numbers).
 	 * @param float|null   $basis_amount    The list or was price as a number, or null.
@@ -77,7 +77,7 @@ final class AmazonProduct {
 			$asin->value,
 			$country,
 			$item->title,
-			// Lasso stores a price of "0" as none (R27).
+			// A price of "0" is stored as none (R27).
 			'0' === $item->price ? '' : $item->price,
 			'' === $item->currency ? 'USD' : $item->currency,
 			'https://' . Marketplace::host( $country ) . '/dp/' . $asin->value,
@@ -98,7 +98,7 @@ final class AmazonProduct {
 	}
 
 	/**
-	 * Whether Lasso would store it (update_amazon_product_in_db, R27): an ASIN, a title, and an image that is a web link
+	 * Whether it can be stored (R27): an ASIN, a title, and an image that is a web link
 	 * or a data: image. A product shows only an https one (is_image_link()).
 	 */
 	public function complete(): bool {
@@ -106,8 +106,8 @@ final class AmazonProduct {
 	}
 
 	/**
-	 * This row stored over an older one for the same ASIN and store: Lasso keeps the old price and image when the new
-	 * ones are empty, and replaces the rest (R27); the price's number goes with it (C1Q3). The Prime flag is the older
+	 * This row stored over an older one for the same ASIN and store: the old price and image are kept when the new
+	 * ones are empty, and the rest is replaced (R27); the price's number goes with it (C1Q3). The Prime flag is the older
 	 * row's, since no fetch knows it (R14).
 	 *
 	 * @param AmazonProduct|null $older What was stored, if anything.
@@ -140,7 +140,7 @@ final class AmazonProduct {
 	}
 
 	/**
-	 * The same row for a product stored with another link (Lasso re-stores a reused row with the new link, R32).
+	 * The same row for a product stored with another link (a reused row is re-stored with the new link, R32).
 	 *
 	 * @param string $monetized_url The link the new product stores.
 	 */

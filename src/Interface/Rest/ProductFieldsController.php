@@ -22,7 +22,7 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * REST routes for a product's custom fields. Each change is stored as it is made, as Lasso's page does (B6, D3):
+ * REST routes for a product's custom fields. Each change is stored as it is made (B6, D3):
  * adding and removing answer with the rows drawn again; saving the order, values and toggles answers with the IDs only,
  * so the rows (and the focus in them) stay as they are.
  */
@@ -114,7 +114,7 @@ final class ProductFieldsController implements Module {
 	}
 
 	/**
-	 * POST /products/{id}/fields: adds a field (Lasso's lasso_add_field_to_page).
+	 * POST /products/{id}/fields: adds a field.
 	 *
 	 * @param WP_REST_Request $request Request with "id" and "field".
 	 * @phpstan-param WP_REST_Request<array{id: int, field: int}> $request
@@ -128,7 +128,7 @@ final class ProductFieldsController implements Module {
 	}
 
 	/**
-	 * PUT /products/{id}/fields: the order, values and toggles (Lasso's lasso_save_field_positions). A value is cleaned
+	 * PUT /products/{id}/fields: the order, values and toggles. A value is cleaned
 	 * as its kind needs: several lines for long text and lists, one line otherwise; then each line is trimmed and blank
 	 * lines go (F26 D10). A value over 1,000 characters refuses the save with 422, the words under its row
 	 * ("rows.<field>", D9).
@@ -152,7 +152,7 @@ final class ProductFieldsController implements Module {
 	}
 
 	/**
-	 * DELETE /products/{id}/fields/{field}: removes a field (Lasso's lasso_remove_field_from_page).
+	 * DELETE /products/{id}/fields/{field}: removes a field.
 	 *
 	 * @param WP_REST_Request $request Request with "id" and "field".
 	 * @phpstan-param WP_REST_Request<array{id: int, field: string}> $request

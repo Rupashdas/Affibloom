@@ -14,14 +14,14 @@ use InvalidArgumentException;
 /**
  * How one display type arranges a box.
  *
- * Lasso's rules, kept exactly (Helper::get_display_layout_defaults, normalize_display_layout_bucket,
- * canonicalize_display_layout, coerce_display_layout_image_position, get_display_layout_mobile_base,
- * normalize_display_layout_mobile_overrides, get_display_layout_mobile_for_type):
+ * Layout rules (defaults, normalising a bucket,
+ * canonical layout, image position, the mobile base,
+ * mobile overrides and the mobile layout per type):
  * - image position belongs to the orientation: left/right side by side, top/bottom stacked;
  * - a grid card is always stacked, and grid has no phone orientation;
  * - phones start from desktop with the buttons centred, and the editor's phone overrides on top;
  * - an image-position override is kept in the vocabulary of the phone orientation.
- * One deliberate tightening: every desktop key is validated, where Lasso's server checks only three of them.
+ * One deliberate tightening: every desktop key is validated, not only three of them.
  */
 final class Layout {
 
@@ -48,7 +48,7 @@ final class Layout {
 	public const PHONE_KEYS = array( 'orientation', 'imagePosition', 'align', 'buttonAlign', 'ctaWidth', 'imageFit' );
 
 	/**
-	 * Lasso's defaults for single and list.
+	 * The defaults for single and list.
 	 *
 	 * @var array<string, string>
 	 */
@@ -63,7 +63,7 @@ final class Layout {
 	);
 
 	/**
-	 * Lasso's differences for grid.
+	 * The differences for grid.
 	 *
 	 * @var array<string, string>
 	 */
@@ -87,7 +87,7 @@ final class Layout {
 	) {}
 
 	/**
-	 * Lasso's default layout for a display type.
+	 * The default layout for a display type.
 	 *
 	 * @param DisplayType $type The display type.
 	 */
@@ -223,7 +223,7 @@ final class Layout {
 	}
 
 	/**
-	 * The layout, for storage, in Lasso's shape: the desktop keys, and `mobile` only when it holds overrides.
+	 * The layout, for storage, in its stored shape: the desktop keys, and `mobile` only when it holds overrides.
 	 *
 	 * @return array<string, string|array<string, string>>
 	 */
@@ -252,7 +252,7 @@ final class Layout {
 	}
 
 	/**
-	 * Lasso's defaults for single and list, or for grid.
+	 * The defaults for single and list, or for grid.
 	 *
 	 * @param bool $grid Whether these are the grid's defaults.
 	 * @return array<string, string>

@@ -1,6 +1,6 @@
 <?php
 /**
- * An Amazon price written as Lasso writes it.
+ * An Amazon price written in its display form.
  *
  * @package Affibloom
  */
@@ -10,14 +10,14 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Amazon;
 
 /**
- * Lasso's price formatting (C1 R50; Lasso_Amazon_Api::build_price_with_currency_iso, Helper::get_currency_symbol_from_iso_code):
+ * Price formatting (C1 R50):
  * the currency's symbol, SEK as `1 234,50 kr`, the comma-decimal currencies as `1.234,50 €`, every other one as
- * `$1,234.50` (₹ in front). Prices are numbers here (the stored `price_amount`), so Lasso's text parsing is not needed.
+ * `$1,234.50` (₹ in front). Prices are numbers here (the stored `price_amount`), so no text parsing is needed.
  */
 final class PriceFormat {
 
 	/**
-	 * Lasso's symbols by ISO code; any other code is `$`.
+	 * The symbols by ISO code; any other code is `$`.
 	 *
 	 * @var array<string, string>
 	 */
@@ -48,7 +48,7 @@ final class PriceFormat {
 	private const COMMA_DECIMALS = array( '€', 'R$', 'TL', 'zł' );
 
 	/**
-	 * The price as Lasso prints it.
+	 * The price as it is printed.
 	 *
 	 * @param float  $amount   The price.
 	 * @param string $currency Its ISO code.
@@ -75,7 +75,7 @@ final class PriceFormat {
 	}
 
 	/**
-	 * Whether the symbol is written after an amount with comma decimals (Lasso's regex `[€]|R\$|TL|kr|zł`).
+	 * Whether the symbol is written after an amount with comma decimals (the regex `[€]|R\$|TL|kr|zł`).
 	 *
 	 * @param string $symbol A symbol from symbol().
 	 */

@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\LinkHealth;
 
 /**
- * Lasso's 41 issue codes (F11 R2: lasso_url_issue_definitions) with their labels and Affibloom's own one-line
- * descriptions (D3: Lasso's texts are Mozilla's and shown nowhere). A domain map, not a table.
+ * The 41 issue codes (F11 R2) with their labels and Affibloom's own one-line
+ * descriptions (D3: the Mozilla texts are shown nowhere). A domain map, not a table.
  */
 final class IssueDefinitions {
 

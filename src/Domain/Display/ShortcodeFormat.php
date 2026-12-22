@@ -13,7 +13,7 @@ use Affibloom\Domain\Shortcode\DisplayKind;
 
 /**
  * The block's shortcode box (F4 R7, R41, R49; D4; Task 24C): a display written as the shortcode that draws the same,
- * in Lasso's order (the target first: `id`, `type`, `group`; then the overrides in the catalogue's order), and a typed
+ * in a fixed order (the target first: `id`, `type`, `group`; then the overrides in the catalogue's order), and a typed
  * shortcode's attributes read back as a display. What the shortcode feature reads, this writes (F31).
  */
 final class ShortcodeFormat {
@@ -41,7 +41,7 @@ final class ShortcodeFormat {
 	 * @param string               $type       The block's type ('' or `single` the single box).
 	 * @param int                  $product    Its product's ID, for the product types.
 	 * @param string               $group_slug Its group's slug, for the group types.
-	 * @param array<string, mixed> $overrides  Its overrides, under Lasso's names.
+	 * @param array<string, mixed> $overrides  Its overrides, under the shortcode's names.
 	 * @param int                  $table      Its table's ID, for the table type (F25, Task 23F).
 	 */
 	public static function format( string $type, int $product, string $group_slug, array $overrides, int $table = 0 ): string {

@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Settings;
 
 /**
- * The site's Additional CSS (Appearance → Customize) through Lasso's own allowlist (Helper::format_css), for the admin
+ * The site's Additional CSS (Appearance → Customize) through an allowlist, for the admin
  * preview frames, which print it as the site's pages do: it goes inside a style element, so `<` is removed and
  * `</style>` can never be written; the characters CSS needs stay. Affibloom keeps no CSS of its own (since 1.1.1).
  */

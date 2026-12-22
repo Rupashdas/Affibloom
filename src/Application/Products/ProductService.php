@@ -67,21 +67,21 @@ final class ProductService {
 		private ?ProductLinkChecks $link_checks = null,
 	) {}
 
-	/** Products per Dashboard page on a fresh install: Lasso's default (Lasso_Helper::get_dashboard_page_size_options). */
+	/** Products per Dashboard page on a fresh install: the default of the page size options. */
 	public const PER_PAGE_DEFAULT = 10;
 
-	/** The page sizes an editor may choose, as Lasso offers them. */
+	/** The page sizes an editor may choose. */
 	public const PER_PAGE_OPTIONS = array( 10, 25, 50 );
 
 	/**
 	 * One page of the Dashboard list, most recently changed first.
 	 *
 	 * @param SearchTerm        $term      What to look for; an empty term lists everything.
-	 * @param LinkKind          $link_kind Lasso's "Link type" filter.
+	 * @param LinkKind          $link_kind The "Link type" filter.
 	 * @param int               $page      Page number, from 1.
 	 * @param int               $per_page  Products per page.
 	 * @param int               $group     The Group filter: 0 for all, -1 for products in no group, else a group's ID.
-	 * @param int               $post_id   One product only (Lasso's `?post_id=`, Task 13F): 0 for all.
+	 * @param int               $post_id   One product only (the `?post_id=` filter, Task 13F): 0 for all.
 	 * @param AlertListing|null $alerts The Alert sort and the alert tab (F11, Tasks 31A, 31B); null for neither.
 	 * @param Placement         $placement The Placements filter (F12 L13, Task 36D).
 	 * @param ListOrder         $order     The header sort (F19 R1-R6, D8, D9; Task 13K).
@@ -112,7 +112,7 @@ final class ProductService {
 
 	/**
 	 * The published product with this ID, or null (the product page, Task 14A). A product named exactly "Amazon" takes
-	 * the name stored for its ASIN and store, and keeps it (Lasso renames it while reading it, R34; C1C).
+	 * the name stored for its ASIN and store, and keeps it (renamed while being read, R34; C1C).
 	 *
 	 * @param int $id Post ID.
 	 * @throws RuntimeException When the new name cannot be stored.
@@ -183,8 +183,8 @@ final class ProductService {
 	}
 
 	/**
-	 * Delete This Link on the product page (Task 17A; F1 requirements 11, X3, D33): the product is deleted for good, as
-	 * Lasso's lasso_delete_post( id, true ). Only a published product can be deleted, and only while no post uses it
+	 * Delete This Link on the product page (Task 17A; F1 requirements 11, X3, D33): the product is deleted for good,
+	 * with no trash step. Only a published product can be deleted, and only while no post uses it
 	 * (F12 L14-L16, D26; F1 D34: block only; Task 36E): ProductInUse otherwise.
 	 *
 	 * @param int $id Product ID.
@@ -204,9 +204,9 @@ final class ProductService {
 
 	/**
 	 * Delete on the Dashboard's selection bar (Task 17B; F1 requirements 11, X7, D33, D39): each published product among
-	 * the IDs goes to the trash, once; an ID that is not one (gone, already trashed, another post type) is skipped, as
-	 * Lasso skips records it cannot edit, and so is one the storage refuses. When any is in use, nothing is trashed
-	 * (Lasso's all-or-nothing, D35; F12 L14; Task 36E): ProductInUse.
+	 * the IDs goes to the trash, once; an ID that is not one (gone, already trashed, another post type) is skipped, as is
+	 * a record that cannot be edited and one the storage refuses. When any is in use, nothing is trashed
+	 * (all or nothing, D35; F12 L14; Task 36E): ProductInUse.
 	 *
 	 * @param list<int> $ids The ticked products' IDs.
 	 * @return list<int> The IDs trashed, in the order given.
@@ -237,9 +237,9 @@ final class ProductService {
 
 	// phpcs:disable Squiz.Commenting.FunctionCommentThrowTag.WrongNumber -- ValidationFailed and DuplicateLink come from validated() and with_link(); the sniff counts only this method's own throws.
 	/**
-	 * Save Changes on the product page: the fields sent are cleaned by Lasso's rules (Task 15A) and a Primary URL by
+	 * Save Changes on the product page: the fields sent are cleaned by the product rules (Task 15A) and a Primary URL by
 	 * the add flow's (Task 15B), then stored on the same product, all or nothing; a field not sent keeps its stored
-	 * value. Every refusal is reported together: an empty name, an empty Primary URL (Lasso's one sentence for both),
+	 * value. Every refusal is reported together: an empty name, an empty Primary URL (one sentence for both),
 	 * and a Primary URL that is not a link, as adding refuses it. The repository throws a RuntimeException when
 	 * WordPress refuses the post, and with_link() a DuplicateLink when the new Primary URL belongs to another product
 	 * (Task 15C): nothing is saved.
@@ -339,8 +339,8 @@ final class ProductService {
 	}
 
 	/**
-	 * The fields cleaned by Lasso's rules (Task 15A) and the Primary URL by the add flow's (Task 15B), with every
-	 * refusal reported together: an empty name, an empty Primary URL (Lasso's one sentence for both), and a Primary URL
+	 * The fields cleaned by the product rules (Task 15A) and the Primary URL by the add flow's (Task 15B), with every
+	 * refusal reported together: an empty name, an empty Primary URL (one sentence for both), and a Primary URL
 	 * that is not a link.
 	 *
 	 * @param array<string, mixed> $input Field => value, as sent.
@@ -373,7 +373,7 @@ final class ProductService {
 	}
 
 	/**
-	 * Whether Save Changes checks the product's link (F11 R15, D12; Task 30B): Lasso checks it unless it was saved
+	 * Whether Save Changes checks the product's link (F11 R15, D12; Task 30B): it is checked unless it was saved
 	 * within the hour with the same destination. Asked before the save, while the last save's time is still stored.
 	 *
 	 * @param Product $before The stored product.
@@ -416,7 +416,7 @@ final class ProductService {
 	}
 
 	/**
-	 * The product with its Primary URL as Lasso's save stores it (F1 requirements 9, S7, S8, D12, D17):
+	 * The product with its Primary URL as a save stores it (F1 requirements 9, S7, S8, D12, D17):
 	 * - the same link as stored: not followed again; an Amazon link gets the site's tag rule again (D12);
 	 * - the same Amazon product (ASIN and store): updated in place, a typed Amazon short link kept as typed, the name,
 	 *   the image and the ASIN untouched;
@@ -424,9 +424,9 @@ final class ProductService {
 	 *   (decision 11), or Amazon's title when its data can be had (C1O), when "Keep title when URL replaced" is off or the
 	 *   name is a placeholder; the image becomes the new product's Amazon image, or none without Amazon data, unless a
 	 *   media library image is set (S6);
-	 * - another shop's link: the Amazon keys go, as Lasso deletes amazon_product_id; name and image stay;
+	 * - another shop's link: the Amazon keys go, as the Amazon product ID is deleted; name and image stay;
 	 * - a link another published product has, by the add flow's rules (Tasks 11B, 12B, 12C): DuplicateLink, and the
-	 *   page offers Lasso's repoint (Task 15C). The same ASIN on the same store is this product, never a duplicate;
+	 *   page offers a repoint (Task 15C). The same ASIN on the same store is this product, never a duplicate;
 	 * - a link a trashed or retired product has (Task 17D, S11): that product is published again and the save refused.
 	 *
 	 * @param Product      $changed The product with the form's other changes.
@@ -437,8 +437,8 @@ final class ProductService {
 	 */
 	private function with_link( Product $changed, Product $stored, AffiliateUrl $typed ): Product {
 		$settings = $this->settings->get();
-		// An unchanged geni.us link is still followed while "Keep geni.us formatting" is off: Lasso's save removes the
-		// cloaking every time, which is how its clean-up job works (R62, R63; C1P).
+		// An unchanged geni.us link is still followed while "Keep geni.us formatting" is off: a save removes the
+		// cloaking every time, which is how the clean-up job works (R62, R63; C1P).
 		if ( $typed->key() === $stored->url->key() && ! ( $typed->is_geni_us() && $this->rules->follows( $typed, $settings ) ) ) {
 			$amazon = AmazonUrl::from( $stored->url );
 			return null === $amazon ? $changed : $changed->with( array( 'url' => $this->rules->tagged( $amazon, $settings ) ) );
@@ -452,7 +452,7 @@ final class ProductService {
 				$failure = new DuplicateLink( $other );
 				throw $failure;
 			}
-			// A deleted product with the link (Task 17D; S11, D42): Lasso publishes it again and refuses the save.
+			// A deleted product with the link (Task 17D; S11, D42): it is published again and refuses the save.
 			if ( null === $other && null !== $this->revived( array( $link->typed, $link->destination, $link->stored ), $amazon ) ) {
 				throw new ValidationFailed( array( 'url' => 'already_exists' ) );
 			}
@@ -499,8 +499,8 @@ final class ProductService {
 	}
 
 	/**
-	 * Whether a link leads to this very Amazon product: the same ASIN on the same store (Lasso's shares_same_amazon_asin,
-	 * which updates in place, F1 requirements 9 S8).
+	 * Whether a link leads to this very Amazon product: the same ASIN on the same store (so it
+	 * is updated in place, F1 requirements 9 S8).
 	 *
 	 * @param Product        $product The product as stored.
 	 * @param AmazonUrl|null $amazon  The Amazon link the new Primary URL leads to.
@@ -514,8 +514,8 @@ final class ProductService {
 	}
 
 	/**
-	 * The published product a link already belongs to, by the add flow's rules in its order (Lasso's
-	 * is_lasso_url_exist): the link as typed, where it leads, then an Amazon link's ASIN and store, search keywords or
+	 * The published product a link already belongs to, by the add flow's rules in its order
+	 * (the link as typed, where it leads, then an Amazon link's ASIN and store, search keywords or
 	 * tagged link (existing_amazon()).
 	 *
 	 * @param NormalizedLink $link The link.
@@ -534,7 +534,7 @@ final class ProductService {
 
 	/**
 	 * A trashed or retired product with one of these links, published again (Task 17D; F1 requirements 11, X9, D42), or
-	 * null when there is none. Lasso's lookup matches records of any status; Affibloom asks for deleted ones only after
+	 * null when there is none. Records of any status can match; Affibloom asks for deleted ones only after
 	 * the published lookups found nothing, so a published product with the link always wins.
 	 *
 	 * @param list<AffiliateUrl> $urls   The link as typed, where it leads, as it would be stored.
@@ -555,8 +555,8 @@ final class ProductService {
 	}
 
 	/**
-	 * "This Product Already Exists" → Confirm (Lasso's lasso_confirm_repoint_merge, F1 requirements 9 S10, D14): this
-	 * product is retired in favour of the one that has the link. Lasso's checks first, in its order: two different
+	 * "This Product Already Exists" → Confirm (F1 requirements 9 S10, D14): this
+	 * product is retired in favour of the one that has the link. The checks first, in order: two different
 	 * products, this one still in the library, the other one too, and the link still that product's.
 	 *
 	 * @param int    $from This product.
@@ -596,23 +596,23 @@ final class ProductService {
 	}
 
 	/**
-	 * "Add A New Link" with one link (Lasso_Affiliate_Link::lasso_add_a_new_link):
-	 * - a published product with the same link is returned instead of a new one (is_lasso_url_exist with
-	 *   check_duplicate_link on, its default and the live value), before any request is made;
-	 * - otherwise the link is resolved and the product named as Lasso names it (Task 11D);
+	 * "Add A New Link" with one link:
+	 * - a published product with the same link is returned instead of a new one (the duplicate check
+	 *   on, its default), before any request is made;
+	 * - otherwise the link is resolved and the product named (Task 11D);
 	 * - an Amazon short link, and a geni.us link with keep_genius_formatting off, is stored as its destination, which
-	 *   is then checked for a duplicate too (Task 12D; Lasso: $url = $get_final_url);
-	 * - an Amazon store link is then looked for in Lasso's order (Tasks 12B, 12C) and, when new, stored as Lasso
-	 *   stores it (Tasks 12A, 12C);
-	 * - a product that is found keeps its name, except for Lasso's "Sorry!" re-title (Task 12C);
+	 *   is then checked for a duplicate too (Task 12D);
+	 * - an Amazon store link is then looked for in a fixed order (Tasks 12B, 12C) and, when new, stored in
+	 *   its own form (Tasks 12A, 12C);
+	 * - a product that is found keeps its name, except for the "Sorry!" re-title (Task 12C);
 	 * - a bare ASIN is first made the default store's product link (Task 12E);
 	 * - a new Amazon product starts with a name from its link (decision 11, Task 12E);
 	 * - a new product takes the site's link defaults as they are now (Task 11E);
 	 * - but when no published product has the link and a trashed or retired one does, that one is published again
-	 *   and answered as new (Task 17D; Lasso republishes the match and opens it without its "already exists" warning).
+	 *   and answered as new (Task 17D; opened without an "already exists" warning).
 	 *
-	 * A detected affiliate link (F35 R14, D5; Task C2C) asks for Link Cloaking off whatever the site default, as Lasso's
-	 * `lasso_add_a_new_link( url, { link_cloaking: '0' } )`; a product found is left as it is.
+	 * A detected affiliate link (F35 R14, D5; Task C2C) asks for Link Cloaking off whatever the site default, as
+	 * an add with link cloaking off would; a product found is left as it is.
 	 *
 	 * @param string $input        What was pasted.
 	 * @param bool   $cloaking_off A new product is made with Link Cloaking off.
@@ -644,7 +644,7 @@ final class ProductService {
 			}
 		}
 
-		// "Allow duplicate destinations" off (Task 9C; Lasso's check_duplicate_link): two links that end at the same page,
+		// "Allow duplicate destinations" off (Task 9C; the duplicate check): two links that end at the same page,
 		// whatever their query strings, are one product.
 		if ( ! $settings->bool( 'allow_duplicates' ) ) {
 			$existing = $this->same_destination( array( $resolved->url, $url->value(), $typed->value() ) );
@@ -666,7 +666,7 @@ final class ProductService {
 				return new AddedLink( $revived, false );
 			}
 			$saved = $this->products->save( self::with_genius( Product::draft( $resolved->title, $url, $settings ), $typed ) );
-			// Lasso's base_domain is where the link ends (save_lasso_url: get_base_domain( $get_final_url )), so a link kept
+			// The base domain is where the link ends, so a link kept
 			// as a redirect is matched to the links of its destination's site in Link Opportunities (F22 D5).
 			if ( $resolved->url !== $url->value() && '' !== BaseDomain::of_product( $resolved->url ) ) {
 				$this->products->set_domain( (int) $saved->id, BaseDomain::of_product( $resolved->url ) );
@@ -685,8 +685,8 @@ final class ProductService {
 	}
 
 	/**
-	 * A product given a geni.us link, with that link kept as its old one (Lasso's old_genius_url, R62, C1K): Lasso records
-	 * it whenever a geni.us link is added or saved as the Primary URL, whether it is stored as typed or as where it leads.
+	 * A product given a geni.us link, with that link kept as its old one (the old geni.us URL, R62, C1K): it is recorded
+	 * whenever a geni.us link is added or saved as the Primary URL, whether it is stored as typed or as where it leads.
 	 *
 	 * @param Product      $product The product to store.
 	 * @param AffiliateUrl $typed   The Primary URL as given.
@@ -697,7 +697,7 @@ final class ProductService {
 
 	/**
 	 * The published product that already ends at the same page as one of these links, ignoring query strings (F9 R36),
-	 * trying the final link first, as Lasso does.
+	 * trying the final link first.
 	 *
 	 * @param list<string> $links The final link, the stored link and the typed link.
 	 */
@@ -719,7 +719,7 @@ final class ProductService {
 
 	/**
 	 * A redirect link that is kept as pasted (geni.us with "Keep geni.us formatting" on) and ends at Amazon: an Amazon
-	 * product, as Lasso types it from the final URL (save_lasso_url: product_type_col from is_amazon_url( $get_final_url )),
+	 * product, typed from the final URL,
 	 * with the ASIN and store of where it ends. The stored link is the one pasted. Null when it ends elsewhere.
 	 *
 	 * @param AffiliateUrl $url      The link as pasted.
@@ -748,7 +748,7 @@ final class ProductService {
 
 	/**
 	 * The published product an Amazon link already is, after the stored-link lookup found nothing
-	 * (get_lasso_post_id_by_url, then is_lasso_url_exist; F2 requirements 7):
+	 * (F2 requirements 7):
 	 * - a link with an ASIN: the Amazon product with that ASIN on that store;
 	 * - a search page: the product whose search has the same keywords on the same store;
 	 * - any page without an ASIN: the product stored with the link as it would be stored now (the tag rule applied).
@@ -770,13 +770,13 @@ final class ProductService {
 	}
 
 	/**
-	 * A product the link already is. Lasso re-saves it every time (wp_update_post with its title and the publish
-	 * status, after is_lasso_url_exist), which makes it the most recently changed: it moves to the top of the
-	 * Dashboard, the only sign an Amazon re-add gives, since Lasso then reloads the Dashboard with no message.
+	 * A product the link already is. It is re-saved every time (wp_update_post with its title and the publish
+	 * status), which makes it the most recently changed: it moves to the top of the
+	 * Dashboard, the only sign an Amazon re-add gives, since the Dashboard then reloads with no message.
 	 *
-	 * Lasso also renames a match its cloud had named after an Amazon error page ("Sorry!…", "…went wrong!") to
-	 * get_search_page_title() of the new link. Lasso's operator precedence also renames a non-Amazon match whose name
-	 * holds " wrong!"; here the rule needs an Amazon link, as Lasso's own comment says.
+	 * A match named after an Amazon error page ("Sorry!…", "…went wrong!") is also renamed to
+	 * the search page title of the new link. The rule could also rename a non-Amazon match whose name
+	 * holds " wrong!"; here it needs an Amazon link.
 	 *
 	 * @param Product      $existing The product found.
 	 * @param AffiliateUrl $url      The link that found it.
@@ -793,7 +793,7 @@ final class ProductService {
 	}
 
 	/**
-	 * A new Amazon product (save_lasso_url()'s Amazon fields): named from its link, typed Amazon; with an ASIN, the
+	 * A new Amazon product (the Amazon fields): named from its link, typed Amazon; with an ASIN, the
 	 * ASIN and its store, and Amazon's name and image when they can be had; a search page, its search key.
 	 *
 	 * @param AmazonUrl    $amazon   Its link, as an Amazon link.

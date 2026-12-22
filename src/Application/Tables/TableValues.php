@@ -15,9 +15,9 @@ use Affibloom\Domain\Table\StartingLayout;
 use Closure;
 
 /**
- * Lasso's `link_field_group_detail` (F25 R22; Task T4; class-table-mapping.php 294-340): the product's own value of the
+ * The cell value of a field (F25 R22; Task T4): the product's own value of the
  * field when it has one; else Description, Product name, Product Image and Price from the product, the two buttons as
- * Lasso's `{"button_text", "url"}` JSON; else empty. The values are copies: later product edits do not reach them.
+ * `{"button_text", "url"}` JSON; else empty. The values are copies: later product edits do not reach them.
  * The Primary Button keeps the product's own text ('' draws the site's default text) and its public link.
  */
 final class TableValues {
@@ -58,7 +58,7 @@ final class TableValues {
 	}
 
 	/**
-	 * A button cell's value, as Lasso stores it (also a table's 'Edit "<button>"', Task T8).
+	 * A button cell's value, as it is stored (also a table's 'Edit "<button>"', Task T8).
 	 *
 	 * @param string $text The button's text.
 	 * @param string $url  Its address.

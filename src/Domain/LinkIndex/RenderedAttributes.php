@@ -10,13 +10,13 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\LinkIndex;
 
 /**
- * What Lasso's scan stored in a post (F21 R38, R39), printed at render time instead (D13, D14): nothing is written.
+ * Scan attributes for a post (F21 R38, R39), printed at render time instead (D13, D14): nothing is written.
  *
  * - A link the index ties to a product takes the product's public link (R40), except an Amazon sponsored URL and the
  *   public link with a query string of its own (pass-through); `target="_blank"` or none (New Window); `rel` replaced
  *   by nofollow (NoFollow), sponsored (Sponsored) and noopener (New Window); and Affibloom's click attributes,
  *   `data-affibloom-id` and `data-affibloom-location` (deviation 146).
- * - Any other link: a `_blank` one gets noopener and loses noreferrer; a lone `1` is dropped from `rel` (Lasso's
+ * - Any other link: a `_blank` one gets noopener and loses noreferrer; a lone `1` is dropped from `rel` (a
  *   leftover); an empty `rel` goes.
  *
  * The answer maps each attribute to its new value, null removing it; attributes not named stay as they are.

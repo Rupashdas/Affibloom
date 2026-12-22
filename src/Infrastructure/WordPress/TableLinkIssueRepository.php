@@ -17,7 +17,7 @@ use DateTimeZone;
 use RuntimeException;
 
 /**
- * `{prefix}affibloom_link_issues` (F11 D1; analysis, "Data"): Lasso's lasso_url_issues in Affibloom's names, one row
+ * `{prefix}affibloom_link_issues` (F11 D1; analysis, "Data"): link problems, one row
  * per product, without is_ignored and total_404_request (D3), with D4's failure columns. Times are UTC. The products
  * the check covers are read from wp_posts and the product meta: published Affibloom products that are not Amazon
  * products (type `amazon`, or a destination on one of Amazon's hosts, so no Amazon URL is ever requested, AC2); while
@@ -103,7 +103,7 @@ KEY last_checked_at (last_checked_at)";
 			return array();
 		}
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one screen.
-		$found = $wpdb->get_col( $wpdb->prepare( 'SELECT ID FROM %i WHERE ID IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') AND post_date_gmt > %s', $wpdb->posts, ...array_merge( $ids, array( self::time( $after ) ) ) ) );
+		$found = $wpdb->get_col( $wpdb->prepare( 'SELECT ID FROM %i WHERE ID IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ') AND post_date_gmt > %s', array_merge( array( $wpdb->posts ), $ids, array( self::time( $after ) ) ) ) );
 
 		return self::ids( $found );
 	}
@@ -143,7 +143,7 @@ KEY last_checked_at (last_checked_at)";
 	}
 
 	/**
-	 * Every covered product, in Lasso's order (R6).
+	 * Every covered product, in the check's order (R6).
 	 *
 	 * @param bool $locations_only Only products used in content.
 	 * @param bool $amazon         Amazon products with an ASIN too.

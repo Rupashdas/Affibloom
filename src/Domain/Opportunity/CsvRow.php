@@ -12,13 +12,13 @@ namespace Affibloom\Domain\Opportunity;
 use Affibloom\Domain\Export\SpreadsheetCell;
 
 /**
- * One unmonetized anchor in Lasso's Content Opportunities CSV (F22 R60, R61, D19; Task O9): Lasso's 18 headers, unchanged,
- * so spreadsheets made from Lasso's export keep working; text normalised as Lasso's (tags stripped, entities decoded,
+ * One unmonetized anchor in the Content Opportunities CSV (F22 R60, R61, D19; Task O9): 18 headers, unchanged,
+ * so spreadsheets made from an earlier export keep working; text normalised (tags stripped, entities decoded,
  * spaces collapsed); every cell guarded against formulas.
  */
 final class CsvRow {
 
-	/** Lasso's header row (`get_headers()`), in order. */
+	/** The header row, in order. */
 	public const HEADERS = array(
 		'post_title',
 		'post_url',
@@ -71,7 +71,7 @@ final class CsvRow {
 	}
 
 	/**
-	 * Lasso's `normalize_anchor_text()`: HTML entities decoded, tags (and script or style bodies) stripped, runs of
+	 * Anchor text: HTML entities decoded, tags (and script or style bodies) stripped, runs of
 	 * white space made one space, trimmed.
 	 *
 	 * @param string $html The text, HTML allowed.

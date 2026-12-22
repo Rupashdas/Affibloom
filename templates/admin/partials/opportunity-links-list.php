@@ -1,7 +1,7 @@
 <?php
 /**
  * Link Opportunities' list region (F22 R4, R7, R10, R14; Task O1): "N Found", the table (URL, Content, Suggestion,
- * Type, Monetize) with Lasso's tooltips, ten rows a page and the pager; or "No opportunities found.". URL, Content and
+ * Type, Monetize) with their tooltips, ten rows a page and the pager; or "No opportunities found.". URL, Content and
  * Suggestion sort, ascending first (R7). GET /opportunities/links renders this same partial (D3).
  *
  * @package Affibloom

@@ -1,16 +1,16 @@
 <?php
 /**
- * One Dashboard row, in Lasso's order (admin/views/rows/url-row.php): select, Image, Link Name, Groups, Alert,
- * Locations, Clicks, Actions. Lasso keeps the select box under the image; here it has its own cell, which gives
+ * One Dashboard row, in this order: select, Image, Link Name, Groups, Alert,
+ * Locations, Clicks, Actions. The select box has its own cell, not under the image, which gives
  * it a target of its own and a label.
  *
  * The Alert cell is link health's (alert-cell.php, Task 31A). Locations is the product's count in the link index, a link to
- * its Locations tab, or Lasso's clock while the first full index has not finished (F12 L1-L3, D20, D21; Task 36A).
+ * its Locations tab, or a clock while the first full index has not finished (F12 L1-L3, D20, D21; Task 36A).
  * Clicks is the product's clicks in the last 30 days, in bold (F12 R10, D8; Task 34A); its header sorts from 13K. Shortcode copies `[affibloom id]` (F31 R30, Task 18S10). The name and the image open the product page
- * (Task 14A), as Lasso's do; the link under the name opens the public link (F24 R14; Task CL7): the cloaked address
+ * (Task 14A); the link under the name opens the public link (F24 R14; Task CL7): the cloaked address
  * of a cloaked product, else the destination.
  *
- * Edit opens Lasso's quick edit (url-row.php 12-67; F1 requirements 10, Task 16A): the row itself becomes a form with
+ * Edit opens the quick edit (F1 requirements 10, Task 16A): the row itself becomes a form with
  * Name, Primary Destination URL, Groups, the link and the Image frame. The form is printed here, in a template after
  * the row, with the values as stored (Q3, D26), so dashboard.js builds no markup; it puts the template's row in place
  * of this one and back.
@@ -32,7 +32,7 @@ $affibloom_public_link  = $view['link'] ?? $affibloom_product->url->value();
 ?>
 <tr data-product-id="<?php echo esc_attr( (string) $affibloom_product->id ); ?>">
 	<td class="affibloom-col-select">
-		<?php // Lasso's url-row.php 74-87 (F12 L14; Task 36E): a product in use cannot be ticked, so it cannot be deleted. ?>
+		<?php // F12 L14 (Task 36E): a product in use cannot be ticked, so it cannot be deleted. ?>
 		<input type="checkbox" class="affibloom-check" value="<?php echo esc_attr( (string) $affibloom_product->id ); ?>"
 			aria-label="<?php echo esc_attr( $affibloom_select_label ); ?>"
 			<?php if ( ( $view['locations'] ?? 0 ) > 0 ) : ?>
@@ -56,7 +56,7 @@ $affibloom_public_link  = $view['link'] ?? $affibloom_product->url->value();
 		<a class="affibloom-row__url" href="<?php echo esc_url( $affibloom_public_link ); ?>" target="_blank"
 			rel="noopener noreferrer" title="<?php echo esc_attr( $affibloom_public_link ); ?>"><?php echo esc_html( $affibloom_public_link ); ?></a>
 	</td>
-	<?php // The product's group names, comma-separated, the whole list as the cell's title (Lasso's view-js.php 365-366; F23 R16). ?>
+	<?php // The product's group names, comma-separated, the whole list as the cell's title (F23 R16). ?>
 	<?php $affibloom_group_names = implode( ', ', array_map( static fn( $group ): string => wp_specialchars_decode( $group->name, ENT_QUOTES ), $view['groups'] ) ); ?>
 	<td class="affibloom-col-groups" data-groups title="<?php echo esc_attr( $affibloom_group_names ); ?>">
 		<?php if ( array() === $view['groups'] ) : ?>
@@ -113,8 +113,8 @@ $affibloom_public_link  = $view['link'] ?? $affibloom_product->url->value();
 </tr>
 <?php
 /*
- * Lasso's editing mode of this row (url-row.php 12-67, lasso-dashboard.css 1846-2000; Q2), in Affibloom's look: a card
- * in a tinted band across the eight columns; the fields in the wider column (Lasso's 8 of 12) and the image panel
+ * The editing mode of this row (Q2), in Affibloom's look: a card
+ * in a tinted band across the eight columns; the fields in the wider column (8 of 12) and the image panel
  * beside them (4 of 12), its frame as tall as the fields; Save Changes and Cancel in the card's footer, right.
  */
 /* translators: %s: product name. */
@@ -136,7 +136,7 @@ $affibloom_quick_label = sprintf( __( 'Quick Edit: %s', 'affibloom' ), $affibloo
 							<input type="url" inputmode="url" spellcheck="false" class="affibloom-input" id="<?php echo esc_attr( $affibloom_quick_id ); ?>-url" name="url"
 								value="<?php echo esc_attr( $affibloom_product->url->value() ); ?>" placeholder="https://www.example.com/affiliate-id">
 						</div>
-						<?php // Lasso's Groups select (several, new names added), as the group picker (Task G5; F23 R21). ?>
+						<?php // The Groups select (several, new names added), as the group picker (Task G5; F23 R21). ?>
 						<div class="affibloom-field">
 							<label class="affibloom-label affibloom-quick__label" for="<?php echo esc_attr( $affibloom_quick_id ); ?>-groups"><?php esc_html_e( 'Groups', 'affibloom' ); ?></label>
 							<?php
@@ -165,7 +165,7 @@ $affibloom_quick_label = sprintf( __( 'Quick Edit: %s', 'affibloom' ), $affibloo
 
 					<div class="affibloom-quick__image">
 						<span class="affibloom-label affibloom-quick__label" id="<?php echo esc_attr( $affibloom_quick_id ); ?>-image"><?php esc_html_e( 'Image', 'affibloom' ); ?></span>
-						<?php // The frame opens the media library (Q5); "Update Image" covers it on hover and on focus, as Lasso's. ?>
+						<?php // The frame opens the media library (Q5); "Update Image" covers it on hover and on focus. ?>
 						<button type="button" class="affibloom-quick__frame" data-quick-image
 							aria-describedby="<?php echo esc_attr( $affibloom_quick_id ); ?>-image <?php echo esc_attr( $affibloom_quick_id ); ?>-image-hint"
 							data-media-title="<?php esc_attr_e( 'Select an Image', 'affibloom' ); ?>" data-media-button="<?php esc_attr_e( 'Select Image', 'affibloom' ); ?>">

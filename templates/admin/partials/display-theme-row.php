@@ -1,6 +1,6 @@
 <?php
 /**
- * The Display rail's theme row for one display type (F16; Lasso's display.php "Theme" select).
+ * The Display rail's theme row for one display type (F16; the "Theme" select).
  *
  * @package Affibloom
  * @var array{config: \Affibloom\Domain\Display\DisplayConfig, name: string} $view

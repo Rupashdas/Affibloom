@@ -2,19 +2,19 @@
 /**
  * Save Changes on the product page (F1, Task 15A; requirements 9 S1, S14, S15, D10, D11, D19).
  *
- * Save Changes, or Enter in a text field, sends the form's fields to PATCH /affibloom/v1/products/{id} while Lasso's
+ * Save Changes, or Enter in a text field, sends the form's fields to PATCH /affibloom/v1/products/{id} while the
  * "Updating Your Site" dialog shows its bar and line. The description and the price are sent only when their editor
  * was changed: WordPress's editor rewrites some stored markup when it opens it (rgb() colours, &nbsp;), so an
  * untouched one must not be sent back (D19); an Amazon product's read-only price is never sent. On success the page
- * shows what was stored (S15) and "Product saved." (U6); a refused field gets Lasso's sentence under it and the
+ * shows what was stored (S15) and "Product saved." (U6); a refused field gets a sentence under it and the
  * failure toast. Not sent: Permalink, Groups, Detect Opportunities and Link Cloaking (placeholders, D4), the custom
  * fields (they save themselves, D3). A save that turns the product into an Amazon one, or the reverse, reloads the page
  * with the toast, because the Amazon-only rows differ (Task 15B, D18). A Primary URL another product already has is
- * not saved: the dialog turns into Lasso's "This Product Already Exists", whose Confirm retires this product in favour
+ * not saved: the dialog turns into "This Product Already Exists", whose Confirm retires this product in favour
  * of that one and opens its page (Task 15C, S10, D14); Cancel (or Escape) closes it and keeps the typed link.
  *
  * Unsaved changes (Task 15D, B8, S16; U7 parity): the form's state is kept as a snapshot when the page has loaded and
- * after each save. A click on a link that would leave the page while it differs opens Lasso's "Unsaved Changes" (Leave
+ * after each save. A click on a link that would leave the page while it differs opens "Unsaved Changes" (Leave
  * Without Saving goes; Save Changes saves, then goes; × stays), and reloading or closing the tab gets the browser's
  * own question. Custom field rows save themselves (D3), so they are not in the snapshot.
  *
@@ -26,7 +26,7 @@
 	'use strict';
 
 	var TEXTS = [ 'name', 'url', 'button_text', 'badge', 'disclosure', 'theme', 'image_url', 'permalink' ];
-	// is_opportunity: Detect Opportunities (F22 R38, D9; Task O5), the switch's field name as Lasso's.
+	// is_opportunity: Detect Opportunities (F22 R38, D9; Task O5), the switch's field name.
 	var SWITCHES = [ 'new_tab', 'nofollow', 'sponsored', 'show_disclosure', 'prime', 'show_price', 'show_features', 'link_cloaking', 'is_opportunity' ];
 	var toast = window.affibloomToast;
 	var dialog = window.affibloomSaveDialog;
@@ -96,7 +96,7 @@
 			return element && ! element.disabled ? element : null;
 		};
 
-		// The primary button's two switches as last saved: Lasso's "Saving your changes." is for when they changed.
+		// The primary button's two switches as last saved: "Saving your changes." is for when they changed.
 		var switches = function () {
 			return [ 'new_tab', 'nofollow' ].map( function ( name ) {
 				var element = field( name );
@@ -301,7 +301,7 @@
 						if ( response.warnings && response.warnings.length ) {
 							toast( response.warnings[ 0 ].text, true );
 						}
-						// "Unsaved Changes" → Save Changes: once saved, go where the link led (Lasso's pending action).
+						// "Unsaved Changes" → Save Changes: once saved, go where the link led (the pending action).
 						if ( afterSave ) {
 							go( afterSave );
 						}
@@ -340,8 +340,8 @@
 				} );
 		} );
 
-		// The baseline is taken once the editors have loaded their content (Lasso takes it at once and on the next tick
-		// for the same reason): TinyMCE starts after DOMContentLoaded.
+		// The baseline is taken once the editors have loaded their content, not at once, because
+		// TinyMCE starts after DOMContentLoaded.
 		var loaded = function () {
 			keepBaseline();
 			window.setTimeout( keepBaseline, 0 );
@@ -388,7 +388,7 @@
 	}
 
 	/**
-	 * Delete This Link (Task 17A; F1 requirements 11, X2-X3, D33, D37, D38): Lasso's "Delete This Link?" dialog, whose
+	 * Delete This Link (Task 17A; F1 requirements 11, X2-X3, D33, D37, D38): the "Delete This Link?" dialog, whose
 	 * Delete removes the product for good through DELETE /affibloom/v1/products/{id} and opens the Dashboard with
 	 * "Product deleted.". The page is left through go(), which quiets the leave guard: the editor has just agreed to
 	 * lose the product, edits and all. A failure closes the dialog and shows the server's message in the failure toast.

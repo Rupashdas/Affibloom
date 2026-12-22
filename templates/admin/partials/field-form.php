@@ -1,10 +1,10 @@
 <?php
 /**
- * A field's form (Lasso's `admin/views/fields/field-details.php`; F26 R13-R14): Field Title and Field Type side by side, a
+ * A field's form (F26 R13-R14): Field Title and Field Type side by side, a
  * tooltip on each ("Ideal title for use in things like a comparison table header."), Description with its own tooltip,
  * Save Changes on the right of the footer and, for a field of the editor's own, Delete This Field on the left. fields.js
  * sends it through POST /fields (a new field) or PATCH /fields/{id}. An empty title is refused before anything is sent,
- * with Lasso's "Title is required." under it.
+ * with "Title is required." under it.
  *
  * A built-in field keeps its type and description: both controls are locked and a note says so (R14); only the title can
  * change. The select offers the seven choosable types, and a built-in field's own type (Price, Hyperlink, Image, Rich text,
@@ -26,7 +26,11 @@ if ( ! $affibloom_is_new && ! in_array( $affibloom_field->type, $affibloom_types
 }
 ?>
 <form id="affibloom-field-form" class="affibloom-card" novalidate
-	<?php echo $affibloom_is_new ? '' : 'data-field-id="' . esc_attr( (string) $affibloom_field->id ) . '"'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from esc_attr() just here. ?>
+	<?php
+	if ( ! $affibloom_is_new ) {
+		echo 'data-field-id="' . esc_attr( (string) $affibloom_field->id ) . '"';
+	}
+	?>
 	data-title-required="<?php esc_attr_e( 'Title is required.', 'affibloom' ); ?>"
 	data-saving-title="<?php esc_attr_e( 'Updating Field', 'affibloom' ); ?>"
 	data-saving-text="<?php esc_attr_e( 'Saving your changes now.', 'affibloom' ); ?>"

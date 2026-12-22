@@ -16,7 +16,7 @@ use Affibloom\Domain\Display\DisplayType;
 use Affibloom\Interface\Template;
 
 /**
- * The setup wizard (F38 R47-R56, D17, AC10, AC11; Tasks ON6, ON7): `admin.php?page=affibloom-setup`, hidden, Lasso's
+ * The setup wizard (F38 R47-R56, D17, AC10, AC11; Tasks ON6, ON7): `admin.php?page=affibloom-setup`, hidden, with the
  * steps without Activate (decision B1) and Imports (deviation 146): Theme, Customize, Amazon, Analytics, Done. Each step
  * reuses its screen's own fields and saves only them (SettingsService's hidden `setup_*` tabs); setup.js moves between
  * the steps. It opens by itself once on a new site (SetupRedirect) and can be opened by its address at any time.

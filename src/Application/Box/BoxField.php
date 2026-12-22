@@ -10,12 +10,12 @@ declare( strict_types=1 );
 namespace Affibloom\Application\Box;
 
 /**
- * One custom field of the box's fields block (F5 R23, R30-R34; Lasso's field-row.php): how it prints, its ID and name,
+ * One custom field of the box's fields block (F5 R23, R30-R34): how it prints, its ID and name,
  * and its value as stored. Raw; the partial escapes.
  */
 final class BoxField {
 
-	/** Pros (2) or Cons (3): a list with Lasso's check or cross icons. */
+	/** Pros (2) or Cons (3): a list with check or cross icons. */
 	public const PROS_CONS = 'pros-cons';
 
 	/** A rating-type field: stars and the value. */

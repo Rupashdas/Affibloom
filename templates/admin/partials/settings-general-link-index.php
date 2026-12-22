@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings → General, Link Index (F9 R20-R21, F21 R51; Task 9J): while a rebuild runs, Build Progress, ETA and Lasso's
+ * Settings → General, Link Index (F9 R20-R21, F21 R51; Task 9J): while a rebuild runs, Build Progress, ETA and a
  * background sentence; otherwise Last Updated and Links Indexed, and nothing while the index is empty. general-settings.js
  * redraws it every 5 seconds from GET /affibloom/v1/link-index. The support view adds Rebuild Database (R51), which asks
  * "Ready to rebuild?" first (Task 35G).

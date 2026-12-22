@@ -21,7 +21,7 @@ final class Capabilities {
 	/** Add, edit and delete products; see the Dashboard and every Affibloom screen (Permissions: the chosen role and above). */
 	public const PRODUCTS = 'affibloom_products';
 
-	/** Change site-wide settings (Permissions too, as Lasso's; the Permissions setting itself is administrators' only). */
+	/** Change site-wide settings (Permissions too; the Permissions setting itself is administrators' only). */
 	public const SETTINGS = 'affibloom_settings';
 
 	/** Change who may use Affibloom (F37 R34): administrators only, whatever the setting. */
@@ -29,7 +29,7 @@ final class Capabilities {
 
 	/**
 	 * Place displays in posts: search products, groups and tables, draw a preview (F4 D8). Anyone who writes posts, as
-	 * Lasso's editor actions allow; creating products or groups from the editor still needs PRODUCTS.
+	 * editor actions of this kind allow; creating products or groups from the editor still needs PRODUCTS.
 	 */
 	public const INSERT_BOXES = 'edit_posts';
 }

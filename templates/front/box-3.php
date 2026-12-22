@@ -1,6 +1,6 @@
 <?php
 /**
- * The 3-box layout (Lab, Llama; F5 R6): Lasso's layout-3-box.php under Affibloom's names (ADR-6). Box 1 holds the
+ * The 3-box layout (Lab, Llama; F5 R6; ADR-6). Box 1 holds the
  * image, title, price and description; box 2 the buttons; box 3 the disclosure and the date.
  *
  * @package Affibloom

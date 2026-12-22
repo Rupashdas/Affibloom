@@ -24,8 +24,8 @@ use Generator;
 use DateTimeImmutable;
 
 /**
- * F11's daily check (R3, R6, R9, R12, R13; D2, D4-D6, D10, D11; Lasso's check_issue()). Once a site day the pass
- * queues every covered product in Lasso's order; each batch checks up to 100 of them within 10 seconds of work (the
+ * F11's daily check (R3, R6, R9, R12, R13; D2, D4-D6, D10, D11). Once a site day the pass
+ * queues every covered product in order; each batch checks up to 100 of them within 10 seconds of work (the
  * time is checked between requests) and chains the next batch while any are left. A first failure is checked again an
  * hour later: once the queue is empty, a batch checks the failures that are an hour old, and when some are younger it
  * waits for the oldest. Every confirmed issue fires the detected listener (`affibloom_link_issue_detected`).
@@ -36,7 +36,7 @@ use DateTimeImmutable;
  */
 final class LinkCheckService {
 
-	/** At most this many products a batch (R3: Lasso's LIMIT 100). */
+	/** At most this many products a batch (R3: LIMIT 100). */
 	public const BATCH_SIZE = 100;
 
 	/** Seconds of work a batch does before it hands over to the next (R7). */
@@ -205,8 +205,8 @@ final class LinkCheckService {
 	}
 
 	/**
-	 * An item back in stock clears out of stock on every product of its ASIN in that store (R17: Lasso's
-	 * resolve_product_out_of_stock); their other issues stay.
+	 * An item back in stock clears out of stock on every product of its ASIN in that store (R17); their
+	 * other issues stay.
 	 *
 	 * @param string $asin    The ASIN.
 	 * @param string $country The store's country code.

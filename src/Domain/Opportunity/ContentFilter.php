@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Opportunity;
 
 /**
- * Lasso's filter bar on Content (F22 R25, D17, D18; Task O3): Show (all content, or posts with unmonetized links),
+ * The filter bar on Content (F22 R25, D17, D18; Task O3): Show (all content, or posts with unmonetized links),
  * Post type (all types, posts or pages; all types includes reusable blocks), Category (a category's term ID, 0 for
  * all) and Min link clicks (0 or more: the 30-day clicks of the products tied in the post).
  */

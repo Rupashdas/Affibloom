@@ -28,15 +28,15 @@ use Closure;
 use Generator;
 
 /**
- * Lasso's "Export CSV" of the broken and out-of-stock views (F11 R28, D18; class-wp-all-import-csv-export.php): its 24
- * columns in its order for WP All Import, filled from Affibloom's products in the list's order, read 100 at a time. The
- * three columns Lasso named after itself are `fields`, `custom_redirect` and `custom_thumbnail` (no Lasso names in
+ * The "Export CSV" of the broken and out-of-stock views (F11 R28, D18): its 24
+ * columns in order for WP All Import, filled from Affibloom's products in the list's order, read 100 at a time. The
+ * three custom columns are `fields`, `custom_redirect` and `custom_thumbnail` (no other plugin's names in
  * Affibloom, deviation 149). `fields` is each custom field as `type >> name >> value`, joined by `||`;
- * switches are 0 or 1; a cell a spreadsheet would run as a formula gets a leading tab (Lasso's guard). Task 38 reuses it.
+ * switches are 0 or 1; a cell a spreadsheet would run as a formula gets a leading tab (a formula guard). Task 38 reuses it.
  */
 final class IssueLinksExport {
 
-	/** Lasso's columns, in its order. */
+	/** The columns, in order. */
 	public const COLUMNS = array( 'title', 'slug', 'categories', 'fields', 'custom_redirect', 'custom_thumbnail', 'buy_btn_text', 'open_new_tab', 'enable_nofollow', 'second_btn_url', 'second_btn_text', 'open_new_tab2', 'enable_nofollow2', 'custom_theme', 'badge_text', 'price', 'show_price', 'affiliate_desc', 'disclosure_text', 'show_disclosure', 'enable_sponsored', 'amazon_asin', 'alert_status', 'location_count' );
 
 	/** Products read at a time (R28: pages of 100). */
@@ -184,7 +184,7 @@ final class IssueLinksExport {
 	}
 
 	/**
-	 * Lasso's alert_status: "Out of stock", "Broken (<code>)" or "Checked"; '' for a product never checked.
+	 * The alert status: "Out of stock", "Broken (<code>)" or "Checked"; '' for a product never checked.
 	 *
 	 * @param LinkIssue|null $issue The row.
 	 */

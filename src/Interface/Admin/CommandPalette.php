@@ -13,7 +13,7 @@ use Affibloom\Interface\Template;
 use Affibloom\Module;
 
 /**
- * "Search links" (F38 R65-R72, D19; Task ON9), Lasso's command palette: on every Affibloom screen and on the posts'
+ * "Search links" (F38 R65-R72, D19; Task ON9), the command palette: on every Affibloom screen and on the posts'
  * lists and editors, for whoever may open a product page (its results lead there). Loads its script and styles there
  * and prints the dialog as a `<template>` for the script; nothing is printed elsewhere.
  */

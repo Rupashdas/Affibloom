@@ -18,9 +18,9 @@ use Closure;
 use RuntimeException;
 
 /**
- * Lasso's Amazon import (F35 R24, R25, D11, D13; Task AM1): the link index's untied Amazon product links (an ASIN on a
+ * The Amazon import (F35 R24, R25, D11, D13; Task AM1): the link index's untied Amazon product links (an ASIN on a
  * store; short links are AM2's), each made a product through the add path (Tasks 12A-12E: the tag rule, an existing
- * product by ASIN and store, a revived one), at most 100 a run, one at a time. Lasso rebuilds each link from its ASIN
+ * product by ASIN and store, a revived one), at most 100 a run, one at a time. Each link is rebuilt from its ASIN
  * and store (`https://www.<store>/dp/<ASIN>`, with the link's own tag). A retired ASIN (F1's repoint) is skipped, as
  * the add path would publish it again. The rows of each ASIN are tied to its product at once, so the next run moves on,
  * and F21's render filter prints the product's link (D13); no post is written. Short links come first (Task AM2):
@@ -42,7 +42,7 @@ final class AmazonImport {
 	/**
 	 * One run.
 	 *
-	 * @param int          $limit    At most this many links (Lasso's 100).
+	 * @param int          $limit    At most this many links (100).
 	 * @param Closure      $still_on Whether Auto-Monetization is still on: fn(): bool, asked before each link (D23).
 	 * @param Closure|null $progress Told after the ASIN queue is read and after each of its links: fn( int $done, int $total ).
 	 * @return array{queued: int, done: int, made: int} The batch's size, the links handled, the products recorded.
@@ -122,7 +122,7 @@ final class AmazonImport {
 	}
 
 	/**
-	 * The link Lasso adds: the ASIN on its store, with the link's own tag (R24).
+	 * The link to add: the ASIN on its store, with the link's own tag (R24).
 	 *
 	 * @param array{asin: string, country: string, domain: string, tag: string} $link The queued link.
 	 */

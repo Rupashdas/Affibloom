@@ -99,7 +99,7 @@ function affibloom_e2e_is_schema_option( string $name ): bool {
 
 /**
  * Whether the stored Amazon credentials are a person's: a Credential ID that is not one of the suite's test IDs
- * (affibloom_e2e_is_test_credential(), in tests/E2E/amazon-stub.php, which the plugin loads on a local site).
+ * (affibloom_e2e_is_test_credential(), in tests/E2E/amazon-stub.php, which the test-only mu-plugin loads on a local site).
  */
 function affibloom_e2e_persons_credentials(): bool {
 	$stored = get_option( 'affibloom_amazon_credentials', array() );

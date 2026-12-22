@@ -1,7 +1,7 @@
 <?php
 /**
- * An Opportunities screen's intro box (F22 R5, R6, D7, D8; Task O1; Lasso's education boxes): its heading and text,
- * and × that closes it for good (POST /opportunities/intros/{box}). Lasso's help link is left out (deviation 52).
+ * An Opportunities screen's intro box (F22 R5, R6, D7, D8; Task O1): its heading and text,
+ * and × that closes it for good (POST /opportunities/intros/{box}). There is no help link (deviation 52).
  *
  * @package Affibloom
  * @var array{box: string, title: string, text: string} $view

@@ -25,7 +25,7 @@ final class AutoDetectHooks implements Module {
 	/** The background run that makes products for detected links (Task C2C). */
 	public const EVENT = 'affibloom_auto_detect';
 
-	/** The daily run that catches the rest (Task C2C; Lasso's daily `lasso_auto_monetize`). */
+	/** The daily run that catches the rest (Task C2C). */
 	public const DAILY = 'affibloom_auto_detect_daily';
 
 	/**

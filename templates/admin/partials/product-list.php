@@ -43,7 +43,7 @@ $affibloom_columns    = array(
 );
 ?>
 <?php
-// Lasso's Export CSV (F11 R28, D18; Task 31D): on the broken and out-of-stock tabs only; disabled with Lasso's title
+// Export CSV (F11 R28, D18; Task 31D): on the broken and out-of-stock tabs only; disabled with a title
 // when the tab lists nothing. dashboard.js downloads the file and says how many links it holds.
 $affibloom_export_tab = isset( $view['listing'] ) ? $view['listing']->tab : '';
 ?>
@@ -80,7 +80,7 @@ $affibloom_export_tab = isset( $view['listing'] ) ? $view['listing']->tab : '';
 		<?php if ( $affibloom_searching ) : ?>
 			<p class="affibloom-empty__message"><?php esc_html_e( 'No products match your search.', 'affibloom' ); ?></p>
 		<?php else : ?>
-			<?php // Lasso's empty Dashboard (admin/views/education/dashboard.php): its words, and its action, which opens "Add A New Link". ?>
+			<?php // The empty Dashboard: its words, and its action, which opens "Add A New Link". ?>
 			<p class="affibloom-empty__message"><?php esc_html_e( 'Get Started by Adding a Link', 'affibloom' ); ?></p>
 			<p class="affibloom-empty__text"><?php esc_html_e( "Manage all of your affiliate links here, and see where they're located across your site. Get alerts when a link has new opportunities, is broken, or out of stock.", 'affibloom' ); ?></p>
 			<button type="button" class="affibloom-button affibloom-button--primary affibloom-empty__action" data-affibloom-open="affibloom-add-modal" aria-haspopup="dialog">

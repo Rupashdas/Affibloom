@@ -1,5 +1,5 @@
 /**
- * Settings → Amazon: Lasso's live tracking-ID check, the whitelist as removable tags, and the whitelist disabled
+ * Settings → Amazon: the live tracking-ID check, the whitelist as removable tags, and the whitelist disabled
  * while Allow Multiple Tracking IDs is off (docs/features/F17/requirements.md), and the Product Data API card's
  * Validate (C1A).
  *
@@ -10,7 +10,7 @@
 	'use strict';
 
 	/**
-	 * Whether a value is a tracking ID by Lasso's rule (Lasso_Amazon_Api::TRACKING_ID_REGEX, case-insensitive).
+	 * Whether a value is a tracking ID (the pattern is case-insensitive).
 	 *
 	 * @param {string} rule  The rule, from the field's data attribute.
 	 * @param {string} value The value.
@@ -44,7 +44,7 @@
 	}
 
 	/**
-	 * The tracking ID field: an empty value or a valid ID is fine, anything else shows Lasso's message.
+	 * The tracking ID field: an empty value or a valid ID is fine, anything else shows the error message.
 	 *
 	 * @param {HTMLInputElement} field The tracking ID field.
 	 */
@@ -57,7 +57,7 @@
 
 	/**
 	 * Turns the space-separated whitelist field into tags with a remove button each, an input to add one, and a
-	 * button to clear them all, as Lasso's tag list has. The original field stays the value that is sent.
+	 * button to clear them all. The original field stays the value that is sent.
 	 *
 	 * @param {HTMLInputElement} field The whitelist field.
 	 */
@@ -188,7 +188,7 @@
 
 	/**
 	 * The Product Data API card's Validate (C1 R19-R22): checks the typed credentials with POST /amazon/validate (a blank
-	 * Credential ID or Secret means the stored one), shows Lasso's message under the fields and the card's new state.
+	 * Credential ID or Secret means the stored one), shows the answer's message under the fields and the card's new state.
 	 * The button is disabled with a spinner while Amazon is asked.
 	 *
 	 * @param {HTMLElement} card The card.
@@ -277,7 +277,7 @@
 		if ( list ) {
 			redraw = tagList( list );
 		}
-		// A disabled whitelist is not sent, so the server keeps it as it was, as Lasso's save does.
+		// A disabled whitelist is not sent, so the server keeps it as it was.
 		if ( list && multiple ) {
 			multiple.addEventListener( 'change', function () {
 				list.disabled = ! multiple.checked;

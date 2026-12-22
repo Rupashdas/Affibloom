@@ -1,6 +1,6 @@
 <?php
 /**
- * The product page: Lasso's link details page (url-details), Details and Variants tabs.
+ * The product page: the link details page, Details and Variants tabs.
  *
  * @package Affibloom
  */
@@ -33,7 +33,7 @@ use Affibloom\Domain\Product\Product;
 use Affibloom\Interface\Template;
 
 /**
- * The product page: Lasso's link details page (url-details), Details tab (F1 requirements, sections 3-4). Reached
+ * The product page: the link details page, Details tab (F1 requirements, sections 3-4). Reached
  * from the Dashboard row and after "Add A New Link", never from the menu.
  */
 final class ProductScreen {
@@ -149,8 +149,8 @@ final class ProductScreen {
 
 	/**
 	 * Runs on the page's load hook, before WordPress prints anything: an ID that is not a published product goes to
-	 * the Dashboard, as Lasso sends another post type's ID there (url-details.php 71-74). A draft or trashed product is
-	 * treated the same, since Lasso fills its page only for a published record (F1 requirements, edge case 1).
+	 * the Dashboard, as another post type's ID would not belong here. A draft or trashed product is
+	 * treated the same, since the page is filled only for a published record (F1 requirements, edge case 1).
 	 */
 	public function guard(): void {
 		$id            = AdminRequest::int( 'id', 0 );
@@ -162,7 +162,7 @@ final class ProductScreen {
 	}
 
 	/**
-	 * Lasso's amazon-url-detected notice (Task 14D): on an Amazon product's page when the site has no tracking ID, the
+	 * The amazon-url-detected notice (Task 14D): on an Amazon product's page when the site has no tracking ID, the
 	 * link's tag to offer ('' when it has none, and the notice links to Settings → Amazon instead); null otherwise.
 	 *
 	 * @param string $site_tag The site's tracking ID.
@@ -275,7 +275,7 @@ final class ProductScreen {
 			return;
 		}
 
-		// The description and price editors keep Lasso's toolbars, whatever other plugins do to editors (Task 14B).
+		// The description and price editors keep their own toolbars, whatever other plugins do to editors (Task 14B).
 		RichEditorSettings::apply();
 
 		$single     = $this->display->config( DisplayType::single() );
@@ -295,17 +295,17 @@ final class ProductScreen {
 				'in_use'       => $used > 0 ? $this->locations->page( $id, '', 'asc', 1 ) : null,
 				'in_use_url'   => self::locations_url( $id ),
 				'cloak_base'   => $this->links->base(),
-				// Lasso's placeholders are the site's button texts (get_lasso_url: *_button_text_default).
+				// The placeholders are the site's button texts (*_button_text_default).
 				'button_text'  => $palette->value( 'primary_button_text' ),
 				'button_text2' => $palette->value( 'secondary_button_text' ),
-				// Lasso's "add" redirect for a link the site already has (url-details.php 2597-2600).
+				// The "add" redirect for a link the site already has.
 				'duplicate'    => AdminRequest::has( 'is_duplicate' ),
 				'choices'      => $this->icons,
-				// The right card (Task 14B). "Default (<theme>)" names the Single type's theme, as Lasso's select does.
+				// The right card (Task 14B). "Default (<theme>)" names the Single type's theme.
 				'theme'        => $single->theme()->name(),
 				'themes'       => Theme::NAMES,
 				'disclosure'   => $disclosure,
-				// Lasso shows a stored disclosure equal to the site's text as empty (header.php 210-212), so a later
+				// A stored disclosure equal to the site's text is shown as empty, so a later
 				// change of the site's text reaches it once saved (F1 requirements, edge case 3).
 				'own_text'     => $this->product->disclosure === $disclosure ? '' : $this->product->disclosure,
 				'show_price'   => $this->product->show_price ?? $site->bool( 'show_price' ),
@@ -329,7 +329,7 @@ final class ProductScreen {
 	}
 
 	/**
-	 * Lasso's four tabs under the product's name (header.php 245-297): Details, Locations (F12 L4; Task 36B),
+	 * The four tabs under the product's name: Details, Locations (F12 L4; Task 36B),
 	 * Opportunities (F22 R34; Task O5) and Variants (F27 R4), each with its count on every tab.
 	 *
 	 * @param int    $id            The product's ID.

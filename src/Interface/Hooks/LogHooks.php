@@ -19,7 +19,7 @@ use Affibloom\Module;
  * Writes Affibloom's events to its logs, and prunes them daily (F37 R3, R6; Task TL3), so the features need no logger
  * of their own: the link index's written post (Link Discovery), a link check's problem (Link Alerts), a product slug a
  * post or page already holds (Duplicate Slug Changes). Amazon's lines come from LoggedCatalog, SQL errors from the
- * table repair (TL4). The daily clean-up rides on `affibloom_daily`, as Lasso's on its daily clean-up.
+ * table repair (TL4). The daily clean-up rides on `affibloom_daily`.
  */
 final class LogHooks implements Module {
 

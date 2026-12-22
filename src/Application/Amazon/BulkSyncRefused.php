@@ -12,7 +12,7 @@ namespace Affibloom\Application\Amazon;
 use RuntimeException;
 
 /**
- * A bulk Amazon sync that cannot start (Lasso's lasso_bulk_sync_amazon_start answers, R42): one is running, nothing
+ * A bulk Amazon sync that cannot start (the bulk sync start's refusals, R42): one is running, nothing
  * is pending, or Amazon cannot be asked (D12: no credentials).
  */
 final class BulkSyncRefused extends RuntimeException {

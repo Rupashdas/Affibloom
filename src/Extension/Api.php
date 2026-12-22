@@ -23,7 +23,7 @@ use Closure;
 final class Api {
 
 	/**
-	 * Where an added page is listed: Lasso's menu has Import there, before Settings (AdminNavigation::MENU).
+	 * Where an added page is listed: among the menu's imports, before Settings (AdminNavigation::MENU).
 	 */
 	private const PAGE_PLACE = 'import';
 
@@ -116,7 +116,7 @@ final class Api {
 	}
 
 	/**
-	 * Every field (Task 26E): the built-in ones with Lasso's IDs (1-3, 99989-99994), then the created ones, each
+	 * Every field (Task 26E): the built-in ones with their fixed IDs (1-3, 99989-99994), then the created ones, each
 	 * `{ id, name, type, description, built_in }`.
 	 *
 	 * @return list<array{id: int, name: string, type: string, description: string, built_in: bool}>
@@ -161,7 +161,7 @@ final class Api {
 
 	/**
 	 * Sets a published product's field rows in this order, as the product page's Fields save them (Task 26E): each
-	 * field is attached, rows not given are taken off, a rating is kept to Lasso's steps.
+	 * field is attached, rows not given are taken off, a rating is kept to the allowed steps.
 	 *
 	 * @param int                                                                      $product The product.
 	 * @param list<array{field: int, value: string, visible?: bool, show_name?: bool}> $rows    The rows.
@@ -365,8 +365,8 @@ final class Api {
 	}
 
 	/**
-	 * Sets the base domain Link Opportunities matches a product by (F22 D5), as another plugin stored it (Lasso's
-	 * url_details.base_domain: where a redirect link such as `sjv.io` ends). It stays while the product's link is the
+	 * Sets the base domain Link Opportunities matches a product by (F22 D5), as another plugin stored it (the domain
+	 * where a redirect link such as `sjv.io` ends). It stays while the product's link is the
 	 * same; nothing else of the product changes. Since 1.0.10.
 	 *
 	 * @param int    $id     The product.

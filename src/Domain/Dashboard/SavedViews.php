@@ -1,6 +1,6 @@
 <?php
 /**
- * One editor's saved Dashboard views, with Lasso's rules.
+ * One editor's saved Dashboard views, with their rules.
  *
  * @package Affibloom
  */
@@ -12,16 +12,16 @@ namespace Affibloom\Domain\Dashboard;
 use Affibloom\Domain\InvalidField;
 
 /**
- * One editor's saved Dashboard views, with Lasso's rules (Dashboard_Saved_Views): at most 30 of them, each named
+ * One editor's saved Dashboard views, with their rules: at most 30 of them, each named
  * with 1 to 80 characters. Saving under an existing view's ID replaces it; a new ID adds one. Immutable: every
  * change returns a new list.
  */
 final class SavedViews {
 
-	/** Lasso's MAX_VIEWS. */
+	/** The most views kept. */
 	public const LIMIT = 30;
 
-	/** Lasso's MAX_NAME_LEN. */
+	/** The longest view name. */
 	public const NAME_LIMIT = 80;
 
 	/**

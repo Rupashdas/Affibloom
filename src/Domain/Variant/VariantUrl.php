@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Variant;
 
 /**
- * F27 R9 (Lasso's url-variants.js 52-70): a permalink variant is `<home>/<key>/`, at the root whatever the Cloaked Link
+ * F27 R9 (the variant URL rule): a permalink variant is `<home>/<key>/`, at the root whatever the Cloaked Link
  * Prefix (D4); an Amazon variant is the product's destination with its `tag` replaced by the key, or added; an empty key
  * gives the destination as it is.
  */

@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's clone question (F25 R10; Task T11): "Do you want to clone <name>", Cancel and OK. tables.js puts the table's
+ * The clone question (F25 R10; Task T11): "Do you want to clone <name>", Cancel and OK. tables.js puts the table's
  * name in the question, sends POST /tables/{id}/clone and shows the list's last page, where the copy is.
  *
  * @package Affibloom

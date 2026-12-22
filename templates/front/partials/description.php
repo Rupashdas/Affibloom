@@ -1,6 +1,6 @@
 <?php
 /**
- * The description (F5 R16, R22): printed when Lasso's rule shows it, even empty, or when there are feature bullets to
+ * The description (F5 R16, R22): printed when the display rule shows it, even empty, or when there are feature bullets to
  * show, which follow the text.
  *
  * @package Affibloom

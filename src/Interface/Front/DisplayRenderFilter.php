@@ -18,12 +18,12 @@ use Closure;
 use WP_HTML_Tag_Processor;
 
 /**
- * Lasso's SiteStripe write-back (F21 R45) at render time (N2, decided 2026-11-14; Task 35J): with "SiteStripe scan" on,
+ * The SiteStripe write-back (F21 R45) at render time (N2, decided 2026-11-14; Task 35J): with "SiteStripe scan" on,
  * a SiteStripe iframe the index ties to a product is drawn as that product's SiteStripe box (`[affibloom id
- * sitestripe="true"]`, Lasso's `[lasso sitestripe="true"]`), and a SiteStripe image takes the product's image. Each
+ * sitestripe="true"]`), and a SiteStripe image takes the product's image. Each
  * embed is matched to its row as the scan keyed it (host, source, src, occurrence). Nothing is written.
  *
- * Lasso's other conversions here: a `[lasso]` in an image block is the migrator's (LM5, deviation 146); Kadence buttons
+ * Other conversions: an old shortcode in an image block is the migrator's (LM5, deviation 146); Kadence buttons
  * wait for the non-affiliate integrations decision (open-decisions, 2026-11-17).
  */
 final class DisplayRenderFilter implements Module {

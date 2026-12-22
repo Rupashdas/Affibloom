@@ -105,7 +105,7 @@ final class DisplayRendererTest extends TestCase {
 			}
 		};
 
-		return new AffibloomShortcode( $this->shortcode_renderer, $this->box_html, $this->display_html, new AiTextService( $texts ) );
+		return new AffibloomShortcode( $this->shortcode_renderer, $this->box_html, $this->display_html, new AiTextService( $texts ), $this->createStub( \Affibloom\Application\Logs\Logger::class ) );
 	}
 
 	/**

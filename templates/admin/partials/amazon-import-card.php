@@ -1,7 +1,7 @@
 <?php
 /**
- * Settings → Amazon, "Amazon import status" under the Auto-Monetization switch while it is on (F35 R33; Task AM5;
- * Lasso's amazon-auto-monetize-settings-card.php): the status block, kept current by amazon-import-status.js.
+ * Settings → Amazon, "Amazon import status" under the Auto-Monetization switch while it is on (F35 R33; Task AM5):
+ * the status block, kept current by amazon-import-status.js.
  *
  * @package Affibloom
  * @var array{status: \Affibloom\Domain\Monetize\AmazonImportStatus} $view

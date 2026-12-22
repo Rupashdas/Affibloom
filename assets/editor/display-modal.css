@@ -1,7 +1,7 @@
 /*
  * The display modal in the editor (F4, Task 23A): the design system's Modal (admin.css, which the editor loads too) on
  * a root that carries `.affibloom-admin` for the tokens. These rules undo what that class does to a page and add the
- * steps' parts: the chooser's tiles in two rows of four (Lasso's R9).
+ * steps' parts: the chooser's tiles in two rows of four (R9).
  */
 .affibloom-admin.affibloom-block-modal {
 	margin: 0;

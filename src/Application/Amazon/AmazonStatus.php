@@ -93,7 +93,7 @@ final class AmazonStatus {
 	}
 
 	/**
-	 * A run's status as the banner's script gets it: its failures in Lasso's words (R44; "Lasso" left out, D16).
+	 * A run's status as the banner's script gets it: its failures in plain words (R44, D16).
 	 *
 	 * @param array{running: bool, percent: int, total: int, counts: array{succeeded: int, skipped: int, failed: int}, failures: list<array{id: int, reason: string}>, completed: bool, pending: int} $status From BulkSyncService.
 	 * @return array{running: bool, percent: int, total: int, counts: array{succeeded: int, skipped: int, failed: int}, failures: list<array{id: int, message: string}>, completed: bool, pending: int}
@@ -117,7 +117,7 @@ final class AmazonStatus {
 	}
 
 	/**
-	 * Lasso's words for why a product did not sync (sync_amazon_metadata_for_post; "Lasso" left out, D16).
+	 * The words for why a product did not sync (D16).
 	 *
 	 * @param string $reason A SyncOutcome reason.
 	 */

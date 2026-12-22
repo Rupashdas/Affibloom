@@ -23,9 +23,9 @@ use DateTimeZone;
 use WP_Post;
 
 /**
- * `wp_head` (F5 R90, AC17; F31 R29, D12; Lasso's lasso_schema_markup_output): the first box in the post's content, a
+ * `wp_head` (F5 R90, AC17; F31 R29, D12): the first box in the post's content, a
  * Product box block with `schemaReview` or `schemaProsCons` on or an `[affibloom id]` with `schema_review="enable"` or
- * `schema_pros_cons="enable"` (Task 18S14), prints one `<script type="application/ld+json">`, once per post. Lasso
+ * `schema_pros_cons="enable"` (Task 18S14), prints one `<script type="application/ld+json">`, once per post. It
  * reads the product's stored name, picture, price, Primary Rating and Pros / Cons, not the box's overrides; the price
  * and currency attributes replace the price and currency.
  */
@@ -37,7 +37,7 @@ final class SchemaMarkup implements Module {
 	private const BLOCK = 'affibloom/product-box';
 
 	/**
-	 * The shortcodes read: Affibloom's only; the migrator converts `[lasso]` to `[affibloom]` (deviation 146).
+	 * The shortcodes read: Affibloom's only; a migrator converts older ones to `[affibloom]` (deviation 146).
 	 */
 	private const SHORTCODES = array( 'affibloom' );
 
@@ -115,7 +115,7 @@ final class SchemaMarkup implements Module {
 
 	/**
 	 * The first box, in content order and nested blocks included, that enables Review or Pro/Con schema: its product
-	 * ID, which schema it asks for and its price and currency ('' the product's). Lasso stops at the first box that
+	 * ID, which schema it asks for and its price and currency ('' the product's). The search stops at the first box that
 	 * asks; one whose product does not draw prints nothing (the block's rule since F5, kept for the shortcode).
 	 *
 	 * @param array<int, array<string, mixed>> $blocks Parsed blocks.
@@ -148,7 +148,7 @@ final class SchemaMarkup implements Module {
 
 	/**
 	 * The first `[affibloom]` in the text with an `id` and `schema_review="enable"` or `schema_pros_cons="enable"`
-	 * (R29); a shortcode quoted inside a block's attributes (`u0022`) is a copy, as Lasso skips it.
+	 * (R29); a shortcode quoted inside a block's attributes (`u0022`) is a copy and is skipped.
 	 *
 	 * @param string $html A block's HTML or a classic post's content.
 	 * @return array{id: int, review: bool, pros_cons: bool, price: string, currency: string}|null

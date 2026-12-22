@@ -18,8 +18,6 @@
 	--affibloom-elementor-ink-600: #55625a;
 	--affibloom-elementor-line: #e3e8e1;
 	--affibloom-elementor-control: #d3dbd1;
-	--affibloom-elementor-warning: #86560f;
-	--affibloom-elementor-warning-50: #fbf2e1;
 
 	display: flex;
 	flex-direction: column;
@@ -128,10 +126,3 @@
 
 .affibloom-elementor .affibloom-elementor__add:disabled { opacity: 0.7; cursor: default; }
 
-/* Lasso's retry state is amber; here the warning tint with its text colour. */
-.affibloom-elementor .affibloom-elementor__add.is-retry,
-.affibloom-elementor:not(.has-display) .affibloom-elementor__add.is-retry {
-	border-color: var(--affibloom-elementor-warning);
-	background: var(--affibloom-elementor-warning-50);
-	color: var(--affibloom-elementor-warning);
-}

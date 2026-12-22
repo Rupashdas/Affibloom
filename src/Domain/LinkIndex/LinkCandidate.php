@@ -22,7 +22,7 @@ final class LinkCandidate {
 	/** A SiteStripe image. */
 	public const SITESTRIPE_IMAGE = 'sitestripe-image';
 
-	/** A SiteStripe iframe (Lasso's "Product Box"). */
+	/** A SiteStripe iframe (a "Product Box"). */
 	public const SITESTRIPE_IFRAME = 'sitestripe-iframe';
 
 	/**

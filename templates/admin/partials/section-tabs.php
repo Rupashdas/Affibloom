@@ -1,8 +1,8 @@
 <?php
 /**
  * A screen's section tabs under its title (Settings, a product, a group, a field): a segmented control whose current
- * tab is marked with aria-current. A count shows when it is not 0, or always with `show_zero` (a product's Variants, as
- * Lasso's badge, F27 R4).
+ * tab is marked with aria-current. A count shows when it is not 0, or always with `show_zero` (a product's Variants
+ * badge, F27 R4).
  * Extracted from the four screens' bands by Task MD3 (page-head.php renders it).
  *
  * @package Affibloom

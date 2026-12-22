@@ -30,11 +30,11 @@ use WP_REST_Server;
 /**
  * POST /editor/preview (F4 D2, R32, Task 23C): one display drawn from a Product box block's attributes, by the block's
  * own render callback, so the editor shows the HTML the published page will. Only Affibloom's displays, from attributes
- * that name one (DisplayRequest::names_display); never an arbitrary shortcode (unlike Lasso's R32).
+ * that name one (DisplayRequest::names_display); never an arbitrary shortcode.
  *
  * The Schema & Structured Data panel (Task 24B; R43-R47): GET /editor/schema reads what a Single display's schema would
  * say (the review's author, the price and its currency, the rating, Pros and Cons); POST /editor/schema/rating gives a
- * product without a Primary Rating Lasso's 3.5 (R46), a write to the product, never to the post.
+ * product without a Primary Rating a rating of 3.5 (R46), a write to the product, never to the post.
  */
 final class EditorController implements Module {
 
@@ -173,7 +173,7 @@ final class EditorController implements Module {
 	}
 
 	/**
-	 * POST /editor/schema/rating { product }: Lasso's 3.5 for a product without a Primary Rating (R46); one that has it
+	 * POST /editor/schema/rating { product }: a rating of 3.5 for a product without a Primary Rating (R46); one that has it
 	 * keeps it. Answers the rating the schema now reads.
 	 *
 	 * @param WP_REST_Request $request Request with "product".

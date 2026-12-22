@@ -47,9 +47,9 @@ final class IconStyles implements Module {
 		if ( '' === $css ) {
 			return;
 		}
-		wp_register_style( self::HANDLE, false, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- inline only, no file.
+		wp_register_style( self::HANDLE, false, array(), md5( $css ) ); // Inline only, no file: the version is the CSS itself.
 		wp_enqueue_style( self::HANDLE );
-		wp_add_inline_style( self::HANDLE, wp_strip_all_tags( $css ) );
+		wp_add_inline_style( self::HANDLE, $css );
 	}
 
 	/**

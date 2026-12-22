@@ -13,13 +13,18 @@ use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 
 /**
- * The DB Status screen (Task TL4), characterized before Task AG51 moved its loop into TableSetup: loading it creates or
- * brings up to date every Affibloom table and lists each with what happened ("Table already exists.", dbDelta's lines, or
+ * The DB Status screen (Task TL4), characterized before Task AG51 moved its loop into TableSetup: its nonce-checked button
+ * creates or brings up to date every Affibloom table and lists each with what happened ("Table already exists.", dbDelta's lines, or
  * the reason a table could not be made). The view it hands the template must not change.
  */
 final class DbStatusScreenTest extends TestCase {
 
 	private string $dir = '';
+
+	private bool $bad_nonce = false;
+
+	/** @var list<string> The nonce actions checked. */
+	private array $checked = array();
 
 	/** @var mixed */
 	private $saved_wpdb;
@@ -53,10 +58,23 @@ final class DbStatusScreenTest extends TestCase {
 			}
 		);
 		$GLOBALS['wpdb'] = $this->wpdb();
+		Functions\when( 'current_user_can' )->justReturn( true );
+		$this->bad_nonce = false;
+		$this->checked   = array();
+		Functions\when( 'check_admin_referer' )->alias(
+			function ( string $action ): void {
+				$this->checked[] = $action;
+				if ( $this->bad_nonce ) {
+					throw new \DomainException( 'bad nonce' );
+				}
+			}
+		);
+		$_POST[ DbStatusScreen::ACTION ] = '1';
 	}
 
 	protected function tearDown(): void {
 		$GLOBALS['wpdb'] = $this->saved_wpdb;
+		unset( $_POST[ DbStatusScreen::ACTION ] );
 		unset( $GLOBALS['affibloom_db_status_view'] );
 		@unlink( $this->dir . '/admin/db-status.php' );
 		@rmdir( $this->dir . '/admin' );
@@ -110,6 +128,26 @@ final class DbStatusScreenTest extends TestCase {
 	/** @return list<string> Every table's full name, in the order the screen lists them. */
 	private static function names(): array {
 		return array_map( static fn( $table ): string => 'wp_' . $table->name(), AffibloomTables::all() );
+	}
+
+	public function test_opening_the_page_repairs_nothing(): void {
+		unset( $_POST[ DbStatusScreen::ACTION ] );
+
+		$this->assertSame( array(), $this->view()['rows'] );
+		$this->assertSame( array(), $this->checked );
+		$this->assertSame( array(), $this->created );
+	}
+
+	public function test_the_button_is_checked_by_its_nonce_before_anything_runs(): void {
+		$this->bad_nonce = true;
+
+		try {
+			$this->view();
+			$this->fail( 'A bad nonce stops the page' );
+		} catch ( \DomainException ) {
+			$this->assertSame( array( DbStatusScreen::ACTION ), $this->checked );
+			$this->assertSame( array(), $this->created );
+		}
 	}
 
 	public function test_every_table_is_listed_in_order_with_the_site_prefix_and_the_settings_tabs(): void {

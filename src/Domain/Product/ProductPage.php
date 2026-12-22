@@ -30,7 +30,7 @@ final class ProductPage {
 	) {}
 
 	/**
-	 * Number of pages; 1 when there is nothing to show, because Lasso's pager draws one page either way.
+	 * Number of pages; 1 when there is nothing to show, because the pager draws one page either way.
 	 */
 	public function pages(): int {
 		return max( 1, (int) ceil( $this->total / max( 1, $this->per_page ) ) );
@@ -45,8 +45,8 @@ final class ProductPage {
 
 	/**
 	 * The first product's number in the whole list: the "1" in "1-10 of 263"; 0 when the list is empty.
-	 * A page past the end gives the last page's range, as Lasso's range does (view-js.php,
-	 * lasso_update_link_range: start_index > total falls back to the last page).
+	 * A page past the end gives the last page's range (a start
+	 * index above the total falls back to the last page).
 	 */
 	public function first(): int {
 		if ( 0 === $this->total ) {

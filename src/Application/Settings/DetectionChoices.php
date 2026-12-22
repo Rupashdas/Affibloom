@@ -16,7 +16,7 @@ namespace Affibloom\Application\Settings;
 interface DetectionChoices {
 
 	/**
-	 * The post types that can be chosen: every public-or-not type except the always-scanned ones and Lasso's excluded
+	 * The post types that can be chosen: every public-or-not type except the always-scanned ones and the excluded
 	 * list (F9 R25).
 	 *
 	 * @return array<string, string> Post type name => label.

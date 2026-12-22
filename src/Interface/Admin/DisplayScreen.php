@@ -45,7 +45,7 @@ final class DisplayScreen {
 		$raw  = AdminRequest::key( 'type', '' );
 		$type = DisplayType::from( $raw );
 
-		// The rail tab to open: Lasso opens Layout & spacing; after a save, the tab the editor was on.
+		// The rail tab to open: Layout & spacing by default; after a save, the tab the editor was on.
 		$panel = AdminRequest::one_of( 'panel', array( 'colors', 'layout' ), 'layout' );
 
 		$this->template->render(

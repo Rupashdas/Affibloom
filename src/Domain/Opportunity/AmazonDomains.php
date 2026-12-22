@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Opportunity;
 
 /**
- * The Amazon domains Link Opportunities leaves out (F22 R8, D4): Lasso's 23 (`Lasso_Amazon_Api::get_domains()`)
- * without the two short-link hosts its query keeps (`amzn.com`, `amzn.to`; `get_amazon_domains_in_clause()`), so 21.
+ * The Amazon domains Link Opportunities leaves out (F22 R8, D4): the 23 Amazon domains
+ * without the two short-link hosts its query keeps (`amzn.com`, `amzn.to`), so 21.
  * Amazon's own links are F35's (auto-monetization), not a product suggestion.
  */
 final class AmazonDomains {
@@ -41,11 +41,11 @@ final class AmazonDomains {
 		'smile.amazon.com',
 	);
 
-	/** All of Lasso's 23, for the CSV's "Amazon Associates" suggestion (R60; Task O9). */
+	/** All 23, for the CSV's "Amazon Associates" suggestion (R60; Task O9). */
 	public const ALL = array( ...self::EXCLUDED, 'amzn.com', 'amzn.to' );
 
 	/**
-	 * Whether a link's address is Amazon's by Lasso's Monetize test (R64: `www.amazon.`, `//amazon.` or `amzn.`), so
+	 * Whether a link's address is Amazon's by the Monetize test (R64: `www.amazon.`, `//amazon.` or `amzn.`), so
 	 * the Monetize dialog fills Create a Link in with it (N2; Task O10).
 	 *
 	 * @param string $url The link's address.

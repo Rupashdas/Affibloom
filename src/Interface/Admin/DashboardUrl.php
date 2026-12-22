@@ -32,7 +32,7 @@ final class DashboardUrl {
 	 * @param int               $page      Page number, from 1.
 	 * @param int               $per_page  Products per page.
 	 * @param int               $group     The Group filter (Task G5): 0 for all groups, -1 for products in no group, else a group's ID.
-	 * @param int               $post_id   One product only (Lasso's `?post_id=`, Task 13F; F19 D24); 0 for all.
+	 * @param int               $post_id   One product only (`?post_id=`, Task 13F; F19 D24); 0 for all.
 	 * @param AlertListing|null $alerts The alert tab (`filter=`, Task 31B).
 	 * @param Placement         $placement The Placements filter (`placements=`, Task 36D).
 	 * @param ListOrder         $order     The header sort (`orderby=` and `order=`, F19 D8; Task 13K).

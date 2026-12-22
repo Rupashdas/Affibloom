@@ -1,6 +1,6 @@
 /* global wp */
 /**
- * Lasso's "Add Field" dialog (modals/field-create.php; templates/admin/partials/field-modal.php): the tabs, "Create new"
+ * The "Add Field" dialog (templates/admin/partials/field-modal.php): the tabs, "Create new"
  * (stores a field, then opens the library) and "Add from library" (GET /fields, searched by name, a page at a time).
  * Taken out of product-fields.js (F1, Task 14C) on its second use, the table builder (F25 R26-R27, Task T6).
  *
@@ -10,7 +10,7 @@
  * - options.query(): more arguments for GET /fields (the table's `for`, `per_page` and `omit[]`).
  * - options.has( field ): whether the field is already there ("Added", disabled).
  * - options.add( field, button ): the caller adds it; it gives the button back on a refusal.
- * - options.findCreated: after Create Field the library is searched for the new title (Lasso's table dialog).
+ * - options.findCreated: after Create Field the library is searched for the new title (the table dialog).
  */
 ( function () {
 	'use strict';

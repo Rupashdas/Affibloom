@@ -1,6 +1,6 @@
 /* global wp */
 /**
- * A dialog's product search (Lasso's link-monetize modal, in its group and monetize modes): the results of
+ * A dialog's product search (its group and monetize modes): the results of
  * GET /products?search=&page= as rows (thumbnail, name, URL, one action button), Previous and Next, "No links found.",
  * and the shapes of the rows while it loads. Taken out of group-members.js ("Add to Group", Task G4) on its second use,
  * the Monetize dialog (Task O10).

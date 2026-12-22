@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's "Add Product to Table" (F25 R17; Task T4; table-product-link.php): "Search URLs" (which becomes "Search <n>
+ * "Add Product to Table" (F25 R17; Task T4): "Search URLs" (which becomes "Search <n>
  * URLs"), Enter to search, six products a page with thumbnail, name, address and **Add Product**; nothing found:
  * "Looks like we're coming up empty, partner."; loaded on first opening only. product-search.js draws the results
  * (GET /products, F23 D10); table-builder.js adds the product chosen and closes the dialog.

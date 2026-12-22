@@ -114,7 +114,7 @@ final class OpportunityAccess {
 
 	/**
 	 * Ties to a product every place a post holds a link that its own address ties to another product or to none, as
-	 * Opportunities' Assign does (F22 N1-A; Task LM6: the product Lasso's stamp named). A place an editor assigned, or
+	 * Opportunities' Assign does (F22 N1-A; Task LM6). A place an editor assigned, or
 	 * turned back to its original URL, keeps that. The assignment is kept across a rescan.
 	 *
 	 * @param int    $post    The post.

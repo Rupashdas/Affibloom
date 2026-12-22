@@ -14,7 +14,7 @@ use Affibloom\Module;
 
 /**
  * F35 R27, D16 (Task AM6): after the link index writes a post's rows (`affibloom_link_index_indexed`: save, rebuild,
- * the daily pass), the tags of its Amazon product links go through the auto-whitelist rule, as Lasso's scan does
+ * the daily pass), the tags of its Amazon product links go through the auto-whitelist rule
  * whatever Auto-Monetization says.
  */
 final class TrackingIdHooks implements Module {

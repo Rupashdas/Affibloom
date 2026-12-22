@@ -11,6 +11,7 @@ test.describe( 'F37 DB Status', () => {
 	test( 'AC5 DB Status lists every Affibloom table with what creating it did', async ( { page } ) => {
 		await page.goto( '/wp-admin/admin.php?page=affibloom-db-status' );
 		await expect( page.getByRole( 'heading', { name: 'DB Status', level: 1 } ) ).toBeVisible();
+		await page.getByRole( 'button', { name: 'Check and repair tables' } ).click();
 		await expect( page.getByRole( 'columnheader', { name: 'Table Name' } ) ).toBeVisible();
 		await expect( page.getByRole( 'columnheader', { name: 'Output' } ) ).toBeVisible();
 		for ( const table of tables ) {

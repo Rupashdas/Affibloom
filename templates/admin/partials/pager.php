@@ -1,6 +1,6 @@
 <?php
 /**
- * The list's footer, as Lasso's (admin/views/dashboard/dashboard.php, lasso-dashboard-pager): the page-size
+ * The list's footer: the page-size
  * select and the "1-10 of 263" range on the left, the page links on the right. The select is a form, so the
  * screen needs no JavaScript; without JavaScript its Apply button submits it, with the list's other arguments.
  *

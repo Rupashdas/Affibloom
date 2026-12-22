@@ -1,7 +1,7 @@
 <?php
 /**
- * One row of the Fields list, in Lasso's order (`admin/views/rows/field-row-count.php`): Name (bold) with its description
- * under it, Type as an icon, Usage. The row opens the field's Links tab, as Lasso's does (R10).
+ * One row of the Fields list, in this order: Name (bold) with its description
+ * under it, Type as an icon, Usage. The row opens the field's Links tab (R10).
  *
  * @package Affibloom
  * @var array{field: \Affibloom\Domain\Fields\Field, usage: int} $view

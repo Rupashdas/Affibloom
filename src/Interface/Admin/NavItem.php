@@ -12,7 +12,7 @@ namespace Affibloom\Interface\Admin;
 use Closure;
 
 /**
- * One screen in Affibloom's navigation: its place in Lasso's order (the key), its page, its label and icon, who may
+ * One screen in Affibloom's navigation: its place in the screen order (the key), its page, its label and icon, who may
  * open it, and the detail pages that belong to it (a product page belongs to the Dashboard; F38 R3).
  */
 final class NavItem {
@@ -20,7 +20,7 @@ final class NavItem {
 	/**
 	 * Builds the item.
 	 *
-	 * @param string            $key        Its place in Lasso's order (AdminNavigation::TABS, ::MENU).
+	 * @param string            $key        Its place in the screen order (AdminNavigation::TABS, ::MENU).
 	 * @param string            $slug       The admin page slug the tab and the menu item open.
 	 * @param Closure(): string $label      The translated label. A closure because the items are built when the
 	 *                                      plugin loads, before WordPress loads translations on init.

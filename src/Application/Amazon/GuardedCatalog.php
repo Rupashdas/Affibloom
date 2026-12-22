@@ -20,8 +20,8 @@ use Closure;
  * Amazon's limits around every Creators API call (C1Q6a; Amazon's "API rates": one request a second, 8,640 a day at
  * first, 429 ThrottleException with a wait). After a 429 no call goes out until Amazon's wait is over; calls are at
  * least a second apart, whoever makes them; item calls are counted per UTC day and stop at the quota. A refused call is
- * a Throttled CatalogError with the seconds left, so add and Refresh fall back (AC2) and the jobs stop. Lasso has none
- * of this (R15: a sleep in its jobs only).
+ * a Throttled CatalogError with the seconds left, so add and Refresh fall back (AC2) and the jobs stop.
+ * This covers more than a sleep in the jobs (R15).
  */
 final class GuardedCatalog implements AmazonCatalog {
 

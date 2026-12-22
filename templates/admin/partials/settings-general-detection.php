@@ -2,7 +2,7 @@
 /**
  * Settings → General, Custom Link Detection (F9 R25-R27; Task 9I): the post types, and the ACF fields where ACF is
  * active, that link detection scans besides posts and pages. Nothing chosen means the defaults. The reader is Task
- * 35D's. The choice is a plain set of checkboxes that look like chips (no select2), in Lasso's wording.
+ * 35D's. The choice is a plain set of checkboxes that look like chips (no select2).
  *
  * @package Affibloom
  * @var array{settings: \Affibloom\Domain\Settings\Settings, post_types: array<string, string>, fields: array<string, string>, has_acf: bool} $view

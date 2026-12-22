@@ -22,7 +22,7 @@ use RuntimeException;
 
 /**
  * Affibloom's tables as they are defined now (F37 R10, D4; Task TL4): each repository's TABLE and COLUMNS, the same
- * definitions the Migrator's steps create. The DB Status page runs them on load and the table repair after an error.
+ * definitions the Migrator's steps create. The DB Status page's button runs them, and so does the table repair after an error.
  * A table added to the plugin is added here (DataInventoryTest checks the names match DataInventory::TABLES).
  */
 final class AffibloomTables implements Schema, Tables {
@@ -59,7 +59,7 @@ final class AffibloomTables implements Schema, Tables {
 	}
 
 	/**
-	 * Creates every missing table and adds what a table lacks (the DB Status page's loop; Task AG51); a table that cannot
+	 * Creates every missing table and adds what a table lacks (the DB Status page's button; Task AG51); a table that cannot
 	 * be made is reported, and the rest still run.
 	 *
 	 * @return list<array{table: string, changes: list<string>, error: string}>

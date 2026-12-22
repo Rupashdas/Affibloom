@@ -12,9 +12,9 @@ namespace Affibloom\Domain\Box;
 use Affibloom\Domain\Display\Theme;
 
 /**
- * Lasso's theme order for a Single box (F5 R3; single.php 19-59): the display type's theme, then the product's
+ * The theme order for a Single box (F5 R3): the display type's theme, then the product's
  * Display Theme when it has one, then the box's own `theme` when it is not empty. Names compare without case; an
- * unknown one draws Cactus (Theme::from(), as Lasso's normalize_theme_name_string()).
+ * unknown one draws Cactus (Theme::from()).
  */
 final class ThemeResolver {
 

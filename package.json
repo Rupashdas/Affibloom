@@ -1,6 +1,6 @@
 {
 	"name": "affibloom",
-	"version": "1.1.1",
+	"version": "1.1.2",
 	"private": true,
 	"license": "GPL-2.0-or-later",
 	"files": [
@@ -29,7 +29,8 @@
 		"build": "wp-scripts build --webpack-src-dir=blocks --output-path=build",
 		"start": "wp-scripts start --webpack-src-dir=blocks --output-path=build",
 		"lint:js": "wp-scripts lint-js blocks assets/editor",
-		"plugin-zip": "wp-scripts plugin-zip"
+		"plugin-zip": "wp-scripts plugin-zip",
+		"postplugin-zip": "node tools/strip-readme.js affibloom.zip"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.0",

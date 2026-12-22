@@ -29,7 +29,7 @@ final class FieldAccess {
 	public function __construct( private FieldsService $fields ) {}
 
 	/**
-	 * Every field: the built-in ones (with Lasso's IDs), then the created ones.
+	 * Every field: the built-in ones (with their fixed IDs), then the created ones.
 	 *
 	 * @return list<array{id: int, name: string, type: string, description: string, built_in: bool}>
 	 */

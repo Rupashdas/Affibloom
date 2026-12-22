@@ -57,7 +57,7 @@ final class PostTypeProductRepository implements ProductRepository {
 	private const COUNT_VAR = 'affibloom_count_only';
 
 	/**
-	 * Stores the post with every field in one call, as Lasso's meta_input does: a new product is inserted, one with an
+	 * Stores the post with every field in one call: a new product is inserted, one with an
 	 * ID is updated in place (Task 15A), which also makes it the most recently changed on the Dashboard (F19's order).
 	 * A value read and written back unchanged keeps its bytes: get_post_meta() gives it unslashed and wp_slash() is
 	 * undone by WordPress on the way in.
@@ -106,17 +106,17 @@ final class PostTypeProductRepository implements ProductRepository {
 		if ( array() !== $buttons ) {
 			$post['meta_input']['_affibloom_buttons'] = $buttons;
 		}
-		// As Lasso stores amazon_product_id and its country only for an Amazon product (save_lasso_url).
+		// The Amazon product ID and its country are stored only for an Amazon product.
 		if ( '' !== $product->asin ) {
 			$post['meta_input']['_affibloom_asin']           = $product->asin;
 			$post['meta_input']['_affibloom_amazon_country'] = $product->amazon_country;
 		}
-		// As Lasso writes url_without_arguments only for a link that is not Amazon's (Task 9C).
+		// The URL without arguments is written only for a link that is not Amazon's (Task 9C).
 		$plain_key = PlainUrlKey::of( $product->url );
 		if ( '' !== $plain_key ) {
 			$post['meta_input']['_affibloom_url_plain_key'] = $plain_key;
 		}
-		// As Lasso fills url_details.search_text only for an Amazon search page.
+		// The search text is filled only for an Amazon search page.
 		if ( '' !== $product->search_key ) {
 			$post['meta_input']['_affibloom_search_key'] = $product->search_key;
 		}
@@ -146,8 +146,8 @@ final class PostTypeProductRepository implements ProductRepository {
 			delete_post_meta( $id, '_affibloom_buttons' );
 		}
 		$this->index_button_urls( $id, $product->buttons );
-		// A product that is no longer Amazon's, or no longer a search page, loses those keys (Lasso:
-		// delete_post_meta( 'amazon_product_id' ) when the new link is not Amazon's; Task 15B).
+		// A product that is no longer Amazon's, or no longer a search page, loses those keys
+		// (Task 15B).
 		if ( '' === $product->asin ) {
 			delete_post_meta( $id, '_affibloom_asin' );
 			delete_post_meta( $id, '_affibloom_amazon_country' );
@@ -195,7 +195,7 @@ final class PostTypeProductRepository implements ProductRepository {
 
 	/**
 	 * One `_affibloom_button_url` row per added button's link (Task 13G; F19 D4), rewritten whole: the Dashboard's
-	 * search finds a product by these links only, as Lasso's finds it by `second_btn_url`, never by a button's text or
+	 * search finds a product by these links only, never by a button's text or
 	 * the keys of the stored list.
 	 *
 	 * @param int     $id      Post ID.
@@ -221,8 +221,8 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * The published product with this ID, or null. Lasso fills its page only for a published record of its own type
-	 * (get_lasso_url: LASSO_POST_TYPE === $post_type && 'publish' === $post_status).
+	 * The published product with this ID, or null. Only a published record of the product type
+	 * counts.
 	 *
 	 * @param int $id Post ID.
 	 */
@@ -276,7 +276,7 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * Sets one link switch on every product of any status, in two statements, as Lasso's override does (one UPDATE, one
+	 * Sets one link switch on every product of any status, in two statements (one UPDATE, one
 	 * INSERT for the products that never had the value). Nothing else on a product changes, and neither does its
 	 * modified date, so the Dashboard's order stays.
 	 *
@@ -297,7 +297,9 @@ final class PostTypeProductRepository implements ProductRepository {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one statement for all products is the point (edge case 5); the caches are flushed below.
 		$wpdb->query(
 			$wpdb->prepare(
-				"UPDATE {$wpdb->postmeta} AS m INNER JOIN {$wpdb->posts} AS p ON p.ID = m.post_id SET m.meta_value = %s WHERE m.meta_key = %s AND p.post_type = %s",
+				'UPDATE %i AS m INNER JOIN %i AS p ON p.ID = m.post_id SET m.meta_value = %s WHERE m.meta_key = %s AND p.post_type = %s',
+				$wpdb->postmeta,
+				$wpdb->posts,
 				$flag,
 				$key,
 				ProductPostType::NAME
@@ -305,16 +307,21 @@ final class PostTypeProductRepository implements ProductRepository {
 		);
 		$wpdb->query(
 			$wpdb->prepare(
-				"INSERT INTO {$wpdb->postmeta} ( post_id, meta_key, meta_value ) SELECT p.ID, %s, %s FROM {$wpdb->posts} AS p WHERE p.post_type = %s AND NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS m WHERE m.post_id = p.ID AND m.meta_key = %s )",
+				'INSERT INTO %i ( post_id, meta_key, meta_value ) SELECT p.ID, %s, %s FROM %i AS p WHERE p.post_type = %s AND NOT EXISTS ( SELECT 1 FROM %i AS m WHERE m.post_id = p.ID AND m.meta_key = %s )',
+				$wpdb->postmeta,
 				$key,
 				$flag,
+				$wpdb->posts,
 				ProductPostType::NAME,
+				$wpdb->postmeta,
 				$key
 			)
 		);
 		$count = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->postmeta} AS m INNER JOIN {$wpdb->posts} AS p ON p.ID = m.post_id WHERE m.meta_key = %s AND m.meta_value = %s AND p.post_type = %s",
+				'SELECT COUNT(*) FROM %i AS m INNER JOIN %i AS p ON p.ID = m.post_id WHERE m.meta_key = %s AND m.meta_value = %s AND p.post_type = %s',
+				$wpdb->postmeta,
+				$wpdb->posts,
 				$key,
 				$flag,
 				ProductPostType::NAME
@@ -347,9 +354,12 @@ final class PostTypeProductRepository implements ProductRepository {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a count of the products one statement would change; there is no WP_Query for "has no such meta row or another value" over every status.
 		return (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->posts} AS p WHERE p.post_type = %s AND ( NOT EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS m WHERE m.post_id = p.ID AND m.meta_key = %s ) OR EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS m WHERE m.post_id = p.ID AND m.meta_key = %s AND ( m.meta_value IS NULL OR m.meta_value <> %s ) ) )",
+				'SELECT COUNT(*) FROM %i AS p WHERE p.post_type = %s AND ( NOT EXISTS ( SELECT 1 FROM %i AS m WHERE m.post_id = p.ID AND m.meta_key = %s ) OR EXISTS ( SELECT 1 FROM %i AS m WHERE m.post_id = p.ID AND m.meta_key = %s AND ( m.meta_value IS NULL OR m.meta_value <> %s ) ) )',
+				$wpdb->posts,
 				ProductPostType::NAME,
+				$wpdb->postmeta,
 				'_affibloom_' . $field,
+				$wpdb->postmeta,
 				'_affibloom_' . $field,
 				self::flag( $value )
 			)
@@ -374,9 +384,9 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * The published Amazon product with this ASIN on this store, or null. Lasso's query joins url_details on
-	 * product_id, country and product_type "amazon", published posts only; meta_value's collation compares the ASIN
-	 * without case, as Lasso's column does.
+	 * The published Amazon product with this ASIN on this store, or null. It matches the
+	 * product ID, the country and the product type "amazon", published posts only; meta_value's collation compares the ASIN
+	 * without case.
 	 *
 	 * @param string $asin    The ASIN.
 	 * @param string $country The store's country code.
@@ -401,8 +411,8 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * Published products whose Primary URL holds "geni.us", highest ID first, below an ID (C1P; Lasso's
-	 * get_genius_links: LIKE '%geni.us%', newest first).
+	 * Published products whose Primary URL holds "geni.us", highest ID first, below an ID (C1P;
+	 * LIKE '%geni.us%').
 	 *
 	 * @param int $before Only IDs below this one; 0 for no limit.
 	 * @param int $limit  At most this many.
@@ -414,7 +424,9 @@ final class PostTypeProductRepository implements ProductRepository {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a job's batch, read once; WP_Query has no "ID below".
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
-				"SELECT DISTINCT p.ID FROM {$wpdb->posts} AS p INNER JOIN {$wpdb->postmeta} AS m ON m.post_id = p.ID AND m.meta_key = %s WHERE p.post_type = %s AND p.post_status = 'publish' AND m.meta_value LIKE %s AND ( %d = 0 OR p.ID < %d ) ORDER BY p.ID DESC LIMIT %d",
+				'SELECT DISTINCT p.ID FROM %i AS p INNER JOIN %i AS m ON m.post_id = p.ID AND m.meta_key = %s WHERE p.post_type = %s AND p.post_status = \'publish\' AND m.meta_value LIKE %s AND ( %d = 0 OR p.ID < %d ) ORDER BY p.ID DESC LIMIT %d',
+				$wpdb->posts,
+				$wpdb->postmeta,
 				'_affibloom_url',
 				ProductPostType::NAME,
 				'%' . $wpdb->esc_like( 'geni.us' ) . '%',
@@ -502,7 +514,7 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * Publishes a deleted product again (Task 17D), as Lasso's add flow (wp_update_post with the publish status). The
+	 * Publishes a deleted product again (Task 17D), with wp_update_post and the publish status. The
 	 * trash gave its slug a __trashed suffix and kept the old one in _wp_desired_post_slug, as wp_untrash_post() reads it;
 	 * the slug is put back the same way. A retired product's pointer goes (F1 D42).
 	 *
@@ -639,7 +651,7 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * Sets a stored product's image link alone, as Lasso's Refresh writes lasso_custom_thumbnail (update_post_meta): the
+	 * Sets a stored product's image link alone, as a Refresh does (update_post_meta): the
 	 * media library item is cleared, and the post is not touched, so the product keeps its place in "most recently
 	 * changed".
 	 *
@@ -720,7 +732,7 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * Gives a stored product a new name, as Lasso's re-title does (wp_update_post with the title).
+	 * Gives a stored product a new name (wp_update_post with the title).
 	 *
 	 * @param Product $product A stored product.
 	 * @param string  $name    Its new name.
@@ -744,8 +756,8 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * The repoint (Task 15C): the pointer first, as Lasso writes lasso_repointed_to_lasso_id before it soft-deletes, so a
-	 * product is never retired without it; then the retired status (Task 17C), Lasso's lasso_delete. Not
+	 * The repoint (Task 15C): the pointer first, before the soft delete, so a
+	 * product is never retired without it; then the retired status (Task 17C). Not
 	 * wp_trash_post(): it marks the post for WordPress's 30-day emptying, which would delete the product and its pointer.
 	 *
 	 * @param Product $product A stored product.
@@ -911,7 +923,7 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * The product page's delete (Task 17A), as Lasso's lasso_delete_post: wp_delete_post( id, true ) skips the trash and
+	 * The product page's delete (Task 17A): wp_delete_post( id, true ) skips the trash and
 	 * removes the post with its meta and term relationships. WordPress answers false or null when it refuses.
 	 *
 	 * @param int $id A stored product's ID.
@@ -922,9 +934,9 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * The Dashboard's delete (Task 17B), as Lasso's lasso_bulk_remove_links: the status becomes trash through
+	 * The Dashboard's delete (Task 17B): the status becomes trash through
 	 * wp_update_post(), not wp_trash_post(). wp_trash_post() writes _wp_trash_meta_time, which WordPress's daily
-	 * wp_scheduled_delete() reads to delete posts trashed 30 days ago; Lasso's way sets no such mark, so a trashed
+	 * wp_scheduled_delete() reads to delete posts trashed 30 days ago; wp_update_post() sets no such mark, so a trashed
 	 * product stays until its link is added again (F1 X11, D40). wp_insert_post() still gives the slug its __trashed
 	 * suffix, so a new product may take the name.
 	 *
@@ -945,23 +957,23 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * One page of the published products that match the search, most recently changed first (Lasso's Dashboard
+	 * One page of the published products that match the search, most recently changed first (the Dashboard's
 	 * order).
 	 *
-	 * The total comes from its own query, as Lasso's does (Lasso_DB::get_dashboard_link_count), not from
+	 * The total comes from its own query, not from
 	 * WP_Query's found_posts: on MySQL 8.4 a page past the end makes SQL_CALC_FOUND_ROWS report 0, which would
 	 * turn page 99 of a full library into an empty one. Knowing the total first also lets a page past the end
-	 * show the last page, as Lasso's range does, instead of nothing.
+	 * show the last page instead of nothing.
 	 *
 	 * WP_Query primes the meta cache for the page, so building each product reads no further rows; the term
 	 * cache is left alone because no column on this screen shows a taxonomy.
 	 *
 	 * @param SearchTerm        $term      What to look for; an empty term lists everything.
-	 * @param LinkKind          $link_kind Lasso's "Link type" filter: Amazon's products, the others', or all (Task 13E).
+	 * @param LinkKind          $link_kind The "Link type" filter: Amazon's products, the others', or all (Task 13E).
 	 * @param int               $page      Page number, from 1.
 	 * @param int               $per_page  Products per page; 0 counts only (the total, no items: Task 37B).
 	 * @param int               $group     The Group filter (F23 R22): 0 for all, -1 for products in no group, else a group's ID.
-	 * @param int               $post_id   One product only (Lasso's `?post_id=`, F19 R30): 0 for all; still published only.
+	 * @param int               $post_id   One product only (`?post_id=`, F19 R30): 0 for all; still published only.
 	 * @param AlertListing|null $alerts The Alert sort and the alert tab (F11, Tasks 31A, 31B); null for neither.
 	 * @param Placement         $placement The Placements filter (F12 L13, Task 36D).
 	 * @param ListOrder         $order     The header sort (F19 R1-R6, D8, D9; Task 13K).
@@ -973,8 +985,8 @@ final class PostTypeProductRepository implements ProductRepository {
 		$list       = array(
 			'post_type'              => ProductPostType::NAME,
 			'post_status'            => 'publish',
-			// Lasso's order (post_modified DESC) has no second key, so products sharing a time could show on two pages
-			// or none; the highest ID decides a tie (Task 13I; F19 D9). No order Lasso defines changes.
+			// The order (post_modified DESC) has no second key, so products sharing a time could show on two pages
+			// or none; the highest ID decides a tie (Task 13I; F19 D9).
 			'orderby'                => array(
 				'modified' => 'DESC',
 				'ID'       => 'DESC',
@@ -987,7 +999,7 @@ final class PostTypeProductRepository implements ProductRepository {
 			$list[ self::SEARCH_VAR ] = $term;
 		}
 
-		// Lasso: url_details.product_type = amazon, or not (a product with no type counts as not Amazon's).
+		// The product type meta is amazon, or not (a product with no type counts as not Amazon's).
 		if ( LinkKind::Amazon === $link_kind ) {
 			$list['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- one indexed key, a few hundred posts.
 				array(
@@ -1010,12 +1022,12 @@ final class PostTypeProductRepository implements ProductRepository {
 			);
 		}
 
-		// Lasso's `?post_id=` (class-ajax.php 126-132: p.ID = %d), with the other filters still applied.
+		// The `?post_id=` filter (p.ID = %d), with the other filters still applied.
 		if ( $post_id > 0 ) {
 			$list['p'] = $post_id;
 		}
 
-		// Lasso's Group filter (dashboard.php 158-165): one group's products, or the products in no group.
+		// The Group filter: one group's products, or the products in no group.
 		if ( -1 === $group ) {
 			$list['tax_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- a handful of groups, a few hundred posts.
 				array(
@@ -1034,11 +1046,11 @@ final class PostTypeProductRepository implements ProductRepository {
 			);
 		}
 
-		// Lasso's Placements filter (dashboard.php 174-181; F12 L13, Task 36D): used somewhere by the Locations count's rule, or not.
+		// The Placements filter (F12 L13, Task 36D): used somewhere by the Locations count's rule, or not.
 		if ( Placement::Any !== $placement ) {
 			$list[ self::PLACEMENT_VAR ] = $placement;
 		}
-		// Lasso's Comparison table filter (dashboard.php 182-189; F25 R59, Task T16): in a table, or in none.
+		// The Comparison table filter (F25 R59, Task T16): in a table, or in none.
 		if ( TableFilter::Any !== $tables ) {
 			$in_tables = ( new PostTypeTableRepository() )->product_ids();
 			if ( TableFilter::InTable === $tables ) {
@@ -1106,10 +1118,14 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * The Locations or Clicks sort as the two queries' ORDER BY, and for them only (F19 R6, D9; Task 13K): the product's
-	 * Locations count (the column's rule, TableLinkLocationRepository::count_sql()), its clicks in the last 30 days
-	 * (TableClickStore::total_sql()) or the posts with an opportunity for it (TableOpportunityRepository::count_sql(),
-	 * F22 R52, Task O8), then the highest ID on a tie.
+	 * The Locations, Clicks or Opportunities sort as the two queries' ORDER BY, and for them only (F19 R6, D9; Task
+	 * 13K; F22 R52, Task O8): the product's value, then the highest ID on a tie. Each value is never null and never
+	 * below 0, so the direction is its sign (1 ascending, -1 descending) under one ascending sort.
+	 *
+	 * Locations is the column's rule (TableLinkLocationRepository::counts_for()): the rows assigned to the product, the
+	 * rows tied to it with no assignment (two counts, each on its index; Task 37B, finding P2) and the group displays of
+	 * its groups. Clicks are the last 30 days'. Opportunities counts the posts with one for the product
+	 * (TableOpportunityRepository's rule, grouped once for every product and looked up per row; Task 37B, finding P3).
 	 *
 	 * @param string   $orderby The query's ORDER BY.
 	 * @param WP_Query $query   The query.
@@ -1121,19 +1137,64 @@ final class PostTypeProductRepository implements ProductRepository {
 		if ( ! $order instanceof ListOrder || true === $query->get( self::COUNT_VAR ) ) {
 			return $orderby;
 		}
-		$direction = ListOrder::ASC === $order->direction ? 'ASC' : 'DESC';
-		$value     = match ( $order->column ) {
-			ListOrder::LOCATIONS         => TableLinkLocationRepository::count_sql( $wpdb->posts, 'ID' ),
-			ListOrder::OPPORTUNITY_COUNT => TableOpportunityRepository::count_sql( $wpdb->posts, 'ID' ),
-			default                      => TableClickStore::total_sql( $wpdb->posts, 'ID', ClickReport::since( time() ) ),
-		};
+		$sign  = ListOrder::ASC === $order->direction ? 1 : -1;
+		$index = $wpdb->prefix . TableLinkLocationRepository::TABLE;
 
-		return "{$value} {$direction}, {$wpdb->posts}.ID DESC";
+		if ( ListOrder::LOCATIONS === $order->column ) {
+			return $wpdb->prepare(
+				"%d * ( ( SELECT COUNT(*) FROM %i AS afc_t WHERE afc_t.assigned_product_id = %i.ID )
+					+ ( SELECT COUNT(*) FROM %i AS afc_u WHERE afc_u.product_id = %i.ID AND afc_u.assigned_product_id = 0 )
+					+ ( SELECT COUNT(*) FROM %i AS afc_g JOIN %i AS afc_tt ON afc_tt.taxonomy = %s AND afc_g.display_ref = CONCAT('group:', afc_tt.term_id)
+						JOIN %i AS afc_tr ON afc_tr.term_taxonomy_id = afc_tt.term_taxonomy_id
+						WHERE afc_tr.object_id = %i.ID AND afc_tr.object_id <> IF(afc_g.assigned_product_id > 0, afc_g.assigned_product_id, afc_g.product_id) ) ) ASC, %i.ID DESC",
+				$sign,
+				$index,
+				$wpdb->posts,
+				$index,
+				$wpdb->posts,
+				$index,
+				$wpdb->term_taxonomy,
+				GroupTaxonomy::NAME,
+				$wpdb->term_relationships,
+				$wpdb->posts,
+				$wpdb->posts
+			);
+		}
+
+		if ( ListOrder::OPPORTUNITY_COUNT === $order->column ) {
+			$excluded = TableOpportunityRepository::excluded();
+
+			return $wpdb->prepare(
+				'%d * COALESCE( ( SELECT afo.posts FROM ( SELECT dm.post_id AS product, COUNT(DISTINCT l.host_id) AS posts FROM %i AS l
+					JOIN %i AS h ON h.ID = l.host_id
+					JOIN %i AS dm ON dm.meta_key = \'_affibloom_domain\' AND dm.meta_value = l.domain
+					LEFT JOIN %i AS dop ON dop.post_id = dm.post_id AND dop.meta_key = \'_affibloom_detect_opportunities\'
+					WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
+					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( $excluded ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
+					GROUP BY dm.post_id ) AS afo WHERE afo.product = %i.ID ), 0 ) ASC, %i.ID DESC',
+				array_merge(
+					array( $sign, $index, $wpdb->posts, $wpdb->postmeta, $wpdb->postmeta ),
+					$excluded,
+					array( $wpdb->posts, $wpdb->posts )
+				)
+			);
+		}
+
+		return $wpdb->prepare(
+			'%d * ( SELECT COALESCE(SUM(afk.clicks), 0) FROM %i AS afk WHERE afk.product_id = %i.ID AND afk.day >= %s ) ASC, %i.ID DESC',
+			$sign,
+			$wpdb->prefix . TableClickStore::TABLE,
+			$wpdb->posts,
+			ClickReport::since( time() ),
+			$wpdb->posts
+		);
 	}
 
 	/**
 	 * The Placements filter as a WHERE for the two queries above, and for them only (F12 L13; Task 36D): the product is
-	 * used, or not, by TableLinkLocationRepository's rule.
+	 * used, or not, somewhere (F12 L1, D20): a row tied or assigned to it, or a group display of one of its groups.
+	 * Written for the indexes: product_id and assigned_product_id each, in a test of their own (one test with "assigned
+	 * OR (no assignment AND tied)" could use neither; Task 37B, P2).
 	 *
 	 * @param string   $where The query's WHERE.
 	 * @param WP_Query $query The query.
@@ -1145,9 +1206,24 @@ final class PostTypeProductRepository implements ProductRepository {
 		if ( ! $placement instanceof Placement || Placement::Any === $placement ) {
 			return $where;
 		}
-		$used = TableLinkLocationRepository::used_sql( $wpdb->posts, 'ID' );
+		$index = $wpdb->prefix . TableLinkLocationRepository::TABLE;
 
-		return $where . ( Placement::InContent === $placement ? " AND {$used}" : " AND NOT {$used}" );
+		return $where . $wpdb->prepare(
+			" AND ( EXISTS ( SELECT 1 FROM %i AS afl_t WHERE afl_t.assigned_product_id = %i.ID )
+				OR EXISTS ( SELECT 1 FROM %i AS afl_u WHERE afl_u.product_id = %i.ID AND afl_u.assigned_product_id = 0 )
+				OR EXISTS ( SELECT 1 FROM %i AS afl_g JOIN %i AS afl_tt ON afl_tt.taxonomy = %s AND afl_g.display_ref = CONCAT('group:', afl_tt.term_id)
+					JOIN %i AS afl_tr ON afl_tr.term_taxonomy_id = afl_tt.term_taxonomy_id WHERE afl_tr.object_id = %i.ID ) ) = %d",
+			$index,
+			$wpdb->posts,
+			$index,
+			$wpdb->posts,
+			$index,
+			$wpdb->term_taxonomy,
+			GroupTaxonomy::NAME,
+			$wpdb->term_relationships,
+			$wpdb->posts,
+			Placement::InContent === $placement ? 1 : 0
+		);
 	}
 
 	/**
@@ -1166,24 +1242,52 @@ final class PostTypeProductRepository implements ProductRepository {
 			if ( true !== $query->get( self::ALERTS_VAR ) ) {
 				return $clauses;
 			}
-			$issues           = $wpdb->prefix . TableLinkIssueRepository::TABLE;
-			$cutoff           = $alerts->cutoff->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
-			$broken           = $wpdb->prepare( 'afi.resolved = 0 AND afi.issue_type NOT IN (%s, %s)', IssueType::NONE, IssueType::OUT_OF_STOCK );
-			$out              = $wpdb->prepare( 'afi.resolved = 0 AND afi.issue_type = %s AND afi.detection_date <= %s', IssueType::OUT_OF_STOCK, $cutoff );
-			$shown            = "CASE WHEN {$broken} THEN afi.detection_date WHEN {$out} THEN afi.detection_date END";
-			$clauses['join'] .= $wpdb->prepare( " LEFT JOIN %i afi ON afi.product_id = {$wpdb->posts}.ID", $issues );
+			$issues = $wpdb->prefix . TableLinkIssueRepository::TABLE;
+			$cutoff = $alerts->cutoff->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
+
+			$clauses['join'] .= $wpdb->prepare( ' LEFT JOIN %i afi ON afi.product_id = %i.ID', $issues, $wpdb->posts );
 			if ( AlertListing::BROKEN === $alerts->tab ) {
-				$clauses['where'] .= " AND {$broken}";
+				$clauses['where'] .= $wpdb->prepare( ' AND afi.resolved = 0 AND afi.issue_type NOT IN (%s, %s)', IssueType::NONE, IssueType::OUT_OF_STOCK );
 			} elseif ( AlertListing::OUT_OF_STOCK === $alerts->tab ) {
-				$clauses['where'] .= " AND {$out}";
+				$clauses['where'] .= $wpdb->prepare( ' AND afi.resolved = 0 AND afi.issue_type = %s AND afi.detection_date <= %s', IssueType::OUT_OF_STOCK, $cutoff );
 			} elseif ( AlertListing::OPPORTUNITIES === $alerts->tab ) {
 				// F22 R50, R52, D13 (Task O8): the products with a Link Opportunity, by D4's rule.
-				$with              = TableOpportunityRepository::product_ids();
-				$clauses['where'] .= array() === $with ? ' AND 1 = 0' : " AND {$wpdb->posts}.ID IN (" . implode( ',', $with ) . ')';
+				$with = TableOpportunityRepository::product_ids();
+				if ( array() === $with ) {
+					$clauses['where'] .= ' AND 1 = 0';
+				} else {
+					$clauses['where'] .= $wpdb->prepare( ' AND %i.ID IN (' . implode( ',', array_fill( 0, count( $with ), '%d' ) ) . ')', array_merge( array( $wpdb->posts ), $with ) );
+				}
 			}
 			if ( '' !== $alerts->order && true !== $query->get( self::COUNT_VAR ) ) {
-				$direction          = AlertListing::DESC === $alerts->order ? 'DESC' : 'ASC';
-				$clauses['orderby'] = "({$shown}) IS NULL ASC, ({$shown}) {$direction}, {$wpdb->posts}.post_modified DESC, {$wpdb->posts}.ID DESC";
+				// The sort key, the shown issue's date, is written out for each use: products without one last, then by
+				// date in the chosen direction (only that direction's CASE is not null).
+				$direction          = AlertListing::DESC === $alerts->order ? 'desc' : 'asc';
+				$clauses['orderby'] = $wpdb->prepare(
+					'( CASE WHEN afi.resolved = 0 AND afi.issue_type NOT IN (%s, %s) THEN afi.detection_date
+						WHEN afi.resolved = 0 AND afi.issue_type = %s AND afi.detection_date <= %s THEN afi.detection_date END ) IS NULL ASC,
+					CASE WHEN %s = \'asc\' THEN CASE WHEN afi.resolved = 0 AND afi.issue_type NOT IN (%s, %s) THEN afi.detection_date
+						WHEN afi.resolved = 0 AND afi.issue_type = %s AND afi.detection_date <= %s THEN afi.detection_date END END ASC,
+					CASE WHEN %s = \'desc\' THEN CASE WHEN afi.resolved = 0 AND afi.issue_type NOT IN (%s, %s) THEN afi.detection_date
+						WHEN afi.resolved = 0 AND afi.issue_type = %s AND afi.detection_date <= %s THEN afi.detection_date END END DESC,
+					%i.post_modified DESC, %i.ID DESC',
+					IssueType::NONE,
+					IssueType::OUT_OF_STOCK,
+					IssueType::OUT_OF_STOCK,
+					$cutoff,
+					$direction,
+					IssueType::NONE,
+					IssueType::OUT_OF_STOCK,
+					IssueType::OUT_OF_STOCK,
+					$cutoff,
+					$direction,
+					IssueType::NONE,
+					IssueType::OUT_OF_STOCK,
+					IssueType::OUT_OF_STOCK,
+					$cutoff,
+					$wpdb->posts,
+					$wpdb->posts
+				);
 			}
 
 			return $clauses;
@@ -1201,17 +1305,17 @@ final class PostTypeProductRepository implements ProductRepository {
 	}
 
 	/**
-	 * Lasso's Dashboard search, as a WHERE clause for the two queries above and for them only: the filter does
-	 * nothing unless the query carries the term (Lasso_DB::build_dashboard_search_term_string). It is a WHERE
+	 * The Dashboard search, as a WHERE clause for the two queries above and for them only: the filter does
+	 * nothing unless the query carries the term. It is a WHERE
 	 * and not WordPress's own search, which matches the title and the content word by word and would find a
 	 * product by neither its link nor its ASIN; the query is also not marked as a search, so nothing else on
 	 * the site treats this admin list as one.
 	 *
-	 * The buttons after the primary one (F29) are searched by their links only, as Lasso's search matches the second
-	 * button's link (60 of the 263 live records have one): one `_affibloom_button_url` row each (Task 13G), not the
+	 * The buttons after the primary one (F29) are searched by their links only
+	 * (60 of the 263 live records have a second button): one `_affibloom_button_url` row each (Task 13G), not the
 	 * serialised list, whose button texts and keys (`url`, `nofollow`) would match too.
 	 * A product is found by its URL variants too (F27 R20; Task V5): a variant's name or key containing the term, and an
-	 * all-digit term a variant's number, as Lasso_DB's search joins lasso_url_variants.
+	 * all-digit term a variant's number.
 	 *
 	 * @return callable(string, \WP_Query): string
 	 */
@@ -1225,52 +1329,54 @@ final class PostTypeProductRepository implements ProductRepository {
 			}
 
 			$like = $term->like( static fn( string $value ): string => $wpdb->esc_like( $value ) );
-			$arms = array(
-				$wpdb->prepare( "{$wpdb->posts}.post_title LIKE %s", $like ),
-				$wpdb->prepare(
-					"EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS affibloom_m
-						WHERE affibloom_m.post_id = {$wpdb->posts}.ID
-							AND affibloom_m.meta_key IN ( '_affibloom_url', '_affibloom_asin', '_affibloom_button_url' )
-							AND affibloom_m.meta_value LIKE %s )",
-					$like
-				),
-			);
-
+			// An arm the term does not have is switched off by its first test: no number (0) or no ASIN ('').
+			$id       = (int) $term->post_id();
+			$asin     = (string) $term->asin();
 			$variants = $wpdb->prefix . TableVariantRepository::TABLE;
-			$arms[]   = $wpdb->prepare(
-				"EXISTS ( SELECT 1 FROM %i AS affibloom_v
-					WHERE affibloom_v.parent_id = {$wpdb->posts}.ID
-						AND ( affibloom_v.name LIKE %s OR affibloom_v.variant_key LIKE %s ) )",
-				$variants,
+
+			return $where . $wpdb->prepare(
+				' AND ( %i.post_title LIKE %s
+					OR EXISTS ( SELECT 1 FROM %i AS affibloom_m
+						WHERE affibloom_m.post_id = %i.ID
+							AND affibloom_m.meta_key IN ( \'_affibloom_url\', \'_affibloom_asin\', \'_affibloom_button_url\' )
+							AND affibloom_m.meta_value LIKE %s )
+					OR EXISTS ( SELECT 1 FROM %i AS affibloom_v
+						WHERE affibloom_v.parent_id = %i.ID
+							AND ( affibloom_v.name LIKE %s OR affibloom_v.variant_key LIKE %s ) )
+					OR ( %d > 0 AND %i.ID = %d )
+					OR ( %d > 0 AND EXISTS ( SELECT 1 FROM %i AS affibloom_vid WHERE affibloom_vid.parent_id = %i.ID AND affibloom_vid.id = %d ) )
+					OR ( %s <> \'\' AND EXISTS ( SELECT 1 FROM %i AS affibloom_asin
+						WHERE affibloom_asin.post_id = %i.ID
+							AND affibloom_asin.meta_key = \'_affibloom_asin\'
+							AND affibloom_asin.meta_value = %s ) ) ) ',
+				$wpdb->posts,
 				$like,
-				$like
+				$wpdb->postmeta,
+				$wpdb->posts,
+				$like,
+				$variants,
+				$wpdb->posts,
+				$like,
+				$like,
+				$id,
+				$wpdb->posts,
+				$id,
+				$id,
+				$variants,
+				$wpdb->posts,
+				$id,
+				$asin,
+				$wpdb->postmeta,
+				$wpdb->posts,
+				$asin
 			);
-
-			$id = $term->post_id();
-			if ( null !== $id ) {
-				$arms[] = $wpdb->prepare( "{$wpdb->posts}.ID = %d", $id );
-				$arms[] = $wpdb->prepare( "EXISTS ( SELECT 1 FROM %i AS affibloom_vid WHERE affibloom_vid.parent_id = {$wpdb->posts}.ID AND affibloom_vid.id = %d )", $variants, $id );
-			}
-
-			$asin = $term->asin();
-			if ( null !== $asin ) {
-				$arms[] = $wpdb->prepare(
-					"EXISTS ( SELECT 1 FROM {$wpdb->postmeta} AS affibloom_asin
-						WHERE affibloom_asin.post_id = {$wpdb->posts}.ID
-							AND affibloom_asin.meta_key = '_affibloom_asin'
-							AND affibloom_asin.meta_value = %s )",
-					$asin
-				);
-			}
-
-			return $where . ' AND ( ' . implode( ' OR ', $arms ) . ' ) ';
 		};
 	}
 
 	/**
 	 * The product whose meta matches every clause, or null. Extracted on its second use (Task 12B). One lookup per add
 	 * over a few hundred products, so the meta query's cost does not matter. Published products: the lowest ID first;
-	 * trashed and retired ones (Task 17D): the newest first, as Lasso's inactive-record lookups order them.
+	 * trashed and retired ones (Task 17D): the newest first.
 	 *
 	 * @param list<array{key: string, value: string|list<string>, compare?: string}> $clauses  Meta conditions, all required.
 	 * @param list<string>                                                           $statuses Post statuses to look in.
@@ -1310,7 +1416,7 @@ final class PostTypeProductRepository implements ProductRepository {
 	private function hydrate( WP_Post $post ): Product {
 		$meta = static fn( string $key ): string => (string) get_post_meta( $post->ID, '_affibloom_' . $key, true );
 
-		// A flag is on only when stored as "1", as Lasso reads its own (1 === intval( get_post_meta( … ) )).
+		// A flag is on only when stored as "1" (1 === intval( get_post_meta( … ) )).
 		return new Product(
 			id: $post->ID,
 			name: $post->post_title,
@@ -1326,11 +1432,11 @@ final class PostTypeProductRepository implements ProductRepository {
 			image_url: $meta( 'image_url' ),
 			button_text: $meta( 'button_text' ),
 			buttons: Buttons::from_array( (array) get_post_meta( $post->ID, '_affibloom_buttons', true ), (int) $meta( 'primary_position' ) ),
-			// '' means the display type's theme; an unknown stored name reads as Lasso's default theme.
+			// '' means the display type's theme; an unknown stored name reads as the default theme.
 			theme: '' === $meta( 'theme' ) ? null : Theme::from( $meta( 'theme' ) ),
 			badge: $meta( 'badge' ),
 			price: $meta( 'price' ),
-			// '' means the site's Show Price, as Lasso reads show_price.
+			// '' means the site's Show Price.
 			show_price: '' === $meta( 'show_price' ) ? null : '1' === $meta( 'show_price' ),
 			description: $meta( 'description' ),
 			disclosure: $meta( 'disclosure' ),
@@ -1340,14 +1446,14 @@ final class PostTypeProductRepository implements ProductRepository {
 			features: self::features( $meta( 'features' ) ),
 			old_genius_url: $meta( 'old_genius_url' ),
 			old_genius_url2: $meta( 'old_genius_url2' ),
-			// '' (never stored) means on, and any other value counts as PHP's truth, as Lasso reads show_description.
+			// '' (never stored) means on, and any other value counts as PHP's truth.
 			show_description: '' === $meta( 'show_description' ) ? null : '0' !== $meta( 'show_description' ),
 			slug: $post->post_name,
-			// Missing is off, as Lasso reads link_cloaking with intval (F24 D1).
+			// Missing is off; link cloaking is read with intval (F24 D1).
 			cloak: '1' === $meta( 'cloak' ),
 			old_slugs: self::old_slugs( get_post_meta( $post->ID, '_affibloom_old_slugs', true ) ),
 			show_features: '1' === $meta( 'show_features' ),
-			// Missing is on: Lasso's is_opportunity defaults to 1, and Link Opportunities reads it so (F22 D4, D9).
+			// Missing is on: the opportunity flag defaults to 1, and Link Opportunities reads it so (F22 D4, D9).
 			detect_opportunities: '0' !== $meta( 'detect_opportunities' ),
 		);
 	}

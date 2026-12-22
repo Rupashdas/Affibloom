@@ -1,8 +1,8 @@
 <?php
 /**
  * The group picker (F23 D8): chips for the chosen groups, a box that filters the site's groups as you type ("Select a
- * group"), Enter or "Create “<name>”" for a new name, × or Backspace to drop one. Lasso uses select2; Affibloom loads
- * none, so this is one small component for its three users: the product page, the Dashboard's quick edit and the bulk Add
+ * group"), Enter or "Create “<name>”" for a new name, × or Backspace to drop one. Affibloom loads no select
+ * library, so this is one small component for its three users: the product page, the Dashboard's quick edit and the bulk Add
  * to Group. assets/admin/group-picker.js reads the site's groups from the page's `affibloom-group-choices` JSON
  * (partials/group-choices.php), so the list is printed once however many pickers the page has.
  *

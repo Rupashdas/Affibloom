@@ -32,7 +32,7 @@ final class LinksCommand implements Module {
 	 * @param LinkIndexRebuild       $rebuild The rebuild.
 	 * @param LinkLocationRepository $rows    The index.
 	 * @param RebuildStateRepository $state   Where a background rebuild stands.
-	 * @param NetworkRegistry|null   $networks Lasso's affiliate networks, for `detect` (F35; Task C2A).
+	 * @param NetworkRegistry|null   $networks The affiliate networks, for `detect` (F35; Task C2A).
 	 */
 	public function __construct( private LinkIndexRebuild $rebuild, private LinkLocationRepository $rows, private RebuildStateRepository $state, private ?NetworkRegistry $networks = null ) {}
 
@@ -101,8 +101,8 @@ final class LinksCommand implements Module {
 	}
 
 	/**
-	 * The line for a network link: Amazon is the Amazon import's (R5), the four of R8 are affiliate links Lasso never
-	 * detects, the 32 others say what they carry.
+	 * The line for a network link: Amazon is the Amazon import's (R5), the four of R8 are affiliate links that are never
+	 * detected, the 32 others say what they carry.
 	 *
 	 * @param array{network: array{slug: string, name: string}, is_amazon: bool, auto_detected: bool, affiliate_id: string, advertiser_id: string, deep_link: string, domain: string} $found What NetworkDetection found.
 	 */

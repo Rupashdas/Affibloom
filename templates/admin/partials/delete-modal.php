@@ -1,9 +1,9 @@
 <?php
 /**
- * Lasso's delete confirmations, with Lasso's words, laid out as the design system's Modal (F1 requirements 11):
- * - the product page's (admin/views/modals/url-delete.php, X2): "Delete This Link?", whose Delete removes the product
+ * The delete confirmations, laid out as the design system's Modal (F1 requirements 11):
+ * - the product page's (X2): "Delete This Link?", whose Delete removes the product
  *   for good (D33);
- * - the Dashboard's (view-js.php dashboard_configure_delete_modal, X7): "Delete the selected links?", whose Delete
+ * - the Dashboard's (X7): "Delete the selected links?", whose Delete
  *   moves the ticked rows to the trash.
  * Each page passes its id, title and sentence; the script on the page does the delete.
  * Task 2X1 reuses it, on its second use, for the product page's "Remove this button?": a view may give the confirm

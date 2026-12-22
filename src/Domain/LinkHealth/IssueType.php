@@ -10,16 +10,16 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\LinkHealth;
 
 /**
- * The codes a product's link-health row carries (F11 R1, R13; Lasso's lasso_url_issues.issue_type): the HTTP status of
- * a failing check, `200` for a checked row that never failed, `000` for out of stock (Lasso's code). An HTTP code is
- * three characters, so a row has a code from 100 to 999; anything else is "no answer" (500, as Lasso's WP_Error).
+ * The codes a product's link-health row carries (F11 R1, R13; the issue type): the HTTP status of
+ * a failing check, `200` for a checked row that never failed, `000` for out of stock (a special code). An HTTP code is
+ * three characters, so a row has a code from 100 to 999; anything else is "no answer" (500, as for a WP_Error).
  */
 final class IssueType {
 
 	/** Checked, never failed. */
 	public const OK = '200';
 
-	/** Out of stock (Lasso's own code). */
+	/** Out of stock (not an HTTP status). */
 	public const OUT_OF_STOCK = '000';
 
 	/** A blank destination, or a product the product API does not find (R9, R10). */

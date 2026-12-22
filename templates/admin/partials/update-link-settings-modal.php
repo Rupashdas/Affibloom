@@ -1,7 +1,7 @@
 <?php
 /**
  * "Update Link Settings": asked when one of the link defaults that products also carry is changed (F9 R47, Task 9D;
- * Lasso's override-display.php). "Only New Links" closes it and changes nothing yet; "Override All Links" sets the
+ * "Only New Links" closes it and changes nothing yet; "Override All Links" sets the
  * value on every existing product at once, before and apart from Save.
  *
  * @package Affibloom

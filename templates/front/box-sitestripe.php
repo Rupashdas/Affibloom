@@ -1,6 +1,6 @@
 <?php
 /**
- * The SiteStripe card (F5 R13): Lasso's sitestripe.php under Affibloom's names (ADR-6). A narrow card, sized by the
+ * The SiteStripe card (F5 R13; ADR-6). A narrow card, sized by the
  * box's SiteStripe style (cleaned, F30 D12), with one box holding the image, title, price (its spans titled with their text), Prime
  * after the price block, and button 1 only.
  *
@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 use Affibloom\Application\Products\ProductInput;
 
 $affibloom_attributes = $view->wrapper;
-// F30 D12: the box's SiteStripe style through WordPress's CSS filter (Lasso prints it raw): width and height come out
+// F30 D12: the box's SiteStripe style through WordPress's CSS filter: width and height come out
 // the same; `expression(`, `behavior` and other properties WordPress does not allow are dropped.
 if ( isset( $affibloom_attributes['style'] ) ) {
 	$affibloom_attributes['style'] = safecss_filter_attr( $affibloom_attributes['style'] );

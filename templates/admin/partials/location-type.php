@@ -1,7 +1,7 @@
 <?php
 /**
- * A place's Type icon (Lasso's class-html-helper.php 622-659): a text or image link, a single display, or a group
- * display by its layout, with Lasso's "This is …" tooltip; it opens the Link with Context preview (F12 L10; F22 R12,
+ * A place's Type icon: a text or image link, a single display, or a group
+ * display by its layout, with a "This is …" tooltip; it opens the Link with Context preview (F12 L10; F22 R12,
  * R13). Taken out of location-row.php on its second use (Link Opportunities, Task O1).
  *
  * @package Affibloom

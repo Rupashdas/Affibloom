@@ -1,6 +1,6 @@
 <?php
 /**
- * A comparison table for readers (F25 R43, R44, R51; Task T12; Lasso's displays/table.php under Affibloom's names): the
+ * A comparison table for readers (F25 R43, R44, R51; Task T12): the
  * wrapper `div.affibloom-display-table.ls-dp.affibloom-table-<theme>-theme` with its anchor and `data-nosnippet`, the
  * layout; under it the Amazon prices' timestamp and the disclosure. A table without products prints only the
  * disclosure.

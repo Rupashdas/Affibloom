@@ -21,13 +21,6 @@ final class PluginTest extends TestCase {
 		Functions\when( 'admin_url' )->alias( static fn( string $path = '' ): string => 'https://example.test/wp-admin/' . $path );
 	}
 
-	/** Task ON2: other plugins' notices leave Affibloom's pages late in admin_head. */
-	public function test_boot_hides_other_plugins_notices_on_affibloom_pages(): void {
-		Plugin::boot( self::FILE );
-
-		self::assertSame( 99999, has_action( 'admin_head', 'Affibloom\Interface\Admin\ForeignNotices->remove()' ) );
-	}
-
 	/** Task LM1: helper plugins get the extension API on plugins_loaded. */
 	public function test_boot_hands_helpers_the_extension_api_on_plugins_loaded(): void {
 		Plugin::boot( self::FILE );

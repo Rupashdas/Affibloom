@@ -19,7 +19,7 @@ use WP_CLI;
 
 /**
  * `wp affibloom amazon get <asin> [--country=<cc>]` (C1B, AC9): asks the Creators API for one item with the saved
- * credentials and prints what Affibloom reads from it, or Lasso's error code and message. The first caller of the
+ * credentials and prints what Affibloom reads from it, or the error code and message. The first caller of the
  * catalogue client; it changes nothing on the site.
  */
 final class AmazonCommand implements Module {

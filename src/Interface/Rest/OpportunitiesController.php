@@ -54,7 +54,6 @@ final class OpportunitiesController implements Module {
 	 * Registers the routes.
 	 */
 	public function routes(): void {
-		$can   = static fn(): bool => current_user_can( Capabilities::PRODUCTS );
 		$lists = array(
 			'/opportunities/links'                     => OpportunityQuery::LINKS,
 			'/opportunities/domains'                   => OpportunityQuery::DOMAINS,
@@ -71,7 +70,7 @@ final class OpportunitiesController implements Module {
 				array(
 					'methods'             => WP_REST_Server::READABLE,
 					'callback'            => fn( WP_REST_Request $request ): WP_REST_Response => $this->list( $kind, $request ),
-					'permission_callback' => $can,
+					'permission_callback' => array( $this, 'can_manage' ),
 					'args'                => self::list_args( $kind ),
 				)
 			);
@@ -124,7 +123,7 @@ final class OpportunitiesController implements Module {
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => array( $this, 'hide_intro' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 				'args'                => array(
 					'box' => array(
 						'type' => 'string',
@@ -133,6 +132,13 @@ final class OpportunitiesController implements Module {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Who may use these routes: people who manage products.
+	 */
+	public function can_manage(): bool {
+		return current_user_can( Capabilities::PRODUCTS );
 	}
 
 	/**
@@ -273,7 +279,7 @@ final class OpportunitiesController implements Module {
 				'default' => '',
 			);
 		}
-		// Content's filter bar (R25); values outside Lasso's lists are its defaults (ContentFilter).
+		// Content's filter bar (R25); values outside the allowed lists are the defaults (ContentFilter).
 		if ( OpportunityQuery::CONTENT === $kind ) {
 			$args += array(
 				'show'         => array(

@@ -1,6 +1,6 @@
 /**
- * Rank Math's content analysis in the block editor reads Affibloom's displays (F4 R73-R74, Task ED3), as Lasso's
- * rank-math-integration.js does: a block stores only its attributes, so the analysis would miss every display's words.
+ * Rank Math's content analysis in the block editor reads Affibloom's displays (F4 R73-R74, Task ED3):
+ * a block stores only its attributes, so the analysis would miss every display's words.
  *
  * - `rank_math_content` (priority 11, after Rank Math's own): the post's content plus the HTML of every block preview in
  *   the editor's canvas, which is the page's display as the server draws it.

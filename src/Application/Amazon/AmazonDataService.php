@@ -22,15 +22,15 @@ use Affibloom\Domain\Product\ProductRepository;
 use Affibloom\Domain\Product\ProductType;
 
 /**
- * Amazon's data on Affibloom's products (C1 D7). On add (C1C; Lasso's lasso_add_a_new_link, R32): a new Amazon product
+ * Amazon's data on Affibloom's products (C1 D7). On add (C1C; R32): a new Amazon product
  * with an ASIN takes the stored data for that ASIN and store when there is some, else asks the Creators API (while the
  * credentials are configured, R1, D4) and stores the answer; it takes Amazon's title as its name and the image as a
  * link. Without credentials, or when Amazon fails or has no such product, the product keeps the name its link gave it
  * (decision 11, F2 section 6) and no image, and nothing stops the add (AC2).
  *
- * Refresh (C1D; Lasso's upload_thumbnail for an Amazon product, R35): always asks Amazon, stores the answer, and gives
+ * Refresh (C1D; for an Amazon product, R35): always asks Amazon, stores the answer, and gives
  * the product the image link (no media library image any more) and, only when its name is a placeholder, Amazon's
- * title, saved at once as Lasso does.
+ * title, saved at once.
  */
 final class AmazonDataService {
 
@@ -52,9 +52,9 @@ final class AmazonDataService {
 	) {}
 
 	/**
-	 * The scheduled refresh of one stored row (C1Q4b; Lasso's lasso_cron_update_amazon item, R39): fetches the item and
+	 * The scheduled refresh of one stored row (C1Q4b; R39): fetches the item and
 	 * stores Amazon's data only, never a product's name, image, description or features (D7). A newer answer keeps the
-	 * older price when it has none (R27). Not found, or an answer Lasso would not store (no image), only moves the
+	 * older price when it has none (R27). Not found, or an answer that cannot be stored (no image), only moves the
 	 * row's time on, so it is not asked again for 24 hours.
 	 *
 	 * @param string $asin    The ASIN.
@@ -76,7 +76,7 @@ final class AmazonDataService {
 			if ( CatalogError::NOT_FOUND !== $error->kind && CatalogError::NOT_ACCESSIBLE !== $error->kind ) {
 				return false;
 			}
-			// Asked again in 24 hours, as Lasso's hourly run bumps an item Amazon did not give (Lite parity); only one
+			// Asked again in 24 hours, as the hourly run bumps an item Amazon did not give; only one
 			// it does not know is a broken link (an inaccessible one still has its page, the user, 2026-12-01).
 			$this->products->touch( $item_asin->value, $country, $now );
 			if ( CatalogError::NOT_FOUND === $error->kind ) {
@@ -189,10 +189,10 @@ final class AmazonDataService {
 	}
 
 	/**
-	 * Bulk sync for one Amazon product with an ASIN (Lasso's sync_amazon_metadata_for_post, R44): the stored row for
+	 * Bulk sync for one Amazon product with an ASIN (R44): the stored row for
 	 * its ASIN and store when it has a name ("Amazon data already present."), else Amazon's answer, stored and read
 	 * back. Either way the product takes the image link when it has no image, and Amazon's title when its name is a
-	 * placeholder (Lasso: when it has none; an Affibloom product always has one, decision 11).
+	 * placeholder (an Affibloom product always has a name, decision 11).
 	 *
 	 * @param Product $product A stored Amazon product.
 	 */
@@ -227,7 +227,7 @@ final class AmazonDataService {
 
 		$data = AmazonProduct::from_item( $item, $asin, $country, $product->url->value(), gmdate( 'Y-m-d H:i:s' ) );
 		$this->health?->found( $asin->value, $country, ! $data->out_of_stock );
-		// Lasso's "incomplete" is a title or image missing, which is also what its table refuses (complete()).
+		// "Incomplete" is a title or image missing, which is also what the table refuses (complete()).
 		if ( ! $data->complete() ) {
 			return SyncOutcome::failed( SyncOutcome::INCOMPLETE );
 		}
@@ -242,8 +242,8 @@ final class AmazonDataService {
 	}
 
 	/**
-	 * Gives a product a stored row's image link when it has no image (Lasso's should_apply_amazon_sync_custom_thumbnail:
-	 * no featured image and no custom one), and the row's name when its own is a placeholder.
+	 * Gives a product a stored row's image link when it has no image
+	 * (no featured image and no custom one), and the row's name when its own is a placeholder.
 	 *
 	 * @param Product       $product A stored Amazon product.
 	 * @param AmazonProduct $data    Its stored row.
@@ -310,7 +310,7 @@ final class AmazonDataService {
 			throw $failure;
 		}
 
-		// Lasso writes the image as post meta only, and touches the post only to rename a placeholder, so a refresh does
+		// Only the image post meta is written, and the post is touched only to rename a placeholder, so a refresh does
 		// not move the product to the top of the Dashboard.
 		$product = $this->library->set_image( $product, $item->image );
 		// Amazon's bullets replace the product's Features when Amazon gives some (C1Q4); the description is not touched.
@@ -355,8 +355,8 @@ final class AmazonDataService {
 	}
 
 	/**
-	 * A product whose Primary URL now leads to another ASIN (C1O; Lasso's save_lasso_url, then
-	 * apply_product_title_and_thumbnail_from_product_row, R33, D7): it takes the new item's image link always, unless a
+	 * A product whose Primary URL now leads to another ASIN (C1O, after the Primary URL save;
+	 * R33, D7): it takes the new item's image link always, unless a
 	 * media library image is set (F1 S6), and its title only when $rename says so (Keep Title off, or a placeholder
 	 * name). Without Amazon data for the item the product is returned as it was.
 	 *
@@ -403,7 +403,7 @@ final class AmazonDataService {
 	}
 
 	/**
-	 * Stores an item Amazon gave elsewhere (a search result, C1M; Lasso's persist_amazon_product_from_selection, R71) when
+	 * Stores an item Amazon gave elsewhere (a search result, C1M; R71) when
 	 * the store has no data for it yet and the item is complete, so the next add takes it and asks Amazon nothing (R32).
 	 *
 	 * @param CatalogItem $item    The item.
@@ -442,7 +442,7 @@ final class AmazonDataService {
 	}
 
 	/**
-	 * The store a product's Amazon data is kept under: its own, else Lasso's default `us` (R28).
+	 * The store a product's Amazon data is kept under: its own, else the default `us` (R28).
 	 *
 	 * @param Product $product An Amazon product.
 	 */

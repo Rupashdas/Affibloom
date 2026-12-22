@@ -25,7 +25,7 @@ final class NoticeText {
 	 */
 	public static function for( ShellNotice $notice ): array {
 		return match ( $notice->key ) {
-			// Lasso's lasso-update-available, without the product's name (F38 R24, D11).
+			// The update-available notice, without the product's name (F38 R24, D11).
 			'update_available' => array(
 				/* translators: %s: the "Update now" link. */
 				'text'   => __( 'There\'s a new version available. %s.', 'affibloom' ),
@@ -41,13 +41,13 @@ final class NoticeText {
 				),
 				'action' => '',
 			),
-			// Lasso's auto-amazon.php (C1 R72), the link on "Turn on Auto Amazon".
+			// The link on "Turn on Auto Amazon" (C1 R72).
 			'sitestripe'       => array(
 				/* translators: %s: the "Turn on Auto Amazon" link. */
 				'text'   => __( 'Migrating from Amazon SiteStripe? %s to auto-migrate all your SiteStripe links within 24-48 hours!', 'affibloom' ),
 				'action' => __( 'Turn on Auto Amazon', 'affibloom' ),
 			),
-			// Lasso's link-build-running (F38 R25), while the link index is being built (Task ON4).
+			// Shown while the link index is being built (F38 R25; Task ON4).
 			'link_index_building' => array(
 				/* translators: %s: the "See the progress" link. */
 				'text'   => __( 'We\'re rounding up a list of your links. %s.', 'affibloom' ),

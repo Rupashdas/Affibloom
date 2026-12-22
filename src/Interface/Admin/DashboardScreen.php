@@ -1,6 +1,6 @@
 <?php
 /**
- * The Dashboard: Lasso's main list of products.
+ * The Dashboard: the main list of products.
  *
  * @package Affibloom
  */
@@ -23,7 +23,7 @@ use Affibloom\Interface\Template;
 use Affibloom\Application\Shell\TourState;
 
 /**
- * The Dashboard: Lasso's main list of products. The page prints the first list; Task 13D's REST route refreshes
+ * The Dashboard: the main list of products. The page prints the first list; Task 13D's REST route refreshes
  * it in place after that, through the same partial.
  */
 final class DashboardScreen {

@@ -14,7 +14,7 @@ use Affibloom\Domain\LinkIndex\RebuildStateRepository;
 use Affibloom\Domain\Shell\JobProgress;
 
 /**
- * "Scan all links" (F38 R42: Lasso's name for its full scan, which the rebuild is; Task 35F): posts indexed of posts.
+ * "Scan all links" (F38 R42: the name for a full scan, which the rebuild is; Task 35F): posts indexed of posts.
  */
 final class LinkIndexJobStatus implements JobStatus {
 

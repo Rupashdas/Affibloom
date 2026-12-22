@@ -13,7 +13,7 @@ use Affibloom\Module;
 
 /**
  * A text widget's `[affibloom …]` gets `origin="widget"`, so a single box there draws the phone layout
- * (F31 R16, A17), as Lasso's `widget_text` filter does; nothing while Elementor is active (Lasso's rule). Unlike Lasso,
+ * (F31 R16, A17), through the `widget_text` filter; nothing while Elementor is active.
  * only the name followed by a space or `]` is marked, so a longer name that starts with it stays whole (D11).
  */
 final class WidgetShortcodes implements Module {

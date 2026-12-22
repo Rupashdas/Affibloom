@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Opportunity;
 
 /**
- * Lasso's base domain (F22 D5; `get_base_domain`): a URL's host in lower case without a leading `www.`; '' for a URL
+ * The base domain (F22 D5): a URL's host in lower case without a leading `www.`; '' for a URL
  * with no host. A product's is stored as `_affibloom_domain`; the link index's `domain` column holds the same for
  * external links.
  */
@@ -33,7 +33,7 @@ final class BaseDomain {
 
 	/**
 	 * The domain a product is matched by (`_affibloom_domain`): its URL's, except that an Amazon short link (`amzn.to`,
-	 * `amzn.com`) is Amazon's. Lasso resolves the short link when it stores the product, so its base domain is
+	 * `amzn.com`) is Amazon's. A resolved short link would give the base domain
 	 * amazon.com, which the lists leave out (F22 R71, R96); kept as amzn.to, the product would take every short link on
 	 * the site as its opportunities.
 	 *

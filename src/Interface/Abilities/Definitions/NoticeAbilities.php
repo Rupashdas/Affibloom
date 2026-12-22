@@ -180,7 +180,7 @@ final class NoticeAbilities implements AbilityDefinitions {
 				break;
 			default:
 				$failure = Errors::invalid_input( __( 'notice is not one Affibloom can dismiss.', 'affibloom' ) );
-				throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+				throw $failure;
 		}
 	}
 }

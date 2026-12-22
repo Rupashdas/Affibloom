@@ -12,7 +12,7 @@ namespace Affibloom\Application\Shell;
 use Affibloom\Domain\Schema\Tables;
 
 /**
- * Brings Affibloom's tables up to date (Phase A, Task AG51), as the DB Status page does when it loads and as the
+ * Brings Affibloom's tables up to date (Phase A, Task AG51), as the DB Status page's button does and as the
  * `repair-database` ability does on request: each table is created if it is missing, or has the columns it lacks added,
  * and says what happened. Nothing is dropped.
  */

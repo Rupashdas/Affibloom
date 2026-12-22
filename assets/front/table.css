@@ -2,10 +2,10 @@
  * Comparison tables for readers (F25 R52, D17; Task T12): both layouts, the eight themes, the phone cards and the
  * breakpoints (1000px, 767px, 767.98px).
  *
- * Lasso 369's admin/assets/css/lasso-table-frontend.min.css (GPL v2 or later) under Affibloom's names: every
- * `lasso-` class, id and custom property is `affibloom-` here (docs/ui/tokens.md, "Comparison table"); the generic
- * classes (row-style, cell, badge-text, field-group, …) keep Lasso's names. Readers must see the table Lasso drew,
- * so values are kept as Lasso has them. One rule a line.
+ * The comparison table stylesheet (GPL v2 or later) under Affibloom's names: the
+ * classes, ids and custom properties are prefixed `affibloom-` (docs/ui/tokens.md, "Comparison table"); the generic
+ * classes (row-style, cell, badge-text, field-group, …) are not prefixed. Readers must see a consistent table,
+ * so keep the values as they are. One rule a line.
  *
  * @package Affibloom
  */

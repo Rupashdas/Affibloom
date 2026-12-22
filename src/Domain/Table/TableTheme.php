@@ -10,11 +10,11 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Table;
 
 /**
- * Lasso's eight table themes (F25 R14; Task T3; `class-setting-enum.php` 29-52), by the names it stores and shows.
+ * The eight table themes (F25 R14; Task T3), by the names it stores and shows.
  */
 final class TableTheme {
 
-	/** The themes, in Lasso's order. */
+	/** The themes, in order. */
 	public const ALL = array( 'Cactus', 'Cutter', 'Flow', 'Geek', 'Lab', 'Llama', 'Money', 'Splash' );
 
 	/** A new table's theme (R12). */

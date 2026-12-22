@@ -1,7 +1,7 @@
 <?php
 /**
- * A text field with its label above and Lasso's help tip beside the label (the product page's shape, Lasso's
- * form-group: `<label data-tooltip>` over `<input class="form-control">`). Its help text is linked with
+ * A text field with its label above and a help tip beside the label (the product page's shape:
+ * a `<label data-tooltip>` over `<input class="form-control">`). Its help text is linked with
  * aria-describedby. With "choices" (button and badge texts) the field has the icon picker (F28, Task 14G).
  *
  * @package Affibloom

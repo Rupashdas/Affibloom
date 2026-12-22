@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Logs;
 
 /**
- * The kinds of log Affibloom keeps (F37 R3, D3; Task TL3): Lasso's types, each a file per day named by its value.
- * Lasso's Import Log is not kept: Affibloom imports nothing (deviation 146).
+ * The kinds of log Affibloom keeps (F37 R3, D3; Task TL3): the types, each a file per day named by its value.
+ * There is no Import Log: Affibloom imports nothing (deviation 146).
  */
 enum LogType: string {
 	case LinkDatabase   = 'link_database';

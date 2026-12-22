@@ -12,8 +12,8 @@ namespace Affibloom\Infrastructure\WordPress;
 use Affibloom\Application\Schedules;
 
 /**
- * Every WP-Cron hook the plugin schedules: the one list deactivation clears (F37 D1), as Lasso_Cron::CRONS is
- * Lasso's. Each cron module lists its hooks (BulkAddCron::HOOKS); Plugin hands them here.
+ * Every WP-Cron hook the plugin schedules: the one list deactivation clears (F37 D1).
+ * Each cron module lists its hooks (BulkAddCron::HOOKS); Plugin hands them here.
  */
 final class CronRegistry implements Schedules {
 

@@ -19,7 +19,7 @@ final class BoxStars {
 	 * Builds the stars.
 	 *
 	 * @param string $rating The rating as stored, for `--rating`.
-	 * @param string $value  The value printed, one decimal (Lasso's show_decimal_field_rate).
+	 * @param string $value  The value printed, one decimal (a decimal rating).
 	 * @param string $label  The field's name; '' when the row does not show it.
 	 */
 	public function __construct(

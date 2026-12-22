@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's "Table Locations" (F25 R40, D13; Task T10): a large dialog with no buttons; the heading row "Content" (help
+ * "Table Locations" (F25 R40, D13; Task T10): a large dialog with no buttons; the heading row "Content" (help
  * "This is the post or page this table was found in.") and "Action"; a row per post: its title (to its editor, new
  * tab), its address (new tab) and a view icon; six a page. tables.js fills it from GET /tables/{id}/locations and keeps
  * each table's page in the browser.

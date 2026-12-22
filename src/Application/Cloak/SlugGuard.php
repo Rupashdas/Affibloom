@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Application\Cloak;
 
 /**
- * Lasso's guards before a cloaked redirect (F24 R16, R17): the site's own posts and terms win over a product's address.
+ * Guards before a cloaked redirect (F24 R16, R17): the site's own posts and terms win over a product's address.
  */
 interface SlugGuard {
 

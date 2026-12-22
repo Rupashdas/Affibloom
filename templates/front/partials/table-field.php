@@ -1,12 +1,12 @@
 <?php
 /**
- * One field of one product in a reader's comparison table (F25 R48-R50; Task T12; Lasso's fields/field-mapping.php
- * under Affibloom's names). A rating: its stars (an empty value is 3.5). Every other field inside `div.affibloom-fields`:
- * the product name (a link with the box's attributes when Link from Display Title is on, else an `h3`; the Prime logo
+ * One field of one product in a reader's comparison table (F25 R48-R50; Task T12).
+ * A rating: its stars (an empty value is 3.5). Every other field inside `div.affibloom-fields`:
+ * the product name (a link with the box's attributes when Link from Display Title is on, else an `h3`; the Prime badge
  * when the table has no Price field); the image (the cell's picture, else the product's, in the box's image link); the
  * Primary Button (the cell's text, else the box's, with the box's link: the live public link); the Secondary Button
  * (the cell's address, nothing without one); Pros and Cons; the description's HTML; the lists; Copy to Clipboard; the
- * price (an Amazon product's live price, else the cell's; blank "N/A"; the Prime logo); any other value as text with
+ * price (an Amazon product's live price, else the cell's; blank "N/A"; the Prime badge); any other value as text with
  * "Yes" green and "No" red. The name label shows as TableCell::labelled() says (R49).
  *
  * @package Affibloom

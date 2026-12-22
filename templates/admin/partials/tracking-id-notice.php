@@ -1,9 +1,9 @@
 <?php
 /**
- * Lasso's amazon-url-detected notice, on an Amazon product's page when the site has no tracking ID (Task 14D, F1
+ * The Amazon-URL-detected notice, on an Amazon product's page when the site has no tracking ID (Task 14D, F1
  * requirements B10): it offers the link's tag as the site's tracking ID (Yes saves it by the Amazon tab's rule; No
- * hides the notice for now, as Lasso's does), or, when the link has none, a link to Settings → Amazon. Lasso's wording
- * names Lasso; this names Affibloom.
+ * hides the notice for now), or, when the link has none, a link to Settings → Amazon. The wording
+ * names Affibloom.
  *
  * @package Affibloom
  * @var array{tag: string, settings: string} $view

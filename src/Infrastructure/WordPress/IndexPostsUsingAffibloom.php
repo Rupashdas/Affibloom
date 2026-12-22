@@ -13,7 +13,7 @@ use Affibloom\Application\Uninstall\PostsUsingAffibloom;
 
 /**
  * The posts that still use Affibloom, read from the link index (F21; Task 38): a post with a row tied or assigned to a
- * product, or a group or table display ("group:<id>", "table:<id>"). Lasso's own boxes are indexed too but tie to no
+ * product, or a group or table display ("group:<id>", "table:<id>"). Other plugins' boxes are indexed too but tie to no
  * Affibloom product, so they do not count. Trashed posts have no rows (F21 D6).
  */
 final class IndexPostsUsingAffibloom implements PostsUsingAffibloom {
@@ -42,33 +42,24 @@ final class IndexPostsUsingAffibloom implements PostsUsingAffibloom {
 		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
 		$group = $wpdb->esc_like( 'group:' ) . '%';
 		$used  = $wpdb->esc_like( 'table:' ) . '%';
-		$left  = array_values( array_map( 'intval', $hidden ) );
-		// One entry when hosts are hidden, none when not: the clause below is written once or not at all.
-		$some = array() === $left ? array() : array( 1 );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, the Settings page and the agent list. The hidden hosts get one "%d" placeholder each, bound with them; none hidden, no clause.
+		// No post has the ID 0, so with no host hidden the 0 leaves nothing out and "NOT IN" can always be written.
+		$left = array() === $hidden ? array( 0 ) : array_values( array_map( 'intval', $hidden ) );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, the Settings page and the agent list. The hidden hosts (or a 0 for none) get one "%d" placeholder each, bound with them.
 		$ids   = $wpdb->get_col(
 			$wpdb->prepare(
 				'SELECT DISTINCT host_id FROM %i WHERE ( product_id > 0 OR assigned_product_id > 0 OR display_ref LIKE %s OR display_ref LIKE %s )'
-				. implode( '', array_fill( 0, count( $some ), ' AND host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) )
-				. ' ORDER BY host_id DESC LIMIT %d OFFSET %d',
-				$table,
-				$group,
-				$used,
-				...$left,
-				...array( max( 1, $limit ), max( 0, $offset ) )
+				. ' AND host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ') ORDER BY host_id DESC LIMIT %d OFFSET %d',
+				array_merge( array( $table, $group, $used ), $left, array( max( 1, $limit ), max( 0, $offset ) ) )
 			)
 		);
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT COUNT(DISTINCT host_id) FROM %i WHERE ( product_id > 0 OR assigned_product_id > 0 OR display_ref LIKE %s OR display_ref LIKE %s )'
-				. implode( '', array_fill( 0, count( $some ), ' AND host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ),
-				$table,
-				$group,
-				$used,
-				...$left
+				. ' AND host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')',
+				array_merge( array( $table, $group, $used ), $left )
 			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		return array(
 			'ids'   => array_map( 'intval', $ids ),

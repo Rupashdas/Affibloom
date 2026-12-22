@@ -15,7 +15,7 @@ use Affibloom\Domain\Amazon\Credentials;
 use Affibloom\Domain\Amazon\SearchPage;
 
 /**
- * Amazon's Creators API, as the use cases need it (C1 D1: the only source of Amazon data; no cloud of Lasso's).
+ * Amazon's Creators API, as the use cases need it (C1 D1: the only source of Amazon data; no other service).
  */
 interface AmazonCatalog {
 
@@ -28,7 +28,7 @@ interface AmazonCatalog {
 	public function verify( Credentials $credentials ): void;
 
 	/**
-	 * One item from a store (R9, R11), one ASIN per request as Lasso.
+	 * One item from a store (R9, R11), one ASIN per request.
 	 *
 	 * @param Credentials $credentials Configured credentials.
 	 * @param Asin        $asin        The item.
@@ -50,7 +50,7 @@ interface AmazonCatalog {
 	public function items( Credentials $credentials, array $asins, string $country ): array;
 
 	/**
-	 * One page of a product search of a store (C1M; Lasso's search_items, R68): ten items a page, every category.
+	 * One page of a product search of a store (C1M; R68): ten items a page, every category.
 	 *
 	 * @param Credentials $credentials Configured credentials.
 	 * @param string      $keywords    What to search for, not empty.

@@ -1,6 +1,6 @@
 <?php
 /**
- * "Enable Pageview": asked when the Pageview switch is turned on (F9 R14, Lasso's setting-general.js). Enable keeps it
+ * "Enable Pageview": asked when the Pageview switch is turned on (F9 R14). Enable keeps it
  * on; Cancel, × and Escape turn it off again.
  *
  * @package Affibloom

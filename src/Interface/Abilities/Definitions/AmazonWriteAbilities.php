@@ -531,7 +531,7 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 					$this->refuse( null === $failure ? self::unexplained() : new AbilityFailure( $failure->error_code, $failure->getMessage(), $failure->status, array( 'state' => $service->state()->value ) ) );
 				} catch ( Throwable $unknown ) {
 					// The Runner logs the message of an error it does not know and answers the generic 500; a storage error may repeat what was being stored, so the message is only the class name.
-					throw new RuntimeException( $unknown::class ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- goes to the agent log, never into a page.
+					throw new RuntimeException( $unknown::class );
 				}
 
 				return array(
@@ -754,6 +754,6 @@ final class AmazonWriteAbilities implements AbilityDefinitions {
 	 * @throws AbilityFailure Always.
 	 */
 	private function refuse( AbilityFailure $failure ): never {
-		throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		throw $failure;
 	}
 }

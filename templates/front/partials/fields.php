@@ -1,8 +1,8 @@
 <?php
 /**
- * The custom fields block (F5 R23, R30-R34; Lasso's field-row.php under Affibloom's names): Pros and Cons as lists with
+ * The custom fields block (F5 R23, R30-R34): Pros and Cons as lists with
  * check or cross icons, rating fields as stars, bulleted and numbered lists, Copy to Clipboard with its button, and
- * every other type as text with its line breaks. Names and values are escaped (D4; Lasso prints them raw).
+ * every other type as text with its line breaks. Names and values are escaped (D4).
  *
  * @package Affibloom
  * @var \Affibloom\Application\Box\BoxView $view

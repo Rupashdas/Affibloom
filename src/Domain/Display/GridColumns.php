@@ -11,8 +11,8 @@ namespace Affibloom\Domain\Display;
 
 /**
  * A grid's column count (F30 R14, N1): the shortcode's `columns` when it is 1-5, else the site's count (1-3) with
- * customised settings and 2 with classic ones. Lasso's customised grid ignores `columns` (its CSS reads the site's
- * count); Affibloom's own shortcode honours it in both modes (N1, decided 2026-11-14); `[lasso]` keeps Lasso's rule
+ * customised settings and 2 with classic ones. A customised grid ignores `columns` (its CSS reads the site's
+ * count); Affibloom's own shortcode honours it in both modes (N1, decided 2026-11-14); the legacy shortcode ignores `columns`
  * (Task 27).
  */
 final class GridColumns {

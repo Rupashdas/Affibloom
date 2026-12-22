@@ -12,7 +12,7 @@ namespace Affibloom\Infrastructure\WordPress;
 use Affibloom\Domain\Monetize\ShortLinkRepository;
 
 /**
- * `{prefix}affibloom_amazon_short_links` (F35 D14; Task AM2): Lasso's `lasso_amazon_shortened_url` with the tries the
+ * `{prefix}affibloom_amazon_short_links` (F35 D14; Task AM2): shortened Amazon links with the tries the
  * three-attempt rule counts.
  */
 final class TableAmazonShortLinkRepository implements ShortLinkRepository {

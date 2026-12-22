@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * The Dashboard's "Link type" filter, with Lasso's values (Dashboard_Saved_Views::build_list_extra_where_sql,
+ * The Dashboard's "Link type" filter (values of
  * `dashboard_link_kind`): every product, Amazon's only, or every other merchant's.
  */
 enum LinkKind: string {
@@ -19,7 +19,7 @@ enum LinkKind: string {
 	case NonAmazon = 'non_amazon';
 
 	/**
-	 * The filter a request asks for; anything Lasso would not accept means every product.
+	 * The filter a request asks for; anything not accepted means every product.
 	 *
 	 * @param string $value The request's value.
 	 */

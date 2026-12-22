@@ -3271,3 +3271,15 @@ Moved verbatim from `progress.md` on 2026-11-15. Add a new deviation at the end,
       "9798,10010,10131"); Affibloom showed both. The extension API reads and sets both dismissals; the views family
       copies the notice's and each user's banner dismissal where Lasso's md5 names the set Affibloom offers. Staging:
       both gone, a second run "unchanged".
+
+## WordPress.org review fixes (2026-12-23)
+
+These replace earlier entries above that describe the removed behaviour.
+
+- Other plugins' notices are no longer removed from Affibloom's pages (`ForeignNotices` deleted; guideline 11). WordPress
+  places them below the header (`wp-header-end`). F38 R15/D9 no longer apply.
+- The 8-revision limit is gone (`RevisionLimit` deleted): the plugin does not change the site's revision setting.
+- The Font Awesome setting and the `window.FontAwesomeConfig` line are removed (F5 R49).
+- The Prime logo image is replaced by a text "Prime" badge drawn with CSS.
+- The Display preview's samples are invented products with our own SVG pictures, not real books.
+- The E2E Amazon and link stubs load from `tests/E2E/mu/affibloom-e2e-stubs.php`, not from the plugin's main file.

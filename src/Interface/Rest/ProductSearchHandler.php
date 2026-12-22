@@ -19,8 +19,8 @@ use WP_REST_Search_Controller;
 /**
  * WordPress's post search with Affibloom's products in it (F24 R28, D18; Task CL8). Gutenberg's link popover asks
  * `/wp/v2/search` for the types `post`, `term` and `post-format` only, so a search type of its own would never be asked;
- * this handler takes the place of the `post` one. Lasso gets the same by a public post type and a rewrite of the
- * response's URLs (class-post-type.php 54-69).
+ * this handler takes the place of the `post` one. The same could be done by a public post type and a rewrite of the
+ * response's URLs.
  *
  * Products are found only for someone who may edit posts (the search route is open to every visitor, and a product's
  * destination is not public). A product's result links to its public link and reads "Product".

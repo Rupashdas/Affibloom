@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's "Hold Up" (admin/views/modals/group-delete.php, R8): shown instead of the delete question when the group still
+ * "Hold Up" (R8): shown instead of the delete question when the group still
  * has links. Nothing is deleted; Ok closes it.
  *
  * @package Affibloom

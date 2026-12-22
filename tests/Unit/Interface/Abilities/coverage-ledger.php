@@ -15,6 +15,7 @@ return array(
 	'excluded' => array(
 		// Design 5.10.
 		'rest:POST /clicks'   => 'The reader click beacon: an agent calling it would fake reader clicks. Click data is read with get-click-report.',
+		'rest:POST /notices/broken-links/dismiss' => 'A person hiding the broken links notice on their own WordPress Dashboard; an agent sees no Dashboard.',
 		'ext:Api::add_page'   => 'A PHP integration point for helper plugins (their own admin pages), not an operation.',
 		'ext:Api::capability' => 'A PHP integration point for helper plugins (the capability their pages need), not an operation.',
 	),

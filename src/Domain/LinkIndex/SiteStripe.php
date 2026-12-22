@@ -12,7 +12,7 @@ namespace Affibloom\Domain\LinkIndex;
 use Affibloom\Domain\Amazon\Marketplace;
 
 /**
- * SiteStripe markup (F21 R31; Lasso_Amazon_Api::get_site_stripe_url): an image or iframe served from Amazon's widget
+ * SiteStripe markup (F21 R31): an image or iframe served from Amazon's widget
  * hosts names a product by its `asins` (iframe) or `asin` (image), its tag by `tracking_id` or `tag`, and its store by
  * `region`, else `marketplace`, else the United States.
  */

@@ -1,6 +1,6 @@
 <?php
 /**
- * A product placed as a plain text link (F31 A10 link, A40; Lasso's shortcode 485-496 under Affibloom's names): the
+ * A product placed as a plain text link (F31 A10 link, A40): the
  * product's link with its target and rel, its ID and name, and the `label` (else the box's title, else the name).
  *
  * @package Affibloom

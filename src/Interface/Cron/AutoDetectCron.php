@@ -16,13 +16,13 @@ use Affibloom\Module;
 
 /**
  * F35 R13, D5, D23 (Task C2C): `affibloom_auto_detect`, the single run a detection schedules 5 seconds later, and
- * `affibloom_auto_detect_daily`, Lasso's daily job, scheduled on `init` while "Auto-Detect Affiliate Links" is on and
+ * `affibloom_auto_detect_daily`, the daily job, scheduled on `init` while "Auto-Detect Affiliate Links" is on and
  * cleared while it is off. Each run makes products for up to 100 links still without one, behind a lock so two runs
  * never make the same product, and stops as soon as the setting is switched off.
  */
 final class AutoDetectCron implements Module {
 
-	/** Links a run takes (Lasso's batch). */
+	/** Links a run takes (one batch). */
 	public const BATCH = AutoDetectRun::BATCH;
 
 	/**

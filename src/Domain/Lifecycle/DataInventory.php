@@ -12,7 +12,7 @@ namespace Affibloom\Domain\Lifecycle;
 /**
  * Everything Affibloom stores, by kind (Task 38; F37 R14-R19, N1): the list the opt-in removal on uninstall deletes
  * (Infrastructure\WordPress\DataEraser). DataInventoryCoverageTest scans `src/` and fails for a stored name that is not
- * here, so the list stays true as features land. The migrator's own keys (the Lasso import, the ID map) are the
+ * here, so the list stays true as features land. The migrator's own keys (the import, the ID map) are the
  * migrator's to remove (Phase M, LM10; deviation 146). Browser storage (localStorage) is the browser's and is left.
  */
 final class DataInventory {
@@ -71,6 +71,7 @@ final class DataInventory {
 		'affibloom_saved_views',
 		'affibloom_bulk_sync_dismissed',
 		'affibloom_amazon_import_dismissed',
+		'affibloom_broken_links_dismissed',
 	);
 
 	/** Post types: every post of them, in every status (trash and retired included), with its meta. */

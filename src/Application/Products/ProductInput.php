@@ -18,19 +18,19 @@ use Affibloom\Domain\Product\Buttons;
 use Affibloom\Domain\Product\PriceHtml;
 
 /**
- * Cleans each field the way Lasso's save_lasso_url cleans it (F1 requirements 9, S2-S6). Lasso refuses one thing
- * only, an empty name (S2: "Name and Primary Destination URL are required."); every other value is cleaned and stored.
+ * Cleans each field on save (F1 requirements 9, S2-S6). One thing is refused,
+ * an empty name (S2: "Name and Primary Destination URL are required."); every other value is cleaned and stored.
  * Only the fields sent change, so a field the page did not send (an untouched description) keeps its stored bytes.
  */
 final class ProductInput {
 
-	/** Lasso's switches that are stored as 0/1 (`enable_nofollow`, `open_new_tab`, …), plus Show Price, Prime and Show Features. */
+	/** The switches that are stored as 0/1 (`enable_nofollow`, `open_new_tab`, …), plus Show Price, Prime and Show Features. */
 	private const SWITCHES = array( 'new_tab', 'nofollow', 'sponsored', 'show_disclosure', 'prime', 'show_price', 'show_features' );
 
-	/** Badge and button texts: the site's icon spans and nothing else (Lasso's get_icon_markup_wp_kses_allowed_html). */
+	/** Badge and button texts: the site's icon spans and nothing else (the icon markup allowlist). */
 	public const ICON_MARKUP = array( 'span' => array( 'class' => true ) );
 
-	/** Lasso's get_price_field_wp_kses_allowed_html: the price editor's tags, each with style and class. */
+	/** The price field allowlist: the price editor's tags, each with style and class. */
 	public const PRICE_TAGS = array(
 		'br'     => array(),
 		'p'      => array(
@@ -74,7 +74,7 @@ final class ProductInput {
 	/**
 	 * Builds the rules.
 	 *
-	 * @param LinkNormaliser $links A button's link as Lasso stores it.
+	 * @param LinkNormaliser $links A button's link as it is stored.
 	 */
 	public function __construct( private LinkNormaliser $links ) {}
 
@@ -95,11 +95,11 @@ final class ProductInput {
 			}
 			$changes['name'] = $name;
 		}
-		// F24 (Task CL3): Lasso's Permalink and Link Cloaking, under their form names.
+		// F24 (Task CL3): Permalink and Link Cloaking, under their form names.
 		if ( array_key_exists( 'permalink', $input ) ) {
 			$changes['slug'] = ProductSlug::clean( self::text( $input['permalink'] ) );
 		}
-		// Lasso's is_opportunity (F22 R38, D9; Task O5).
+		// The is_opportunity flag (F22 R38, D9; Task O5).
 		if ( array_key_exists( 'is_opportunity', $input ) ) {
 			$changes['detect_opportunities'] = (bool) $input['is_opportunity'];
 		}
@@ -120,13 +120,13 @@ final class ProductInput {
 			}
 		}
 		if ( array_key_exists( 'theme', $input ) ) {
-			// '' is "Default (<the type's theme>)"; Theme::from() reads an unknown name as Lasso's default theme (14B).
+			// '' is "Default (<the type's theme>)"; Theme::from() reads an unknown name as the default theme (14B).
 			$theme            = self::text( $input['theme'] );
 			$changes['theme'] = '' === $theme ? null : Theme::from( $theme );
 		}
 		if ( array_key_exists( 'buttons', $input ) ) {
 			$changes['buttons'] = $this->buttons( $input['buttons'], $input['primary_position'] ?? 0 );
-			// Lasso's old_second_btn_genius_url: the second button (the first added one) given a geni.us link (C1K).
+			// The old second-button geni.us URL: the second button (the first added one) given a geni.us link (C1K).
 			$second = is_array( $input['buttons'] ) && is_array( $input['buttons'][0] ?? null ) ? trim( self::scalar( $input['buttons'][0]['url'] ?? '' ) ) : '';
 			if ( self::is_geni_us( $second ) ) {
 				$changes['old_genius_url2'] = esc_url_raw( $second );
@@ -142,7 +142,7 @@ final class ProductInput {
 			$changes['features'] = self::features( $input['features'] );
 		}
 		if ( array_key_exists( 'description', $input ) ) {
-			// Lasso's save_scalar_html, then wp_encode_emoji (save_lasso_url 1379-1381).
+			// Scalar HTML is cleaned first, then emoji are encoded.
 			$changes['description'] = wp_encode_emoji( wp_kses_post( self::scalar( $input['description'] ) ) );
 		}
 
@@ -192,7 +192,7 @@ final class ProductInput {
 			if ( ! is_array( $row ) ) {
 				continue;
 			}
-			// A toggle not sent is on, as Lasso's second-button toggles start (F29 B2).
+			// A toggle not sent is on, as second-button toggles start (F29 B2).
 			$buttons[] = new Button(
 				$this->links->button( self::scalar( $row['url'] ?? '' ) ),
 				self::icon_markup( $row['text'] ?? '' ),
@@ -228,7 +228,7 @@ final class ProductInput {
 	}
 
 	/**
-	 * Lasso's save_scalar_string: plain text.
+	 * Plain text.
 	 *
 	 * @param mixed $value Raw value.
 	 */
@@ -237,7 +237,7 @@ final class ProductInput {
 	}
 
 	/**
-	 * Lasso's save_scalar_icon_markup: `<script>` and `<style>` blocks go with their content, then only icon spans stay.
+	 * Icon markup: `<script>` and `<style>` blocks go with their content, then only icon spans stay.
 	 *
 	 * @param mixed $value Raw value.
 	 */
@@ -248,7 +248,7 @@ final class ProductInput {
 	}
 
 	/**
-	 * A scalar as a string; anything else (an array, an object, true/false, null) as '', as Lasso's save_scalar_*.
+	 * A scalar as a string; anything else (an array, an object, true/false, null) as ''.
 	 *
 	 * @param mixed $value Raw value.
 	 */

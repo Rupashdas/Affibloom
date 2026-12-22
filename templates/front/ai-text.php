@@ -1,7 +1,7 @@
 <?php
 /**
- * A stored AI text (F30 R43; Lasso's aitext.php under Affibloom's names): the text in three containers, through
- * `wp_kses_post` (D14; Lasso prints it raw).
+ * A stored AI text (F30 R43): the text in three containers, through
+ * `wp_kses_post` (D14).
  *
  * @package Affibloom
  * @var string $text The stored text.

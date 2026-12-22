@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Monetize;
 
 /**
- * Lasso's import status payload (F35 R29, R30, R35; D19; Task AM4): the queue (unique Amazon products still to make),
+ * The import status payload (F35 R29, R30, R35; D19; Task AM4): the queue (unique Amazon products still to make),
  * the Dashboard's Amazon products, the index's placements, and the current batch. Complete is an empty queue with no
  * run going. A person's dismissal holds until the fingerprint changes: `pending_<queue>_<dashboard>` while there is
  * work, `complete_<dashboard>` after.

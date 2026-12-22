@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's Create Table dialog (F25 R12; Task T2; Lasso's table-create.php), in Affibloom's Modal: Table Name (required),
+ * The Create Table dialog (F25 R12; Task T2), in Affibloom's Modal: Table Name (required),
  * the Vertical tile (ticked) and the Horizontal tile as radio cards, and **Create Table**. tables.js sends it to
  * POST /tables; an empty name says 'Please fill out "Table Name" field' without a request.
  *

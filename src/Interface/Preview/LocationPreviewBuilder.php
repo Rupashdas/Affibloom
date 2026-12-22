@@ -119,7 +119,7 @@ final class LocationPreviewBuilder {
 	}
 
 	/**
-	 * Every link opens in a new tab (Lasso's preview, view-js.php 2740-2788).
+	 * Every link opens in a new tab.
 	 *
 	 * @param string $html The paragraph.
 	 */

@@ -337,6 +337,7 @@ The list below is generated from [`docs/reviews/entry-points.md`](reviews/entry-
 | Method | Route | Who may call |
 |---|---|---|
 | POST | `/tour/done` | PRODUCTS (Task ON8) |
+| POST | `/notices/broken-links/dismiss` | PRODUCTS |
 
 
 ## 5. Admin screens, admin-post and AJAX
@@ -441,7 +442,7 @@ when `src/` gains a stored name that is not in it. Uninstalling deletes nothing 
 ### User meta
 
 `affibloom_per_page` (the Dashboard's page size), `affibloom_saved_views` (saved views),
-`affibloom_bulk_sync_dismissed` and `affibloom_amazon_import_dismissed` (dismissed notices).
+`affibloom_bulk_sync_dismissed`, `affibloom_amazon_import_dismissed` and `affibloom_broken_links_dismissed` (dismissed notices).
 
 ### Post types, taxonomy and meta
 
@@ -514,8 +515,8 @@ On the development machine the site is Local's `volleyballvault.local`; WP-CLI r
 
    `npm run plugin-zip` (`wp-scripts plugin-zip`) packs only what `files` in `package.json` lists (the plugin file,
    `uninstall.php`, `readme.txt`, `src`, `templates`, `assets`, `build`, `data`, `resources`, `composer.json`,
-   `vendor`, `languages`; `wp-scripts` also adds `README.md` and `package.json`); `.distignore` says the same for other
-   packers. Unzip it and check that `tests`, `tools`, `docs`, `node_modules`
+   `vendor`, `languages`; `wp-scripts` also adds `package.json`, and `README.md`, which `postplugin-zip` then takes out);
+   `.distignore` says the same for other packers. Unzip it and check that `tests`, `tools`, `docs`, `node_modules`
    and `blocks` are absent and `uninstall.php` is present.
 5. Install the zip on an empty site (a fresh Local site or staging): it activates, the setup wizard opens, a product
    and a box can be added.

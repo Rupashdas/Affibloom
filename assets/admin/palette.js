@@ -1,5 +1,5 @@
 /**
- * "Search links" (F38 R65-R72, D19-D21, AC13; Task ON9), Lasso's command palette. Ctrl+Shift+L (⌘⇧L on a Mac) opens
+ * "Search links" (F38 R65-R72, D19-D21, AC13; Task ON9), the command palette. Ctrl+Shift+L (⌘⇧L on a Mac) opens
  * it and closes it again, except while typing in a field outside it. It lists the ten most recently changed products
  * at once and searches after a pause of typing, with the Dashboard's rule (GET /products?search=); ↓ and ↑ move between
  * the box and the results, Enter or a click opens the product page, Escape closes, Tab stays inside, and the focus

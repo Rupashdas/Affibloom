@@ -25,7 +25,7 @@ final class Table {
 	 * @param int|null                                   $id              Post ID; null until stored.
 	 * @param string                                     $name            The table's name.
 	 * @param TableStyle                                 $style           Rows or columns.
-	 * @param string                                     $theme           Lasso's theme name ("Cactus").
+	 * @param string                                     $theme           The theme name ("Cactus").
 	 * @param list<TableProduct>                         $products        Its products, in order.
 	 * @param list<array{id: string, fields: list<int>}> $groups The field groups, the heading group first.
 	 * @param array<int, array<int, string>>             $values          Each product's value per field.
@@ -47,7 +47,7 @@ final class Table {
 	) {}
 
 	/**
-	 * A new table from Create Table (R12; Task T2): the name trimmed, the chosen style, Lasso's theme Cactus (its handler
+	 * A new table from Create Table (R12; Task T2): the name trimmed, the chosen style, the Cactus theme (the handler
 	 * never read the sent one), Show Headers on, Show Field Name on, revision 1.
 	 *
 	 * @param string     $name  The name typed.
@@ -121,7 +121,7 @@ final class Table {
 
 	/**
 	 * A product and its cells taken out (R23; Task T4). With the last product gone the layout goes too, so the next
-	 * product brings the starting layout again, as in Lasso, where the groups belong to the products.
+	 * product brings the starting layout again, as the groups belong to the products.
 	 *
 	 * @param int $product The product.
 	 * @throws TableRuleBroken `product_missing` when it is not in the table.

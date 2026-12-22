@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Infrastructure\WordPress\Builders;
 
 /**
- * Lasso's `get_is_plugin_active()`: the plugin file among the site's (or the network's) active plugins. Read on the
+ * Whether the plugin file is among the site's (or the network's) active plugins. Read on the
  * front end too, where `is_plugin_active()` is not loaded.
  */
 final class ActivePlugins {

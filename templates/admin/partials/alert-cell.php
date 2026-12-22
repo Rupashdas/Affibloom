@@ -1,12 +1,12 @@
 <?php
 /**
- * A Dashboard row's Alert cell (F11 R22, D13; Lasso's url-row.php 112-158; Task 31A), in Affibloom's look: the red
+ * A Dashboard row's Alert cell (F11 R22, D13; Task 31A), in Affibloom's look: the red
  * unlink "Broken since {date}" and the orange box "Out of stock since {date}" link to the product, with the days line
  * under them; the green tick "Link status checked. No alert issues detected."; the grey clock "Processing. Please
  * check back in 24 hours."; or nothing. Each icon carries its tooltip as visible-on-focus text, so the keyboard reaches
  * it too (the links are focusable; the tick and the clock take the focus as well). F22's green lightbulb (R54, Task O8)
  * "This URL has N possible opportunities." links to the product's Opportunities tab; it comes after a broken or
- * out-of-stock icon and before the tick or the clock, as in Lasso's row.
+ * out-of-stock icon and before the tick or the clock.
  *
  * @package Affibloom
  * @var array{alert?: \Affibloom\Domain\LinkHealth\AlertState|null, product_page: string, opportunities?: int} $view

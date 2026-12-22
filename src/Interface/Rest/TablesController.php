@@ -71,7 +71,6 @@ final class TablesController implements Module {
 	 * Registers the routes.
 	 */
 	public function routes(): void {
-		$can      = static fn(): bool => current_user_can( Capabilities::PRODUCTS );
 		$revision = array(
 			'type'     => 'integer',
 			'minimum'  => 0,
@@ -83,7 +82,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( $this, 'preview' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 			)
 		);
 		register_rest_route(
@@ -92,7 +91,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => array( $this, 'clone' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 			)
 		);
 		register_rest_route(
@@ -101,7 +100,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => WP_REST_Server::READABLE,
 				'callback'            => array( $this, 'places' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 				'args'                => array(
 					'page' => array(
 						'type'    => 'integer',
@@ -117,7 +116,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => 'PUT',
 				'callback'            => array( $this, 'order' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 				'args'                => array(
 					'revision' => $revision,
 					'products' => array(
@@ -138,7 +137,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => array( $this, 'move_field' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 				'args'                => array(
 					'revision' => $revision,
 					'to_group' => array(
@@ -159,7 +158,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => array( $this, 'add_line' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 				'args'                => array( 'revision' => $revision ),
 			)
 		);
@@ -169,7 +168,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => WP_REST_Server::DELETABLE,
 				'callback'            => array( $this, 'remove_group' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 				'args'                => array( 'revision' => $revision ),
 			)
 		);
@@ -179,7 +178,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => array( $this, 'add_field' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 				'args'                => array(
 					'revision' => $revision,
 					'field'    => array(
@@ -196,7 +195,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => WP_REST_Server::DELETABLE,
 				'callback'            => array( $this, 'remove_field' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 				'args'                => array( 'revision' => $revision ),
 			)
 		);
@@ -206,7 +205,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => 'PUT',
 				'callback'            => array( $this, 'set_value' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 				'args'                => array(
 					'revision' => $revision,
 					'value'    => array(
@@ -222,7 +221,7 @@ final class TablesController implements Module {
 			array(
 				'methods'             => WP_REST_Server::CREATABLE,
 				'callback'            => array( $this, 'add_product' ),
-				'permission_callback' => $can,
+				'permission_callback' => array( $this, 'can_manage' ),
 				'args'                => array(
 					'revision' => $revision,
 					'product'  => array(
@@ -245,7 +244,7 @@ final class TablesController implements Module {
 				array(
 					'methods'             => 'PATCH',
 					'callback'            => array( $this, 'badge' ),
-					'permission_callback' => $can,
+					'permission_callback' => array( $this, 'can_manage' ),
 					'args'                => array(
 						'revision' => $revision,
 						'badge'    => array(
@@ -257,7 +256,7 @@ final class TablesController implements Module {
 				array(
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'remove_product' ),
-					'permission_callback' => $can,
+					'permission_callback' => array( $this, 'can_manage' ),
 					'args'                => array( 'revision' => $revision ),
 				),
 			)
@@ -269,7 +268,7 @@ final class TablesController implements Module {
 				array(
 					'methods'             => 'PATCH',
 					'callback'            => array( $this, 'update' ),
-					'permission_callback' => $can,
+					'permission_callback' => array( $this, 'can_manage' ),
 					'args'                => array(
 						'revision'        => $revision,
 						'title'           => array( 'type' => 'string' ),
@@ -288,7 +287,7 @@ final class TablesController implements Module {
 				array(
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'delete' ),
-					'permission_callback' => $can,
+					'permission_callback' => array( $this, 'can_manage' ),
 				),
 			)
 		);
@@ -341,6 +340,13 @@ final class TablesController implements Module {
 				),
 			)
 		);
+	}
+
+	/**
+	 * Who may use these routes: people who manage products.
+	 */
+	public function can_manage(): bool {
+		return current_user_can( Capabilities::PRODUCTS );
 	}
 
 	/**
@@ -498,7 +504,7 @@ final class TablesController implements Module {
 		if ( null === $field ) {
 			return self::refusal( new TableRuleBroken( 'cell_missing' ) );
 		}
-		// A button (R35; Task T8): `value` is Lasso's {"button_text", "url"}; the builder is drawn again.
+		// A button (R35; Task T8): `value` is {"button_text", "url"}; the builder is drawn again.
 		if ( FieldType::Button === $field->type ) {
 			$button = TableCellInput::button( $request['value'] );
 			try {
@@ -530,7 +536,7 @@ final class TablesController implements Module {
 
 	/**
 	 * PUT /tables/{id}/order (R36-R38; Task T9): `products`, `groups` or `cell` ({group, fields}) in a new order. 409
-	 * `affibloom_table_invalid_order` (Lasso's "Invalid data").
+	 * `affibloom_table_invalid_order` ("Invalid data").
 	 *
 	 * @param WP_REST_Request $request The table, its revision and the order.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
@@ -617,7 +623,7 @@ final class TablesController implements Module {
 
 	/**
 	 * DELETE /tables/{id} (R41, D12; Task T11): a table no content shows; answers the Tables list's address. 409
-	 * `affibloom_table_in_use` (Lasso's "Hold Up" sentence), 404 "Table is not found".
+	 * `affibloom_table_in_use` ("Hold Up" sentence), 404 "Table is not found".
 	 *
 	 * @param WP_REST_Request $request The table.
 	 * @phpstan-param WP_REST_Request<array<string, mixed>> $request
@@ -636,7 +642,7 @@ final class TablesController implements Module {
 	}
 
 	/**
-	 * Lasso's answer for a table that is gone.
+	 * The answer for a table that is gone.
 	 */
 	private static function not_found(): WP_Error {
 		return new WP_Error( 'affibloom_table_not_found', __( 'Table is not found', 'affibloom' ), array( 'status' => 404 ) );
@@ -673,7 +679,7 @@ final class TablesController implements Module {
 	}
 
 	/**
-	 * One builder write's answer (D4, D5): the change made, or the refusal in Lasso's words.
+	 * One builder write's answer (D4, D5): the change made, or the refusal in words.
 	 *
 	 * @param Closure $write  The write: fn(): ?Table (null: the table is gone).
 	 * @param Closure $answer The answer's data: fn( Table, string $html ): array.

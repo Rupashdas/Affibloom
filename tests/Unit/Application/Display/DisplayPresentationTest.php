@@ -163,4 +163,26 @@ final class DisplayPresentationTest extends TestCase {
 		self::assertStringStartsWith( ':root{--affibloom-main: #000000 !important;--affibloom-title: #000000 !important;', $root );
 		self::assertStringEndsWith( '--affibloom-layout-columns: 3 !important;}', $root );
 	}
+
+	/**
+	 * A stored colour is printed into a style element, so one holding markup or another declaration cannot close it.
+	 */
+	public function test_a_stored_colour_cannot_leave_its_declaration(): void {
+		$config = DisplayConfig::from_array( DisplayType::single(), array( 'palette' => array( 'main' => 'red;}</style><script>&' ) ) );
+		$root   = DisplayPresentation::root( $config, 3, false );
+
+		self::assertStringContainsString( '--affibloom-main: red/stylescript;', $root );
+		self::assertDoesNotMatchRegularExpression( '/[<>&]/', $root );
+	}
+
+	/**
+	 * The colour forms the settings accept pass unchanged.
+	 */
+	public function test_every_colour_form_prints_as_stored(): void {
+		foreach ( array( '#fff', '#00000080', 'rgb(0, 0, 0)', 'rgba(0,0,0,.5)', 'hsl(120deg 50% 50% / 40%)', 'white' ) as $colour ) {
+			$config = DisplayConfig::from_array( DisplayType::single(), array( 'palette' => array( 'main' => $colour ) ) );
+
+			self::assertStringContainsString( '--affibloom-main: ' . $colour . ';', DisplayPresentation::root( $config, 3, false ), $colour );
+		}
+	}
 }

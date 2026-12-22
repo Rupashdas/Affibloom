@@ -5,6 +5,7 @@ use Affibloom\Application\Shell\NoticeBoard;
 use Affibloom\Application\Tables\TableData;
 use Affibloom\Domain\Table\TableStyle;
 use Affibloom\Interface\Admin\AdminNavigation;
+use Affibloom\Interface\Admin\Capabilities;
 use Affibloom\Interface\Rest\TablesController;
 use Affibloom\Interface\Template;
 use Affibloom\Tests\Unit\Fakes\TableKit;
@@ -211,5 +212,13 @@ final class TablesControllerTest extends TestCase {
 		$this->assertInstanceOf( WP_Error::class, $answer );
 		$this->assertSame( 'affibloom_table_not_found', $answer->get_error_code() );
 		$this->assertSame( array( 'status' => 404 ), $answer->get_error_data() );
+	}
+
+	public function test_the_permission_callback_asks_for_the_products_capability(): void {
+		Functions\expect( 'current_user_can' )->twice()->with( Capabilities::PRODUCTS )->andReturn( true, false );
+		$controller = $this->controller();
+
+		$this->assertTrue( $controller->can_manage() );
+		$this->assertFalse( $controller->can_manage() );
 	}
 }

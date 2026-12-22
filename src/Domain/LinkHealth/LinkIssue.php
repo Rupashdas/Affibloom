@@ -12,7 +12,7 @@ namespace Affibloom\Domain\LinkHealth;
 use DateTimeImmutable;
 
 /**
- * A product's link-health row (F11 D1, D4; Lasso's lasso_url_issues): one per product, for its primary destination.
+ * A product's link-health row (F11 D1, D4; the issues table): one per product, for its primary destination.
  * An open issue is a row not resolved with a code; a row with no code (IssueType::NONE) only waits for the second
  * check of its first failure and is not an issue.
  */

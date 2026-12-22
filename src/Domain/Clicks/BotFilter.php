@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Clicks;
 
 /**
- * Crawlers, previews and scripts do not count (F12 R9 replaced, D5; Task 33B): Lasso's script carried a bot list it
- * never called and left filtering to its cloud, so the local counter filters itself. An empty user agent is a machine.
+ * Crawlers, previews and scripts do not count (F12 R9 replaced, D5; Task 33B): the local counter filters itself. An
+ * empty user agent is a machine.
  */
 final class BotFilter {
 

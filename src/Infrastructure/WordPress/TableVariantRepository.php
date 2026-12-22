@@ -15,7 +15,7 @@ use Affibloom\Domain\Variant\VariantRepository;
 use RuntimeException;
 
 /**
- * The products' URL variants (F27 D1): Lasso's `lasso_url_variants` columns and keys under Affibloom's name, one table
+ * The products' URL variants (F27 D1), in one table
  * because a variant's key is looked up across all products (R18, R19).
  */
 final class TableVariantRepository implements VariantRepository {
@@ -73,7 +73,7 @@ KEY key_kind (variant_key,variant_kind)';
 
 	/**
 	 * Stores a product's whole list in place of the old one (R16): in a transaction, the old rows deleted and each new
-	 * one inserted; any failure rolls it all back. IDs are new after every save, as Lasso's.
+	 * one inserted; any failure rolls it all back. IDs are new after every save.
 	 *
 	 * @param int           $product_id   The product's ID.
 	 * @param list<Variant> $variants The list.
@@ -115,7 +115,7 @@ KEY key_kind (variant_key,variant_kind)';
 
 	/**
 	 * The slug of the published or retired product a permalink variant's key belongs to, or null (R18; Task V3): the key
-	 * as typed in the path, or its sanitize_title form, as Lasso looks it up; the oldest row wins.
+	 * as typed in the path, or its sanitize_title form; the oldest row wins.
 	 *
 	 * @param string $key A path's last part.
 	 */
@@ -133,8 +133,8 @@ KEY key_kind (variant_key,variant_kind)';
 	}
 
 	/**
-	 * Whether any product has an Amazon variant with this tag (R19; Task V4), asked once per tag per request, as Lasso
-	 * caches it: every Amazon link a page formats passes here.
+	 * Whether any product has an Amazon variant with this tag (R19; Task V4), asked once per tag per request, as the answer
+	 * is cached: every Amazon link a page formats passes here.
 	 *
 	 * @param string $tag An Amazon tracking ID.
 	 */

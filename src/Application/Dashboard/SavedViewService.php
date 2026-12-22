@@ -15,7 +15,7 @@ use Affibloom\Domain\Dashboard\SavedViews;
 use Affibloom\Domain\InvalidField;
 
 /**
- * Saving, listing and deleting an editor's Dashboard views (Lasso's Save as, the pills and their ×).
+ * Saving, listing and deleting an editor's Dashboard views (Save as, the pills and their ×).
  */
 final class SavedViewService {
 
@@ -40,7 +40,7 @@ final class SavedViewService {
 	 *
 	 * @param int       $user The editor's user ID.
 	 * @param SavedView $view The view.
-	 * @throws InvalidField When the name or the count breaks Lasso's rules (SavedViews::with()).
+	 * @throws InvalidField When the name or the count breaks the rules (SavedViews::with()).
 	 */
 	public function save( int $user, SavedView $view ): SavedViews {
 		$views = $this->views->for_user( $user )->with( $view );
@@ -50,7 +50,7 @@ final class SavedViewService {
 	}
 
 	/**
-	 * Deletes a view. One that is not there is refused, as Lasso's delete answers "Saved view not found." (Task 13J;
+	 * Deletes a view. One that is not there is refused, answered as "Saved view not found." (Task 13J;
 	 * F19 R15, D14), so a view deleted in another tab is reported instead of looking deleted here.
 	 *
 	 * @param int    $user The editor's user ID.

@@ -12,9 +12,9 @@ namespace Affibloom\Infrastructure\Data;
 use Affibloom\Domain\Cloak\NetworkSubIds;
 
 /**
- * `data/network-subids.php` (Lasso's affiliates.json and impact-domains.json, local): a link is a network's when the
+ * `data/network-subids.php` (affiliate networks and Impact's domains, local): a link is a network's when the
  * network's pattern matches it, when its domain (with or without its first label) is one of Impact's, or, for Post
- * Affiliate Pro, by Lasso's is_post_affiliate_pro() rule. Networks are tried in the file's order, as Lasso's.
+ * Affiliate Pro, by that network's own rule. Networks are tried in the file's order.
  */
 final class FileNetworkSubIds implements NetworkSubIds {
 

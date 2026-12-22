@@ -88,7 +88,7 @@ final class AmazonImportStatusService {
 	}
 
 	/**
-	 * Within 24 hours of Affibloom's activation (D19: Lasso's Pro warm-up is licence-bound and has no equivalent).
+	 * Within 24 hours of Affibloom's activation (D19: there is no licence-bound warm-up).
 	 *
 	 * @param int $now Now, as a Unix time.
 	 */

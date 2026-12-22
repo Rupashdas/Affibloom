@@ -19,7 +19,7 @@ use Affibloom\Module;
 use DateTimeImmutable;
 
 /**
- * F11 D2 (ADR-4; Lasso's lasso_cron_check_issue): `affibloom_daily` at 03:00 site time starts the day's pass, and the
+ * F11 D2 (ADR-4): `affibloom_daily` at 03:00 site time starts the day's pass, and the
  * chained `affibloom_link_check_batch` single events run it, one at a time behind a 60-second lock. A daily event
  * another plugin cleared is scheduled again on the next `init` (edge case 7). `affibloom_link_check_product` [id] is
  * the check a product save starts (D12, Task 30B); a first failure schedules the same event for its second check an

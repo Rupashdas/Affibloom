@@ -1,5 +1,5 @@
 /**
- * The sidebar's **Customize Display** (F4 R35-R42, Task 24A): the fields of the block's display type, with Lasso's
+ * The sidebar's **Customize Display** (F4 R35-R42, Task 24A): the fields of the block's display type, with their
  * labels and help texts (EditorAssets prints them: OverrideTexts). A text field is stored when it is left or on Enter,
  * so the preview redraws then (R42); a toggle at once. A cleared field drops its override; a toggle stores only its
  * non-default value: `hide` for price, field and rating, `enable` for disclosure and data-nosnippet (R39). Double quotes

@@ -1,6 +1,6 @@
 <?php
 /**
- * The table builder's canvas (F25 R16, R21, R25, R33, R34, D5; Tasks T3-T9; Lasso's table-comparision.php; deviation
+ * The table builder's canvas (F25 R16, R21, R25, R33, R34, D5; Tasks T3-T9; deviation
  * 151). Every write answers with this partial, so the canvas never drifts from the store.
  *
  * A grid whose every cell is placed by row and column (inline `grid-row` / `grid-column`), so table-builder-drag.js
@@ -11,7 +11,7 @@
  *   column per field group.
  * A header cell holds the product's grip, its name (which selects it), Add field and Remove, its badge (drawn with its
  * icon) and the heading group's fields; a cell holds its group's field cards (table-cell.php) or, in an empty group,
- * "Click to add a Field". Without products, Lasso's empty state with its two ways to start.
+ * "Click to add a Field". Without products, an empty state with its two ways to start.
  *
  * @package Affibloom
  * @var array{table: \Affibloom\Domain\Table\Table, fields: array<int, \Affibloom\Domain\Fields\Field>, names: array<int, string>, amazon: array<int, string>, icons?: array<string, string>} $view

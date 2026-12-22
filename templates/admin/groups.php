@@ -1,7 +1,7 @@
 <?php
 /**
- * The Groups list: the page head with the title, the search and Add New Group, then the list region (Lasso's
- * `admin/views/groups/groups.php`; F23 R2). The arrangement is Lasso's, the look Meadow's. The list partial is the one
+ * The Groups list: the page head with the title, the search and Add New Group, then the list region
+ * (F23 R2). The look is Meadow's. The list partial is the one
  * GET /groups renders, so the page and the in-place list share one template.
  *
  * @package Affibloom

@@ -12,8 +12,8 @@ namespace Affibloom\Infrastructure\WordPress;
 use Affibloom\Application\LinkHealth\AlertDismissals;
 
 /**
- * Post meta `_affibloom_dismiss_broken` and `_affibloom_dismiss_out_of_stock` (F11 analysis, "Data"; Lasso's
- * dismiss_broken and dismiss_out_of_stock): the Unix time until which the bar stays closed.
+ * Post meta `_affibloom_dismiss_broken` and `_affibloom_dismiss_out_of_stock` (F11 analysis, "Data"):
+ * the Unix time until which the bar stays closed.
  */
 final class PostMetaAlertDismissals implements AlertDismissals {
 

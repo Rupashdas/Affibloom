@@ -14,7 +14,7 @@ use Affibloom\Domain\Settings\SettingsRepository;
 use Affibloom\Module;
 
 /**
- * Lasso loads Google Analytics itself (C3 R11; decision C6, built; Task C3C). Affibloom does too, but only for a visitor
+ * Google Analytics is loaded by the plugin itself (C3 R11; decision C6, built; Task C3C), but only for a visitor
  * who has agreed (1.1.1; WordPress.org guideline 7): with GA Click Tracking on and an ID, every page gets Affibloom's own
  * `assets/front/analytics.js` and the IDs with Pageview (`send_page_view`) and IP Anonymization (`anonymize_ip`). That
  * script asks the consent API for the visitor's answer on statistics cookies and loads Google's `gtag.js` only on a yes.

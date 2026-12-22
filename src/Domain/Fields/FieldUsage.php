@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Fields;
 
 /**
- * How many products have each field: Lasso's Usage column (`count(distinct posts)` through the field mapping, any
+ * How many products have each field: the Usage column (`count(distinct posts)` through the field mapping, any
  * status, trash included; F26 R9).
  */
 final class FieldUsage {

@@ -12,7 +12,7 @@ namespace Affibloom\Domain\Display;
 /**
  * One configuration per display type, and the grid's column count.
  *
- * The column count is site-wide, not per type: Lasso keeps it at the top of display_layout and shows the control
+ * The column count is site-wide, not per type: it is kept at the top of display_layout and the control shows
  * only while Grid is selected.
  */
 final class DisplaySettings {
@@ -30,7 +30,7 @@ final class DisplaySettings {
 	private function __construct( private readonly array $configs, private readonly int $columns, private readonly ?bool $advanced = null ) {}
 
 	/**
-	 * Lasso's defaults for every type.
+	 * The defaults for every type.
 	 */
 	public static function defaults(): self {
 		$configs = array();
@@ -87,7 +87,7 @@ final class DisplaySettings {
 	}
 
 	/**
-	 * A copy with another column count, clamped to 1-3 as Lasso's server does.
+	 * A copy with another column count, clamped to 1-3 as on the server.
 	 *
 	 * @param int $columns Grid columns.
 	 */
@@ -96,8 +96,8 @@ final class DisplaySettings {
 	}
 
 	/**
-	 * Whether a saved Display value differs from Lasso's defaults (F5 R53; Lasso's
-	 * Helper::has_saved_display_v2_customization): a density off balanced, columns other than 3, any layout key or a
+	 * Whether a saved Display value differs from the defaults (F5 R53):
+	 * a density off balanced, columns other than 3, any layout key or a
 	 * phone override, any element hidden, or a Grid or List colour or label that differs from Single's. Colours and labels
 	 * alone, the same on every type, keep the classic box.
 	 */
@@ -142,7 +142,7 @@ final class DisplaySettings {
 	}
 
 	/**
-	 * A copy with the rendering engine decided (Lasso's filter `lasso_display_v2_frontend_enabled` decides last).
+	 * A copy with the rendering engine decided (a filter decides last).
 	 *
 	 * @param bool $advanced Whether boxes render advanced.
 	 */

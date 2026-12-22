@@ -38,7 +38,7 @@ final class BoxView {
 	 * @param string                $price       The price to print, small HTML; '' when it does not show.
 	 * @param string                $discount    The struck basis price (R21, R74); '' prints none.
 	 * @param bool                  $price_block The price block prints (a shown price, or Prime).
-	 * @param bool                  $prime       The Prime logo prints.
+	 * @param bool                  $prime       The Prime badge prints.
 	 * @param string|null           $description The description, rich text; null prints no description block.
 	 * @param list<BoxField>        $fields      The custom fields block (R23); empty prints none.
 	 * @param list<BoxButton>       $buttons     The buttons, in order.
@@ -143,7 +143,7 @@ final class BoxView {
 
 	/**
 	 * A grid's card (F30 R16, R17): no container id of its own and no disclosure (the grid prints one after its cards;
-	 * Lasso hides a card's by CSS), the wrapper saying so.
+	 * a card's own is not printed), the wrapper saying so.
 	 */
 	public function as_card(): self {
 		$wrapper = $this->wrapper;

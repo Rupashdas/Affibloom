@@ -17,7 +17,7 @@ use wpdb;
  * (every status, with their meta), the groups, the custom tables, the options, transients, user meta and cron events,
  * any `_affibloom_` post meta left on other posts, and the log folder. Run by uninstall.php only when an administrator
  * turned on "Delete all Affibloom data when the plugin is deleted". No post's content is touched: boxes in posts stop
- * drawing, as the Uninstall card warns (Lasso removes nothing on delete; this removal is Affibloom's own).
+ * drawing, as the Uninstall card warns.
  */
 final class DataEraser {
 
@@ -52,7 +52,7 @@ final class DataEraser {
 		$types = DataInventory::POST_TYPES;
 		do {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQL.NotPrepared -- every status, which WP_Query cannot ask for; one placeholder per post type.
-			$ids = $this->db->get_col( $this->db->prepare( 'SELECT ID FROM %i WHERE post_type IN (' . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ') LIMIT %d', $this->db->posts, ...array_merge( $types, array( self::BATCH ) ) ) );
+			$ids = $this->db->get_col( $this->db->prepare( 'SELECT ID FROM %i WHERE post_type IN (' . implode( ',', array_fill( 0, count( $types ), '%s' ) ) . ') LIMIT %d', array_merge( array( $this->db->posts ), $types, array( self::BATCH ) ) ) );
 			foreach ( $ids as $id ) {
 				wp_delete_post( (int) $id, true );
 			}
@@ -146,7 +146,9 @@ final class DataEraser {
 			return;
 		}
 		global $wp_filesystem;
-		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( ! function_exists( 'WP_Filesystem' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+		}
 		if ( WP_Filesystem() ) {
 			$wp_filesystem->rmdir( $dir, true );
 		}

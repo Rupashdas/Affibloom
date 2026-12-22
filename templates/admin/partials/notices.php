@@ -1,6 +1,6 @@
 <?php
 /**
- * The notice region under the header of every Affibloom page (F38 D8, Task ON2; Lasso's #lasso_notifications): the
+ * The notice region under the header of every Affibloom page (F38 D8, Task ON2): the
  * providers' notices, newest last, and the template affibloomNotice() (admin.js) fills for a script's notice. Saved
  * and failed messages after an action stay toasts. The region is the top of the page's column, its notices white
  * cards on the page background (Meadow, MD2; no navy strip).
@@ -25,7 +25,7 @@ defined( 'ABSPATH' ) || exit;
 	}
 	?>
 </div>
-<?php // Lasso's words for a failure that brings none of its own (R20). ?>
+<?php // The words for a failure that brings none of its own (R20). ?>
 <template id="affibloom-notice-template" data-fallback="<?php esc_attr_e( 'An unexpected error has occurred please try again later.', 'affibloom' ); ?>">
 	<div class="affibloom-notice">
 		<span class="affibloom-chip">

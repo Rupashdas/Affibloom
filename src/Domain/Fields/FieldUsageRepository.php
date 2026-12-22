@@ -17,7 +17,7 @@ namespace Affibloom\Domain\Fields;
 interface FieldUsageRepository {
 
 	/**
-	 * How many products have each field, in any status except an unsaved draft (Lasso counts the trash too).
+	 * How many products have each field, in any status except an unsaved draft (the trash counts too).
 	 */
 	public function usage(): FieldUsage;
 

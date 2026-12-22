@@ -15,20 +15,24 @@ use Affibloom\Interface\Template;
 
 /**
  * The DB Status page (F37 R9-R11, D4, AC5; Task TL4): `admin.php?page=affibloom-db-status`, hidden, in the Settings
- * band with no tab current. Loading it creates or brings up to date every Affibloom table, as Lasso's page runs its
- * create script, and lists each with what happened: "Table already exists." or dbDelta's lines.
+ * band with no tab current. Its "Check and repair tables" button (a nonce-checked POST; opening the page changes
+ * nothing) creates or brings up to date every Affibloom table, and lists each
+ * with what happened: "Table already exists." or dbDelta's lines.
  */
 final class DbStatusScreen {
 
 	/** The page's slug. */
 	public const SLUG = 'affibloom-db-status';
 
+	/** The repair's nonce action, and the button's name. */
+	public const ACTION = 'affibloom_repair_tables';
+
 	/**
 	 * Builds the screen.
 	 *
 	 * @param Template        $template The templates.
 	 * @param SettingsService $settings The settings, for the band's tabs.
-	 * @param TableSetup      $setup    The tables, repaired as the page loads.
+	 * @param TableSetup      $setup    The tables, repaired when the button is pressed.
 	 */
 	public function __construct( private Template $template, private SettingsService $settings, private TableSetup $setup ) {}
 
@@ -37,11 +41,14 @@ final class DbStatusScreen {
 	 */
 	public function render(): void {
 		$rows = array();
-		foreach ( $this->setup->repair() as $table ) {
-			$rows[] = array(
-				'name'   => $table['table'],
-				'output' => TableSetup::UNCHANGED === $table['result'] ? array( __( 'Table already exists.', 'affibloom' ) ) : $table['lines'],
-			);
+		if ( isset( $_POST[ self::ACTION ] ) && current_user_can( Capabilities::SETTINGS ) ) {
+			check_admin_referer( self::ACTION );
+			foreach ( $this->setup->repair() as $table ) {
+				$rows[] = array(
+					'name'   => $table['table'],
+					'output' => TableSetup::UNCHANGED === $table['result'] ? array( __( 'Table already exists.', 'affibloom' ) ) : $table['lines'],
+				);
+			}
 		}
 
 		$this->template->render(

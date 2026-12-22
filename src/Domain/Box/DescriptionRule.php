@@ -10,15 +10,15 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Box;
 
 /**
- * Lasso's description rule (F5 R22; get_lasso_url 186-187, 324-327, 429 and Lasso_Post::is_show_description).
+ * The description rule (F5 R22).
  *
- * Lasso writes `show_description = 1` while it renders a box whose flag is off but whose description has text (D2):
+ * `show_description = 1` is written while rendering a box whose flag is off but whose description has text (D2):
  * here the same answer is computed on every render and nothing is written when a page is viewed.
  */
 final class DescriptionRule {
 
 	/**
-	 * Lasso's blank descriptions, compared exactly.
+	 * The blank descriptions, compared exactly.
 	 *
 	 * @var list<string>
 	 */
@@ -27,11 +27,11 @@ final class DescriptionRule {
 	/**
 	 * Whether the box prints the description block.
 	 *
-	 * @param bool|null $flag        The product's Show Description; null when never stored, which Lasso reads as on.
+	 * @param bool|null $flag        The product's Show Description; null when never stored, which reads as on.
 	 * @param string    $description The description as stored.
 	 */
 	public static function shows( ?bool $flag, string $description ): bool {
-		// More than ten characters force it on (Lasso counts the stored HTML, not the visible text).
+		// More than ten characters force it on (the stored HTML is counted, not the visible text).
 		if ( false !== $flag || strlen( $description ) > 10 ) {
 			return true;
 		}
@@ -42,7 +42,7 @@ final class DescriptionRule {
 	}
 
 	/**
-	 * The text the box prints: empty paragraphs removed, as Lasso does before it renders.
+	 * The text the box prints: empty paragraphs removed before rendering.
 	 *
 	 * @param string $description The description as stored.
 	 */

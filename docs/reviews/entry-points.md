@@ -89,6 +89,7 @@ route is answered by the first (WordPress's rule), so it appears once.
 | `GET` | `/products/export` | PRODUCTS (Task 38) |
 | `POST` | `/setup/done` | SETTINGS (Task ON7) |
 | `POST` | `/tour/done` | PRODUCTS (Task ON8) |
+| `POST` | `/notices/broken-links/dismiss` | PRODUCTS |
 | `POST` | `/icons` | SETTINGS |
 | `DELETE` | `/icons/(?P<class>[a-z0-9_-]+)` | SETTINGS |
 | `POST` | `/fields/(?P<id>\d+)` | PRODUCTS |

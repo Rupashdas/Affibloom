@@ -1,6 +1,6 @@
 <?php
 /**
- * Affibloom's screens in Lasso's order, for the header and the WordPress menu.
+ * Affibloom's screens in their fixed order, for the header and the WordPress menu.
  *
  * @package Affibloom
  */
@@ -12,19 +12,19 @@ namespace Affibloom\Interface\Admin;
 use InvalidArgumentException;
 
 /**
- * Affibloom's screens in Lasso's order (F38 D1, D4). Each screen's task registers its item; the header and the menu
+ * Affibloom's screens in their fixed order (F38 D1, D4). Each screen's task registers its item; the header and the menu
  * list only what is registered, so a tab never appears before its screen exists.
  */
 final class AdminNavigation {
 
 	/**
-	 * The header's order: Lasso's tabs (header-new.php 154-173, without Analytics and Marketplace), then Fields and
-	 * Settings. Lasso's header has no Fields tab; Affibloom's does, so the Fields pages mark where you are (deviation 152).
+	 * The header's order: the main tabs (without Analytics and Marketplace), then Fields and
+	 * Settings. The Fields tab is there so the Fields pages mark where you are (deviation 152).
 	 */
 	private const TABS = array( 'dashboard', 'opportunities', 'tables', 'groups', 'fields', 'settings' );
 
 	/**
-	 * The WordPress submenu's order (Lasso's class-post-type.php 309-399, without its external links).
+	 * The WordPress submenu's order (without external links).
 	 */
 	private const MENU = array( 'dashboard', 'opportunities', 'tables', 'groups', 'fields', 'import', 'settings', 'history' );
 
@@ -39,7 +39,7 @@ final class AdminNavigation {
 	 * Adds a screen.
 	 *
 	 * @param NavItem $item The screen's item.
-	 * @throws InvalidArgumentException When its key has no place in Lasso's order.
+	 * @throws InvalidArgumentException When its key has no place in the screen order.
 	 */
 	public function register( NavItem $item ): void {
 		if ( ! in_array( $item->key, self::MENU, true ) ) {

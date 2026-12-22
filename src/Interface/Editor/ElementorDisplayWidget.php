@@ -13,7 +13,7 @@ use Elementor\Controls_Manager;
 use Elementor\Widget_Base;
 
 /**
- * Lasso's "Lasso" widget (F4 R65-R70, Task ED2) under Affibloom's name: its one setting is the display's shortcode,
+ * The "Affibloom" widget (F4 R65-R70, Task ED2): its one setting is the display's shortcode,
  * which the page renders; the panel's other controls are each display type's overrides (Customize Display's fields,
  * OverrideTexts), shown for the type the shortcode names. The canvas draws the block's panel (content_template), which
  * assets/editor/elementor.js fills with the preview and wires to the display modal. Elementor loads this class only
@@ -70,7 +70,7 @@ final class ElementorDisplayWidget extends Widget_Base {
 	}
 
 	/**
-	 * Its category, as Lasso's.
+	 * Its category.
 	 *
 	 * @return list<string>
 	 */
@@ -79,7 +79,7 @@ final class ElementorDisplayWidget extends Widget_Base {
 	}
 
 	/**
-	 * Words the panel's search finds it by (Lasso's, with Affibloom's name).
+	 * Words the panel's search finds it by, with Affibloom's name.
 	 *
 	 * @return list<string>
 	 */
@@ -184,20 +184,107 @@ final class ElementorDisplayWidget extends Widget_Base {
 	}
 
 	/**
-	 * The page: the shortcode, rendered (R70). The field is kept to post HTML first (Task 37A, finding S2): it is
-	 * whatever the editor typed, and an Author without unfiltered_html must not get a script onto the page through it.
+	 * The tags a rendered display may hold: post HTML, what the box's markup adds to it (the copy button's icon, the
+	 * button itself, the pictures' loading attributes and the `data-*` attributes), and the frames and form fields other
+	 * shortcodes typed here print. No script, no `srcdoc`, no event handlers.
+	 *
+	 * @return array<string, array<string, bool>>
 	 */
-	protected function render(): void {
-		$shortcode = $this->get_settings_for_display( self::SHORTCODE );
+	private static function allowed_html(): array {
+		$allowed = wp_kses_allowed_html( 'post' );
+		$shared  = array(
+			'class'       => true,
+			'id'          => true,
+			'style'       => true,
+			'title'       => true,
+			'data-*'      => true,
+			'aria-hidden' => true,
+			'aria-label'  => true,
+		);
+		$extra   = array(
+			'svg'    => array(
+				'xmlns'   => true,
+				'viewbox' => true,
+				'width'   => true,
+				'height'  => true,
+				'fill'    => true,
+			),
+			'path'   => array( 'd' => true ),
+			'button' => array( 'type' => true ),
+			'a'      => array(
+				'href'   => true,
+				'target' => true,
+				'rel'    => true,
+			),
+			'img'    => array(
+				'src'           => true,
+				'alt'           => true,
+				'width'         => true,
+				'height'        => true,
+				'loading'       => true,
+				'srcset'        => true,
+				'sizes'         => true,
+				'fetchpriority' => true,
+				'decoding'      => true,
+			),
+		);
+		// Embeds and forms other shortcodes print (the field's own markup is kept to post HTML before they run).
+		$extra           += array(
+			'iframe'   => array_fill_keys( array( 'src', 'name', 'width', 'height', 'frameborder', 'scrolling', 'allow', 'allowfullscreen', 'loading', 'referrerpolicy', 'sandbox' ), true ),
+			'form'     => array_fill_keys( array( 'action', 'method', 'name', 'target', 'enctype', 'accept-charset', 'autocomplete', 'novalidate' ), true ),
+			'input'    => array_fill_keys( array( 'type', 'name', 'value', 'placeholder', 'checked', 'disabled', 'readonly', 'required', 'multiple', 'min', 'max', 'step', 'minlength', 'maxlength', 'pattern', 'size', 'accept', 'autocomplete', 'inputmode', 'list' ), true ),
+			'select'   => array_fill_keys( array( 'name', 'disabled', 'required', 'multiple', 'size', 'autocomplete' ), true ),
+			'option'   => array_fill_keys( array( 'value', 'selected', 'disabled', 'label' ), true ),
+			'textarea' => array_fill_keys( array( 'name', 'rows', 'cols', 'placeholder', 'disabled', 'readonly', 'required', 'minlength', 'maxlength', 'autocomplete' ), true ),
+			'label'    => array( 'for' => true ),
+		);
+		$extra['button'] += array_fill_keys( array( 'name', 'value', 'disabled' ), true );
+		foreach ( $extra as $tag => $attributes ) {
+			$allowed[ $tag ] = array_merge( $allowed[ $tag ] ?? array(), $shared, $attributes );
+		}
+		foreach ( array( 'div', 'span', 'i' ) as $tag ) {
+			$allowed[ $tag ] = array_merge( $allowed[ $tag ] ?? array(), $shared );
+		}
 
-		echo do_shortcode( shortcode_unautop( wp_kses_post( is_string( $shortcode ) ? $shortcode : '' ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- post HTML (wp_kses_post) and the shortcodes' own escaped output.
+		return $allowed;
 	}
 
 	/**
-	 * Plain content (Elementor's text copy of the page): the shortcode itself.
+	 * The page: the shortcode, rendered (R70). The field is kept to post HTML first (Task 37A, finding S2): it is
+	 * whatever the editor typed, and an Author without unfiltered_html must not get a script onto the page through it.
+	 * What the shortcodes print is filtered too (allowed_html()), keeping the box's `rgb()` and `hsl()` colours.
+	 */
+	protected function render(): void {
+		$shortcode = $this->get_settings_for_display( self::SHORTCODE );
+		$html      = do_shortcode( shortcode_unautop( wp_kses_post( is_string( $shortcode ) ? $shortcode : '' ) ) );
+		$colours   = array( self::class, 'allow_colour' );
+
+		add_filter( 'safecss_filter_attr_allow_css', $colours, 10, 2 );
+		try {
+			echo wp_kses( $html, self::allowed_html() );
+		} finally {
+			remove_filter( 'safecss_filter_attr_allow_css', $colours, 10 );
+		}
+	}
+
+	/**
+	 * WordPress drops any style with a parenthesis it does not know; this also keeps one of the box's own custom
+	 * properties set to an `rgb()`, `rgba()`, `hsl()` or `hsla()` colour of numbers only (`safecss_filter_attr_allow_css`).
+	 *
+	 * @param bool   $allow Whether WordPress allows the declaration.
+	 * @param string $css   The declaration.
+	 */
+	public static function allow_colour( bool $allow, string $css ): bool {
+		return $allow || 1 === preg_match( '~^\s*--affibloom-[a-z0-9-]+\s*:\s*(?:rgb|hsl)a?\((?:[0-9%.,/\s]|deg)+\)\s*$~i', $css );
+	}
+
+	/**
+	 * Plain content (Elementor's text copy of the page): the shortcode itself, kept to post HTML.
 	 */
 	public function render_plain_content(): void {
-		$this->print_unescaped_setting( self::SHORTCODE );
+		$shortcode = $this->get_settings_for_display( self::SHORTCODE );
+
+		echo wp_kses_post( is_string( $shortcode ) ? $shortcode : '' );
 	}
 
 	/**

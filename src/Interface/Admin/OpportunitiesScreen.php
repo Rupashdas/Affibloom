@@ -21,7 +21,7 @@ use Affibloom\Interface\Template;
 
 /**
  * Opportunities (F22 R1-R28, D1-D8; Tasks O1-O3): `admin.php?page=affibloom-opportunities` with `tab=links` (Link
- * Opportunities, the default; `&product=<id>` is Lasso's "Filter by Link"), `tab=domains` (Domain Opportunities),
+ * Opportunities, the default; `&product=<id>` is "Filter by Link"), `tab=domains` (Domain Opportunities),
  * `tab=domain&domain=<d>` (Detected Links), `tab=content` (Content Opportunities, with its filter bar's arguments) and
  * `tab=post&post=<id>` (a post's links; every post's without one). The page prints the first list; opportunities.js redraws it in place (D3).
  */
@@ -139,7 +139,7 @@ final class OpportunitiesScreen {
 	 * Prints the page. WordPress has already checked the capability (Capabilities::PRODUCTS, D20).
 	 */
 	public function render(): void {
-		// F38 R35 (Task ON5): Lasso's `?reseteducation` brings the closed intro boxes back; a change, so only with a nonce
+		// F38 R35 (Task ON5): `?reseteducation` brings the closed intro boxes back; a change, so only with a nonce
 		// (check_admin_referer stops the request when the nonce is wrong).
 		if ( AdminRequest::has( 'reseteducation' ) ) {
 			check_admin_referer( 'affibloom_reseteducation' );
@@ -162,7 +162,7 @@ final class OpportunitiesScreen {
 			AdminRequest::int( 'category', 0 ),
 			AdminRequest::int( 'min_clicks', 0 )
 		);
-		// Lasso's Detected Links without a domain searches example.com (R22).
+		// Detected Links without a domain searches example.com (R22).
 		if ( OpportunityQuery::DOMAIN_LINKS === $query->kind && '' === $domain ) {
 			$domain = 'example.com';
 		}

@@ -13,7 +13,7 @@ use Affibloom\Domain\Display\AiTextRepository;
 
 /**
  * The AI texts in the option `affibloom_ai_texts` (F30 D14): one array, key (AiText::key()) => HTML. Task 26 fills it
- * from Lasso's transients; nothing on a page view writes it.
+ * from another plugin's cached texts; nothing on a page view writes it.
  */
 final class OptionAiTextRepository implements AiTextRepository {
 

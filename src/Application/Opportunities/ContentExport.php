@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's Content Opportunities CSV.
+ * The Content Opportunities CSV.
  *
  * @package Affibloom
  */
@@ -20,7 +20,7 @@ use Closure;
 use Generator;
 
 /**
- * The Content Opportunities CSV (F22 R57-R61, D17, D19; Task O9; Lasso's class-content-opportunities-csv-export.php):
+ * The Content Opportunities CSV (F22 R57-R61, D17, D19; Task O9):
  * the header row, then one line per untied Text or Image-only link of the posts Content lists as searched, filtered and
  * sorted, a hundred posts at a time. Each line's `anchor_context` is the block of the post's stored content that holds the
  * link (F12's preview finder), its `suggested_product_edit_url` Affibloom's product page.

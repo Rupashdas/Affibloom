@@ -1,9 +1,9 @@
 <?php
 /**
- * "Add Field" (F1, Task 14C; Lasso's modals/field-create.php): the tabs "Create new" (Field Title, Field Type,
+ * "Add Field" (F1, Task 14C): the tabs "Create new" (Field Title, Field Type,
  * Description, "Create Field") and "Add from library" (a search and ten fields a page, each with Add). Creating a field
- * stores it and opens the library, as Lasso's does; adding one stores it on the product and closes the dialog.
- * "Manage Fields" (Lasso's Fields screen) opens the Fields list in a new tab (Task FL1). A comparison table's builder
+ * stores it and opens the library; adding one stores it on the product and closes the dialog.
+ * "Manage Fields" opens the Fields list in a new tab (Task FL1). A comparison table's builder
  * (F25 R26, Task T6) shows the same dialog without the product's remove question (`remove` false).
  *
  * @package Affibloom
@@ -121,7 +121,7 @@ if ( false === ( $view['remove'] ?? true ) ) {
 	return;
 }
 ?>
-<?php // Lasso's url-field-delete: the field's name in the question, its value gone with it. ?>
+<?php // Removing a field: its name in the question, its value gone with it. ?>
 <div id="affibloom-field-remove" class="affibloom-modal" hidden data-field-remove-modal>
 	<div class="affibloom-modal__backdrop" data-affibloom-close></div>
 	<div class="affibloom-modal__panel" role="dialog" aria-modal="true" aria-labelledby="affibloom-field-remove-title" aria-describedby="affibloom-field-remove-text">

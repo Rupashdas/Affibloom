@@ -623,7 +623,7 @@ final class SettingsAbilitiesTest extends TestCase {
 			$this->assertCount( 2, $answer['styles'], $type );
 			$this->assertStringContainsString( ':root', $answer['root'], $type );
 		}
-		$this->assertStringStartsWith( 'BOX Essentialism', $this->run_ability( 'affibloom/preview-display', array() )['html'] );
+		$this->assertStringStartsWith( 'BOX Harbor Trail', $this->run_ability( 'affibloom/preview-display', array() )['html'] );
 		$this->assertStringStartsWith(
 			'GRID 2 [',
 			$this->run_ability(
@@ -752,8 +752,8 @@ final class SettingsAbilitiesTest extends TestCase {
 
 		$answer = $this->run_ability( 'affibloom/preview-display', array( 'type' => 'list' ) );
 
-		$this->assertStringContainsString( 'Essentialism', $answer['html'] );
-		$this->assertStringContainsString( 'Atomic Habits', $answer['html'] );
+		$this->assertStringContainsString( 'Harbor Trail', $answer['html'] );
+		$this->assertStringContainsString( 'Lumen Arc', $answer['html'] );
 	}
 
 	protected function tearDown(): void {

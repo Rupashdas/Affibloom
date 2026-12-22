@@ -1,8 +1,8 @@
 <?php
 /**
- * The rail's Layout accordion: Lasso's rows, their visibility rules and the phone layout.
+ * The rail's Layout accordion: its rows, their visibility rules and the phone layout.
  *
- * Lasso's structure and wording (admin/views/settings/display.php 415-498, settings.js 1405-1430): open by
+ * Structure and wording: open by
  * default; Columns only for Grid; Card layout hidden for Grid (always stacked); Image position offers the pair
  * that belongs to the orientation; Mobile overflow only for List while phones are being edited. The radios post
  * the desktop layout, so the form works without JavaScript; the script switches the rows to the phone layout
@@ -79,7 +79,7 @@ $affibloom_rows = array(
 	),
 );
 
-// Lasso's summary: "3 col · side by side · image left" (the columns part on Grid only).
+// The summary: "3 col · side by side · image left" (the columns part on Grid only).
 $affibloom_summary_parts   = $affibloom_is_grid ? array( sprintf( /* translators: %d: grid columns. */ __( '%d col', 'affibloom' ), $view['columns'] ) ) : array();
 $affibloom_summary_parts[] = 'side-by-side' === $affibloom_layout->value( 'orientation' ) ? __( 'side by side', 'affibloom' ) : __( 'stacked', 'affibloom' );
 /* translators: %s: image position (left, right, top or bottom). */
@@ -135,7 +135,7 @@ $affibloom_summary_parts[] = sprintf( __( 'image %s', 'affibloom' ), $affibloom_
 
 		<?php
 		foreach ( $affibloom_rows as $affibloom_key => $affibloom_row ) :
-			// A grid card is always stacked, and only List has a mobile overflow (settings.js 1412-1418).
+			// A grid card is always stacked, and only List has a mobile overflow.
 			if ( ( 'orientation' === $affibloom_key && $affibloom_is_grid ) || ( 'mobileOverflow' === $affibloom_key && ! $affibloom_is_list ) ) {
 				continue;
 			}

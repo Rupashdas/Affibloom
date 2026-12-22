@@ -13,7 +13,7 @@ use Affibloom\Application\Display\AiTextService;
 
 /**
  * What the extension API may do with the AI text display's stored texts (F30 D14; Task LM5): read one and keep one, by
- * prompt and format, so the migrator can bring Lasso's cached texts. Affibloom never asks a service for a text.
+ * prompt and format, so a helper plugin can bring in cached texts. Affibloom never asks a service for a text.
  */
 final class AiTextAccess {
 

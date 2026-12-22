@@ -98,7 +98,7 @@ final class DashboardQuery {
 			$listing,
 			$f->order,
 			$f->asked !== $f->order,
-			// Every answer carries the library's size, as Lasso's carries its counts (Task 13I; F19 D18).
+			// Every answer carries the library's size (Task 13I; F19 D18).
 			$this->products->count(),
 			// The tabs' counts follow the search and the filters (Task 31B; F11 R24).
 			$this->alerts->counts( $f->term, $f->link_kind, $f->group, $f->post_id, $f->placement, $f->tables )

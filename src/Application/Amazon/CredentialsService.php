@@ -17,8 +17,8 @@ use Affibloom\Domain\Amazon\Refusal;
 use Affibloom\Domain\Settings\SettingsRepository;
 
 /**
- * The Product Data API card (C1 R19-R23, D2-D4): what it says about the stored credentials, Validate (Lasso's token
- * check, without Lasso's licence gate), and Save Changes, which validates credentials that are saved but not yet
+ * The Product Data API card (C1 R19-R23, D2-D4): what it says about the stored credentials, Validate (a token
+ * check, with no licence gate), and Save Changes, which validates credentials that are saved but not yet
  * validated. The Default Tracking ID country is an ordinary setting (`default_country`), because the signature and the
  * bare-ASIN rule both read it.
  */
@@ -27,7 +27,7 @@ final class CredentialsService {
 	/** Save Changes kept unvalidated credentials because Amazon was unavailable (R23). */
 	public const SAVE_KEPT = 'kept';
 
-	/** Save Changes kept credentials Amazon refused, marked refused (R23; C1Q0: Lasso clears them). */
+	/** Save Changes kept credentials Amazon refused, marked refused (R23; C1Q0). */
 	public const SAVE_REFUSED = 'refused';
 
 	/**
@@ -76,7 +76,7 @@ final class CredentialsService {
 	/**
 	 * Validate (R19-R22, D3): checks the typed values (a blank Credential ID or Secret means the stored one) by asking
 	 * Amazon for a token. On success the four values and the country are saved with their signature, and nothing else.
-	 * A rejection stores the typed values marked refused (C1Q0; Lasso clears them, R22; the country stays, D3); an
+	 * A rejection stores the typed values marked refused (C1Q0, R22; the country stays, D3); an
 	 * unavailable service changes nothing.
 	 *
 	 * @param array<array-key, mixed> $input   The four typed values by field name.
@@ -136,7 +136,7 @@ final class CredentialsService {
 
 	/**
 	 * Asks Amazon for a token. A refusal keeps these credentials, marked refused with Amazon's reason and the time
-	 * (C1Q0, deviation 119): Lasso clears them (R22), which lost validated credentials on the Local site on 2026-11-15
+	 * (C1Q0, deviation 119): clearing them (R22) lost validated credentials on the Local site on 2026-11-15
 	 * with no trace of why (deviation 118).
 	 *
 	 * @param Credentials $credentials Configured credentials.

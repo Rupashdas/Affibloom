@@ -14,8 +14,8 @@ use Affibloom\Tests\Unit\TestCase;
 use Brain\Monkey\Functions;
 
 /**
- * The display modal on block-editor screens (Task 23A): Meadow's styles, the modal's own after them, and the address
- * of its script for the block, which loads it on first use.
+ * The display modal on block-editor screens (Task 23A): Meadow's styles, the modal's own after them, and its script
+ * in the footer.
  */
 final class EditorAssetsTest extends TestCase {
 	/** @var array<string, array{0: string, 1: list<string>}> */
@@ -103,13 +103,20 @@ final class EditorAssetsTest extends TestCase {
 		self::assertContains( 'affibloom-admin', $this->styles['affibloom-display-modal'][1] );
 	}
 
-	public function test_the_block_learns_where_the_modal_script_is_and_its_sidebars_fields(): void {
+	public function test_the_block_gets_the_modal_script_and_its_sidebars_fields(): void {
+		$scripts = array();
+		Functions\when( 'wp_enqueue_script' )->alias(
+			function ( string $handle, string $src, array $deps, string $version, bool $footer ) use ( &$scripts ): void {
+				$scripts[ $handle ] = array( $src, $deps, $footer );
+			}
+		);
 		self::assets()->enqueue();
 
 		$code = $this->inline[ EditorAssets::BLOCK_SCRIPT ];
 		self::assertStringStartsWith( 'window.affibloomEditor = ', $code );
 		$config = json_decode( substr( $code, strlen( 'window.affibloomEditor = ' ), -1 ), true );
-		self::assertSame( 'https://site.test/wp-content/plugins/affibloom/assets/editor/display-modal.js?ver=0.1.0', $config['modalScript'] );
+		self::assertArrayNotHasKey( 'modalScript', $config );
+		self::assertSame( array( 'https://site.test/wp-content/plugins/affibloom/assets/editor/display-modal.js', array( 'wp-api-fetch' ), true ), $scripts[ EditorAssets::MODAL_SCRIPT ] );
 		// The sidebar's catalogue (Task 24A): the Button type's fields with their labels.
 		self::assertSame( array( 'theme', 'button_type', 'primary_url', 'primary_text', 'anchor_id' ), array_column( $config['overrides']['button'], 'name' ) );
 		self::assertSame( 'Button url', $config['overrides']['button'][2]['label'] );

@@ -1,8 +1,8 @@
 <?php
 /**
- * Lasso's saved-view bar (dashboard.php, lasso-dashboard-views-bar): "Saved view", the "All links" pill and one
+ * The saved-view bar: "Saved view", the "All links" pill and one
  * pill per saved view with its ×. Each pill is a real link to the list it names, so it works without JavaScript;
- * the script loads it in place. The pill showing the current list is marked (aria-current), as Lasso marks the
+ * the script loads it in place. The pill showing the current list is marked (aria-current) as the
  * active view.
  *
  * @package Affibloom

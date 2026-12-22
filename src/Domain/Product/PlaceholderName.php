@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's placeholder product names.
+ * Placeholder product names.
  *
  * @package Affibloom
  */
@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * Lasso_Affiliate_Link::is_placeholder_link_title(): no name, Lasso's DEFAULT_TITLE "Add a Link Title" or its slug,
- * DEFAULT_AMAZON_NAME "Amazon" (the Hub's "Lasso" is left out: Affibloom names no Lasso, deviation 146). A product named so takes the new Amazon product's name when its
+ * Placeholders: no name, the default title "Add a Link Title" or its slug,
+ * the default Amazon name "Amazon" (deviation 146). A product named so takes the new Amazon product's name when its
  * Primary URL moves to another ASIN, even with "Keep title when URL replaced" on (F1 requirements 9, S8).
  */
 final class PlaceholderName {
@@ -21,8 +21,8 @@ final class PlaceholderName {
 	private const SLUG = 'add-a-link-title';
 
 	/**
-	 * Whether the name is one of Lasso's placeholders. Names compare exactly, as Lasso's `===`; the slug without case,
-	 * as Lasso lower-cases the name before comparing it with sanitize_title( DEFAULT_TITLE ).
+	 * Whether the name is one of the placeholders. Names compare exactly, as with `===`; the slug without case,
+	 * since the name is lower-cased before comparing it with sanitize_title( the default title ).
 	 *
 	 * @param string $name A product name.
 	 */

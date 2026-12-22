@@ -2,7 +2,7 @@
 /**
  * The Dashboard's counts (U9) in its page head (Meadow, Task MD4; design system 0b.4), in two parts:
  *
- * - "stats": Lasso's three attention counters (Broken links, Out of stock, Opportunities) as stat cards right of the
+ * - "stats": the three attention counters (Broken links, Out of stock, Opportunities) as stat cards right of the
  *   title. Each is one of the list's tabs: Broken links and Out of stock (Task 31B), Opportunities (F22 R50-R52, Task O8).
  * - "summary": Products (live) and Clicks (30 days: the sum over published products, F12 AC12; Task 34B) as one quiet
  *   line under the subtitle.
@@ -40,7 +40,7 @@ $affibloom_warm      = null !== $affibloom_counts && $affibloom_counts['warm_up'
 /*
  * Broken links and Out of stock filter the list (F11 R23, R25, D15, D16, D7; Task 31B): each is a link to the list on
  * its tab (the tab on screen links back to the whole list), which dashboard.js loads in place; its number follows the
- * search and the filters. Lasso's tooltips; for 24 hours after activation a clock and Lasso's warm-up line; without the
+ * search and the filters. Each has a tooltip; for 24 hours after activation a clock and a warm-up line; without the
  * Amazon API the out-of-stock card says the check needs it. Opportunities (F22 R50, R51, D13; Task O8) lists the products
  * with Link Opportunities, sorted by their count, biggest first.
  */

@@ -14,9 +14,9 @@ use Affibloom\Domain\Product\ProductType;
 
 /**
  * A product's links (F24 R13, R21, D6, D9). The destination is the link the product's box links to: its stored Primary
- * URL, which the save already made Lasso's (Amazon's tag rule; Keep Original URL and geni.us kept as typed). The public
+ * URL, which the save already normalised (Amazon's tag rule; Keep Original URL and geni.us kept as typed). The public
  * link is the cloaked address (`<home>/<prefix>/<slug>/`) when Link Cloaking is on and the product is not Amazon's,
- * else the destination; with the stored URL already the destination, Lasso's "kept URL" branch of R13 gives the same.
+ * else the destination; with the stored URL already the destination, the "kept URL" branch of R13 gives the same.
  */
 final class PublicLink {
 

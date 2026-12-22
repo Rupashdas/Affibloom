@@ -37,8 +37,10 @@ final class PostTypeProductRepositoryFlagCountTest extends TestCase {
 			public function prepare( string $query, ...$args ): string {
 				$left = $args;
 
-				return (string) preg_replace_callback( '/%s/', static function () use ( &$left ): string {
-					return "'" . (string) array_shift( $left ) . "'";
+				return (string) preg_replace_callback( '/%[is]/', static function ( array $m ) use ( &$left ): string {
+					$value = (string) array_shift( $left );
+
+					return '%i' === $m[0] ? $value : "'" . $value . "'";
 				}, $query );
 			}
 			public function get_var( string $query ): string {

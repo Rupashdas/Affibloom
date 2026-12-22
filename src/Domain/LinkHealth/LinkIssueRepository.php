@@ -50,7 +50,7 @@ interface LinkIssueRepository {
 	public function save( LinkIssue $issue ): void;
 
 	/**
-	 * Every product the check covers, in Lasso's order (R6): products with a row first, open before resolved, the
+	 * Every product the check covers, in this order (R6): products with a row first, open before resolved, the
 	 * longest unchecked first; never-checked products last.
 	 *
 	 * @param bool $locations_only Only products used in content.

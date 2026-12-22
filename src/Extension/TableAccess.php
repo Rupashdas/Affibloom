@@ -125,7 +125,7 @@ final class TableAccess {
 			)
 		);
 
-		// A value for a field the library lacks (the Lasso Migrator's unmapped ones) must not reach the field that takes that ID
+		// A value for a field the library lacks (one a migration could not map) must not reach the field that takes that ID
 		// later: the counter goes above it. The built-in fields and an ID past the ceiling are not counted. It runs after the save,
 		// which a site with no counter yet needs: its one-time scan then finds the value.
 		if ( null !== $this->raise ) {

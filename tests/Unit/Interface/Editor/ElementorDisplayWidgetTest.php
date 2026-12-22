@@ -13,10 +13,22 @@ require_once dirname( __DIR__, 3 ) . '/stubs/elementor.php';
  */
 final class ElementorDisplayWidgetTest extends TestCase {
 
+	/** @var array<string, array<string, bool>> */
+	private array $allowed = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 		Functions\stubTranslationFunctions();
 		Functions\stubEscapeFunctions();
+		Functions\when( 'wp_kses_allowed_html' )->justReturn( array( 'div' => array( 'class' => true ) ) );
+		// wp_kses() is WordPress's; here it hands the markup on, and keeps the list it was given.
+		Functions\when( 'wp_kses' )->alias(
+			function ( string $html, array $allowed ): string {
+				$this->allowed = $allowed;
+
+				return $html;
+			}
+		);
 	}
 
 	public function test_it_is_affibloom_in_the_basic_category(): void {
@@ -103,6 +115,60 @@ final class ElementorDisplayWidgetTest extends TestCase {
 		ob_start();
 		$widget->render_plain_content();
 		self::assertSame( '[affibloom id="7"]', ob_get_clean() );
+	}
+
+	/** The output is filtered with a list that keeps the box's markup: the copy button, its icon and the data attributes. */
+	public function test_the_rendered_display_is_filtered_keeping_the_boxs_markup(): void {
+		Functions\when( 'wp_kses_post' )->returnArg();
+		Functions\when( 'shortcode_unautop' )->returnArg();
+		Functions\when( 'do_shortcode' )->justReturn( '<div></div>' );
+
+		( new ElementorDisplayWidget() )->stub_render();
+
+		self::assertArrayHasKey( 'viewbox', $this->allowed['svg'] );
+		self::assertArrayHasKey( 'd', $this->allowed['path'] );
+		self::assertArrayHasKey( 'data-*', $this->allowed['button'] );
+		self::assertArrayHasKey( 'data-*', $this->allowed['a'] );
+		self::assertArrayHasKey( 'class', $this->allowed['div'] );
+		self::assertArrayNotHasKey( 'script', $this->allowed );
+		// Frames, forms and responsive pictures other shortcodes print, without `srcdoc` or event handlers.
+		self::assertArrayHasKey( 'src', $this->allowed['iframe'] );
+		self::assertArrayNotHasKey( 'srcdoc', $this->allowed['iframe'] );
+		self::assertArrayHasKey( 'action', $this->allowed['form'] );
+		self::assertArrayHasKey( 'value', $this->allowed['input'] );
+		self::assertArrayNotHasKey( 'onclick', $this->allowed['button'] );
+		self::assertArrayHasKey( 'srcset', $this->allowed['img'] );
+		self::assertArrayHasKey( 'fetchpriority', $this->allowed['img'] );
+	}
+
+	/** The colour filter is on only while the display is filtered. */
+	public function test_the_colour_filter_lasts_only_for_the_filtering(): void {
+		Functions\when( 'wp_kses_post' )->returnArg();
+		Functions\when( 'shortcode_unautop' )->returnArg();
+		Functions\when( 'do_shortcode' )->justReturn( '<div></div>' );
+		$during = false;
+		Functions\when( 'wp_kses' )->alias(
+			static function ( string $html ) use ( &$during ): string {
+				$during = false !== has_filter( 'safecss_filter_attr_allow_css', array( ElementorDisplayWidget::class, 'allow_colour' ) );
+
+				return $html;
+			}
+		);
+
+		( new ElementorDisplayWidget() )->stub_render();
+
+		self::assertTrue( $during );
+		self::assertFalse( has_filter( 'safecss_filter_attr_allow_css', array( ElementorDisplayWidget::class, 'allow_colour' ) ) );
+	}
+
+	public function test_only_the_boxs_own_colour_properties_are_added_to_what_wordpress_allows(): void {
+		foreach ( array( '--affibloom-primary: rgb(1, 2, 3)', '--affibloom-b:rgba(1,2,3,.5)', '--affibloom-c: hsl(120deg 50% 50% / 0.5)', '--affibloom-d: hsla(1,2%,3%,0.4)' ) as $css ) {
+			self::assertTrue( ElementorDisplayWidget::allow_colour( false, $css ), $css );
+		}
+		foreach ( array( '--other: rgb(1,2,3)', 'color: rgb(1,2,3)', '--affibloom-a: url(x)', '--affibloom-a: rgb(expression(1))', '--affibloom-a: rgb(1,2,3) url(x)' ) as $css ) {
+			self::assertFalse( ElementorDisplayWidget::allow_colour( false, $css ), $css );
+		}
+		self::assertTrue( ElementorDisplayWidget::allow_colour( true, 'color: red' ) );
 	}
 
 	public function test_the_canvas_draws_the_blocks_panel(): void {

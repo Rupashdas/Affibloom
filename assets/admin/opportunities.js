@@ -61,7 +61,7 @@
 
 	/**
 	 * Content's Export CSV (R57-R59; Task O9): after each list the button follows the answer's count (off, with
-	 * Lasso's title, when the file would be empty); a click downloads the file for the list on screen: the address
+	 * a title, when the file would be empty); a click downloads the file for the list on screen: the address
 	 * bar's search and sort (the in-place list keeps it current) and the filter bar's values.
 	 *
 	 * @param {HTMLElement}     listRegion The list region.

@@ -59,7 +59,7 @@
 	--affibloom-ease: 150ms ease;
 	--affibloom-content-width: 1320px;
 	/*
-	 * Space (the user, 2026-11-13: "make all admin pages spacious"). Lasso's own screens use 24px inside a row and
+	 * Space (the user, 2026-11-13: "make all admin pages spacious"). 24px inside a row and
 	 * 48px around a section; these give every screen that room: the page's side gutters, the gap between cards and
 	 * sections, and a card's inner padding.
 	 */
@@ -77,6 +77,12 @@
 
 /* An element the script or the template hides stays hidden, whatever display its component sets. */
 .affibloom-admin [hidden] { display: none !important; }
+
+/* WordPress's and other plugins' notices, moved below the header (wp-header-end), keep clear of the page's edges. */
+.affibloom-admin > .notice,
+.affibloom-admin > .updated,
+.affibloom-admin > .error,
+.affibloom-admin > .update-nag { margin: 12px 20px 0; }
 
 /* Focus ring: green, on every surface (Meadow has no dark one) */
 .affibloom-admin :focus-visible {
@@ -124,7 +130,7 @@
 	background: var(--affibloom-white);
 	color: var(--affibloom-ink-900);
 }
-/* The logo opens the Dashboard, as Lasso's (F38 R1). */
+/* The logo opens the Dashboard (F38 R1). */
 .affibloom-header__brand {
 	display: flex;
 	flex: 0 0 auto;
@@ -142,7 +148,7 @@
 .affibloom-header__logo-petals { fill: var(--affibloom-brand-600); fill-opacity: 0.86; }
 .affibloom-header__logo-ring { fill: var(--affibloom-white); }
 .affibloom-header__logo-dot { fill: var(--affibloom-brand-600); }
-/* Menu button (Task ON1, Lasso's R6): only below 992px, where it folds the tabs into a white panel under the bar. */
+/* Menu button (Task ON1, R6): only below 992px, where it folds the tabs into a white panel under the bar. */
 .affibloom-admin .affibloom-header__menu-button {
 	display: none;
 	align-items: center;
@@ -190,7 +196,7 @@
 }
 .affibloom-admin .affibloom-header__tab:focus-visible { outline-offset: -4px; }
 
-/* Footer (Task ON1, Lasso's version badge, F38 R16): the version, small and quiet, under a hairline as wide as the
+/* Footer (Task ON1, version badge, F38 R16): the version, small and quiet, under a hairline as wide as the
    column's content */
 .affibloom-footer {
 	width: calc(100% - 2 * var(--affibloom-space-gutter));
@@ -457,7 +463,7 @@
 	box-shadow: var(--affibloom-shadow-card);
 	font-size: 15px;
 }
-/* Lasso's shortcut hint, inside the search box on its right, drawn as a key. */
+/* The shortcut hint, inside the search box on its right, drawn as a key. */
 .affibloom-search-kbd {
 	position: absolute;
 	top: 50%;
@@ -509,7 +515,7 @@
 	color: var(--affibloom-ink-900);
 }
 
-/* 4. Body: one centred column, as Lasso's, under the page head */
+/* 4. Body: one centred column, under the page head */
 .affibloom-page__body {
 	max-width: var(--affibloom-content-width);
 	margin: 0 auto;
@@ -569,7 +575,7 @@
 .affibloom-empty__text { max-width: 520px; margin: 8px auto 0; color: var(--affibloom-ink-600); font-size: 14px; line-height: 21px; }
 .affibloom-empty__action { margin-top: 20px; }
 
-/* 5. Settings rows: Lasso's switch rows (partials/switch-row.php, deviation 96); Aurora's icon-chip row is gone (MD6). */
+/* 5. Settings rows: the switch rows (partials/switch-row.php, deviation 96); Aurora's icon-chip row is gone (MD6). */
 
 /* 6. Toggle: 44 x 24; the real checkbox lies over the track, so a click or tap hits it */
 .affibloom-toggle {
@@ -733,7 +739,7 @@
 }
 
 /*
- * 7b. The Display screen: Lasso's structure (the user, 2026-11-13, amending ADR-8) in Affibloom's colours and
+ * 7b. The Display screen (the user, 2026-11-13, amending ADR-8) in Affibloom's colours and
  * type. A split card holds the preview with its toolbar on the left and a 380px settings rail on the right.
  */
 .affibloom-split {
@@ -774,7 +780,7 @@
 }
 .affibloom-split__frame .affibloom-chip { margin: 0 auto 12px; }
 
-/* The device toggle: icon segments, as Lasso's toolbar has them */
+/* The device toggle: icon segments */
 .affibloom-segment--icons .affibloom-segment__item {
 	display: inline-grid;
 	place-items: center;
@@ -813,7 +819,7 @@
 	display: flex;
 	flex: 0 0 380px;
 	flex-direction: column;
-	box-sizing: border-box; /* 380px with the border, as Lasso's (Bootstrap is border-box) */
+	box-sizing: border-box; /* 380px with the border */
 	width: 380px;
 	min-height: 0;
 	border-left: 1px solid var(--affibloom-line);
@@ -883,7 +889,7 @@
 .affibloom-chip-option__bars--spacious span + span { margin-top: 6px; }
 .affibloom-chip-option:has(input:checked) .affibloom-chip-option__bars span { background: var(--affibloom-brand-600); }
 
-/* Accordions: the title on the left, a summary on the right, as Lasso's rail has them */
+/* Accordions: the title on the left, a summary on the right */
 .affibloom-accordion { border-top: 1px solid var(--affibloom-line); }
 .affibloom-accordion__toggle {
 	display: flex;
@@ -912,7 +918,7 @@
 .affibloom-accordion__summary { color: var(--affibloom-ink-600); font-weight: 400; }
 .affibloom-accordion__body { padding-bottom: 12px; }
 
-/* An element row: the switch on the left and its name on the right, as in Lasso's Elements panel */
+/* An element row: the switch on the left and its name on the right */
 .affibloom-toggle-row { display: flex; align-items: center; gap: 12px; min-height: 36px; }
 .affibloom-toggle-row__label { color: var(--affibloom-ink-900); }
 
@@ -972,7 +978,7 @@
 .affibloom-options__option:has(input:checked) span { background: var(--affibloom-brand-50); color: var(--affibloom-brand-600); font-weight: 600; }
 .affibloom-options__option:has(input:focus-visible) { outline: 2px solid var(--affibloom-brand-600); outline-offset: -2px; }
 
-/* A rail row: the label on the left, its control on the right, as Lasso has them */
+/* A rail row: the label on the left, its control on the right */
 .affibloom-row {
 	display: flex;
 	align-items: center;
@@ -985,7 +991,7 @@
 /* 164px, giving way to 120px (a swatch and "#000000") in a narrow rail, such as the wizard on a phone (hand test MT3). */
 .affibloom-row__control { display: inline-flex; align-items: center; gap: 8px; flex: 0 1 164px; min-width: 120px; }
 .affibloom-row__control .affibloom-input { flex: 1; min-width: 0; height: 34px; min-height: 34px; padding-right: 8px; padding-left: 8px; }
-/* Reset and Save at the foot of the rail, as Lasso has them (Reset left, Save right) */
+/* Reset and Save at the foot of the rail (Reset left, Save right) */
 .affibloom-rail-save {
 	display: flex;
 	flex: none;
@@ -1015,8 +1021,8 @@
 .affibloom-admin input[type="color"].affibloom-swatch::-moz-color-swatch { border: 0; border-radius: 6px; }
 
 /*
- * 7c. Two columns of cards, as Lasso's Amazon tab (the user, 2026-11-13): each column a stack of cards, the form's
- * Save at the bottom right. Stacks below 992px, Lasso's breakpoint.
+ * 7c. Two columns of cards (the user, 2026-11-13): each column a stack of cards, the form's
+ * Save at the bottom right. Stacks below 992px.
  */
 .affibloom-columns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--affibloom-space-section); align-items: start; }
 .affibloom-columns__column { display: flex; flex-direction: column; gap: var(--affibloom-space-section); min-width: 0; }
@@ -1036,7 +1042,7 @@
 .affibloom-columns .affibloom-card__body--fields > .affibloom-toggle-row__note + .affibloom-toggle-row { margin-top: 10px; }
 .affibloom-field__hint { margin: 4px 0 0; color: var(--affibloom-ink-600); font-size: 13px; line-height: 18px; }
 
-/* The whitelist as removable tags, as Lasso's tag list */
+/* The whitelist as removable tags */
 .affibloom-tags {
 	display: flex;
 	flex-wrap: wrap;
@@ -1102,7 +1108,7 @@
 
 /*
  * Help tip (design system): an 18px "?" whose text shows on hover and on keyboard focus. With the script, the tip
- * floats against the viewport above the button (below it when there is no room), the way Lasso's rail does it,
+ * floats against the viewport above the button (below it when there is no room),
  * so no scrolling or clipped container can hide it, and Escape closes it. Without the script, plain hover and
  * focus show it next to the button. A hidden tip takes no space, so it can never widen the page.
  */
@@ -1175,8 +1181,8 @@
 /*
  * 7d. The Dashboard (Tasks 13A-13C; Meadow, Task MD4, design system 0b.4): the counts in the page head (U9: stat
  * cards right of the title, the summary line under the subtitle), then one table card holding the toolbar (saved
- * views, Filters, Lasso's selection bar), the products table and the pager in its footer. The arrangement is Lasso's
- * (the user's gate 4 answer for F19, 2026-11-13); the colours, type and shapes are Meadow's.
+ * views, Filters, the selection bar), the products table and the pager in its footer. The arrangement follows
+ * the user's gate 4 answer for F19, 2026-11-13; the colours, type and shapes are Meadow's.
  */
 /* Stat cards: an icon chip, the 26px number (or a dash) over its label and note, in one row right of the title. */
 .affibloom-tiles { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -1209,7 +1215,7 @@
 .affibloom-tile--line.affibloom-tile--success .affibloom-tile__number { color: var(--affibloom-success-700); }
 
 /*
- * The toolbar: the saved views (or, with rows ticked, Lasso's selection bar in their place) on the left and the
+ * The toolbar: the saved views (or, with rows ticked, the selection bar in their place) on the left and the
  * Filters button on the right. It keeps a height of its own, so the selection bar appearing moves nothing.
  */
 .affibloom-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 40px; margin-bottom: 20px; }
@@ -1240,7 +1246,7 @@
 }
 
 /*
- * Lasso's selection bar, shown with the first ticked row. It sits in the toolbar's left side, in the row the search
+ * The selection bar, shown with the first ticked row. It sits in the toolbar's left side, in the row the search
  * already gives a height to, so appearing does not move the table under the pointer.
  */
 .affibloom-selection {
@@ -1266,8 +1272,8 @@
  */
 .affibloom-table-scroll { position: relative; overflow-x: auto; }
 /*
- * Fixed layout so a long destination link is cut with an ellipsis instead of widening the table, as Lasso's row
- * does with its title attribute. The widths follow Lasso's grid (1 / 4 / 2 / 1 / 1 / 1 / 2 of 12), with a
+ * Fixed layout so a long destination link is cut with an ellipsis instead of widening the table, and the row
+ * carries a title attribute. The widths follow a 12-column grid (1 / 4 / 2 / 1 / 1 / 1 / 2 of 12), with a
  * column of its own for the select box, and the Link Name takes what is left.
  */
 /* Widths include the padding (border-box), so they add up: the fixed columns take 816px and the name keeps
@@ -1305,7 +1311,7 @@
 .affibloom-table .affibloom-col-groups { width: 140px; }
 .affibloom-table .affibloom-col-alert { width: 92px; padding-right: 12px; padding-left: 12px; text-align: left; }
 /*
- * Two icons sit side by side, as in Lasso's row (a lightbulb with an issue or the tick, Task O8); the days line goes under.
+ * Two icons sit side by side (a lightbulb with an issue or the tick, Task O8); the days line goes under.
  * They start at the cell's left edge, so a lone lightbulb lines up with the lightbulb of a row that has two icons; a tick
  * or clock without a lightbulb keeps the lightbulb's place empty, so it lines up with the other rows' ticks and clocks.
  */
@@ -1433,9 +1439,9 @@
 .affibloom-row__actions { display: inline-flex; gap: 8px; }
 
 /*
- * The row's quick edit (Task 16A): Lasso's editing mode (url-row.php 12-67, lasso-dashboard.css 1846-2000) in
+ * The row's quick edit (Task 16A): the editing mode in
  * Affibloom's look. The row becomes a brand-50 band holding a white card; inside, the fields take the wider column and
- * the image panel the narrower one (Lasso's 8 and 4 of 12), the frame stretching to the fields' height; Save Changes
+ * the image panel the narrower one (8 and 4 of 12), the frame stretching to the fields' height; Save Changes
  * and Cancel sit right in the card's footer, under a divider. The table scrolls sideways on narrow screens, so the card
  * is sized to the visible part of it (a container query on the scroll area) and stays at its left edge (sticky).
  */
@@ -1467,7 +1473,7 @@
 .affibloom-quick__fields { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 .affibloom-admin .affibloom-quick__label { color: var(--affibloom-ink-700); font-size: 13px; line-height: 18px; }
 
-/* Groups' place, until the Groups area: a field-sized, clearly inactive box with Lasso's placeholder. */
+/* Groups' place, until the Groups area: a field-sized, clearly inactive box with placeholder text. */
 .affibloom-quick__placeholder {
 	display: flex;
 	align-items: center;
@@ -1541,7 +1547,7 @@
 	font: 600 13px/18px var(--affibloom-font);
 }
 .affibloom-quick__none .affibloom-icon { width: 32px; height: 32px; }
-/* "Update Image" over the whole frame, as Lasso's, in brand-600 (white text 5.6:1 on it). */
+/* "Update Image" over the whole frame, in brand-600 (white text 5.6:1 on it). */
 .affibloom-quick__update {
 	position: absolute;
 	inset: 0;
@@ -1574,7 +1580,7 @@
 }
 .affibloom-quick__actions .affibloom-button { min-width: 128px; justify-content: center; }
 
-/* Narrow: one column, a shorter frame, the buttons full width with Save Changes first (Lasso below 992px). */
+/* Narrow: one column, a shorter frame, the buttons full width with Save Changes first. */
 @container (max-width: 720px) {
 	.affibloom-table .affibloom-quick > td { padding: 16px; }
 	.affibloom-quick__card { left: 16px; width: calc(100cqi - 32px); padding: 18px; }
@@ -1588,7 +1594,7 @@
 .affibloom-soon-cell { color: var(--affibloom-ink-400); font-size: 14px; cursor: default; }
 
 /*
- * Lasso's saved-view bar (Task 13E): "Saved view", then pills. The pill showing the current list is marked; a saved
+ * The saved-view bar (Task 13E): "Saved view", then pills. The pill showing the current list is marked; a saved
  * view's pill carries its × at its right end.
  */
 .affibloom-views { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; margin-right: auto; }
@@ -1666,8 +1672,8 @@
 .affibloom-pill__remove .affibloom-icon { width: 12px; height: 12px; stroke-width: 2.2; }
 
 /*
- * Lasso's Filters button and panel (Task 13E). The panel is a card under the button, not beside the table as in
- * Lasso: eight columns leave no room for a side panel without squeezing the Link Name.
+ * The Filters button and panel (Task 13E). The panel is a card under the button, not beside the table:
+ * eight columns leave no room for a side panel without squeezing the Link Name.
  */
 .affibloom-filters { position: relative; margin-left: auto; }
 .affibloom-filters__toggle[aria-expanded="true"] { border-color: var(--affibloom-brand-600); color: var(--affibloom-brand-600); }
@@ -1747,7 +1753,7 @@
 .no-js .affibloom-admin .affibloom-filters__panel[hidden] { display: block !important; }
 .no-js .affibloom-filters__panel { position: static; box-shadow: var(--affibloom-shadow-card); }
 
-/* Pager: the card's footer, the size and range left, the page links right (Lasso's lasso-dashboard-pager). */
+/* Pager: the card's footer, the size and range left, the page links right. */
 .affibloom-pager {
 	display: flex;
 	align-items: center;
@@ -1805,10 +1811,10 @@
 }
 
 /*
- * 7e. The product page (Task 14A): Lasso's arrangement in Meadow's shell (the user's gate 4 answer, F1 D1). The
- * head holds the name, the link under it and the four tabs; the body holds Lasso's two cards side by side (its
- * col-lg-5 / col-lg-7) and its footer (Delete left, Save right). Labels sit above their fields and toggles left of
- * their labels, as on Lasso's page.
+ * 7e. The product page (Task 14A): the arrangement in Meadow's shell (the user's gate 4 answer, F1 D1). The
+ * head holds the name, the link under it and the four tabs; the body holds two cards side by side (a
+ * 5 / 7 column split) and a footer (Delete left, Save right). Labels sit above their fields and toggles left of
+ * their labels.
  */
 /* MD5 head: "‹ Dashboard" above; the 76px image tile left of the name, which shows two lines at most (its tooltip holds
    the rest); the tabs as underline tabs across the column. */
@@ -1897,8 +1903,8 @@
 .affibloom-product-url:hover,
 .affibloom-product-url:focus { color: var(--affibloom-brand-700); text-decoration: underline; text-underline-offset: 3px; }
 /*
- * MD5: two columns, 42% / 58%, Lasso's col-lg-5 and col-lg-7 (the user, 2026-11-30: the preview as wide as Lasso's).
- * The left holds the form's cards (Lasso's left column, then its right one) and the Amazon data; the right, the live
+ * MD5: two columns, 42% / 58%, a 5 / 7 split (the user, 2026-11-30: the preview this wide).
+ * The left holds the form's cards (the left column, then the right one) and the Amazon data; the right, the live
  * preview, is sticky under the WordPress toolbar and the header (32 + 64 + 16px), scrolling inside itself when the
  * preview is taller than the room left above the save bar.
  */
@@ -1948,7 +1954,7 @@
 	border-radius: var(--affibloom-radius-card);
 }
 /*
- * The save bar (MD5): Lasso's footer stuck to the foot of the window, so Save Changes is always in reach; "Unsaved
+ * The save bar (MD5): the footer stuck to the foot of the window, so Save Changes is always in reach; "Unsaved
  * changes" shows beside it while the form differs from what is stored (product-save.js, data-dirty).
  */
 .affibloom-product__footer {
@@ -1970,7 +1976,7 @@
 .affibloom-product__status { display: none; align-items: center; gap: 8px; color: var(--affibloom-ink-900); font-size: 13px; font-weight: 600; }
 .affibloom-product:has(#affibloom-product-form[data-dirty="true"]) .affibloom-product__status { display: inline-flex; }
 .affibloom-product__status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--affibloom-warning-icon); }
-/* Lasso's "Delete This Link": a red text button with a bin, not a filled button. */
+/* "Delete This Link": a red text button with a bin, not a filled button. */
 .affibloom-link-button {
 	display: inline-flex;
 	align-items: center;
@@ -1983,8 +1989,8 @@
 }
 .affibloom-link-button--danger { color: var(--affibloom-danger-700); }
 .affibloom-link-button[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
-/* Notice (0b.4, "Notices"): a white card with a hairline border and a 36px icon chip in the tone's tint (Lasso's
-   notifications). The tone shows in the chip's icon and colour, never in colour alone. */
+/* Notice (0b.4, "Notices"): a white card with a hairline border and a 36px icon chip in the tone's tint.
+   The tone shows in the chip's icon and colour, never in colour alone. */
 .affibloom-notice {
 	display: flex;
 	align-items: center;
@@ -2001,7 +2007,7 @@
 .affibloom-chip--warning { background: var(--affibloom-warning-50); color: var(--affibloom-warning-700); }
 .affibloom-chip--danger { background: var(--affibloom-danger-50); color: var(--affibloom-danger-700); }
 
-/* The notice region (Task ON2, F38 D8; Lasso's notification bars): the top of the page's column, under the header,
+/* The notice region (Task ON2, F38 D8): the top of the page's column, under the header,
    newest last (MD2: no navy strip). Empty, it takes no room. Content-box, as the page body: the column is 1320px
    inside the gutters. */
 .affibloom-notices {
@@ -2181,7 +2187,7 @@
 .affibloom-button-block__actions { display: flex; float: right; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 12px; }
 .affibloom-button-block .affibloom-product__pair { clear: both; }
 .affibloom-button-block .affibloom-product__toggles { margin-top: 12px; }
-/* Lasso puts the link and the button text side by side (8 : 4). Here the text field also holds the icon button (F28),
+/* The link and the button text sit side by side (8 : 4). Here the text field also holds the icon button (F28),
    so its third of a narrow block left the words ~55px at 1280px. Side by side only while the block is wide enough for
    the words (a pair of 520px gives them ~120px); narrower, the link and the text stack, each full width. The list is
    the container: the pair is 34px narrower (the block's padding and border). */
@@ -2192,7 +2198,7 @@
 .affibloom-buttons__add { justify-self: start; }
 
 /* 7i. The product page's right card (Task 14B): the image frame (the live preview's place), two-column pairs, the
- * rich text editors in the design system's field frame, and the switches in two columns, as Lasso's. */
+ * rich text editors in the design system's field frame, and the switches in two columns. */
 .affibloom-product__card--display { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 
 /* The product page's Amazon Data card (C1Q5): the stored Amazon row, read-only, under the form. */
@@ -2250,10 +2256,10 @@
 .affibloom-admin .affibloom-editor .mce-panel { border: 0; background: var(--affibloom-white); }
 .affibloom-admin .affibloom-editor .mce-toolbar-grp { border-bottom: 1px solid var(--affibloom-line); }
 .affibloom-editor--focus { border-color: var(--affibloom-brand-600); } /* product.js: the editor has focus */
-/* Lasso's price row (url-details.php 351-401): the format buttons sit beside "Price ?" in the label row, the Show Price
+/* The price row: the format buttons sit beside "Price ?" in the label row, the Show Price
  * switch on the right, and the box below is one line like the inputs. WordPress's editor wrappers and the head step aside
  * (display: contents), so the label, help, toolbar, switch and box are items of the field's one wrapping row; when the
- * column is narrow the switch wraps under the toolbar, as Lasso's flex-wrap row does. The DOM is untouched, so TinyMCE's
+ * column is narrow the switch wraps under the toolbar. The DOM is untouched, so TinyMCE's
  * buttons keep their events. */
 .affibloom-price--rich { flex-flow: row wrap; align-items: center; column-gap: 4px; }
 .affibloom-price--rich .affibloom-field__head,
@@ -2272,7 +2278,7 @@
 .affibloom-admin .affibloom-price--rich .mce-toolbar .mce-colorbutton .mce-open { padding-left: 2px; }
 .affibloom-price--rich .affibloom-price__show { order: 2; }
 .affibloom-price--rich .affibloom-price__show .affibloom-toggle-row { gap: 4px; }
-/* Lasso's switch here is only the "?" and the toggle, which keeps the row on one line; the words stay for screen readers
+/* The switch here is only the "?" and the toggle, which keeps the row on one line; the words stay for screen readers
  * (wp-admin's .screen-reader-text rules). */
 .affibloom-price--rich .affibloom-toggle-row__label {
 	position: absolute;
@@ -2296,7 +2302,7 @@
 }
 .affibloom-price--rich .affibloom-editor--focus .mce-edit-area { border-color: var(--affibloom-brand-600) !important; }
 .affibloom-price--rich .mce-edit-area iframe { display: block; }
-/* The price row may wrap to two lines; Badge Text's box then sits on the bottom line with Price's, as Lasso's rows do. */
+/* The price row may wrap to two lines; Badge Text's box then sits on the bottom line with Price's. */
 .affibloom-product__pair--boxes-aligned > .affibloom-field:not(.affibloom-price) { justify-content: space-between; }
 /* An Amazon product's price has a note under its box, so the pair shares its rows instead (head, box, note): when the
  * form's column is narrow and Price's head wraps (Show Price under "Price ?"), Badge Text's box stays level with it. */
@@ -2305,7 +2311,7 @@
 .affibloom-product__pair--rows > .affibloom-field > .affibloom-field__head { align-self: start; }
 .affibloom-product__switches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; }
 
-/* 7j. Custom fields on the product page (Task 14C): Lasso's dashed box holding the rows, each row a white sub-card
+/* 7j. Custom fields on the product page (Task 14C): a dashed box holding the rows, each row a white sub-card
  * (name, help, switches; the value with Move and Remove beside it), the rating's stars, and the "Add Field" dialog's
  * underline tabs and library list. */
 /* One full-width column (the user, 2026-11-17): the box's earlier `justify-content: center` shrank the grid's track to
@@ -2333,7 +2339,7 @@
 .affibloom-field-row__head { flex-wrap: wrap; }
 .affibloom-field-row__actions { display: flex; align-items: center; gap: 4px; }
 /* The grip a product-page row is dragged by: buttons, custom fields (none on Primary Rating, whose place is fixed) and
- * features, as Lasso drags its rows (Task FL5; the user, 2026-11-16). A button, so Arrow Up and Arrow Down move the
+ * features, which are dragged too (Task FL5; the user, 2026-11-16). A button, so Arrow Up and Arrow Down move the
  * row from the keyboard (drag-rows.js). */
 .affibloom-admin .affibloom-grip { display: grid; flex: 0 0 auto; place-items: center; width: 24px; height: 28px; padding: 0; border: 0; border-radius: var(--affibloom-radius-control); background: none; color: var(--affibloom-ink-400); cursor: grab; touch-action: none; user-select: none; }
 .affibloom-admin .affibloom-grip[hidden] { display: none; }
@@ -2357,7 +2363,7 @@ html.affibloom-is-dragging * { cursor: grabbing !important; user-select: none; }
 .affibloom-field-row__grip { margin-left: -4px; }
 /* A refused value's words sit under the box. */
 .affibloom-field-row > .affibloom-field__error { margin: -4px 0 0; }
-/* Lasso's stars: five, filled to the rating. */
+/* The rating stars: five, filled to the rating. */
 .affibloom-stars {
 	--rating: 0;
 	align-self: center;
@@ -2635,7 +2641,7 @@ html.affibloom-is-dragging * { cursor: grabbing !important; user-select: none; }
 	transition: width 300ms ease;
 }
 
-/* "Updating Your Site" (Task 15A): Lasso's static dialog, a title, the bar and one line; no head, foot or close. */
+/* "Updating Your Site" (Task 15A): a static dialog, a title, the bar and one line; no head, foot or close. */
 /* The progress panel is narrow; "This Product Already Exists" (Task 15C) takes the modal's full 560px. */
 .affibloom-save-modal .affibloom-modal__panel:has(> [data-save-progress]:not([hidden])) { max-width: 440px; }
 .affibloom-save-modal .affibloom-modal__panel:focus { outline: none; }
@@ -2811,7 +2817,7 @@ body.affibloom-has-modal { overflow: hidden; }
 .affibloom-add-pages { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 13px; }
 .affibloom-add-pages[hidden] { display: none; }
 
-/* "Add A New Link"'s URL | Amazon tabs (C1M): the segmented control, and the wider panel Lasso gives its Marketplace tab. */
+/* "Add A New Link"'s URL | Amazon tabs (C1M): the segmented control, and the wider panel of the Amazon tab. */
 .affibloom-add-form__tabs { display: flex; margin-bottom: 16px; }
 .affibloom-add-form__tabs .affibloom-segment__item { flex: 1 1 0; border: 0; background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
 .affibloom-add-form__tabs .affibloom-segment__item.is-active { background: var(--affibloom-white); }
@@ -2837,7 +2843,7 @@ body.affibloom-has-modal { overflow: hidden; }
 	.affibloom-notices { padding-right: 20px; padding-left: 20px; }
 	.affibloom-footer { width: calc(100% - 40px); }
 }
-/* Lasso stacks the rail above the preview below 992px; the same point here. */
+/* The rail stacks above the preview below 992px; the same point here. */
 @media (max-width: 991px) {
 	.affibloom-columns { grid-template-columns: 1fr; }
 	.affibloom-split__body { flex-direction: column; }
@@ -2931,7 +2937,7 @@ body.affibloom-has-modal { overflow: hidden; }
 	.affibloom-quick__card { animation: none; }
 }
 
-/* Settings → Amazon: the Product Data API card (C1A; Lasso's amazon-api-card, in Aurora's look). */
+/* Settings → Amazon: the Product Data API card (C1A; in Aurora's look). */
 .affibloom-api-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .affibloom-api-card .affibloom-card__body--fields { display: flex; flex-direction: column; gap: 20px; }
 .affibloom-api-card__intro { margin: -4px 0 0; color: var(--affibloom-ink-700); font-size: 13px; line-height: 20px; }
@@ -3065,7 +3071,7 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 
 /*
  * 14. A product's URL variants (F27, Task V1; docs/ui/design-system.md, "Variants table"): the list's card and table with
- * Lasso's columns, Name (the address under it), Permalink or Tracking ID, Copy and the row's actions; the search sits in
+ * columns: Name (the address under it), Permalink or Tracking ID, Copy and the row's actions; the search sits in
  * the page head's actions, as on the Groups list.
  */
 .affibloom-table.affibloom-table--variants { min-width: 640px; }
@@ -3078,7 +3084,7 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 .affibloom-variant__key { padding: 2px 6px; border-radius: 6px; border: 1px solid var(--affibloom-line); background: var(--affibloom-subtle); color: var(--affibloom-ink-700); font-size: 13px; overflow-wrap: anywhere; }
 .affibloom-variants__none { margin: 0; padding: 20px; border-top: 1px solid var(--affibloom-line); color: var(--affibloom-ink-600); text-align: center; }
 .affibloom-variant__actions { display: inline-flex; justify-content: flex-end; gap: 8px; white-space: nowrap; }
-/* Lasso's red Remove (url-variants.js 185-282): a small button in danger text, outlined like the row's others. */
+/* The red Remove: a small button in danger text, outlined like the row's others. */
 .affibloom-admin .affibloom-button--danger-text { border: 1px solid var(--affibloom-line); background: var(--affibloom-white); color: var(--affibloom-danger-700); }
 .affibloom-admin .affibloom-button--danger-text:hover,
 .affibloom-admin .affibloom-button--danger-text:focus-visible { border-color: var(--affibloom-danger-700); color: var(--affibloom-danger-800); }
@@ -3086,7 +3092,7 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 .affibloom-table--variants tr[data-variant-editing] .affibloom-input { width: 100%; max-width: none; }
 .affibloom-variants .affibloom-empty__action { display: inline-flex; gap: 8px; align-items: center; }
 
-/* Task 31A (F11 R20, R22; ADR-8): the Alert column. Its header sorts (button, Lasso's asc / desc / off); the cell's
+/* Task 31A (F11 R20, R22; ADR-8): the Alert column. Its header sorts (button, asc / desc / off); the cell's
    icons in the design system's tones: danger for broken, warning for out of stock, success for the tick, ink-400 for
    the clock. Each icon's tooltip (data-tip) shows on hover and on keyboard focus. */
 .affibloom-sort { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; margin: -2px -4px; border: 0; border-radius: var(--affibloom-radius-segment); background: none; color: inherit; font: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; }
@@ -3108,7 +3114,7 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 .affibloom-alert__days { display: block; margin-top: 2px; color: var(--affibloom-ink-500); font: 500 12px/16px var(--affibloom-font); }
 
 /* Task 31B (F11 R23, R25, D15, D16; U2, U9): Broken links and Out of stock are the list's alert tabs. A card is a link:
-   hover and focus lift its border, the tab on screen is marked in its tone; the tooltip (Lasso's, with the warm-up and
+   hover and focus lift its border, the tab on screen is marked in its tone; the tooltip (with the warm-up and
    Amazon lines) shows under it on hover and focus; a clock beside the number during the first 24 hours. */
 .affibloom-tile--alert { position: relative; color: inherit; text-decoration: none; cursor: pointer; transition: border-color 120ms ease, box-shadow 120ms ease; }
 .affibloom-tile--alert:hover { border-color: var(--affibloom-ink-400); }
@@ -3120,7 +3126,7 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 .affibloom-tile--out-of-stock[aria-current="true"] { border-color: var(--affibloom-warning-icon); background: var(--affibloom-warning-50); }
 .affibloom-tile--broken-links .affibloom-chip { background: var(--affibloom-danger-50); color: var(--affibloom-danger-700); }
 .affibloom-tile--out-of-stock .affibloom-chip { background: var(--affibloom-warning-50); color: var(--affibloom-warning-700); }
-/* Task O8 (F22 R50): Opportunities, Lasso's green tile, in the success tone. */
+/* Task O8 (F22 R50): Opportunities, a green tile, in the success tone. */
 .affibloom-tile--opportunities[aria-current="true"] { border-color: var(--affibloom-success-700); background: var(--affibloom-success-50); }
 .affibloom-tile--opportunities .affibloom-chip { background: var(--affibloom-success-50); color: var(--affibloom-success-700); }
 .affibloom-tile__warm { display: inline-flex; margin-left: 4px; color: var(--affibloom-ink-400); vertical-align: middle; }
@@ -3195,7 +3201,7 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 /*
  * Task O1 (F22 R4, R5, R11): the Opportunities screens. The intro box is a brand-tinted card above the head with its ×;
  * "N Found" leads the list; a row's actions (Filter by …, Open in New Window) show under its link on hover or focus,
- * as Lasso's, and stay in the tab order.
+ * and stay in the tab order.
  */
 .affibloom-intro { display: flex; align-items: flex-start; gap: 16px; margin: 20px max(var(--affibloom-space-gutter), calc((100% - var(--affibloom-content-width)) / 2 + var(--affibloom-space-gutter))) 0; padding: 18px 20px; border: 1px solid var(--affibloom-brand-line); border-radius: var(--affibloom-radius-card); background: var(--affibloom-brand-25); }
 .affibloom-intro[hidden] { display: none; }
@@ -3213,7 +3219,7 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 .affibloom-table--opportunities .affibloom-col-content { width: 24%; }
 .affibloom-table--opportunities .affibloom-col-type { width: 72px; text-align: center; }
 .affibloom-table--opportunities .affibloom-col-monetize { width: 96px; text-align: center; }
-/* The × (R44, Task O7): Lasso's is at the row's top right; here its own narrow last column, on the first line. */
+/* The × (R44, Task O7): its own narrow last column, on the first line. */
 .affibloom-table--opportunities .affibloom-col-dismiss { width: 68px; text-align: right; }
 .affibloom-table--opportunities td.affibloom-col-dismiss { padding-top: 12px; }
 /* Task T1 (F25 R6, R7): the Tables list's columns; a table's products one per line. */
@@ -3303,7 +3309,7 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 .affibloom-table-cell__add:hover, .affibloom-table-cell__add:focus-visible { background: var(--affibloom-brand-50); color: var(--affibloom-brand-700); }
 .affibloom-table-cell:hover .affibloom-table-cell__add, .affibloom-table-cell:focus-within .affibloom-table-cell__add, .affibloom-table-cell__add:focus-visible { opacity: 1; }
 
-/* A field card (Lasso's): the grip down its left edge, then the name, its ×, and the editor. */
+/* A field card: the grip down its left edge, then the name, its ×, and the editor. */
 .affibloom-table-field { display: flex; gap: 0; min-width: 0; border: 1px solid var(--affibloom-line); border-radius: var(--affibloom-radius-control); background: var(--affibloom-white); overflow-wrap: anywhere; cursor: grab; transition: border-color .12s, box-shadow .12s; }
 .affibloom-table-field:hover { border-color: var(--affibloom-line-strong); }
 /* The grip's left corners follow the card's inside curve; square, its fill covered the card's rounded corners. */
@@ -3515,9 +3521,9 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 .affibloom-table--domains .affibloom-col-links { width: 120px; text-align: right; font-variant-numeric: tabular-nums; }
 .affibloom-table--domains th.affibloom-col-links .affibloom-sort { margin-left: auto; }
 
-/* Task O3 (F22 R25, R26): Content Opportunities' filter bar (Lasso's four fields in a row) and its table. */
+/* Task O3 (F22 R25, R26): Content Opportunities' filter bar (four fields in a row) and its table. */
 .affibloom-filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; margin: 0 0 16px; }
-/* Content's Export CSV ends the bar, as in Lasso (R57, Task O9). */
+/* Content's Export CSV ends the bar (R57, Task O9). */
 .affibloom-filter-bar__export { margin-left: auto; }
 .affibloom-filter-bar__field { display: grid; gap: 4px; min-width: 160px; }
 .affibloom-filter-bar__number { width: 120px; }
@@ -3623,7 +3629,7 @@ body.affibloom-framed #wpcontent { margin-left: 0; padding-left: 0; }
 
 /*
  * The Dashboard tour (Task ON8; design system "Tour"): a transparent layer that takes every click over the page, a
- * spotlight whose shadow darkens the rest (overlay 0.55, Lasso's), and a white tooltip with the step count, the text,
+ * spotlight whose shadow darkens the rest (overlay 0.55), and a white tooltip with the step count, the text,
  * the dots and the buttons.
  */
 .affibloom-tour { position: fixed; inset: 0; z-index: 100000; }

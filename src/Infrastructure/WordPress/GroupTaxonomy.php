@@ -12,8 +12,8 @@ namespace Affibloom\Infrastructure\WordPress;
 use Affibloom\Module;
 
 /**
- * The taxonomy groups are stored in: a group is a term of `affibloom_group` on the product post type, as Lasso's
- * groups are terms of `lasso-cat` (F23 D1). It has no public side and no core screens; the plugin has its own.
+ * The taxonomy groups are stored in: a group is a term of `affibloom_group` on the product post type
+ * (F23 D1). It has no public side and no core screens; the plugin has its own.
  */
 final class GroupTaxonomy implements Module {
 

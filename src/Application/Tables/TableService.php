@@ -34,7 +34,7 @@ use Closure;
  */
 final class TableService {
 
-	/** "Table Locations" shows six posts a page (Lasso's `link_location_limit`, R40). */
+	/** "Table Locations" shows six posts a page (R40). */
 	public const PLACES_PER_PAGE = 6;
 
 	/**
@@ -346,7 +346,7 @@ final class TableService {
 	 * @param string $text     The button's text, cleaned by the caller.
 	 * @param string $url      The address typed, cleaned by the caller (ignored for the Primary Button).
 	 * @return Table|null The table as saved; null when it is gone.
-	 * @throws InvalidField `table_button_text` or `table_button_url` (Lasso's words); TableChanged when the table moved
+	 * @throws InvalidField `table_button_text` or `table_button_url` (the screen's words); TableChanged when the table moved
 	 *                      on since the editor's copy; TableRuleBroken `cell_missing`.
 	 */
 	public function set_button( int $id, int $revision, int $product, int $field, string $text, string $url ): ?Table {
@@ -528,7 +528,7 @@ final class TableService {
 	}
 
 	/**
-	 * One page of the posts a table is used in (R40, D13; Task T10), six a page as Lasso's dialog shows them.
+	 * One page of the posts a table is used in (R40, D13; Task T10), six a page as the dialog shows them.
 	 *
 	 * @param int $id   The table.
 	 * @param int $page The page, from 1.

@@ -2,7 +2,8 @@
 /**
  * Test only: answers /wp-json/affibloom-stub/v1/status/<code> with that HTTP status, and lets the link checker reach
  * the site itself, so the F11 acceptance tests can point products at dead and live links without leaving the machine.
- * affibloom.php loads this file only on a local site (wp_get_environment_type() is "local"); it never ships.
+ * The mu-plugin tests/E2E/mu/affibloom-e2e-stubs.php loads this file
+ * on a local site only (wp_get_environment_type() is "local"); it never ships.
  *
  * @package Affibloom
  */

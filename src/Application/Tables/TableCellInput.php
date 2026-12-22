@@ -15,7 +15,7 @@ use Affibloom\Domain\Fields\FieldType;
 use Affibloom\Domain\Product\PriceHtml;
 
 /**
- * F25 D11 (Tasks T6-T8) and Phase A Task AG38: values are cleaned on save where Lasso stores them as sent (R30). The table
+ * F25 D11 (Tasks T6-T8) and Phase A Task AG38: values are cleaned on save rather than stored as sent (R30). The table
  * screen's REST routes and the AI agents' abilities clean through here, so both store the same bytes.
  *
  * A rating is a number from 1 to 5 with one decimal; Price keeps F1's price allow-list; an image is an address; long text and
@@ -64,7 +64,7 @@ final class TableCellInput {
 	}
 
 	/**
-	 * A button's text and address from Lasso's JSON (`{"button_text", "url"}`), as the builder sends it. Text that is not
+	 * A button's text and address from the JSON (`{"button_text", "url"}`), as the builder sends it. Text that is not
 	 * JSON, or a part that is not text, is empty.
 	 *
 	 * @param mixed $json What the builder sent.

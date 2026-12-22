@@ -19,7 +19,7 @@ use Affibloom\Domain\Amazon\SearchPage;
 use Closure;
 
 /**
- * Amazon's Creators API over WordPress's HTTP client, as Lasso_Amazon_Creators_Api calls it (C1 R7-R9, R11-R13, R21).
+ * Amazon's Creators API over WordPress's HTTP client (C1 R7-R9, R11-R13, R21).
  * Nothing goes anywhere but Amazon's own hosts (D1).
  *
  * The errors' details go to logs and the command line, never to a page (CatalogError). Each error is built before
@@ -27,7 +27,7 @@ use Closure;
  */
 final class CreatorsApiCatalog implements AmazonCatalog {
 
-	/** Lasso's timeout for every Creators request, in seconds (R9). */
+	/** The timeout for every Creators request, in seconds (R9). */
 	private const TIMEOUT = 10;
 
 	/** The catalogue's item request (R9). */
@@ -36,7 +36,7 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 	/** The catalogue's search request (R68). */
 	private const SEARCH_ITEMS = 'https://creatorsapi.amazon/catalog/v1/searchItems';
 
-	/** What searchItems is asked to return: Lasso's SEARCH_RESOURCES (R68). */
+	/** What searchItems is asked to return (R68). */
 	private const SEARCH_RESOURCES = array(
 		'images.primary.large',
 		'images.primary.medium',
@@ -47,7 +47,7 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 	);
 
 	/**
-	 * What getItems is asked to return (C1Q2): Lasso's DEFAULT_RESOURCES (R9) and every other resource Affibloom reads.
+	 * What getItems is asked to return (C1Q2): the default resources (R9) and every other resource Affibloom reads.
 	 * Left out, as nothing reads them: contentInfo and contentRating (books, media), technicalInfo, tradeInInfo and
 	 * loyaltyPoints (Japan only).
 	 */
@@ -120,7 +120,7 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 	private const TOKEN_CACHE = 'affibloom_amazon_token_';
 
 	/**
-	 * Validate's check (R21): a new token request, as Lasso's verify_credentials().
+	 * Validate's check (R21): a new token request.
 	 *
 	 * @param Credentials $credentials Configured credentials.
 	 * @throws CatalogError AuthFailed when Amazon refuses them; HttpError when it does not answer, answers 5xx or 429.
@@ -189,7 +189,7 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 	}
 
 	/**
-	 * One page of a search (R68: Lasso's search_items_request, every category, ten items; the page added, D13). An
+	 * One page of a search (R68: every category, ten items; the page added, D13). An
 	 * answer without items is an empty page.
 	 *
 	 * @param Credentials $credentials Configured credentials.
@@ -237,7 +237,7 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 	 *
 	 * @param Credentials                                       $credentials Configured credentials.
 	 * @param Closure(string): (array<string, mixed>|\WP_Error) $send        The request, given the token.
-	 * @param string                                            $failed      Lasso's message for an error answer that has none of Amazon's.
+	 * @param string                                            $failed      The message for an error answer that has none of Amazon's.
 	 * @return array<array-key, mixed>
 	 * @throws CatalogError AuthFailed (no token), HttpError (no answer), Throttled (429), ApiError (an error answer).
 	 */
@@ -245,7 +245,7 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 		try {
 			$token = $this->token( $credentials );
 		} catch ( CatalogError $error ) {
-			// Lasso's get_items() reports any token failure as AuthFailed; a throttled token stays Throttled, so the
+			// Any token failure is reported as AuthFailed; a throttled token stays Throttled, so the
 			// guard waits (C1Q6a).
 			if ( CatalogError::THROTTLED === $error->kind ) {
 				throw $error;
@@ -411,7 +411,7 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 	 * Asks the Version's token endpoint for a token (R7): Login with Amazon (3.x) takes JSON, Cognito (2.x) a form.
 	 *
 	 * @param Credentials $credentials Configured credentials.
-	 * @return array{0: string, 1: int} The token and its lifetime in seconds (Lasso's default 3600).
+	 * @return array{0: string, 1: int} The token and its lifetime in seconds (3600 by default).
 	 * @throws CatalogError AuthFailed when Amazon refuses them; HttpError when it does not answer, answers 5xx or 429.
 	 */
 	private function request_token( Credentials $credentials ): array {
@@ -441,7 +441,7 @@ final class CreatorsApiCatalog implements AmazonCatalog {
 			throw $failure;
 		}
 		if ( '' === $token ) {
-			// Lasso's verify_credentials(): no answer or 5xx is the service (429 is Throttled above); anything else is a
+			// Checking credentials: no answer or 5xx is the service (429 is Throttled above); anything else is a
 			// refusal (R21).
 			$unavailable = 0 === $status || $status >= 500;
 			// Amazon's own error code (Login with Amazon and Cognito answer {"error": "invalid_client", …}), kept as a

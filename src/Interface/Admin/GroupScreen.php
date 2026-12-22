@@ -1,6 +1,6 @@
 <?php
 /**
- * One group's page, or "Add a New Group": Lasso's group page (F23, Tasks G1-G4).
+ * One group's page, or "Add a New Group": the group page (F23, Tasks G1-G4).
  *
  * @package Affibloom
  */
@@ -14,9 +14,9 @@ use Affibloom\Domain\Group\Group;
 use Affibloom\Interface\Template;
 
 /**
- * One group's page (`admin/views/groups/{header,group-details,group-urls}.php`; F23 R5-R6, R17), or "Add a New Group"
+ * One group's page (F23 R5-R6, R17), or "Add a New Group"
  * when no group is named. Reached from the Groups list and after a save, never from the menu. A group opens on its Links
- * tab (Lasso's `group-urls`); Details has the form.
+ * tab; Details has the form.
  */
 final class GroupScreen {
 

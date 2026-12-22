@@ -1,6 +1,6 @@
 <?php
 /**
- * How a link is stored: the site's Amazon tag rule, and a button's link as Lasso stores its second button's.
+ * How a link is stored: the site's Amazon tag rule, and a button's link as the second button's is stored.
  *
  * @package Affibloom
  */
@@ -35,7 +35,7 @@ final class LinkNormaliser {
 	public function __construct( private LinkResolver $links, private SettingsRepository $settings, private ?VariantRepository $variants = null ) {}
 
 	/**
-	 * An Amazon link with the site's tag rule applied (Lasso's get_amazon_product_url with $monetize): the tag
+	 * An Amazon link with the site's tag rule applied (monetized): the tag
 	 * whitelist and the Amazon variants' tags, "Shorten Amazon links"; short and protected links are left as they are.
 	 *
 	 * @param AmazonUrl $amazon   The link.
@@ -47,7 +47,7 @@ final class LinkNormaliser {
 
 	/**
 	 * A link as typed: a bare ASIN becomes the product link in the Default Tracking ID country's store (Tasks 12E,
-	 * GF2), anything else a link with `https://` added where it has no scheme (Lasso's add_https).
+	 * GF2), anything else a link with `https://` added where it has no scheme (adding https).
 	 *
 	 * @param string $input What was typed or pasted.
 	 * @throws InvalidField When it is empty, or neither a link nor a bare ASIN.
@@ -61,7 +61,7 @@ final class LinkNormaliser {
 
 	/**
 	 * Whether a link is stored as where it leads rather than as typed: an Amazon short link (Task 12D), and a geni.us
-	 * link while "Keep geni.us formatting" is off (Lasso's remove_genius_cloaking_from_url).
+	 * link while "Keep geni.us formatting" is off (the geni.us cloaking is removed).
 	 *
 	 * @param AffiliateUrl $url      The link as typed.
 	 * @param Settings     $settings The site's settings.
@@ -75,9 +75,9 @@ final class LinkNormaliser {
 	}
 
 	/**
-	 * Keep Original URL (Settings → General, support view; Lasso's keep_affiliate_url, F24 D9, Task GF1): the link's
+	 * Keep Original URL (Settings → General, support view; F24 D9, Task GF1): the link's
 	 * domain is listed, so it is stored as typed. A line is compared by its host, lower case and without "www.", as
-	 * Lasso's get_base_domain() reads the link.
+	 * the link's base domain is read.
 	 *
 	 * @param AffiliateUrl $url      The link as typed.
 	 * @param Settings     $settings The site's settings.
@@ -108,10 +108,10 @@ final class LinkNormaliser {
 	}
 
 	/**
-	 * A button's link as Lasso stores `second_btn_url` (save_lasso_url 1152-1160, 1383; F1 requirements 9 S4, F29 D5):
+	 * A button's link as the second button URL is stored (F1 requirements 9 S4, F29 D5):
 	 * trimmed; a geni.us link becomes where it leads unless "Keep geni.us formatting" is on; `https://` added; an
 	 * Amazon link tagged (an Amazon short link stays as typed and is not followed); then esc_url_raw. Never refused:
-	 * something that is not a link is stored cleaned, as Lasso stores it.
+	 * something that is not a link is stored cleaned, as it is stored.
 	 *
 	 * @param string $raw The field as typed.
 	 */
@@ -141,7 +141,7 @@ final class LinkNormaliser {
 	}
 
 	/**
-	 * Where a link leads, or the link itself when that is not a link (Lasso: validate_url on the final target).
+	 * Where a link leads, or the link itself when that is not a link (the final target is validated as a URL).
 	 *
 	 * @param AffiliateUrl $url The link.
 	 */

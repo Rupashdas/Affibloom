@@ -14,7 +14,7 @@ use Affibloom\Domain\Product\SearchTerm;
 use Affibloom\Interface\Template;
 
 /**
- * Lasso's Tables page (F25 R4-R9, D13, D16; Task T1): the page prints the first list; Enter in the search and the page
+ * The Tables page (F25 R4-R9, D13, D16; Task T1): the page prints the first list; Enter in the search and the page
  * links redraw it in place through GET /tables, which renders the same partial, and keep `s` and `paged` in the address.
  */
 final class TablesScreen {

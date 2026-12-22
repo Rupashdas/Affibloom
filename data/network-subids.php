@@ -1,10 +1,10 @@
 <?php
 /**
  * The affiliate networks whose links take a sub-ID, and that parameter's names, for the cloaked redirect's `sid`
- * pass-through (F24 R22, D7; Task CL2). Local data copied from Lasso 369's files/affiliates.json and
- * files/impact-domains.json on 2026-11-18: each network's link pattern (Impact: its domains; Post Affiliate Pro has
- * its own rule in FileNetworkSubIds) and its sub-ID parameters in order. TradeTracker is left out: Lasso never
- * changes its sub-ID. Amazon Associates has no sub-ID.
+ * pass-through (F24 R22, D7; Task CL2). Local data collected
+ * on 2026-11-18: each network's link pattern (Impact: its domains; Post Affiliate Pro has
+ * its own rule in FileNetworkSubIds) and its sub-ID parameters in order. TradeTracker is left out: its sub-ID
+ * is never changed. Amazon Associates has no sub-ID.
  *
  * @package Affibloom
  */

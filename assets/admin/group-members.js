@@ -4,7 +4,7 @@
  * dragging or by the Move buttons, and the "Add to Group" dialog.
  *
  * The rows are drawn by the server (partials/group-member-row.php); this file moves, ticks and removes them and sends
- * the order back. Every change is sent as it is made, as Lasso's drag is (R19); a refused request says so in a toast.
+ * the order back. Every change is sent as it is made (R19); a refused request says so in a toast.
  */
 ( function () {
 	'use strict';
@@ -92,7 +92,7 @@
 	} );
 
 	/* ---------------------------------------------------------------------------------------------------------
-	 * Remove: one row's button or the bar's; the dialogs are Lasso's two questions. Only the group's link goes.
+	 * Remove: one row's button or the bar's; the dialogs ask two questions. Only the group's link goes.
 	 * ------------------------------------------------------------------------------------------------------- */
 	var pending = [];
 

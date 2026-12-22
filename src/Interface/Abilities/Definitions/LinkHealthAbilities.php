@@ -247,6 +247,6 @@ final class LinkHealthAbilities implements AbilityDefinitions {
 	 * @throws AbilityFailure Always.
 	 */
 	private function refuse( AbilityFailure $failure ): never {
-		throw $failure; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		throw $failure;
 	}
 }

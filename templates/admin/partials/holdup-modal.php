@@ -1,9 +1,9 @@
 <?php
 /**
- * Lasso's "Hold Up" dialog: shown instead of a delete question when something still uses what would be deleted. Nothing is
- * deleted; Ok closes it. Used by Delete This Field (Lasso's `#group_not_delete`, which its field page opened the wrong id
- * of, so nothing ever showed: F26 R18). The caller passes the dialog's id and its sentence.
- * The product page's Delete This Link (Lasso's url-delete-reject.php; F12 L15, D26; Task 36E) also passes the posts that
+ * The "Hold Up" dialog: shown instead of a delete question when something still uses what would be deleted. Nothing is
+ * deleted; Ok closes it. Used by Delete This Field
+ * (F26 R18). The caller passes the dialog's id and its sentence.
+ * The product page's Delete This Link (F12 L15, D26; Task 36E) also passes the posts that
  * use the product (`hosts`, the Locations tab's first page, with `more` linking to the tab) and its only button,
  * "Keep This Link".
  *

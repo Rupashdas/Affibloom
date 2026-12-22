@@ -20,9 +20,9 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * POST /affibloom/v1/products/{id}/alerts/dismiss { type } (F11 R29, D17; Lasso's lasso_dismiss_notification): the
+ * POST /affibloom/v1/products/{id}/alerts/dismiss { type } (F11 R29, D17): the
  * product page's broken or out-of-stock bar stays closed for 7 days. People who manage products and may edit this one;
- * 400 affibloom_invalid_alert_type for another type (Lasso's "Invalid post_id or type"), 404 for a product that is not
+ * 400 affibloom_invalid_alert_type for another type ("Invalid post_id or type"), 404 for a product that is not
  * there.
  */
 final class ProductAlertsController implements Module {

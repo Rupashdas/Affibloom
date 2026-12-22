@@ -1,6 +1,6 @@
 <?php
 /**
- * One of Lasso's eight box themes, chosen per display type.
+ * One of the eight box themes, chosen per display type.
  *
  * @package Affibloom
  */
@@ -21,7 +21,7 @@ final class Theme {
 	 */
 	public const NAMES = array( 'Cactus', 'Cutter', 'Flow', 'Geek', 'Lab', 'Llama', 'Money', 'Splash' );
 
-	/** Lasso's default for every type (admin/lasso-constant.php). */
+	/** The default for every type. */
 	public const DEFAULT_NAME = 'Cactus';
 
 	/**

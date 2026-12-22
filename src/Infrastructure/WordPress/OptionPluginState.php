@@ -12,8 +12,8 @@ namespace Affibloom\Infrastructure\WordPress;
 use Affibloom\Application\PluginState;
 
 /**
- * The plugin's install records as options: affibloom_version (lasso_version, autoloaded: it is read on every
- * request) and affibloom_activated_at (lasso_plugin_activated_at, not autoloaded, as Lasso stores it).
+ * The plugin's install records as options: affibloom_version (autoloaded: it is read on every
+ * request) and affibloom_activated_at (not autoloaded).
  */
 final class OptionPluginState implements PluginState {
 

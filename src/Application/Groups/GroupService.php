@@ -24,7 +24,7 @@ use Affibloom\Domain\Product\SearchTerm;
  */
 final class GroupService {
 
-	/** Lasso's page size for the Groups list (`lasso_get_groups`). */
+	/** The page size of the Groups list. */
 	public const PER_PAGE = 10;
 
 	/** The characters a name may take as stored: the term name column is varchar(200). */
@@ -276,7 +276,7 @@ final class GroupService {
 
 	/**
 	 * The products a group display shows (F30 R6, R15; D2): the group's published products in its order, or newest
-	 * first (by ID, Lasso's `p.ID DESC`), the first `limit` of them; none for an unknown group.
+	 * first (by ID, ID descending), the first `limit` of them; none for an unknown group.
 	 *
 	 * @param string   $slug   The group's slug.
 	 * @param int|null $limit  How many; null all.

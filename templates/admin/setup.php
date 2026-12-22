@@ -1,6 +1,6 @@
 <?php
 /**
- * The setup wizard (F38 R47-R56, D17, AC10, AC11; Tasks ON6, ON7). Lasso's steps, words and fields without the Activate
+ * The setup wizard (F38 R47-R56, D17, AC10, AC11; Tasks ON6, ON7). Steps, words and fields without an Activate
  * step (decision B1), the Imports step (deviation 146) and Commission Upgrades (N7); Affibloom's look. One page: the
  * step bar and a section per step; setup.js shows one at a time, moves the focus to its heading and saves each step's
  * own form. Without the script every step shows, one under the other.
@@ -22,7 +22,7 @@ $affibloom_steps    = array(
 	'done'      => __( 'Done', 'affibloom' ),
 );
 $affibloom_chosen   = $view['config']->theme()->name();
-// Lasso's order of the theme cards (onboarding/theme.php).
+// The order of the theme cards.
 $affibloom_themes = array( 'Cactus', 'Flow', 'Lab', 'Money', 'Cutter', 'Geek', 'Llama', 'Splash' );
 $affibloom_themes = array_values( array_intersect( $affibloom_themes, Theme::NAMES ) );
 ?>
@@ -123,7 +123,7 @@ $affibloom_themes = array_values( array_intersect( $affibloom_themes, Theme::NAM
 			</form>
 		</section>
 
-		<?php // Amazon (R53, N7): Lasso's fields without Commission Upgrades; the Amazon tab's own parts. ?>
+		<?php // Amazon (R53, N7): the fields without Commission Upgrades; the Amazon tab's own parts. ?>
 		<section class="affibloom-setup__step" data-step="amazon" aria-labelledby="affibloom-setup-amazon">
 			<h1 class="affibloom-setup__title" id="affibloom-setup-amazon" tabindex="-1"><?php esc_html_e( 'Amazon Associates', 'affibloom' ); ?></h1>
 			<form class="affibloom-setup__form affibloom-settings" data-setup-form="amazon" data-rest-save="/affibloom/v1/settings/tabs/setup_amazon" novalidate>
@@ -152,7 +152,7 @@ $affibloom_themes = array_values( array_intersect( $affibloom_themes, Theme::NAM
 					<div class="affibloom-card__body affibloom-card__body--fields">
 						<?php
 						$affibloom_preferences = array(
-							'show_prime'            => array( __( 'Show Prime Logo In Displays', 'affibloom' ), __( 'Show the blue Prime logo beside the price for all eligible Amazon products in your Displays.', 'affibloom' ) ),
+							'show_prime'            => array( __( 'Show Prime Badge In Displays', 'affibloom' ), __( 'Show a Prime badge beside the price for all eligible Amazon products in your Displays.', 'affibloom' ) ),
 							'show_discount_pricing' => array( __( 'Show Discount Pricing', 'affibloom' ), __( 'Show the base Amazon price as strikethrough text, followed by the discounted price in bold.', 'affibloom' ) ),
 						);
 						foreach ( $affibloom_preferences as $affibloom_key => [ $affibloom_label, $affibloom_help ] ) {

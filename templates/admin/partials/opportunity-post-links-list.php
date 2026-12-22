@@ -1,6 +1,6 @@
 <?php
 /**
- * A post's links (F22 R29-R31, D7; Task O4; Lasso's opportunities/content-links.php and rows/content-link-row.php):
+ * A post's links (F22 R29-R31, D7; Task O4):
  * "N Found", the table URL (with Filter by URL and Open in New Window under it), Link (the text or image address,
  * which opens the preview), Type and Monetize (on for a tied link; Task O10's switch); product links first.
  * GET /opportunities/posts/{id}/links renders this same partial (D3).

@@ -24,7 +24,7 @@ use Affibloom\Module;
  */
 final class AmazonImportCron implements Module {
 
-	/** Links a run takes (Lasso's batch). */
+	/** Links a run takes (one batch). */
 	public const BATCH = RunNow::IMPORT_BATCH;
 
 	/** The batch's figures. */
@@ -50,7 +50,7 @@ final class AmazonImportCron implements Module {
 	 * Hooks into WordPress.
 	 */
 	public function register(): void {
-		add_filter( 'cron_schedules', array( AmazonImportSchedule::class, 'interval' ) ); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- Lasso's five minutes (D11), set in AmazonImportSchedule::interval().
+		add_filter( 'cron_schedules', array( AmazonImportSchedule::class, 'interval' ) ); // phpcs:ignore WordPress.WP.CronInterval.ChangeDetected -- a five-minute interval (D11), set in AmazonImportSchedule::interval().
 		add_action( AmazonImportSchedule::HOOK, array( $this, 'run' ) );
 		add_action( 'init', array( $this, 'keep_scheduled' ) );
 		add_action( 'update_option_' . OptionSettingsRepository::OPTION, array( $this, 'switched' ), 10, 2 );

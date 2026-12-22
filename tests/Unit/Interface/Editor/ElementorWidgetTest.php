@@ -84,7 +84,8 @@ final class ElementorWidgetTest extends TestCase {
 		$this->widget()->enqueue_editor();
 
 		self::assertSame( 'https://site.test/p/build/elementor.js', $this->scripts[ ElementorWidget::HANDLE ][0] );
-		self::assertSame( array( 'wp-api-fetch', 'elementor-editor' ), $this->scripts[ ElementorWidget::HANDLE ][1] );
+		self::assertSame( array( 'wp-api-fetch', 'elementor-editor', EditorAssets::MODAL_SCRIPT ), $this->scripts[ ElementorWidget::HANDLE ][1] );
+		self::assertSame( 'https://site.test/p/assets/editor/display-modal.js', $this->scripts[ EditorAssets::MODAL_SCRIPT ][0] );
 		self::assertStringStartsWith( 'window.affibloomEditor = ', $this->inline[ ElementorWidget::HANDLE ] );
 		self::assertStringContainsString( '"elementor":', $this->inline[ ElementorWidget::HANDLE ] );
 	}

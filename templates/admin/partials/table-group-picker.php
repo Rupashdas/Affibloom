@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's "Add group to Table" (F25 R24; Task T5; table-product-group.php): "Search Groups" (which becomes "Search <n>
+ * "Add group to Table" (F25 R24; Task T5): "Search Groups" (which becomes "Search <n>
  * Groups"), six groups a page with their names and "<n> link(s)", **Add Group** on each; loaded on first opening only.
  * table-builder.js reads GET /groups and adds the group chosen.
  *

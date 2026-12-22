@@ -12,7 +12,7 @@ namespace Affibloom\Application\Jobs;
 use Closure;
 
 /**
- * What `POST /jobs/run-due` and the run-due-jobs ability answer (F11 R34, D22; Phase A Task AG42), Lasso's words:
+ * What `POST /jobs/run-due` and the run-due-jobs ability answer (F11 R34, D22; Phase A Task AG42):
  * where WP-Cron works, "Cron is working well." and nothing runs (the poll stops); where it does not, the due Affibloom
  * jobs run here, up to the manual limit, and "WP cron is disabled" with the hooks that ran. Without the runner or the
  * health check (a screen with no job runner wired) WP-Cron counts as working.

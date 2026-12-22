@@ -1,7 +1,7 @@
 <?php
 /**
  * One bullet of the product page's Features list (C1Q4): the grip it is dragged by (Arrow Up / Down from the keyboard;
- * the user, 2026-11-16: drag and drop, as Lasso's rows), its text and Remove. The labels carry the bullet's number
+ * the user, 2026-11-16: drag and drop), its text and Remove. The labels carry the bullet's number
  * ("Feature 2", "Reorder Feature 2"); product.js renumbers them after every change.
  *
  * @package Affibloom

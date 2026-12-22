@@ -25,12 +25,12 @@ use Closure;
 
 /**
  * Custom field use cases: the library (search, create) and a product's fields (add, save, remove), each stored as
- * it happens, as Lasso's product page does (F1 requirements B6, D3). A product that is not a published product gives
+ * it happens (F1 requirements B6, D3). A product that is not a published product gives
  * null, which the routes answer with 404.
  */
 final class FieldsService {
 
-	/** Lasso's library dialog shows ten fields a page (view-js.php: limit 10 outside the tables screen). */
+	/** The library dialog shows ten fields a page (limit 10 outside the tables screen). */
 	public const PER_PAGE = 10;
 
 	/**
@@ -168,7 +168,7 @@ final class FieldsService {
 	}
 
 	/**
-	 * "Create Field": a new definition, stored. It is not added to any product: Lasso's dialog then shows the library,
+	 * "Create Field": a new definition, stored. It is not added to any product: the dialog then shows the library,
 	 * where the editor adds it.
 	 *
 	 * @param string $name        1-80 characters.
@@ -331,7 +331,7 @@ final class FieldsService {
 
 	/**
 	 * Deletes a field, never a built-in one and never one a product has (F26 R18, D5): the server checks at this moment,
-	 * where Lasso's checks nothing. No stored value is left behind to be orphaned.
+	 * not only the screen. No stored value is left behind to be orphaned.
 	 *
 	 * @param int $id The field's ID.
 	 * @throws FieldNotFound When there is no such field.

@@ -8,7 +8,7 @@ use Brain\Monkey\Functions;
 
 /**
  * Phase A, part 2 final fix: list-product-locations leaves the hosts the acting user may not read out of the query, so
- * the search, the sort and the total never see them; the admin and REST path passes none and runs the same SQL as before.
+ * the search, the sort and the total never see them; the admin and REST path passes none, so only the ID 0 is left out.
  */
 final class TableLinkLocationRepositoryHiddenTest extends TestCase {
 
@@ -95,10 +95,10 @@ final class TableLinkLocationRepositoryHiddenTest extends TestCase {
 		$this->assertCount( 3, $before );
 		$this->assertSame( $before, $none );
 		foreach ( $none as $sql ) {
-			$this->assertStringNotContainsString( 'NOT IN', $sql );
+			$this->assertStringContainsString( ' AND l.host_id NOT IN (0)', $sql );
 		}
-		// The SQL as it ran before the exclusion existed: byte for byte.
-		$this->assertSame( self::GOLDEN, hash( 'sha256', implode( "\n--\n", $none ) ) );
+		// Without that test, which leaves nothing out, the SQL is as it ran before the exclusion existed: byte for byte.
+		$this->assertSame( self::GOLDEN, hash( 'sha256', str_replace( ' AND l.host_id NOT IN (0)', '', implode( "\n--\n", $none ) ) ) );
 	}
 
 	public function test_hidden_hosts_are_left_out_of_the_total_the_page_and_the_rows(): void {

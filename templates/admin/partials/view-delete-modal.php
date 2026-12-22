@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's "Delete saved view?" confirmation (admin/views/modals/saved-view-delete.php), with Lasso's words, laid
+ * The "Delete saved view?" confirmation, laid
  * out as the design system's Modal. The pill's × opens it; the script fills in the view's name.
  *
  * @package Affibloom

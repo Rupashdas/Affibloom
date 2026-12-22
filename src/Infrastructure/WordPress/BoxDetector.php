@@ -13,8 +13,8 @@ use WP_Post;
 use WP_Query;
 
 /**
- * Smart CSS Loading's question (F5 R46, D12; Lasso's Helper::page_needs_lasso_frontend_css): a page needs the CSS when
- * something it is about to draw holds a box: Affibloom's block or shortcode (Lasso's own markers are not read: the
+ * Smart CSS Loading's question (F5 R46, D12): a page needs the CSS when
+ * something it is about to draw holds a box: Affibloom's block or shortcode (other plugins' markers are not read: a
  * separate migrator converts them, deviation 146). A single post or page is judged by its own content and its Elementor
  * data; any other view -- an archive, a search, the blog home -- by the posts its query loaded. The usage index
  * (Tasks 35A-35C) adds the boxes found in link locations when it exists. Boxes outside the content (widgets, theme

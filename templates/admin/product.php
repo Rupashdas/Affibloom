@@ -1,9 +1,9 @@
 <?php
 /**
- * Product page, Details tab: Lasso's link details page (url-details.php and dashboard/header.php) in Meadow's shell
- * (Task MD5, design system 0b.4). The head holds "‹ Dashboard", the image, the name, the link under it and Lasso's four
- * tabs; below, two columns, 42% / 58% as Lasso's (col-lg-5, col-lg-7): the form in cards that keep Lasso's reading
- * order (its left column, then its right one) and, in the wider sticky aside, the live preview. Lasso's footer (Delete This Link, Save Changes) is a bar stuck
+ * Product page, Details tab: the link details page in Meadow's shell
+ * (Task MD5, design system 0b.4). The head holds "‹ Dashboard", the image, the name, the link under it and the four
+ * tabs; below, two columns, 42% / 58%: the form in cards that keep the reading
+ * order (the left column, then the right one) and, in the wider sticky aside, the live preview. The footer (Delete This Link, Save Changes) is a bar stuck
  * to the foot of the window. The arrangement of the fields is the one the user chose at gate 4 (F1 requirements, D1).
  *
  * Built in Task 14A: the head, the left card and the ways in. Placeholders until their tasks: the right card (14B),
@@ -21,7 +21,7 @@ use Affibloom\Domain\Product\ProductType;
 use Affibloom\Interface\Admin\AdminMenu;
 
 $affibloom_product = $view['product'];
-// Lasso hides Permalink and Link Cloaking for an Amazon link, a search page included (url-details.php 194, 491).
+// Permalink and Link Cloaking are hidden for an Amazon link, a search page included.
 $affibloom_is_amazon = ProductType::Amazon === $affibloom_product->type;
 // F24 R13, R14 (Task CL3): the link under the title is the public link, cloaked or the destination.
 $affibloom_public_link = $view['public_link'];
@@ -33,7 +33,7 @@ $affibloom_destination = $affibloom_product->url->value();
 
 	<div class="affibloom-page affibloom-product-page">
 		<?php
-		// The way back, the image, the name, the link under it and Lasso's four tabs as underline tabs across the column;
+		// The way back, the image, the name, the link under it and the four tabs as underline tabs across the column;
 		// Locations and Opportunities come with their areas.
 		$this->render(
 			'admin/partials/page-head',
@@ -49,7 +49,7 @@ $affibloom_destination = $affibloom_product->url->value();
 				'image'       => $affibloom_product->image_url,
 				'link'        => $affibloom_public_link,
 				'below'       => 'admin/partials/section-tabs',
-				// Lasso's four tabs (ProductScreen::tabs(): Variants with its count, F27 R4).
+				// The four tabs (ProductScreen::tabs(): Variants with its count, F27 R4).
 				'below_args'  => $view['tabs'],
 			)
 		);
@@ -68,7 +68,7 @@ $affibloom_destination = $affibloom_product->url->value();
 			}
 			?>
 			<?php if ( $view['duplicate'] ) : ?>
-				<?php // Lasso's warning after "Add A New Link" finds this product (url-details.php 2597-2600). ?>
+				<?php // The warning after "Add A New Link" finds this product. ?>
 				<div class="affibloom-notice affibloom-notice--warning" role="status">
 					<span class="affibloom-chip affibloom-chip--warning"><?php $this->render( 'admin/partials/icon', array( 'name' => 'warning' ) ); ?></span>
 					<p class="affibloom-notice__text"><?php esc_html_e( 'This product already exists. Please update the Primary URL or add a new link.', 'affibloom' ); ?></p>
@@ -78,7 +78,7 @@ $affibloom_destination = $affibloom_product->url->value();
 			if ( null !== $view['tracking'] ) {
 				$this->render( 'admin/partials/tracking-id-notice', $view['tracking'] );
 			}
-			// Lasso 370 opens its page with the Share kit (Task 14D).
+			// The page opens with the Share kit (Task 14D).
 			$this->render(
 				'admin/partials/share-kit',
 				array(
@@ -225,7 +225,7 @@ $affibloom_destination = $affibloom_product->url->value();
 
 						<section class="affibloom-card affibloom-product__card affibloom-product__card--link" aria-labelledby="affibloom-card-organize">
 							<h2 class="affibloom-card__title" id="affibloom-card-organize"><?php esc_html_e( 'Organize', 'affibloom' ); ?></h2>
-							<?php // Groups (Task G3): Lasso's multi-select that can create a group, as the group picker (F23 D8). ?>
+							<?php // Groups (Task G3): a multi-select that can create a group, as the group picker (F23 D8). ?>
 							<div class="affibloom-field">
 								<div class="affibloom-field__head">
 									<label class="affibloom-label" for="affibloom-groups"><?php esc_html_e( 'Groups', 'affibloom' ); ?></label>
@@ -254,7 +254,7 @@ $affibloom_destination = $affibloom_product->url->value();
 							</div>
 							<?php $this->render( 'admin/partials/group-choices', array( 'groups' => $view['group_list'] ) ); ?>
 
-							<?php // Custom fields (Task 14C): Lasso's dashed box with the product's fields, then "Add Custom Field". ?>
+							<?php // Custom fields (Task 14C): a dashed box with the product's fields, then "Add Custom Field". ?>
 							<div class="affibloom-product__fields" data-product-fields data-product-id="<?php echo esc_attr( (string) $affibloom_product->id ); ?>"
 								data-save-failed="<?php esc_attr_e( 'Could not save the field. Please try again.', 'affibloom' ); ?>"
 								data-add-failed="<?php esc_attr_e( 'Could not add the field. Please try again.', 'affibloom' ); ?>">
@@ -309,12 +309,12 @@ $affibloom_destination = $affibloom_product->url->value();
 			</div>
 
 			<?php
-			// Lasso's footer: Delete This Link on the left, Save Changes on the right ("Learn About This Page" is Lasso's help
-			// site), as a bar stuck to the foot of the window (MD5); it says "Unsaved changes" while the form differs from
+			// The footer: Delete This Link on the left, Save Changes on the right (there is no "Learn About This Page" help
+			// link), as a bar stuck to the foot of the window (MD5); it says "Unsaved changes" while the form differs from
 			// what is stored (product-save.js sets data-dirty on the form).
 			?>
 			<div class="affibloom-product__footer">
-				<?php // Task 17A: Lasso's url-delete dialog first; its Delete removes the product for good (F1 D33). In use, "Hold Up" instead (Task 36E). ?>
+				<?php // Task 17A: the delete dialog first; its Delete removes the product for good (F1 D33). In use, "Hold Up" instead (Task 36E). ?>
 				<button type="button" class="affibloom-link-button affibloom-link-button--danger" id="affibloom-delete" data-affibloom-open="<?php echo esc_attr( empty( $view['in_use'] ) ? 'affibloom-delete-modal' : 'affibloom-holdup-product' ); ?>">
 					<?php $this->render( 'admin/partials/icon', array( 'name' => 'trash' ) ); ?>
 					<span><?php esc_html_e( 'Delete This Link', 'affibloom' ); ?></span>
@@ -323,7 +323,7 @@ $affibloom_destination = $affibloom_product->url->value();
 					<span class="affibloom-product__status-dot" aria-hidden="true"></span>
 					<?php esc_html_e( 'Unsaved changes', 'affibloom' ); ?>
 				</span>
-				<?php // Outside the form, as Lasso's footer is, and still its submit button, so Enter in a field saves too. ?>
+				<?php // Outside the form, in the footer, and still its submit button, so Enter in a field saves too. ?>
 				<button type="submit" form="affibloom-product-form" id="affibloom-save" class="affibloom-button affibloom-button--primary">
 					<?php esc_html_e( 'Save Changes', 'affibloom' ); ?>
 				</button>

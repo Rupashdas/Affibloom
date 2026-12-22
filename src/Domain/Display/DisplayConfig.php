@@ -32,7 +32,7 @@ final class DisplayConfig {
 	) {}
 
 	/**
-	 * A configuration with Lasso's defaults for a display type (the layout differs for grid).
+	 * A configuration with the defaults for a display type (the layout differs for grid).
 	 *
 	 * @param DisplayType $type The display type.
 	 */

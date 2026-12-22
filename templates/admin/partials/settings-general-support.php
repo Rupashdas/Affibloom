@@ -3,7 +3,7 @@
  * Settings → General, the support view's cards (`&support=1`; F9 R55-R62, Task 9L): Keep Original URL, Cron, Cronjob
  * Manually and Optional Settings. They are maintenance settings that other features read (F18/F1, F11, F24, F28, C1);
  * the page marks that it showed them (`_support`) so a save from the ordinary view never switches them off. Segment
- * Analytics is Lasso's own cloud and is not built; Restrict Prefix and Disable AAWP Description were read by nothing
+ * Analytics is a cloud service and is not built; Restrict Prefix and Disable AAWP Description were read by nothing
  * (removed 2026-11-25). Rebuild Database is in the Link Index card's support view (Task 35G).
  *
  * @package Affibloom
@@ -14,8 +14,7 @@ defined( 'ABSPATH' ) || exit;
 
 $affibloom_settings = $view['settings'];
 $affibloom_optional = array(
-	'process_limit'   => array( __( 'Processes Execute Limit', 'affibloom' ), __( 'When enabled, a background job waits in the queue while too many are running.', 'affibloom' ) ),
-	'fontawesome_svg' => array( __( 'Font Awesome JS Render SVG', 'affibloom' ), __( 'Render Font Awesome icons as SVG on the front end.', 'affibloom' ) ),
+	'process_limit' => array( __( 'Processes Execute Limit', 'affibloom' ), __( 'When enabled, a background job waits in the queue while too many are running.', 'affibloom' ) ),
 );
 ?>
 <input type="hidden" name="settings[_support]" value="1">

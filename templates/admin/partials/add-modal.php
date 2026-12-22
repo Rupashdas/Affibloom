@@ -1,10 +1,10 @@
 <?php
 /**
- * "Add A New Link" (F18): Lasso's single-link and bulk modes, laid out as the design system's Modal. Lasso's titles,
- * subtitles, placeholder, hint, counter and buttons; the fields get visually hidden labels, which Lasso's lack. The
+ * "Add A New Link" (F18): single-link and bulk modes, laid out as the design system's Modal. Titles,
+ * subtitles, placeholder, hint, counter and buttons; the fields get visually hidden labels. The
  * script reads its words from the form's data attributes, so they are translated and escaped here.
  *
- * Lasso's URL | Marketplace tabs are URL | Amazon (C1M; F18 D5): the Amazon tab searches Amazon through the Creators
+ * The URL | Amazon tabs (C1M; F18 D5): the Amazon tab searches Amazon through the Creators
  * API (GET /amazon/search), ten results a page, with an Add Link on each row, or in bulk mode a checkbox on each and up
  * to ten selected.
  *

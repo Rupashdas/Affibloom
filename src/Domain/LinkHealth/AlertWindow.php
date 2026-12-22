@@ -13,8 +13,8 @@ use DateTimeImmutable;
 
 /**
  * Settings → Amazon's "Days before out of stock alerts" (F11 R27, D14; AC11): an out-of-stock issue younger than that
- * shows nowhere (the Alert cell, the counts, the tab, the product page, the export). Broken links always show. Lasso
- * stores 0-30; a value outside is clamped.
+ * shows nowhere (the Alert cell, the counts, the tab, the product page, the export). Broken links always show. The setting
+ * is 0-30; a value outside is clamped.
  */
 final class AlertWindow {
 

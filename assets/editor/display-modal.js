@@ -1,7 +1,7 @@
 /**
  * The display modal (F4 D1, Task 23A): one modal for the block, the Classic editor's button and the Elementor widget.
- * Its markup is printed by EditorAssets (templates/editor/display-modal.php); the block loads this script on first use
- * (blocks/product-box/modal-loader.js).
+ * Its markup is printed by EditorAssets (templates/editor/display-modal.php); EditorAssets enqueues this script in the
+ * footer with it.
  *
  * - open( { opener, insert } ): shows "Choose a Display Type" (R9). `insert( attributes )` receives the display a
  *   step adds; `opener` gets the focus back on close.
@@ -12,11 +12,17 @@
  *   the topmost.
  * Focus stays inside the open modal (Tab and Shift+Tab cycle).
  */
-( function () {
+( function init() {
 	'use strict';
 
 	const root = document.querySelector( '[data-display-modal]' );
 	if ( ! root ) {
+		// A screen that prints the markup after this script: started once the page is read.
+		if ( 'loading' === document.readyState ) {
+			document.addEventListener( 'DOMContentLoaded', init, {
+				once: true,
+			} );
+		}
 		return;
 	}
 	const panel = root.querySelector( '.affibloom-modal__panel' );

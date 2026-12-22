@@ -1,9 +1,9 @@
 <?php
 /**
- * One button block on the product page (F29, Task 14H): its link and text side by side (Lasso's 8 / 4 columns), then
+ * One button block on the product page (F29, Task 14H): its link and text side by side (8 / 4 columns), then
  * its two toggles, in a group named "Button <n>" with a grip it is dragged by (Arrow Up / Down from the keyboard; the
- * user, 2026-11-16: drag and drop, as Lasso's rows). The default button ("main") is the product's own link, under
- * Lasso's primary labels and 14A's ids, marked "Main link", and cannot be removed; an added button has Remove.
+ * user, 2026-11-16: drag and drop). The default button ("main") is the product's own link, under
+ * the primary labels and 14A's ids, marked "Main link", and cannot be removed; an added button has Remove.
  * product-buttons.js shows the grip and the actions and renumbers the names when the order changes.
  *
  * @package Affibloom

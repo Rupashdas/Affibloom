@@ -1,8 +1,8 @@
 <?php
 /**
- * The Tables list region (F25 R6-R9, D14; Task T1; Lasso's tables.php and education/list-table-empty.php): the card with
+ * The Tables list region (F25 R6-R9, D14; Task T1): the card with
  * Name, Products, Theme, Style, Locations and Clone, ten a page, "x-y of n" and the pager; or, with no tables or no
- * match, Lasso's "Create Beautiful Comparison Tables" (its help link left out, D14). GET /tables renders this same
+ * match, "Create Beautiful Comparison Tables" (with no help link, D14). GET /tables renders this same
  * partial for the in-place list.
  *
  * @package Affibloom
@@ -26,7 +26,7 @@ $affibloom_links   = paginate_links(
 	)
 );
 $affibloom_columns = array(
-	// Each column: its class, its label and Lasso's tooltip in D19's wording.
+	// Each column: its class, its label and its tooltip in D19's wording.
 	array( 'name', __( 'Name', 'affibloom' ), '' ),
 	array( 'products', __( 'Products', 'affibloom' ), __( 'These are the products used in the table.', 'affibloom' ) ),
 	array( 'theme', __( 'Theme', 'affibloom' ), '' ),

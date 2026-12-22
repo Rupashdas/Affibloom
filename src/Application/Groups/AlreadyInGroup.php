@@ -12,6 +12,6 @@ namespace Affibloom\Application\Groups;
 use RuntimeException;
 
 /**
- * The product is already in the group: Lasso's 409 "Link already exists." (F23 R20).
+ * The product is already in the group: a 409 "Link already exists." (F23 R20).
  */
 final class AlreadyInGroup extends RuntimeException {}

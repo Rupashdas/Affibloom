@@ -1,8 +1,8 @@
 <?php
 /**
- * A field's Links tab (Lasso's `admin/views/fields/field-urls.php`; F26 R20): the published products that have the field in
+ * A field's Links tab (F26 R20): the published products that have the field in
  * a card with Image, Link Name and Permalink, ten a page, with the range and the page links in its footer; with none,
- * Lasso's own empty sentence. There is nothing to add or remove here: a product gets a field on its own page.
+ * its own empty sentence. There is nothing to add or remove here: a product gets a field on its own page.
  *
  * @package Affibloom
  * @var array{field: \Affibloom\Domain\Fields\Field, products: \Affibloom\Domain\Product\ProductPage} $view

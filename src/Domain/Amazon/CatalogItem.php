@@ -10,11 +10,11 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Amazon;
 
 /**
- * One Amazon item from getItems, read as Lasso's normalize_item() reads it (C1 R11, R12): the title, the first of the
+ * One Amazon item from getItems, normalized (C1 R11, R12): the title, the first of the
  * large, medium and small images, the listing's display price and availability (the buy-box winner's, else the first:
  * C1Q2), the features and the detail page; since C1Q2 also everything else the item says (details, offer).
- * The savings and their basis are read from the same listing price; Lasso's Creators client does not read them (its
- * discounts came from its cloud, which Affibloom does not use), and their shape follows Amazon's OffersV2 price
+ * The savings and their basis are read from the same listing price; they are read from
+ * the live API only, and their shape follows Amazon's OffersV2 price
  * (`savings.money`, `savings.percentage`, `savingBasis.money`), not verified against a live answer yet.
  */
 final class CatalogItem {
@@ -68,7 +68,7 @@ final class CatalogItem {
 
 		$listing = self::listing( $item );
 		$price   = self::at( $listing, 'price' );
-		// OffersV2 keeps the price in price.money; Lasso also accepts a bare price.displayAmount.
+		// OffersV2 keeps the price in price.money; a bare price.displayAmount is also accepted.
 		$display = self::text( $price, 'money', 'displayAmount' );
 		$display = '' === $display ? self::text( $price, 'displayAmount' ) : $display;
 
@@ -94,7 +94,7 @@ final class CatalogItem {
 	}
 
 	/**
-	 * The listing to read: Amazon's buy-box winner, else the first (C1Q2; Lasso reads the first, R11).
+	 * The listing to read: Amazon's buy-box winner, else the first (C1Q2; otherwise the first, R11).
 	 *
 	 * @param array<array-key, mixed> $item The item.
 	 * @return array<array-key, mixed>

@@ -17,10 +17,10 @@ use Affibloom\Domain\Product\AffiliateUrl;
 use WP_Http;
 
 /**
- * Fetches a page with WordPress's HTTP API, as Lasso does (with the editor's browser user agent and WordPress's
- * 5-second timeout), but through wp_safe_remote_get(), which refuses private and local addresses (Lasso:
- * wp_remote_get; Task 37A, finding S3). Redirects are followed by hand, up to WordPress's usual five, so that a redirect
- * into an Amazon store stops before the store's page is requested; Lasso lets wp_remote_get follow it. An Amazon
+ * Fetches a page with WordPress's HTTP API (with the editor's browser user agent and WordPress's
+ * 5-second timeout), through wp_safe_remote_get(), which refuses private and local addresses
+ * (Task 37A, finding S3). Redirects are followed by hand, up to WordPress's usual five, so that a redirect
+ * into an Amazon store stops before the store's page is requested. An Amazon
  * short link on the way (amzn.to → amzn.to) is followed, since it is only a redirect (Task 12D).
  */
 final class WpPageFetcher implements PageFetcher {
@@ -87,7 +87,7 @@ final class WpPageFetcher implements PageFetcher {
 	}
 
 	/**
-	 * The editor's browser user agent, as Lasso sends it, or a browser-like one in the background.
+	 * The editor's browser user agent, or a browser-like one in the background.
 	 */
 	private function user_agent(): string {
 		$agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';

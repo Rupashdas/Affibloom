@@ -12,7 +12,7 @@ namespace Affibloom\Domain\Table;
 use Closure;
 
 /**
- * Lasso's `generate_table_title()` (F25 R14; Task T3): "Untitled Table", or, when a table has that name, "Untitled
+ * The untitled table name (F25 R14; Task T3): "Untitled Table", or, when a table has that name, "Untitled
  * Table 1", "Untitled Table 2" … the first one free.
  */
 final class UntitledName {

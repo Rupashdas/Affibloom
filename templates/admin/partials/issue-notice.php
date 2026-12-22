@@ -1,6 +1,6 @@
 <?php
 /**
- * The product page's issue bars (F11 R29, D7, D17; Lasso's link_detail_notification.php; Task 31C): the red "Your URL
+ * The product page's issue bars (F11 R29, D7, D17; Task 31C): the red "Your URL
  * is broken." and the orange "This product may be out of stock.", both possible, each with a × that closes it for 7
  * days (product-save.js, POST …/alerts/dismiss); and, for an Amazon product while the Amazon API is not connected, a
  * quiet line saying it is not checked. Affibloom's notice style.

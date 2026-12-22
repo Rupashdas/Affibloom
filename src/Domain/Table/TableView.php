@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Table;
 
 /**
- * The reader's table (F25 R45, R46; Tasks T12-T13; Lasso's table-horizontal.php and table-vertical.php). Horizontal: a
+ * The reader's table (F25 R45, R46; Tasks T12-T13). Horizontal: a
  * header cell per field group, its fields' names joined " / " with each word capitalised (a field without a name left
  * out); a row per product, a cell per group holding its fields, the badge in the first cell. Every group shows, the
  * heading group first. Vertical: no header; each product's cells are its fields one by one (group order, then field

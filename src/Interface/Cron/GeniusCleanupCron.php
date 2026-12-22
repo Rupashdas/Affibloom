@@ -13,7 +13,7 @@ use Affibloom\Application\Jobs\RunNow;
 use Affibloom\Module;
 
 /**
- * The WP-Cron event that runs the geni.us clean-up job (C1P; Lasso's Lasso_Process_Remove_Genius_Formatting): a single
+ * The WP-Cron event that runs the geni.us clean-up job (C1P): a single
  * event per run, chained, its argument the product ID the run goes on below.
  */
 final class GeniusCleanupCron implements Module {

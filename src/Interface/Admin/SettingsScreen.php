@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings: General, Display and Amazon tabs, as in Lasso.
+ * Settings: General, Display and Amazon tabs.
  *
  * @package Affibloom
  */
@@ -19,7 +19,7 @@ use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Interface\Template;
 
 /**
- * Settings: General, Display and Amazon tabs, as in Lasso.
+ * Settings: General, Display and Amazon tabs.
  */
 final class SettingsScreen {
 
@@ -78,7 +78,7 @@ final class SettingsScreen {
 				'notice'     => $this->notice->message(),
 				'failed'     => $this->notice->failed(),
 				'api'        => 'amazon' === $tab ? self::api_card( $this->credentials ) : array(),
-				// The support view of General (`&support=1`, Task 9L; Lasso's `&support`), which only shows more fields.
+				// The support view of General (`&support=1`, Task 9L), which only shows more fields.
 				'support'    => AdminRequest::has( 'support' ),
 				'post_types' => 'general' === $tab ? $this->choices->post_types() : array(),
 				'fields'     => 'general' === $tab ? $this->choices->custom_fields() : array(),

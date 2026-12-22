@@ -11,7 +11,7 @@ namespace Affibloom\Domain\Shortcode;
 
 /**
  * The container's `id` (F31 A39, D5; F30 D16): the box's `anchor_id`, else `affibloom-anchor-id-<product or group
- * slug>-<n>` with the display's number among the page's `[affibloom]` displays (Lasso's `uniqid()` changes on every load; D5 makes it deterministic; the
+ * slug>-<n>` with the display's number among the page's `[affibloom]` displays (a `uniqid()` would change on every load; D5 makes it deterministic; the
  * `affibloom-` prefix is ADR-6's, docs/ui/tokens.md).
  */
 final class AnchorId {

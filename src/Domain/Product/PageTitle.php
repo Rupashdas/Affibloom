@@ -10,23 +10,23 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * A product name read from a page's <title>: Lasso_Helper::get_page_title(), and the titles Lasso throws away.
+ * A product name read from a page's <title>, and the titles that are thrown away.
  */
 final class PageTitle {
 
 	/** A product name is at most 200 characters (docs/spec/interface.md, section 4), dots included. */
 	private const MAX_LENGTH = 200;
 
-	/** Titles of challenge and error pages, which Lasso replaces with the site name (get_redirect_final_target). */
+	/** Titles of challenge and error pages, which are replaced with the site name. */
 	private const PLACEHOLDER_PARTS = array( 'Please Wait...', 'Cloudflare', 'Access Denied', 'Just a moment...' );
 
-	/** Whole titles Lasso throws away: Amazon's captcha page, and Lasso's own "no title yet" (DEFAULT_TITLE). */
+	/** Whole titles thrown away: Amazon's captcha page, and the "no title yet" title (DEFAULT_TITLE). */
 	private const PLACEHOLDER_TITLES = array( 'Robot Check', 'Add a Link Title' );
 
 	/**
-	 * The first <title>, cleaned as Lasso does: whitespace collapsed, "–" as "-", trimmed, cut to 200 characters
+	 * The first <title>, cleaned: whitespace collapsed, "–" as "-", trimmed, cut to 200 characters
 	 * with "..." when longer. Two differences that keep more: entities are decoded and characters outside ASCII are
-	 * kept (Lasso drops them, so "Men's" with a curly apostrophe became "Mens"); the name is escaped when printed.
+	 * kept (dropping them would turn "Men's" with a curly apostrophe into "Mens"); the name is escaped when printed.
 	 * '' when there is no title.
 	 *
 	 * @param string $html The page.
@@ -43,7 +43,7 @@ final class PageTitle {
 	}
 
 	/**
-	 * Whether a title is one Lasso throws away for the site name.
+	 * Whether a title is one thrown away for the site name.
 	 *
 	 * @param string $title A title from from_html().
 	 */

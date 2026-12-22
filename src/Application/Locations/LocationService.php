@@ -16,9 +16,9 @@ use Affibloom\Domain\LinkIndex\LocationPage;
 use Closure;
 
 /**
- * The pages of a product's Locations tab (F12 L4-L9, D22, D23; Task 36B): ten host posts a page, by title (Lasso's
- * default is descending; the header's first click asks ascending, L8), with a search that works (Lasso ignores its
- * box, L9).
+ * The pages of a product's Locations tab (F12 L4-L9, D22, D23; Task 36B): ten host posts a page, by title (the usual
+ * default is descending; the header's first click asks ascending, L8), with a search that works (the search
+ * box filters the list, L9).
  */
 final class LocationService {
 
@@ -36,7 +36,7 @@ final class LocationService {
 	 *
 	 * @param int       $product_id The product.
 	 * @param string    $search     What the editor typed.
-	 * @param string    $order      'asc', 'desc', or '' for Lasso's default (the title descending).
+	 * @param string    $order      'asc', 'desc', or '' for the default (the title descending).
 	 * @param int       $page       The page asked for.
 	 * @param list<int> $hidden  Hosts to leave out of the query itself (the agents' list), so the search, the sort and the total never see them; none for the tab and its REST list.
 	 */

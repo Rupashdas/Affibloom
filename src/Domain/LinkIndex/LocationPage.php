@@ -20,7 +20,7 @@ final class LocationPage {
 
 	use PageNumbers;
 
-	/** Lasso's page size (view-js.php 32-41). */
+	/** The page size. */
 	public const PER_PAGE = 10;
 
 	/**

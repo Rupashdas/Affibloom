@@ -15,7 +15,7 @@ namespace Affibloom\Domain\Schema;
 interface Tables {
 
 	/**
-	 * Creates every table that is missing and adds the columns and keys a table lacks, as the DB Status page does on view.
+	 * Creates every table that is missing and adds the columns and keys a table lacks, as the DB Status page's button does.
 	 * Never drops a table, a column or a row, and a repeat changes nothing more. One table that cannot be made does not
 	 * stop the rest.
 	 *

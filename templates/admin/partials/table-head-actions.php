@@ -1,6 +1,6 @@
 <?php
 /**
- * The builder's head actions (F25 R13; Task T3; Lasso's tables/header.php): Saved / Saving, Copy Shortcode (F31 R33,
+ * The builder's head actions (F25 R13; Task T3): Saved / Saving, Copy Shortcode (F31 R33,
  * Task 18S13: `[affibloom type="table" id="<id>"]`, hidden until the table is saved) and Create Table.
  *
  * @package Affibloom

@@ -30,7 +30,7 @@ use Affibloom\Module;
  * Registers `affibloom/product-box` from the built `build/product-box/block.json` (its editor script and style, Task
  * 23A; the source is `blocks/product-box`) and renders it on the server (F5 R1, AC3).
  * A block placed from Phase 4 on (it has a `type`: Tasks 23C-24A, F4 D3) draws as the shortcode draws it, with the
- * overrides it keeps under Lasso's names and a group found by the ID it keeps. A block saved before (no `type`, F5)
+ * overrides it keeps under their attribute names and a group found by the ID it keeps. A block saved before (no `type`, F5)
  * keeps its own path with its camelCase overrides. The editor's preview (EditorController) renders through this same
  * callback.
  */
@@ -128,7 +128,7 @@ final class ProductBoxBlock implements Module {
 	}
 
 	/**
-	 * A drawn box as the content should carry it. Lasso's block drew its box through its shortcode, after WordPress's
+	 * A drawn box as the content should carry it. A box drawn through a shortcode runs after WordPress's
 	 * wptexturize (the_content 10), so its quotes and dashes stayed as typed; a block draws at do_blocks (9), before it.
 	 * Inside the_content, with do_shortcode (11) still to come, the box is kept here and a numbered shortcode holds its
 	 * place until do_shortcode puts it back (Task 29A); anywhere else (the editor's preview, REST) it is returned as drawn.

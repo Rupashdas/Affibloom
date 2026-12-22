@@ -1,10 +1,10 @@
 <?php
 /**
  * The Affibloom header: logo mark, wordmark, the plugin's navigation and, on the right, "Add New Link", which
- * Lasso puts in its header on every screen (docs/ui/design-system.md, 0b.4 Header; F18 entry point 1). The modal it
+ * sits in the header on every screen (docs/ui/design-system.md, 0b.4 Header; F18 entry point 1). The modal it
  * opens is printed after the header.
  *
- * The tabs are the navigation's, as words (Meadow, MD2), in Lasso's order (F38 D1, Task ON1); the one the page belongs
+ * The tabs are the navigation's, as words (Meadow, MD2), in the order of F38 D1 (Task ON1); the one the page belongs
  * to is current, so a product page marks Dashboard (R3). Below 992 px they fold behind a Menu button (R6). The notice
  * region follows the header (Task ON2).
  *
@@ -53,7 +53,7 @@ $affibloom_header_can_add = current_user_can( Capabilities::PRODUCTS );
 				<p class="affibloom-jobs__idle" data-jobs-idle><?php esc_html_e( 'Silence is a source of great strength - Lao Tzu', 'affibloom' ); ?></p>
 			</div>
 		</div>
-		<?php // Lasso's split button: the main part opens the single-link dialog, the caret lists the other ways to add. ?>
+		<?php // The split button: the main part opens the single-link dialog, the caret lists the other ways to add. ?>
 		<div class="affibloom-header__add">
 			<button type="button" class="affibloom-header__action" data-affibloom-open="affibloom-add-modal" aria-haspopup="dialog">
 				<?php $this->render( 'admin/partials/icon', array( 'name' => 'plus' ) ); ?>
@@ -71,7 +71,7 @@ $affibloom_header_can_add = current_user_can( Capabilities::PRODUCTS );
 						<span class="affibloom-menu__desc"><?php esc_html_e( 'Import many URLs at once', 'affibloom' ); ?></span>
 					</span>
 				</button>
-				<?php // Lasso's Marketplace item opens the Amazon tab (C1M; F18 D5). ?>
+				<?php // The Marketplace item opens the Amazon tab (C1M; F18 D5). ?>
 				<button type="button" class="affibloom-menu__item" data-affibloom-open="affibloom-add-modal" data-affibloom-mode="amazon" aria-haspopup="dialog">
 					<span class="affibloom-chip"><?php $this->render( 'admin/partials/icon', array( 'name' => 'box' ) ); ?></span>
 					<span class="affibloom-menu__text">
@@ -83,6 +83,8 @@ $affibloom_header_can_add = current_user_can( Capabilities::PRODUCTS );
 		</div>
 	<?php endif; ?>
 </header>
+<?php // WordPress's admin script moves every admin notice to here, below the header. ?>
+<hr class="wp-header-end">
 <?php
 // The notice region sits right under the header on every screen (Task ON2), so no screen passes notices itself.
 $this->render( 'admin/partials/notices', array( 'notices' => $this->notice_board()->for_page( AdminMenu::requested_page() ) ) );

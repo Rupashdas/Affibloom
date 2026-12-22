@@ -12,9 +12,9 @@ namespace Affibloom\Interface\Editor;
 use Affibloom\Module;
 
 /**
- * Lasso's TinyMCE button (F4 R60-R63, D11; Task ED1), with Affibloom's name: only while the Classic Editor or Disable
- * Gutenberg plugin is active (Lasso's is_classic_editor()), the toolbar gets **Add A Display**, which opens the same
- * display modal as the block and inserts the display's shortcode at the cursor (no preview). Lasso's undefined grid
+ * The TinyMCE button (F4 R60-R63, D11; Task ED1), with Affibloom's name: only while the Classic Editor or Disable
+ * Gutenberg plugin is active, the toolbar gets **Add A Display**, which opens the same
+ * display modal as the block and inserts the display's shortcode at the cursor (no preview). No grid
  * button and its keyword element are not built (D11). EditorAssets prints the modal and its styles on those screens.
  */
 final class ClassicButton implements Module {
@@ -22,7 +22,7 @@ final class ClassicButton implements Module {
 	/** The TinyMCE plugin's and button's name. */
 	public const PLUGIN = 'affibloom_display';
 
-	/** The plugins that bring the Classic editor back, as Lasso checks them. */
+	/** The plugins that bring the Classic editor back. */
 	private const CLASSIC_PLUGINS = array( 'classic-editor/classic-editor.php', 'disable-gutenberg/disable-gutenberg.php' );
 
 	/**
@@ -34,7 +34,7 @@ final class ClassicButton implements Module {
 	public function __construct( private string $plugin_url, private string $version ) {}
 
 	/**
-	 * Whether the Classic editor is in use on this site (Lasso's is_classic_editor()).
+	 * Whether the Classic editor is in use on this site.
 	 */
 	public static function active(): bool {
 		return array() !== array_intersect( self::CLASSIC_PLUGINS, (array) get_option( 'active_plugins', array() ) );

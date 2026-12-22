@@ -44,7 +44,7 @@ use InvalidArgumentException;
 
 /**
  * The migration abilities (Phase A design 4.2, 5.9; Tasks AG53 to AG55): each wraps the Extension adapter, the one code
- * path that helper plugins such as the Lasso Migrator use, so an agent and a helper plugin get the same rules. They skip
+ * path that helper plugins use, so an agent and a helper plugin get the same rules. They skip
  * the checks the screens make on purpose, so each needs `manage_options` (not Affibloom's own rights, which Settings →
  * Permissions may hand to editors) and `confirm: true`. An adapter refusal (`InvalidArgumentException`, "field: reason")
  * is a 422 through `Errors::extension_refusal`.

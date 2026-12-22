@@ -1,7 +1,7 @@
 <?php
 /**
- * One builder cell's field cards (F25 R29, R31, R34, R35; Tasks T4, T6-T9; Lasso's field-details-row.php; deviation
- * 151). A card is Lasso's: a grip on its edge (it drags by the grip or its body), the field's name, its editor and its
+ * One builder cell's field cards (F25 R29, R31, R34, R35; Tasks T4, T6-T9; deviation
+ * 151). A card has: a grip on its edge (it drags by the grip or its body), the field's name, its editor and its
  * remove (×). Text, product name and copy-to-clipboard: a one-line box (the field's description as the placeholder);
  * long text and lists: a three-line box; number: a number box; rating: 1 to 5 in steps of 0.1 with its stars; the
  * image opens the media library; the price opens a one-line rich editor in place (an Amazon product's price is shown

@@ -1,9 +1,9 @@
 <?php
 /**
- * Content Opportunities' list region (F22 R24, R26, R28, D7; Task O3; Lasso's opportunities/content.php and
- * rows/content-opportunity-row.php): "N Found", the table Last Updated ("Nov 9th, 2026"), Content, Permalink (the path,
+ * Content Opportunities' list region (F22 R24, R26, R28, D7; Task O3):
+ * "N Found", the table Last Updated ("Nov 9th, 2026"), Content, Permalink (the path,
  * which opens the post), Links, newest first; all four sort. A post's title opens its links (Task O4).
- * With none, Lasso's "Looks like we're coming up empty." GET /opportunities/content renders this same partial (D3).
+ * With none, "Looks like we're coming up empty." GET /opportunities/content renders this same partial (D3).
  *
  * @package Affibloom
  * @var array{list: \Affibloom\Domain\Opportunity\OpportunityPage, query: \Affibloom\Domain\Opportunity\OpportunityQuery, url: string} $view
@@ -52,7 +52,7 @@ $affibloom_site    = untrailingslashit( (string) preg_replace( '#^https?://#', '
 					<?php foreach ( $affibloom_list->items as $affibloom_content_row ) : ?>
 						<?php
 						$affibloom_timestamp = strtotime( $affibloom_content_row->modified );
-						// The permalink without the site's address and scheme (Lasso's short_detection_slug, R24).
+						// The permalink without the site's address and scheme (the short detection slug, R24).
 						$affibloom_short = (string) preg_replace( '#^https?://' . preg_quote( $affibloom_site, '#' ) . '#', '', $affibloom_content_row->url );
 						?>
 						<tr>

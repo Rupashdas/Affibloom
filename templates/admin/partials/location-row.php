@@ -1,6 +1,6 @@
 <?php
 /**
- * One place on the Locations tab (F12 L7; Lasso's link-display-row.php; Task 36B): Content (the host, left empty in a
+ * One place on the Locations tab (F12 L7; Task 36B): Content (the host, left empty in a
  * group's nested rows), Link with Context and Type, both opening the preview (Task 36C), and Clicks.
  *
  * @package Affibloom

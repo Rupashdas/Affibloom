@@ -1,7 +1,7 @@
 <?php
 /**
  * Settings → General, Cloaked Link Prefix (F9 R16-R18; Task 9G). What is typed becomes its slug form as it is typed
- * (general-settings.js, Lasso's keyup rule) and is stored through sanitize_title. What the prefix does to links is
+ * (general-settings.js, on keyup) and is stored through sanitize_title. What the prefix does to links is
  * Task F24's: nothing here rewrites a post (decision A7).
  *
  * @package Affibloom
@@ -36,8 +36,15 @@ $affibloom_prefix = $view['settings']->string( 'link_prefix' );
 				placeholder="recommends" autocomplete="off" spellcheck="false" data-slug-field aria-describedby="affibloom-setting-link_prefix-example">
 			<p class="affibloom-field__hint" id="affibloom-setting-link_prefix-example">
 				<?php
-				/* translators: %s: an example link address. */
-				printf( esc_html__( 'Example: %s', 'affibloom' ), '<code>' . esc_html( trailingslashit( home_url() ) ) . '<span data-prefix-slot>' . esc_html( '' === $affibloom_prefix ? '' : $affibloom_prefix . '/' ) . '</span>link-name/</code>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+				$affibloom_example = '<code>' . esc_html( trailingslashit( home_url() ) ) . '<span data-prefix-slot>' . esc_html( '' === $affibloom_prefix ? '' : $affibloom_prefix . '/' ) . '</span>link-name/</code>';
+				echo wp_kses(
+					/* translators: %s: an example link address. */
+					sprintf( esc_html__( 'Example: %s', 'affibloom' ), $affibloom_example ),
+					array(
+						'code' => array(),
+						'span' => array( 'data-prefix-slot' => true ),
+					)
+				);
 				?>
 			</p>
 		</div>

@@ -1,10 +1,10 @@
 /**
  * Settings: Save Changes and Reset Settings. A form that carries `data-rest-save` (its REST path) is sent there behind
- * "Updating Your Site" (admin.js's save dialog), as Lasso sends its settings (settings.js 2379-2464 and 2139-2168;
- * F9 R41), and the page stays where it is, as the product, group and field screens do (the user, 2026-11-16:
- * deviations 141, 143; Lasso reloads). The answer's words show as the toast, and fields the server refused are marked
+ * "Updating Your Site" (admin.js's save dialog)
+ * (F9 R41), and the page stays where it is, as the product, group and field screens do (the user, 2026-11-16:
+ * deviations 141, 143). The answer's words show as the toast, and fields the server refused are marked
  * (`#affibloom-setting-<key>`, with its `-error` message when it has one). A failure closes the dialog and shows
- * Lasso's "Try again." as a red toast; the changes stay in the form.
+ * "Try again." as a red toast; the changes stay in the form.
  *
  * The server cleans some values as it stores them (a domain loses its https://, a list its doubles). On a form with
  * `data-refresh-values` the page is fetched again in the background and its text fields take the stored values, as a

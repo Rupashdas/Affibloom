@@ -1,6 +1,6 @@
 <?php
 /**
- * A product placed as a lone button (F31 R10, A10, A34; Lasso's button.php under Affibloom's names): button 1 in the
+ * A product placed as a lone button (F31 R10, A10, A34): button 1 in the
  * container that carries the theme (the renderer puts the second button first for `button_type="secondary"`).
  *
  * @package Affibloom

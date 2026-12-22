@@ -121,7 +121,7 @@ final class CloakTargetPreview {
 	}
 
 	/**
-	 * The reader's query parameters, to pass on to the destination: the first value of each, as Lasso flattens them
+	 * The reader's query parameters, to pass on to the destination: the first value of each, flattened
 	 * (R22). They are read from the address given, never acted on here, and each is validated: a name of letters, digits,
 	 * `_`, `-`, `.`, `[` and `]` only, a value of plain text, at most 50 of them.
 	 *

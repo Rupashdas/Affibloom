@@ -13,8 +13,8 @@ use Affibloom\Domain\Amazon\AmazonUrl;
 
 /**
  * The key two links to one page share when "Allow duplicate destinations" is off (F9 R36, Task 9C): the link as
- * AffiliateUrl::key() has it, without its query string or fragment. Lasso keeps the query for the pages where it names
- * the product (its DOMAIN_ALLOW_KEEP_FINAL_URL_PARAMS: brooksbrothers.com and mechanicalkeyboards.com). An Amazon
+ * AffiliateUrl::key() has it, without its query string or fragment. The query is kept for the pages where it names
+ * the product (brooksbrothers.com and mechanicalkeyboards.com). An Amazon
  * link has no plain key: Amazon products are found by their ASIN or search keywords, never by a path.
  */
 final class PlainUrlKey {

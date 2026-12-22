@@ -10,12 +10,12 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * The column the Dashboard is sorted by and how (F19 R1, R2, D8-D10; Task 13K): none (Lasso's most recently changed
+ * The column the Dashboard is sorted by and how (F19 R1, R2, D8-D10; Task 13K): none (most recently changed
  * first), Alert by its issue's date, Locations by its count, Clicks by its 30-day total; `asc` or `desc`. The address
  * carries it as `orderby` and `order`; anything else is the default.
  *
- * A header click moves on Lasso's cycle (R2): Alert starts ascending, then descending, then off (D10: a real off, not
- * Lasso's one-load descending defect); Locations and Clicks start descending and alternate for ever; clicking another
+ * A header click moves on a cycle (R2): Alert starts ascending, then descending, then off (D10: a real off, not
+ * a one-load descending defect); Locations and Clicks start descending and alternate for ever; clicking another
  * column starts that column afresh.
  */
 final class ListOrder {
@@ -75,7 +75,7 @@ final class ListOrder {
 
 	/**
 	 * The sort a tab allows (F19 R5, R10): the opportunity count outside the Opportunities tab is the default order, as
-	 * Lasso substitutes Last Updated; every other sort stands.
+	 * Last Updated is substituted; every other sort stands.
 	 *
 	 * @param string $tab The list's alert tab (AlertListing::OPPORTUNITIES or another).
 	 */

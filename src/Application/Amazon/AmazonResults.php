@@ -42,7 +42,7 @@ final class AmazonResults {
 
 	/**
 	 * A search result as the tab draws it. The image and the product page are kept only when they are https links
-	 * (Lasso's tab shows no other); the product page falls back to the ASIN's page on the searched store (Task GF2).
+	 * (no other link is shown); the product page falls back to the ASIN's page on the searched store (Task GF2).
 	 *
 	 * @param CatalogItem $item  The result.
 	 * @param string      $store The searched store's host, for an item without its page.
@@ -159,7 +159,7 @@ final class AmazonResults {
 	}
 
 	/**
-	 * The error code, HTTP status and words for a refused Refresh, in Lasso's words where it has them (R35): 404 no such
+	 * The error code, HTTP status and words for a refused Refresh (R35): 404 no such
 	 * product, 422 not an Amazon product with an ASIN, 409 no usable credentials, 502 Amazon failed (with the error's kind)
 	 * or gave no image.
 	 *
@@ -184,7 +184,7 @@ final class AmazonResults {
 	}
 
 	/**
-	 * The error code, HTTP status and words for a bulk sync that cannot start, in Lasso's words (R42): 409 while one runs or
+	 * The error code, HTTP status and words for a bulk sync that cannot start (R42): 409 while one runs or
 	 * without credentials, 400 when nothing is pending.
 	 *
 	 * @param BulkSyncRefused $refused Why.

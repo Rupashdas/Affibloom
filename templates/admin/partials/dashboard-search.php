@@ -1,7 +1,7 @@
 <?php
 /**
  * The Dashboard's search under its head (design system 0b.4; MD4 sizes it): the list's other arguments kept, and
- * Lasso's shortcut hint, which palette.js shows as ⌘⇧L on a Mac (Task ON9). Moved out of the Dashboard's band by Task MD3.
+ * the shortcut hint, which palette.js shows as ⌘⇧L on a Mac (Task ON9). Moved out of the Dashboard's band by Task MD3.
  *
  * @package Affibloom
  * @var array{args: array<string, string>, term: string, placeholder: string, placeholder_text: string} $view

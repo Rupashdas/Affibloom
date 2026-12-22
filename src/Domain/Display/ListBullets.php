@@ -10,9 +10,9 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Display;
 
 /**
- * A list's bullets (F30 R21, R24): no or an unknown `bullets` is Lasso's numbered list (`<ol class="affibloom-list-ol
+ * A list's bullets (F30 R21, R24): no or an unknown `bullets` is a numbered list (`<ol class="affibloom-list-ol
  * affibloom-list-style-decimal">`); `decimal`, `alpha` and `roman` an `<ol class="affibloom-list …">`; `square`,
- * `circle` and `hide` a `<ul class="affibloom-list …">`. Lasso compares the value as written, so `Roman` is unknown.
+ * `circle` and `hide` a `<ul class="affibloom-list …">`. The value is compared as written, so `Roman` is unknown.
  */
 final class ListBullets {
 

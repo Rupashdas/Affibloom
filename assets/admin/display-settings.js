@@ -1,18 +1,18 @@
 /**
  * Settings → Display: the rail's tabs, the colour pickers, the density chips and steppers, the layout rows and
  * the phone layout behind the device toggle, the summaries, the Disclosure mirror, Save enabled only after a
- * change (see admin.js), and Reset Settings with Lasso's confirmation.
+ * change (see admin.js), and Reset Settings with a confirmation.
  *
- * Single, Grid and List switch in place, as in Lasso (settings.js 2073-2087; deviation 144): each type's part of the
+ * Single, Grid and List switch in place (deviation 144): each type's part of the
  * rail (theme, Layout & spacing, colours and labels) is printed for all three, the others in a <template>. Choosing a
  * type keeps the shown part, with its edits, aside and puts the chosen one in; Save Changes sends every type that was
- * shown. Below 992px the preview stays on Mobile, as Lasso's does.
+ * shown. Below 992px the preview stays on Mobile.
  *
  * Every control posts its own field, so the form saves without this script; the script keeps the controls in
- * step the way Lasso's does (admin/assets/js/settings.js): a preset chip fills the steppers, a stepper moves
+ * step: a preset chip fills the steppers, a stepper moves
  * by its step and clamps to its range, and any edit turns the preset into Custom.
  *
- * Colours: the text field stays the value that is saved, because Lasso stores CSS keywords, rgb()/rgba()/hsl() and
+ * Colours: the text field stays the value that is saved, because the stored colours include CSS keywords, rgb()/rgba()/hsl() and
  * 8-digit hex as well as 6-digit hex, and a colour input can only hold #rrggbb. The picker shows the nearest opaque
  * colour of that value and writes a hex back only when the editor picks one (task 2X3).
  */
@@ -58,7 +58,7 @@
 			if ( field ) {
 				field.value = button.dataset.railTab;
 			}
-			// Switching display type keeps the open tab, as it does in Lasso.
+			// Switching display type keeps the open tab.
 			document.querySelectorAll( '.affibloom-segment__item' ).forEach( function ( link ) {
 				var url = new URL( link.href );
 				url.searchParams.set( 'panel', button.dataset.railTab );
@@ -196,7 +196,7 @@
 	}
 
 	/**
-	 * An image position in the vocabulary of an orientation (Lasso's coerce_display_layout_image_position).
+	 * An image position in the vocabulary of an orientation.
 	 *
 	 * @param {string} position    left, right, top or bottom.
 	 * @param {string} orientation side-by-side or stacked.
@@ -212,7 +212,7 @@
 	/**
 	 * The Layout accordion: desktop edits go into the radios, which the form posts; with the device toggle on
 	 * Mobile, the same rows show and edit the phone layout, whose overrides go into the hidden phone fields.
-	 * Phones start from desktop with the buttons centred (Lasso's get_display_layout_mobile_base).
+	 * Phones start from desktop with the buttons centred.
 	 *
 	 * @param {HTMLElement}  panel  The Layout & spacing panel.
 	 * @param {?HTMLElement} toggle The toolbar's device toggle.
@@ -423,7 +423,7 @@
 	}
 
 	/**
-	 * Reset Settings, with Lasso's confirmation. The button is shown only with this script, so a reset is never
+	 * Reset Settings, with a confirmation. The button is shown only with this script, so a reset is never
 	 * sent without the question being asked.
 	 *
 	 * @param {HTMLFormElement} form The reset form.
@@ -530,7 +530,7 @@
 			} );
 		}
 
-		// Remove, after Lasso's kind of question: the icon leaves the list and the pickers that have not chosen it (a
+		// Remove, after a confirmation question: the icon leaves the list and the pickers that have not chosen it (a
 		// text that uses it keeps it until another is chosen, as after a reload it shows as unknown).
 		card.addEventListener( 'click', function ( event ) {
 			var remove = event.target.closest( '[data-icon-remove]' );
@@ -556,7 +556,7 @@
 
 	/**
 	 * The live preview (F5 R94-R99, F16 AC2; Task 10D): the form's unsaved values go to the preview route, which draws
-	 * Lasso's sample box; it is written into a frame of its own with the box's stylesheets, the unsaved :root block and
+	 * a sample box; it is written into a frame of its own with the box's stylesheets, the unsaved :root block and
 	 * the phone script. Every change redraws it (the latest answer wins); links are inert; the device toggle sizes it.
 	 *
 	 * @param {HTMLFormElement} form   The Display form.
@@ -754,7 +754,7 @@
 	}
 
 	/**
-	 * Below 992px the preview stays on Mobile and Desktop does nothing, as in Lasso (settings.js 1276-1300): a narrow
+	 * Below 992px the preview stays on Mobile and Desktop does nothing: a narrow
 	 * window cannot show the 1280px desktop frame.
 	 *
 	 * @param {?HTMLElement} toggle The toolbar's device toggle.

@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Dashboard;
 
 /**
- * Where each editor's saved Dashboard views are kept. Per user, as Lasso keeps them in user meta.
+ * Where each editor's saved Dashboard views are kept. Per user, in user meta.
  */
 interface SavedViewRepository {
 

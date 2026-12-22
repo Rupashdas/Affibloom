@@ -38,7 +38,7 @@ interface CredentialsRepository {
 	public function refusal(): ?Refusal;
 
 	/**
-	 * Stores credentials Amazon refused, without a signature and with the refusal (C1Q0; Lasso clears them, R22).
+	 * Stores credentials Amazon refused, without a signature and with the refusal (C1Q0; R22).
 	 *
 	 * @param Credentials $credentials The refused credentials.
 	 * @param Refusal     $refusal     Why and when.

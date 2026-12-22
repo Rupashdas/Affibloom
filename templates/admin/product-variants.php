@@ -1,10 +1,10 @@
 <?php
 /**
- * Product page, Variants tab (F27; Lasso's url-variants page): the product's head and tabs as on Details, the toolbar
+ * Product page, Variants tab (F27): the product's head and tabs as on Details, the toolbar
  * (Search, Add Variant) right of the title, and the list: Name with the address under it, Permalink or Tracking ID,
- * Copy, Edit and Remove, with Lasso's tips; with no variants, Lasso's empty state and Add Variant. The rows are drawn
+ * Copy, Edit and Remove, with tips; with no variants, an empty state and Add Variant. The rows are drawn
  * here on load (no request, so no spinner); the search narrows them in the browser; Add, Edit, Save and Remove store
- * the whole list (variants.js, Task V2). The data for Add Variant's suggestion is Lasso's lassoVariantsData (R17).
+ * the whole list (variants.js, Task V2). The data for Add Variant's suggestion comes with the page (R17).
  *
  * @package Affibloom
  * @var array{product: \Affibloom\Domain\Product\Product, public_link: string, tracking_id: string, tabs: array{label: string, items: list<array{label: string, url?: string, current?: bool, count?: int, show_zero?: bool}>}, kind: \Affibloom\Domain\Variant\VariantKind, rows: list<array{id: int, name: string, key: string, url: string}>} $view
@@ -103,7 +103,7 @@ $affibloom_is_amazon = VariantKind::AmazonTag === $view['kind'];
 				<p class="affibloom-variants__none" data-variant-no-match hidden><?php esc_html_e( 'No variants match your search.', 'affibloom' ); ?></p>
 			</div>
 
-			<?php // Lasso's empty state (url-variants.js 104-123): its two sentences. ?>
+			<?php // The empty state: its two sentences. ?>
 			<div class="affibloom-card affibloom-empty" data-variant-empty<?php echo array() === $view['rows'] ? '' : ' hidden'; ?>>
 				<span class="affibloom-chip"><?php $this->render( 'admin/partials/icon', array( 'name' => 'link' ) ); ?></span>
 				<p class="affibloom-empty__message"><?php esc_html_e( 'No variants yet', 'affibloom' ); ?></p>
@@ -114,7 +114,7 @@ $affibloom_is_amazon = VariantKind::AmazonTag === $view['kind'];
 				</button>
 			</div>
 
-			<?php // A row in edit mode (url-variants.js 297-330): the name and key fields, the refusal under the key, Save and Cancel. ?>
+			<?php // A row in edit mode: the name and key fields, the refusal under the key, Save and Cancel. ?>
 			<template data-variant-edit-template>
 				<tr data-variant-editing>
 					<td class="affibloom-col-name">
@@ -137,7 +137,7 @@ $affibloom_is_amazon = VariantKind::AmazonTag === $view['kind'];
 		</div>
 	</div>
 	<?php
-	// Lasso's url-variant-remove dialog (R12) in the shared delete dialog (D6).
+	// The remove-variant dialog (R12) in the shared delete dialog (D6).
 	$this->render(
 		'admin/partials/delete-modal',
 		array(

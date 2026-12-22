@@ -9,7 +9,7 @@
 	'use strict';
 
 	/**
-	 * Help tips that float against the viewport, as Lasso's rail does it: above the "?" when there is room, below
+	 * Help tips that float against the viewport: above the "?" when there is room, below
 	 * it when there is not, kept inside the window. Fixed positioning lets a tip escape the rail's scrolling area
 	 * and the card's rounded clip. The tip stays while the pointer is over it, and Escape closes it (WCAG 1.4.13).
 	 *
@@ -67,7 +67,7 @@
 	}
 
 	/**
-	 * Lasso keeps Save Changes disabled until something on the screen changes. Steppers, chips and the phone
+	 * Save Changes stays disabled until something on the screen changes. Steppers, chips and the phone
 	 * reset are clicks rather than input events, so they announce themselves with an `affibloom:change` event.
 	 *
 	 * @param {HTMLFormElement} form The Display form.
@@ -189,7 +189,7 @@
 	/**
 	 * The notice region under the header (Task ON2, F38 D8): `affibloomNotice( tone, message )` adds a success, error
 	 * or warning notice from the page's template, newest last, and returns it. A failure that brings no words of its
-	 * own gets Lasso's (R20, the template's data-fallback); another tone without words adds nothing. The × of any
+	 * own gets a general one (R20, the template's data-fallback); another tone without words adds nothing. The × of any
 	 * notice in the region removes it and moves the focus to the next notice's ×, when there is one.
 	 *
 	 * @param {string} tone    'success', 'error' or 'warning'; anything else is a warning.
@@ -293,7 +293,7 @@
 	} );
 
 	/**
-	 * "Add A New Link" (F18), Lasso's two modes in one dialog.
+	 * "Add A New Link" (F18), two modes in one dialog.
 	 *
 	 * Single (Task 11A): Enter or Add Link submits; an empty box is refused without a request ("URL is incorrect.");
 	 * while the request runs the field and button are disabled; typing clears the message; on success the browser goes
@@ -304,13 +304,13 @@
 	 * dialog goes back to one link. The counter shows how many of the ten remain; on
 	 * leaving the textarea its links show as a numbered list with a pencil to edit them. Add Link asks first, starts a
 	 * background run and follows it every 3 seconds until it is done, then goes where the server says. A run already
-	 * going locks the textarea and offers Reload, as in Lasso.
+	 * going locks the textarea and offers Reload.
 	 *
-	 * Amazon tab (Task C1M; Lasso's Marketplace tab): opening it checks that Amazon can be asked (GET /amazon/search
+	 * Amazon tab (Task C1M): opening it checks that Amazon can be asked (GET /amazon/search
 	 * with no keywords; without credentials it says "Needs the Amazon API" and the search is disabled). Search, or
 	 * typing (after 400 ms), asks for ten results a page; a row's Add Link adds that product at once. In bulk mode
 	 * each row has a checkbox instead, up to ten are kept across pages and searches, and the footer's "Add %d Links"
-	 * adds them after asking first. Opening bulk mode goes back to the URL tab, as Lasso's does.
+	 * adds them after asking first. Opening bulk mode goes back to the URL tab.
 	 *
 	 * @param {HTMLFormElement} form The `.affibloom-add-form`.
 	 */
@@ -370,7 +370,7 @@
 				control().setAttribute( 'aria-invalid', 'true' );
 			}
 		};
-		// After a server error Lasso's button reads "Continue Anyway" (data-continue=1) until the link is changed;
+		// After a server error the button reads "Continue Anyway" (data-continue=1) until the link is changed;
 		// here the click sends the same link again (the user's choice, 2026-11-14).
 		var setContinue = function ( on ) {
 			if ( on ) {
@@ -419,7 +419,7 @@
 			preview.hidden = false;
 		};
 		var setProgress = function ( percent ) {
-			// Lasso starts the bar at 3% and never shows less than 5% while it runs.
+			// The bar starts at 3% and never shows less than 5% while it runs.
 			bar.style.width = percent + '%';
 			progress.setAttribute( 'aria-valuenow', String( percent ) );
 		};
@@ -812,7 +812,7 @@
 			updateCount();
 		} );
 		// Shift + Enter in the field means "next link": the textarea opens with the caret on a new line. In the
-		// textarea it keeps the browser's own newline (Lasso swaps back to the field there; deviation 75).
+		// textarea it keeps the browser's own newline (deviation 75).
 		field.addEventListener( 'keydown', function ( event ) {
 			if ( 'Enter' === event.key && event.shiftKey ) {
 				event.preventDefault();
@@ -829,7 +829,7 @@
 			}
 		} );
 		// Pressing Add Link would blur the textarea, whose preview is shorter, so the button would move away before the
-		// click lands. Keeping the focus until the click submits it (Lasso's mousedown workaround; deviation 77).
+		// click lands. Keeping the focus until the click submits it (a mousedown workaround; deviation 77).
 		submit.addEventListener( 'mousedown', function ( event ) {
 			if ( document.activeElement === lines ) {
 				event.preventDefault();
@@ -904,7 +904,7 @@
 	 */
 	/**
 	 * Copies text to the clipboard (F31 R30, R31): the Clipboard API, else a hidden textarea and `execCommand('copy')`,
-	 * as Lasso's dashboard and Share kit do. Shared by the Dashboard row (Task 18S10) and the Share kit (Task 14D).
+	 * as the Dashboard and Share kit need. Shared by the Dashboard row (Task 18S10) and the Share kit (Task 14D).
 	 *
 	 * @param {string}   text   The text.
 	 * @param {Function} done   Called once it is copied.
@@ -975,8 +975,8 @@
 	}
 
 	/**
-	 * Lasso's "Updating Your Site" (url-save.php; F1 requirements 9 S14, partials/save-modal.php): a static dialog with
-	 * a moving bar and one line, which closes itself a second after the answer (url-details.php 1980-1985). Its second
+	 * The "Updating Your Site" dialog (F1 requirements 9 S14, partials/save-modal.php): a static dialog with
+	 * a moving bar and one line, which closes itself a second after the answer. Its second
 	 * panel, "This Product Already Exists", is shown with panel( true ).
 	 */
 	var CLOSE_AFTER = 1000;
@@ -995,7 +995,7 @@
 		},
 		/**
 		 * @param {string} text  The line under the bar.
-		 * @param {string} title The dialog's name when it is not "Updating Your Site" (Lasso's "Updating Group").
+		 * @param {string} title The dialog's name when it is not "Updating Your Site" (such as "Updating Group").
 		 */
 		open: function ( text, title ) {
 			var modal = saveDialog.modal();
@@ -1033,7 +1033,7 @@
 	};
 
 	/**
-	 * "This Product Already Exists" (Lasso's repoint panel, the save dialog's second panel; F1 S10, D14, D21): the
+	 * "This Product Already Exists" (the repoint panel, the save dialog's second panel; F1 S10, D14, D21): the
 	 * product being saved and the one that already has its new link. Cancel (or Escape) closes it and saves nothing;
 	 * Confirm retires the product in favour of the other and opens that one's page. Moved here from product-save.js
 	 * when the Dashboard's quick edit became its second user (Task 16C).
@@ -1115,7 +1115,7 @@
 	};
 
 	/**
-	 * Lasso's sentence under each refused field, in the design system's field error (F1 D11). A field is found by its
+	 * A sentence under each refused field, in the design system's field error (F1 D11). A field is found by its
 	 * name in the form, and must have an id.
 	 */
 	var fieldErrors = {
@@ -1170,12 +1170,12 @@
 	};
 
 	/**
-	 * WordPress's media frame for one item, as Lasso opens it: "Select an Image", images only, one, "Select Image" on
+	 * WordPress's media frame for one item: "Select an Image", images only, one, "Select Image" on
 	 * the product page and in quick edit. A frame is kept per title and file types, as each caller kept its own; the
 	 * newest caller's `then` gets the chosen item.
 	 */
 	/**
-	 * Lasso's description and price boxes say "Enter a description" and "$99.99" while empty (Task 2X1; the table's cells,
+	 * The description and price boxes say "Enter a description" and "$99.99" while empty (Task 2X1; the table's cells,
 	 * Task T7, use it too). TinyMCE 4.9 has
 	 * no placeholder, so each editor's setting `placeholder` (RichEditorSettings) is copied to the editor body as
 	 * `data-placeholder`, and the class `affibloom-empty` is on the body while the editor holds nothing; the style that
@@ -1348,7 +1348,8 @@
 
 	/**
 	 * An Export CSV button's download (Task 31D; taken out of dashboard.js on its second use, Task O9): the button
-	 * says "Exporting" while the file is fetched, the browser saves it under the server's name, and a toast says
+	 * says "Exporting" while the answer ({ filename, csv }) is fetched, the browser saves the text as a file under that
+	 * name, and a toast says
 	 * "Exported N …" (the button's data-exported-one / -many, from X-Affibloom-Exported) or the server's message.
 	 *
 	 * @param {HTMLButtonElement} button The button.
@@ -1362,11 +1363,10 @@
 		label.textContent = button.getAttribute( 'data-exporting' );
 		wp.apiFetch( { path: path, parse: false } ).then( function ( response ) {
 			var count = parseInt( response.headers.get( 'X-Affibloom-Exported' ), 10 ) || 0;
-			var name = ( /filename="([^"]+)"/.exec( response.headers.get( 'Content-Disposition' ) || '' ) || [] )[ 1 ] || 'affibloom-export.csv';
-			return response.blob().then( function ( blob ) {
+			return response.json().then( function ( body ) {
 				var link = document.createElement( 'a' );
-				link.href = URL.createObjectURL( blob );
-				link.download = name;
+				link.href = URL.createObjectURL( new Blob( [ body.csv ], { type: 'text/csv;charset=utf-8' } ) );
+				link.download = body.filename || 'affibloom-export.csv';
 				document.body.appendChild( link );
 				link.click();
 				link.remove();

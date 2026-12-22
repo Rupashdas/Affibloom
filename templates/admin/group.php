@@ -1,6 +1,6 @@
 <?php
 /**
- * A group's page, or "Add a New Group" (Lasso's `admin/views/groups/{header,group-details,group-urls}.php`; F23
+ * A group's page, or "Add a New Group" (F23
  * R5-R6, R10, R17): the page head holds the heading, the tabs (Links <n> and Details) and, on the right, Add a
  * Link (Links tab) and Copy Shortcode (F31 R32, Task 18S12). The Links tab lists the group's products in its order
  * (Task G4); the Details tab holds Name, Slug (once the group exists) and Description with Save Changes (Task G2).
@@ -74,7 +74,7 @@ $affibloom_gid         = $affibloom_is_new ? 0 : $affibloom_group->id;
 						</div>
 
 						<?php if ( ! $affibloom_is_new ) : ?>
-							<?php // Lasso shows the slug once the group exists, and never lets it change (R6). ?>
+							<?php // The slug shows once the group exists, and never changes (R6). ?>
 							<div class="affibloom-field">
 								<div class="affibloom-field__head">
 									<label class="affibloom-label" for="affibloom-group-slug"><?php esc_html_e( 'Slug', 'affibloom' ); ?></label>
@@ -144,7 +144,7 @@ $affibloom_gid         = $affibloom_is_new ? 0 : $affibloom_group->id;
 	<?php $this->render( 'admin/partials/save-modal' ); ?>
 	<?php if ( ! $affibloom_is_new ) : ?>
 		<?php
-		// Lasso's two answers to Delete This Group (R8): the question, or "Hold Up" when the group has links.
+		// The two answers to Delete This Group (R8): the question, or "Hold Up" when the group has links.
 		$this->render(
 			'admin/partials/delete-modal',
 			array(

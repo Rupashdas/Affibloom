@@ -1,6 +1,6 @@
 <?php
 /**
- * One Link Opportunity (F22 R11, R12, D7; Task O1; Lasso's rows/link-opportunity-row.php): the URL (a new tab) with
+ * One Link Opportunity (F22 R11, R12, D7; Task O1): the URL (a new tab) with
  * Filter by URL and Open in New Window under it on hover or focus; the post to its editor with Filter by Content and
  * Open in New Window and Edit in post (N1-B); the Suggestion to the product's page with Filter by Link (not when the
  * list is already one product's); the Type icon, which opens the preview; the Monetize switch (R64, Task O10); the × asks "Dismiss This Opportunity" (R44, Task O7). On the product page's tab the filter links are left

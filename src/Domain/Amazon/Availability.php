@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Amazon;
 
 /**
- * Whether Amazon can sell an item now (C1 R12; Lasso's extract_quantity()), from the first listing's availability type
- * and message. Lasso turns it into a quantity of 0 or 200; only "in stock or not" is read anywhere (the cache's
+ * Whether Amazon can sell an item now (C1 R12), from the first listing's availability type
+ * and message. Only "in stock or not" is read anywhere (the cache's
  * out_of_stock, the link-health issue), so that is what this keeps.
  */
 final class Availability {
@@ -32,7 +32,7 @@ final class Availability {
 	private function __construct( public readonly bool $in_stock, public readonly string $type, public readonly string $message ) {}
 
 	/**
-	 * No listing at all: out of stock, as Lasso.
+	 * No listing at all: out of stock.
 	 */
 	public static function none(): self {
 		return new self( false, '', '' );
@@ -40,7 +40,7 @@ final class Availability {
 
 	/**
 	 * From a listing's availability: a known type decides; otherwise a message containing "out" or "unavailable" means
-	 * out of stock; anything else in stock (Lasso's rule).
+	 * out of stock; anything else in stock.
 	 *
 	 * @param string $type    Amazon's availability type.
 	 * @param string $message Amazon's availability message.

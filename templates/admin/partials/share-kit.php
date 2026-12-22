@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso 370's Share kit (dashboard/header.php; F1 requirements B9, Task 14D): five buttons that copy a snippet and
+ * The Share kit (F1 requirements B9, Task 14D): five buttons that copy a snippet and
  * flash "Copied!" for 1.5 seconds (product.js). The shareable URL is the public link under the heading (F24 R14);
  * the destination is the Primary Destination URL as it is typed; the disclosure is the field's, else the site's text.
  * Copy shortcode copies `[affibloom id]` (F31 R31, D9; Task 18S11) and Copy block the editor's block for the product

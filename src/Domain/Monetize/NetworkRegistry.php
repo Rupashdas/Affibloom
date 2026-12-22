@@ -10,9 +10,9 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Monetize;
 
 /**
- * Lasso's `is_affiliate_link()` (F35 R2-R6, D2; Task C2A) over its registry (resources/networks.php): the entries in
- * Lasso's file order, the first whose method says yes, else whose regex matches, wins. Impact and Amazon go by host
- * lists (R3, R5), Post Affiliate Pro by its fragment, host, path or query (R4); every other network by Lasso's regex,
+ * The affiliate link test (F35 R2-R6, D2; Task C2A) over its registry (resources/networks.php): the entries in
+ * the file order, the first whose method says yes, else whose regex matches, wins. Impact and Amazon go by host
+ * lists (R3, R5), Post Affiliate Pro by its fragment, host, path or query (R4); every other network by its regex,
  * loose ones included (R6).
  */
 final class NetworkRegistry {
@@ -20,7 +20,7 @@ final class NetworkRegistry {
 	/**
 	 * Builds the registry.
 	 *
-	 * @param list<Network> $networks     In Lasso's order.
+	 * @param list<Network> $networks     In registry order.
 	 * @param list<string>  $impact_hosts Impact's tracking hosts (R3).
 	 * @param list<string>  $amazon_hosts Amazon Associates' hosts (R5).
 	 */
@@ -51,7 +51,7 @@ final class NetworkRegistry {
 	}
 
 	/**
-	 * Every entry, in Lasso's order.
+	 * Every entry, in order.
 	 *
 	 * @return list<Network>
 	 */
@@ -84,7 +84,7 @@ final class NetworkRegistry {
 	}
 
 	/**
-	 * One of Lasso's three named tests.
+	 * One of the three named tests.
 	 *
 	 * @param string $method 'impact', 'amazon' or 'post_affiliate_pro'.
 	 * @param string $url    The link.
@@ -99,7 +99,7 @@ final class NetworkRegistry {
 	}
 
 	/**
-	 * Lasso's `is_post_affiliate_pro()` (R4), its tests kept as written (the path test reads the path only).
+	 * The Post Affiliate Pro test (R4) (the path test reads the path only).
 	 *
 	 * @param string $url The link.
 	 */
@@ -117,7 +117,7 @@ final class NetworkRegistry {
 	}
 
 	/**
-	 * Lasso's `get_base_domain()` (R3): the host with every "www." removed; without its first label too when asked and
+	 * The base domain (R3): the host with every "www." removed; without its first label too when asked and
 	 * it has more than two. A link without a scheme is read as https.
 	 *
 	 * @param string $url        The link.

@@ -1,6 +1,6 @@
 <?php
 /**
- * A post with several places on the Locations tab (F12 L6; Lasso's link-display-post-group-row.php; Task 36B): the
+ * A post with several places on the Locations tab (F12 L6; Task 36B): the
  * toggle, the post's title and status, "(N locations)" and its permalink; closed until the toggle opens the rows
  * under it (product-locations.js).
  *

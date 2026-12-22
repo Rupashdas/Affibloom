@@ -1,9 +1,9 @@
 <?php
 /**
- * Logs (F37 R1-R8, D3, AC3; Task TL3): a hidden Settings page, reached by its address only, as Lasso's
- * `page=settings-logs`. The Enable Logs switch and, read only, the newest log of each type with Lasso's titles and
- * descriptions (its name taken out). Lasso's Import Log is not shown: Affibloom imports nothing (deviation 146).
- * No download, clear or search, as Lasso.
+ * Logs (F37 R1-R8, D3, AC3; Task TL3): a hidden Settings page, reached by its address only:
+ * `page=settings-logs`. The Enable Logs switch and, read only, the newest log of each type with its title and
+ * description. There is no Import Log: Affibloom imports nothing (deviation 146).
+ * No download, clear or search.
  *
  * @package Affibloom
  * @var array{tabs: list<string>, settings: \Affibloom\Domain\Settings\Settings, rest_path: string, notice: string, logs: array<string, string>} $view

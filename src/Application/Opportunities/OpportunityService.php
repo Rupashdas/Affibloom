@@ -64,7 +64,7 @@ final class OpportunityService {
 	/**
 	 * Unmonetize (R72, N1-A; Task O10): the assignment is cleared, so readers see the stored link again; the post is
 	 * indexed again, so the link is tied by its own address if it has one. A link tied by its own address is turned
-	 * back to the URL it had before another plugin rewrote it (Lasso's original_link_slug; F22 N3, E17; Task GF6), at
+	 * back to the URL it had before another plugin rewrote it (the original link; F22 N3, E17; Task GF6), at
 	 * render time; without an original that differs it stays the post's to change.
 	 *
 	 * @param int $row The row's ID.
@@ -148,7 +148,7 @@ final class OpportunityService {
 
 	/**
 	 * Each Dashboard row's opportunity count, the lightbulb's number (R52-R54, D13; Task O8): distinct posts on the
-	 * Opportunities tab, rows on the others, as Lasso.
+	 * Opportunities tab, rows on the others.
 	 *
 	 * @param list<int> $product_ids The rows' products.
 	 * @param bool      $by_hosts    The Opportunities tab is on screen.

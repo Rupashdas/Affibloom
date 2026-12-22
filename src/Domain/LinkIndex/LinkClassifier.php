@@ -14,14 +14,14 @@ use Affibloom\Domain\InvalidField;
 use Affibloom\Domain\Product\AffiliateUrl;
 
 /**
- * Lasso's classification (F21 R2, R25, D9), including the quirks that change data: `no_follow` only when `rel` is
+ * Link classification (F21 R2, R25, D9), including the quirks that change data: `no_follow` only when `rel` is
  * exactly "nofollow", `new_window` only when `target` is exactly "_blank". A link is Product when it is tied to a
  * product, Internal when it starts with the site's address (scheme aside), else External; the domain is kept for
  * External links only. An Amazon link gives its ASIN, tag and store.
  */
 final class LinkClassifier {
 
-	/** Lasso's anchor_text column holds 1,500 bytes (R1). */
+	/** The anchor_text column holds 1,500 bytes (R1). */
 	private const TEXT_BYTES = 1500;
 
 	/**
@@ -84,7 +84,7 @@ final class LinkClassifier {
 	}
 
 	/**
-	 * The row for one display (R27): a product display whatever it finds (Lasso's Table rows are untied too), named by
+	 * The row for one display (R27): a product display whatever it finds (table rows are untied too), named by
 	 * its markup, with its group in `display_ref` (D2).
 	 *
 	 * @param DisplayCandidate $display     The display.
@@ -128,7 +128,7 @@ final class LinkClassifier {
 		}
 		$site = strtolower( self::without_scheme( rtrim( $this->site_url, '/' ) ) );
 		$link = strtolower( self::without_scheme( $url ) );
-		// Lasso's str_starts_with alone also takes "site.test.other.com" for "site.test": the address must end there.
+		// A plain prefix test would also take "site.test.other.com" for "site.test": the address must end there.
 		$next = substr( $link, strlen( $site ), 1 );
 
 		return '' !== $site && str_starts_with( $link, $site ) && in_array( $next, array( '', '/', '?', '#', ':' ), true ) ? LinkType::Internal : LinkType::External;

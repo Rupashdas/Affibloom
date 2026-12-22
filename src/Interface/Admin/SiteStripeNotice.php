@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's "Migrating from Amazon SiteStripe?" notice.
+ * The "Migrating from Amazon SiteStripe?" notice.
  *
  * @package Affibloom
  */
@@ -16,11 +16,11 @@ use Affibloom\Domain\Shell\ShellNotice;
 use Affibloom\Interface\Rest\ProductsController;
 
 /**
- * Lasso's "Migrating from Amazon SiteStripe?" notice (C1N; auto-amazon.php, R72) in the region under the header: on
+ * The "Migrating from Amazon SiteStripe?" notice (C1N; R72) in the region under the header: on
  * every Affibloom page while Auto-Monetization is off, with "Turn on Auto Amazon" linking to the Amazon tab, until its ×
- * dismisses it for the whole site (the option `affibloom_sitestripe_notice` set to "0", as Lasso's
- * lasso_enable_auto_amazon_notification). Only people who change settings see it: they are the ones who may dismiss it
- * (Lasso: manage_options) and turn the switch on.
+ * dismisses it for the whole site (the option `affibloom_sitestripe_notice` set to "0").
+ * Only people who change settings see it: they are the ones who may dismiss it
+ * and turn the switch on.
  */
 final class SiteStripeNotice implements NoticeProvider {
 
@@ -45,7 +45,7 @@ final class SiteStripeNotice implements NoticeProvider {
 	 * @return list<ShellNotice>
 	 */
 	public function notices( string $page ): array {
-		unset( $page ); // On every Affibloom page, as Lasso's footer.
+		unset( $page ); // On every Affibloom page.
 		if ( ! current_user_can( Capabilities::SETTINGS ) || self::dismissed() || $this->settings->get()->bool( 'auto_monetize_amazon' ) ) {
 			return array();
 		}
@@ -70,7 +70,7 @@ final class SiteStripeNotice implements NoticeProvider {
 	}
 
 	/**
-	 * Dismisses the notice for the whole site (Lasso's lasso_disable_auto_amazon_notification); the state is
+	 * Dismisses the notice for the whole site; the state is
 	 * Application\Shell\SiteStripeNotice's, which `dismiss-notice` calls too.
 	 */
 	public static function dismiss(): void {

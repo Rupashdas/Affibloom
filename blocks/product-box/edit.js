@@ -1,8 +1,8 @@
 /**
- * The block in the editor (F4, Tasks 23A, 23C): Lasso's panel (R5) in Meadow's look (ADR-8). Empty, it asks for a
+ * The block in the editor (F4, Tasks 23A, 23C): the panel (R5) in Meadow's look (ADR-8). Empty, it asks for a
  * display and offers **Add a Display**, which opens the display modal at "Choose a Display Type" (R9). While the
- * modal's script loads the button reads "Loading…" and is disabled; if it failed, "Retry Add a Display" loads it again
- * (R6). With a display, the block shows its preview, drawn by the server as the published page will draw it
+ * modal's script loads the button reads "Loading…" and is disabled; if it failed to load, the button stays disabled
+ * and asks for a page reload (R6). With a display, the block shows its preview, drawn by the server as the published page will draw it
  * (POST /editor/preview, R32-R33), and the button becomes "Select a New Display" (R4).
  */
 import { useBlockProps } from '@wordpress/block-editor';
@@ -16,11 +16,11 @@ import CustomizeDisplay from './customize';
 import SchemaPanel from './schema';
 import ShortcodeBox from './shortcode-box';
 import { FlowerIcon } from './flower';
-import { loadModal, useModalState } from './modal-loader';
+import { useModalState } from './modal-loader';
 import { queuePreview } from './preview-queue';
 
 /**
- * Every attribute at its default: a new display replaces the old one and its overrides, as Lasso's insert does. An
+ * Every attribute at its default: a new display replaces the old one and its overrides. An
  * object default (the overrides' {}) is left unset: a new object is not the schema's, so WordPress would store it.
  */
 const DEFAULTS = Object.fromEntries(
@@ -140,14 +140,10 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 			? __( 'Select a New Display', 'affibloom' )
 			: __( 'Add a Display', 'affibloom' );
 	} else if ( failed ) {
-		label = __( 'Retry Add a Display', 'affibloom' );
+		label = __( 'Reload to add a display', 'affibloom' );
 	}
 
 	const onClick = () => {
-		if ( failed ) {
-			loadModal();
-			return;
-		}
 		window.affibloomDisplayModal.open( {
 			opener: button.current,
 			// A step's Add (23B-23F) hands the display's attributes here.
@@ -229,7 +225,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								}
 								onBroken={ setBroken }
 							/>
-							{ /* Lasso's Update Display (R7): the preview drawn again. */ }
+							{ /* Update Display (R7): the preview drawn again. */ }
 							<Button
 								variant="secondary"
 								className="affibloom-block__update"
@@ -259,7 +255,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								? 'affibloom-block__add is-retry'
 								: 'affibloom-block__add'
 						}
-						disabled={ ! ready && ! failed }
+						disabled={ ! ready }
 						onClick={ onClick }
 					>
 						{ ! ready && ! failed && <Spinner /> }

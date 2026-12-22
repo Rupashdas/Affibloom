@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\LinkIndex;
 
 /**
- * Lasso's link types (F21 R25, D1) in Affibloom's words: a product of the library, a page of this site, anything else,
+ * Link types (F21 R25, D1) in Affibloom's words: a product of the library, a page of this site, anything else,
  * or SiteStripe markup.
  */
 enum LinkType: string {
@@ -21,10 +21,10 @@ enum LinkType: string {
 	/** Amazon's SiteStripe markup (R31). */
 	case SiteStripe = 'sitestripe';
 
-	/** A link in a WP Recipe Maker recipe a post shows (R32; Task 35E), Lasso's own type name. */
+	/** A link in a WP Recipe Maker recipe a post shows (R32; Task 35E). */
 	case WpRecipeMaker = 'WpRecipeMaker';
 
-	/** A link in a Mediavine Create card's description (R32; Task 35E), Lasso's own type name. */
+	/** A link in a Mediavine Create card's description (R32; Task 35E). */
 	case MvCreate = 'MvCreate';
 
 	/**

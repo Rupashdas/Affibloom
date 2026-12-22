@@ -18,7 +18,7 @@ use Affibloom\Module;
 use WP_HTML_Tag_Processor;
 
 /**
- * Lasso rewrites posts so their links follow a product (F21 R37-R40); Affibloom prints the same at render time and
+ * Posts' links follow a product (F21 R37-R40): Affibloom prints them so at render time and
  * writes nothing (D13-D15; Task 35H). Each anchor is matched to its index row as the scan keyed it (the host, the
  * source, the URL and its occurrence among the same URL's links, D4): a tied one takes its product's public link, New
  * Window, rel and the click attributes; any other `_blank` link gets noopener. Affibloom's own displays (anchors that

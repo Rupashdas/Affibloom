@@ -16,7 +16,7 @@ use Closure;
  * Settings → General's Performance and support Cron fields as they act on Affibloom's background batches (F11 R7,
  * R31-R33, D21; Task 32C): a server at or above "the maximum CPU level" makes the batch wait (an unreadable load, or a
  * level above 100, never does: edge cases 11, 12); "Time interval (hours)" spaces a job's chained batches that many
- * hours apart (0-3, Lasso's clamp). The link index's batches (F21 D12) and the link check's share it.
+ * hours apart (0-3, clamped). The link index's batches (F21 D12) and the link check's share it.
  */
 final class CpuGuard {
 

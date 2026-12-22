@@ -1,6 +1,6 @@
 <?php
 /**
- * An Amazon link: its ASIN, its store's country, and the form Lasso stores it in.
+ * An Amazon link: its ASIN, its store's country, and the form it is stored in.
  *
  * @package Affibloom
  */
@@ -13,18 +13,18 @@ use Affibloom\Domain\Product\AffiliateUrl;
 
 /**
  * An Amazon link (F2 requirements, sections 2-3 and 6): its ASIN, its store's country, its search keywords, the form
- * Lasso stores it in, and the name a new product starts with. Short links are followed before this (Task 12D).
+ * it is stored in, and the name a new product starts with. Short links are followed before this (Task 12D).
  */
 final class AmazonUrl {
 
 	/**
-	 * Lasso_Amazon_Api::get_product_id_by_url(): the path markers that carry an ASIN, matched on what follows the host.
-	 * The greedy "(?:/.*)?" makes the last marker count, as in Lasso. Lasso matches the host case-sensitively in the
-	 * same pattern; here the host is already known to be Amazon's (AffiliateUrl::is_amazon(), without case).
+	 * The path markers that carry an ASIN, matched on what follows the host.
+	 * The greedy "(?:/.*)?" makes the last marker count.
+	 * Here the host is already known to be Amazon's (AffiliateUrl::is_amazon(), without case).
 	 */
 	private const ASIN_PATTERN = '#^(?:/.*)?(?:/gp/aw/d/|/d/[a-zA-Z0-9\-]*/[a-zA-Z0-9\-]*/|/dp/|/clp/|/gp/product/|/ASIN/|/gp/video/detail/)([a-zA-Z0-9]*)#';
 
-	/** Lasso_Amazon_Api::get_aff_link_and_flag(): a store's host and its country code. */
+	/** A store's host and its country code. */
 	private const COUNTRIES = array(
 		'www.amazon.com'    => 'us',
 		'www.amazon.ca'     => 'ca',
@@ -48,13 +48,13 @@ final class AmazonUrl {
 		'www.amazon.eg'     => 'eg',
 	);
 
-	/** Lasso_Amazon_Api::get_country_by_url()'s answer for any other host. */
+	/** The country code for any other host. */
 	private const DEFAULT_COUNTRY = 'us';
 
-	/** Lasso_Amazon_Api::keep_args(): the parameters a shortened product link keeps, in this order. */
+	/** The parameters a shortened product link keeps, in this order. */
 	private const KEPT_PARAMETERS = array( 'maas', 'ref_', 's', 'aa_campaignid', 'aa_creativeid', 'aa_adgroupid', 'campaignId', 'linkCode', 'linkId' );
 
-	/** Lasso_Amazon_Api::is_amazon_search_page(): the parameters that hold a search's keywords, in Lasso's preference. */
+	/** The parameters that hold a search's keywords, in order of preference. */
 	private const KEYWORD_PARAMETERS = array( 'k', 'field-keywords', 'keywords' );
 
 	/**
@@ -63,7 +63,7 @@ final class AmazonUrl {
 	 */
 	private const BARE_ASIN = '/^(?:B0[A-Z0-9]{8}|\d{9}[\dX])$/i';
 
-	/** Lasso_Amazon_Api::is_amazon_shortened_url(): Amazon's short-link hosts. */
+	/** Amazon's short-link hosts. */
 	private const SHORT_LINK_HOSTS = array( 'amzn.to', 'amzn.com', 'amzlink.to' );
 
 	/**
@@ -74,7 +74,7 @@ final class AmazonUrl {
 	private function __construct( private readonly AffiliateUrl $url ) {}
 
 	/**
-	 * The link as an Amazon link, or null when it is not one (its host is not in Lasso's Amazon list).
+	 * The link as an Amazon link, or null when it is not one (its host is not in the Amazon list).
 	 *
 	 * @param AffiliateUrl $url Any link.
 	 */
@@ -84,8 +84,8 @@ final class AmazonUrl {
 
 	/**
 	 * A bare ASIN as the default store's product link (upper case, as Amazon writes ASINs), or null for anything else.
-	 * Lasso refuses a bare ASIN ("This is not a valid link."); F2 requirements, section 8. The store is the Default
-	 * Tracking ID country's, as Lasso_Amazon_Api::get_default_product_domain() builds a link with no host (Task GF2).
+	 * A bare ASIN is not a link; F2 requirements, section 8. The store is the Default
+	 * Tracking ID country's, used to build a link with no host (Task GF2).
 	 *
 	 * @param string $input What was pasted.
 	 * @param string $host  The default store's host (Marketplace::host()), such as www.amazon.co.uk.
@@ -114,19 +114,19 @@ final class AmazonUrl {
 	}
 
 	/**
-	 * The ASIN as written (Lasso changes neither its case nor checks its length), or '' when the link has none.
+	 * The ASIN as written (its case is not changed nor its length checked), or '' when the link has none.
 	 */
 	public function asin(): string {
 		$after_host = (string) preg_replace( '#^[a-z][a-z0-9+.\-]*://[^/?\#]*#i', '', $this->url->value() );
 		if ( ! preg_match( self::ASIN_PATTERN, $after_host, $match ) ) {
 			return '';
 		}
-		// Lasso tests the match with empty(), which a lone "0" fails too.
+		// The match is tested as empty() tests it, which a lone "0" fails too.
 		return '0' === $match[1] ? '' : $match[1];
 	}
 
 	/**
-	 * The link's tracking ID, its "tag" parameter as written, or '' (Lasso_Amazon_Api::get_amazon_tracking_id_by_url).
+	 * The link's tracking ID, its "tag" parameter as written, or ''.
 	 * Read by the product page's offer to save it as the site's tracking ID (Task 14D).
 	 */
 	public function tag(): string {
@@ -141,7 +141,7 @@ final class AmazonUrl {
 	}
 
 	/**
-	 * Lasso_Helper::is_amazon_sponsored_url(): Amazon's own attribution links, which Lasso leaves exactly as pasted —
+	 * Amazon's own attribution links, which are left exactly as pasted —
 	 * a "maas" parameter with tag "maas", a Creator Connections campaign, or linkCode "tr1" with a linkId.
 	 */
 	public function is_protected(): bool {
@@ -158,18 +158,17 @@ final class AmazonUrl {
 	}
 
 	/**
-	 * The link to store (Lasso_Amazon_Api::get_amazon_product_url() with monetizing on, after format_amazon_url()):
+	 * The link to store (monetized and formatted):
 	 * - short links and protected links stay as pasted;
 	 * - a page with no ASIN (a search, a store, a list) keeps its whole query with the tag set where it is, or added
-	 *   last; with no tag to set it stays as it is (Lasso's search branch needs a tag; its other-page branch would
-	 *   only rewrite the encoding);
+	 *   last; with no tag to set it stays as it is (the search case needs a tag; rewriting other pages would
+	 *   only change the encoding);
 	 * - in a product link, "smile.amazon." becomes "amazon.";
-	 * - a product link, shortened: the path as pasted, then the tag, then Lasso's kept parameters in its order (no tag
+	 * - a product link, shortened: the path as pasted, then the tag, then the kept parameters in order (no tag
 	 *   with "maas"); not shortened: the whole query with the tag set where it is, or added last.
-	 * Three improvements, none changing a link Lasso would store intact: "&amp;" is read as "&" in both forms (Lasso
-	 * does so only when shortening); a fragment is dropped (Lasso drops it when there is a query and puts the query
-	 * after it when there is none, which breaks the tag); kept values are encoded again (Lasso writes them decoded,
-	 * so a value holding "&" or "#" would break the link). Tracking IDs and the live values are unaffected.
+	 * Three rules keep links intact: "&amp;" is read as "&" in both forms, not only when shortening; a fragment is
+	 * dropped, since moving it after an added query would break the tag; kept values are encoded again, as a value
+	 * holding "&" or "#" written decoded would break the link. Tracking IDs and the live values are unaffected.
 	 *
 	 * @param TrackingIds $ids     The tag rule.
 	 * @param bool        $shorten Settings → Amazon, "Shorten Amazon affiliate links".
@@ -194,8 +193,8 @@ final class AmazonUrl {
 	}
 
 	/**
-	 * The link with another tracking ID, as a box's `tracking_id` sets it (F5 R82; Lasso's get_amazon_product_url( $url,
-	 * true, false, $tracking_id )): short and protected links stay as they are; otherwise the whole query is kept with
+	 * The link with another tracking ID, as a box's `tracking_id` sets it (F5 R82; monetized with
+	 * that ID): short and protected links stay as they are; otherwise the whole query is kept with
 	 * the tag set ("smile.amazon." read as "amazon.", "&amp;" as "&").
 	 *
 	 * @param string $tag The tracking ID.
@@ -211,7 +210,7 @@ final class AmazonUrl {
 	}
 
 	/**
-	 * Lasso_Amazon_Api::is_amazon_search_page(): a search's keywords — no ASIN, a path ending in "/s" or containing
+	 * A search's keywords — no ASIN, a path ending in "/s" or containing
 	 * "/s/", and a "k", "field-keywords" or "keywords" parameter (the first that has a value) — or ''.
 	 */
 	public function search_keywords(): string {
@@ -234,10 +233,10 @@ final class AmazonUrl {
 	}
 
 	/**
-	 * What Lasso finds a search page again by (get_amazon_search_match_key(): its base_domain and search_text): the
+	 * What a search page is found again by (its base domain and search text): the
 	 * host without "www." and the keywords with entities decoded, percent-decoded once more, trimmed and their spaces
-	 * collapsed; '' for any other link. Stored as "<host>|<keywords>"; the lookup compares it without case, as Lasso's
-	 * MySQL columns do.
+	 * collapsed; '' for any other link. Stored as "<host>|<keywords>"; the lookup compares it without case, as
+	 * MySQL columns compare.
 	 */
 	public function search_key(): string {
 		$keywords = $this->search_keywords();
@@ -251,7 +250,7 @@ final class AmazonUrl {
 	}
 
 	/**
-	 * Lasso_Amazon_Api::get_search_page_title(): "Amazon: <keywords>" for a search page, else "Amazon".
+	 * "Amazon: <keywords>" for a search page, else "Amazon".
 	 */
 	public function search_page_title(): string {
 		$keywords = $this->search_keywords();
@@ -259,8 +258,8 @@ final class AmazonUrl {
 	}
 
 	/**
-	 * Whether a link is one of Amazon's short links (amzn.to, amzn.com, amzlink.to). Lasso looks for the three names
-	 * anywhere in the link; here only the host counts, so a store link mentioning "amzn.to" in its query is still a
+	 * Whether a link is one of Amazon's short links (amzn.to, amzn.com, amzlink.to). The three names could be looked for
+	 * anywhere in the link; only the host counts, so a store link mentioning "amzn.to" in its query is still a
 	 * store link. Static, for its callers that hold a plain link: LinkResolver, ProductService and WpPageFetcher.
 	 *
 	 * @param AffiliateUrl $url Any link.
@@ -295,8 +294,8 @@ final class AmazonUrl {
 	}
 
 	/**
-	 * The link with its whole query and the tag set (Lasso_Helper::add_params_to_url(), get_query_from_array() and
-	 * get_url_from_parse()): empty values are left out, the rest written with rawurlencode, keys as parsed.
+	 * The link with its whole query and the tag set (added to the query
+	 * and rebuilt): empty values are left out, the rest written with rawurlencode, keys as parsed.
 	 *
 	 * @param string                  $link  The link.
 	 * @param array<array-key, mixed> $query Its parsed query.
@@ -354,7 +353,7 @@ final class AmazonUrl {
 	}
 
 	/**
-	 * Whether PHP (and so Lasso's "if ( $value )") would read a parameter value as present: not '' and not "0".
+	 * Whether an "if ( $value )" test would read a parameter value as present: not '' and not "0".
 	 *
 	 * @param string $value A parameter value.
 	 */

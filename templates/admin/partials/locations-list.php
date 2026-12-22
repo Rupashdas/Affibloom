@@ -3,10 +3,10 @@
  * The Locations tab's list region (F12 L4-L9, L12; Task 36B): the card with its four columns, the host posts of this
  * page and the pager, or an empty state. GET /products/{id}/locations renders this same partial (D22).
  *
- * Columns and tooltips are Lasso's (url-links.php 15-57). Content sorts by the post's title: the first click ascending,
+ * The columns and tooltips. Content sorts by the post's title: the first click ascending,
  * then each click turns it round (L8). A post with one place is one row; with several, a group row "(N locations)"
- * whose places open under it (L6). Empty with no search is Lasso's education panel (education/locations.php; its link to
- * Lasso's help site is left out); empty after a search says so.
+ * places open under it (L6). Empty with no search is an education panel (there is no
+ * help link); empty after a search says so.
  *
  * @package Affibloom
  * @var array{locations: \Affibloom\Domain\LinkIndex\LocationPage, clicks?: array<int, int>, term: string, order: string, url: string} $view

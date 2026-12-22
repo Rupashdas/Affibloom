@@ -13,7 +13,7 @@ use Affibloom\Application\Amazon\PriceRefreshService;
 use Affibloom\Module;
 
 /**
- * The scheduled Amazon refresh's events (C1Q4b; Lasso's lasso_cron_update_amazon, R37): the hourly event, scheduled
+ * The scheduled Amazon refresh's events (C1Q4b; R37): the hourly event, scheduled
  * only while "Update Amazon pricing daily" is on and cleared when it is off, and the background passes of a run.
  */
 final class AmazonRefreshCron implements Module {

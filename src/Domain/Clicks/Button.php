@@ -11,7 +11,7 @@ namespace Affibloom\Domain\Clicks;
 
 /**
  * The clicked element (F12 R7, D4; Task 33A): a box's button by its place (`1` the primary, `2` the secondary, `3` and
- * up F29's added buttons, Lasso's at most 99), its `title` or `image` link, or an in-content `link`.
+ * up F29's added buttons, at most 99), its `title` or `image` link, or an in-content `link`.
  */
 final class Button {
 

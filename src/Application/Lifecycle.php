@@ -13,8 +13,8 @@ use Closure;
 use Affibloom\Application\Upgrade\Upgrader;
 
 /**
- * What activating, deactivating and updating the plugin does (F37 D1, D2): as Lasso's activator, deactivator and
- * version check, for what Affibloom has. None of it removes products, settings or any other data; that is left to
+ * What activating, deactivating and updating the plugin does (F37 D1, D2): activation, deactivation and
+ * version check. None of it removes products, settings or any other data; that is left to
  * uninstalling.
  */
 final class Lifecycle {
@@ -60,7 +60,7 @@ final class Lifecycle {
 
 	/**
 	 * After a zip with a new version replaced the plugin (no activation runs then): rebuilds the rewrite rules once
-	 * and stores the version (Lasso's R27).
+	 * and stores the version (R27).
 	 */
 	public function watch_version(): void {
 		if ( $this->state->stored_version() === $this->version ) {

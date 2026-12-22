@@ -1,7 +1,7 @@
 /* global wp */
 /**
  * Affibloom Fields (F26): the Fields list without page reloads (Task FL1) and the field form (Task FL2). The list is
- * in-place-list.js's. The form (Lasso's settings.js 3191-3241): an empty title is refused before anything is sent; a good
+ * in-place-list.js's. The form: an empty title is refused before anything is sent; a good
  * save shows "Updating Field", creates the field and opens the Fields list with the toast. Later tasks add the Details
  * tab's save and the delete dialogs here.
  */
@@ -110,7 +110,7 @@
 				} ).catch( function ( problem ) {
 					dialog.hide();
 					sending = false;
-					// A product has the field since the page was drawn: Lasso's "Hold Up", which its page never showed.
+					// A product has the field since the page was drawn: show "Hold Up".
 					if ( problem && 'affibloom_field_in_use' === problem.code ) {
 						window.affibloomModal.show( holdUp, document.querySelector( '[data-affibloom-open="affibloom-field-delete"]' ) );
 					} else {

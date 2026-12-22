@@ -11,7 +11,7 @@ namespace Affibloom\Domain\Opportunity;
 
 /**
  * An Opportunities list's arguments (F22 R7, R9, R10, R17, R20, R26, D6; Tasks O1-O3): which list, the search (spaces
- * are wildcards), the sort (each list's allow-list; none is the list's default order), the page and Lasso's "Filter by
+ * are wildcards), the sort (each list's allow-list; none is the list's default order), the page and the "Filter by
  * Link" (one product).
  */
 final class OpportunityQuery {
@@ -22,7 +22,7 @@ final class OpportunityQuery {
 	public const CONTENT      = 'content';
 	public const POST_LINKS   = 'post';
 
-	/** Each list's sortable columns, with the direction a header click starts with (R7: asc unless Lasso's init). */
+	/** Each list's sortable columns, with the direction a header click starts with (R7: asc unless the list's default). */
 	public const COLUMNS = array(
 		self::LINKS        => array(
 			'url'        => 'asc',
@@ -86,7 +86,7 @@ final class OpportunityQuery {
 	}
 
 	/**
-	 * The search's words: spaces become wildcards (Lasso, R7); the caller escapes and joins them.
+	 * The search's words: spaces become wildcards (R7); the caller escapes and joins them.
 	 *
 	 * @return list<string> The words, in order.
 	 */

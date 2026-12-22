@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\LinkIndex;
 
 /**
- * Lasso's display types (F21 R25, R27, D1: its strings, so the opportunity queries port as written): anchors are Text
+ * Display types (F21 R25, R27, D1: fixed strings the opportunity queries use): anchors are Text
  * or Image-only anchor text; a display is named by its type, a text link and any other kind counting as Single.
  */
 final class DisplayType {
@@ -38,7 +38,7 @@ final class DisplayType {
 	);
 
 	/**
-	 * A display's label: Button, Image, Grid, List, Gallery or Table (Lasso's DISPLAY_TYPE_TABLE), else Single (R27:
+	 * A display's label: Button, Image, Grid, List, Gallery or Table (the table type), else Single (R27:
 	 * `link` and others are Single).
 	 *
 	 * @param string $type The display's type ("" for the single box).

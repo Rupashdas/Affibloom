@@ -15,8 +15,8 @@ use Affibloom\Domain\Amazon\SearchPage;
 use Affibloom\Domain\Settings\SettingsRepository;
 
 /**
- * The Amazon tab of Add A New Link (C1M; F18 D5, C1 D13): Lasso's Marketplace tab, searching the Creators API instead
- * of Lasso's cloud (R68-R70). A search asks the Default Tracking ID's store, ten items a page, and remembers what the
+ * The Amazon tab of Add A New Link (C1M; F18 D5, C1 D13): searching the Creators API
+ * (R68-R70). A search asks the Default Tracking ID's store, ten items a page, and remembers what the
  * person was shown. A selection stores those items' data when the store has none for them (R71) and gives their
  * product links, so the add takes Amazon's name and image without asking Amazon again.
  */
@@ -60,7 +60,7 @@ final class AmazonSearchService {
 		try {
 			$found = $this->catalog->search( $credentials, $keywords, max( 1, min( SearchPage::LAST, $page ) ), $this->country() );
 		} catch ( CatalogError $error ) {
-			// Lasso: HttpError and AuthFailed are "temporarily unavailable" (R68); a throttled request is the same here.
+			// HttpError and AuthFailed are "temporarily unavailable" (R68); a throttled request is the same here.
 			$failure = new SearchRefused( CatalogError::API_ERROR === $error->kind ? SearchRefused::FAILED : SearchRefused::UNAVAILABLE, $error->retry_after );
 			throw $failure;
 		}
@@ -100,7 +100,7 @@ final class AmazonSearchService {
 	}
 
 	/**
-	 * The store searched: the Default Tracking ID's (Lasso's get_country_for_creators_api), else `us`.
+	 * The store searched: the Default Tracking ID's (as the Creators API country is chosen), else `us`.
 	 */
 	public function country(): string {
 		$country = $this->settings->get()->string( 'default_country' );

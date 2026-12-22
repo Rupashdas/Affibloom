@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * The Dashboard's "Comparison table" filter, with Lasso's values (dashboard.php 182-189, saved views'
- * `dashboard_comparison_table`; F25 R59, Task T16): every product, the products in at least one comparison table, or
+ * The Dashboard's "Comparison table" filter, with the saved views'
+ * `comparison_table` values (F25 R59, Task T16): every product, the products in at least one comparison table, or
  * those in none.
  */
 enum TableFilter: string {

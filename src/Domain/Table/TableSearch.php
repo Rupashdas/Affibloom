@@ -12,8 +12,8 @@ namespace Affibloom\Domain\Table;
 use Affibloom\Domain\Product\SearchTerm;
 
 /**
- * Lasso's table search (F25 R8; Task T1): the table's name or one of its products' names holds the cleaned words in
- * order, anything between them (Lasso's LIKE `%a%b%`), in any case.
+ * Table search (F25 R8; Task T1): the table's name or one of its products' names holds the cleaned words in
+ * order, anything between them (a LIKE `%a%b%`), in any case.
  */
 final class TableSearch {
 

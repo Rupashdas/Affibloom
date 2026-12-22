@@ -1,6 +1,6 @@
 /* global wp */
 /**
- * Custom fields on the product page (F1, Task 14C). Every change is stored as it is made, as Lasso's page does: a value
+ * Custom fields on the product page (F1, Task 14C). Every change is stored as it is made: a value
  * when it changes (on leaving its box), a switch when it is turned, the order when a row is dragged, by pointer or Arrow keys (Task FL5);
  * adding and removing a field redraw the rows. A value the server refuses is named under its row (Task FL5). The "Add Field" dialog is
  * field-dialog.js's; this file adds the field chosen. Opening and closing the dialogs is admin.js's.
@@ -72,7 +72,7 @@
 			}
 		};
 
-		/** The order, values and switches, as the page shows them (Lasso's lasso_save_field_positions). */
+		/** The order, values and switches, as the page shows them. */
 		var save = function () {
 			return wp.apiFetch( {
 				path: path,
@@ -123,7 +123,7 @@
 			}
 		} );
 
-		// Lasso's rating box: 1 to 5, one decimal, the stars following as it is typed.
+		// The rating box: 1 to 5, one decimal, the stars following as it is typed.
 		list.addEventListener( 'input', function ( event ) {
 			var stars = event.target.closest( '[data-field-row]' ) && event.target.closest( '[data-field-row]' ).querySelector( '[data-field-stars]' );
 			if ( stars && event.target.matches( '[data-field-value]' ) ) {
@@ -179,7 +179,7 @@
 			} );
 		} );
 
-		// The "Add Field" dialog (field-dialog.js): each opening starts on "Create new", as Lasso's dialog does; the
+		// The "Add Field" dialog (field-dialog.js): each opening starts on "Create new"; the
 		// library marks the fields the product has.
 		window.affibloomFieldDialog( {
 			modal: modal,

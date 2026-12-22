@@ -25,7 +25,7 @@ final class CredentialsNotValidated extends RuntimeException {
 	 * Builds the refusal.
 	 *
 	 * @param string       $reason  One of the constants.
-	 * @param list<string> $missing The empty fields, in Lasso's order (Credentials::FIELDS), for MISSING.
+	 * @param list<string> $missing The empty fields, in the order of Credentials::FIELDS, for MISSING.
 	 */
 	public function __construct( public readonly string $reason, public readonly array $missing = array() ) {
 		parent::__construct( $reason );

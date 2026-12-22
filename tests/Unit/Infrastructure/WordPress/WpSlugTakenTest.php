@@ -41,6 +41,8 @@ final class WpSlugTakenTest extends TestCase {
 			public string $posts  = 'wp_posts';
 			public function __construct( private ?int $found, public array &$captured ) {}
 			public function prepare( string $query, ...$args ): string {
+				// As wpdb does: one array argument holds all the values.
+				$args = 1 === count( $args ) && is_array( $args[0] ) ? $args[0] : $args;
 				$this->captured = array( $query, $args );
 				return $query;
 			}

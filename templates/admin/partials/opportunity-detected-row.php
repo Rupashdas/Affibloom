@@ -1,6 +1,6 @@
 <?php
 /**
- * One detected link (F22 R21; Tasks O2, O4; Lasso's rows/domain-link-row.php): the URL (a new tab), the post to its
+ * One detected link (F22 R21; Tasks O2, O4): the URL (a new tab), the post to its
  * editor with Filter by Content and Open in New Window, the Link (its context, which opens the preview), the Type icon
  * and the Monetize switch (R64, Task O10: on when monetized here, on and disabled when tied by its own address), with
  * Edit in post (N1-B) among the post's actions.

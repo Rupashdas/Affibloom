@@ -1,6 +1,6 @@
 <?php
 /**
- * The Tables list (F25 R4, R5, D14, D16; Task T1; Lasso's tables/header.php and tables.php): the page head with the
+ * The Tables list (F25 R4, R5, D14, D16; Task T1): the page head with the
  * title, "Search All <n> Tables" and Create Table, then the list region. The list partial is the one GET /tables
  * renders, so the page and the in-place list share one template.
  *

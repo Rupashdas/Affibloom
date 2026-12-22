@@ -22,7 +22,7 @@ use Affibloom\Domain\Opportunity\OpportunityQuery;
 use Affibloom\Domain\Opportunity\OpportunityRepository;
 
 /**
- * Lasso's opportunity queries (F22 R8, D4; `get_link_opportunities_query`) on `{prefix}affibloom_link_locations`: the
+ * The opportunity queries (F22 R8, D4) on `{prefix}affibloom_link_locations`: the
  * index row (l), its host post (h), the products whose `_affibloom_domain` is the row's domain (dm, p) and their Detect
  * Opportunities (`_affibloom_detect_opportunities`, absent = on; dop). Two queries a page: the total and the rows.
  */
@@ -44,21 +44,20 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function links( OpportunityQuery $query ): OpportunityPage {
 		global $wpdb;
 
-		$left = self::hidden_ids( $query );
-		// One entry when hosts are hidden, none when not: the NOT IN clause below is written once or not at all.
-		$some   = array() === $left ? array() : array( 1 );
-		$words  = $query->words();
-		$like   = array() === $words ? '' : self::like( $words );
-		$values = array_merge(
+		$left     = self::hidden_ids( $query );
+		$words    = $query->words();
+		$like     = array() === $words ? '' : self::like( $words );
+		$excluded = self::excluded();
+		$values   = array_merge(
 			array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->postmeta, $wpdb->posts, ProductPostType::NAME, $wpdb->postmeta ),
-			self::excluded(),
+			$excluded,
 			$left,
 			array( $like, $like, $like, $query->product, $query->product )
 		);
 		// The sort (R10): a column and its direction from OpportunityQuery's allow-list, '' for the index's order.
 		$sort = '' === $query->orderby ? '' : $query->orderby . '_' . ( 'desc' === $query->order ? 'desc' : 'asc' );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one screen. One "%d" placeholder per hidden host, bound with them; none hidden, no clause.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one screen. One "%d" placeholder per hidden host, bound with them; none hidden, one "0", which no post has.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT COUNT(*) FROM %i AS l
@@ -67,10 +66,10 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				JOIN %i AS p ON p.ID = dm.post_id AND p.post_type = %s AND p.post_status = \'publish\'
 				LEFT JOIN %i AS dop ON dop.post_id = p.ID AND dop.meta_key = \'_affibloom_detect_opportunities\'
 				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
-					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'' . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . '
+					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( $excluded ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')
 					AND ( %s = \'\' OR l.url LIKE %s OR l.domain LIKE %s )
 					AND ( %d = 0 OR p.ID = %d )',
-				...$values
+				$values
 			)
 		);
 		$shell = new OpportunityPage( array(), $total, $query->page );
@@ -83,7 +82,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				JOIN %i AS p ON p.ID = dm.post_id AND p.post_type = %s AND p.post_status = \'publish\'
 				LEFT JOIN %i AS dop ON dop.post_id = p.ID AND dop.meta_key = \'_affibloom_detect_opportunities\'
 				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
-					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'' . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . '
+					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( $excluded ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')
 					AND ( %s = \'\' OR l.url LIKE %s OR l.domain LIKE %s )
 					AND ( %d = 0 OR p.ID = %d )
 				ORDER BY CASE WHEN %s = \'url_asc\' THEN l.url END ASC, CASE WHEN %s = \'url_desc\' THEN l.url END DESC,
@@ -91,7 +90,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					CASE WHEN %s = \'suggestion_asc\' THEN p.post_title END ASC, CASE WHEN %s = \'suggestion_desc\' THEN p.post_title END DESC,
 					l.id ASC, p.ID ASC
 				LIMIT %d OFFSET %d',
-				...array_merge( $values, array_fill( 0, 6, $sort ), array( OpportunityPage::PER_PAGE, $shell->offset() ) )
+				array_merge( $values, array_fill( 0, 6, $sort ), array( OpportunityPage::PER_PAGE, $shell->offset() ) )
 			),
 			ARRAY_A
 		);
@@ -115,7 +114,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 
 	/**
 	 * How many Link Opportunities each product has (F22 R52, R53, D13; Task O8): D4's rows, or the distinct posts they
-	 * are in (the Dashboard's Opportunities tab counts posts, its other tabs rows, as Lasso).
+	 * are in (the Dashboard's Opportunities tab counts posts, its other tabs rows).
 	 *
 	 * @param list<int> $product_ids The products.
 	 * @param bool      $hosts       Count distinct posts instead of rows.
@@ -128,6 +127,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		if ( array() === $ids ) {
 			return array();
 		}
+		$excluded = self::excluded();
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one page of products; one placeholder per product and excluded domain.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
@@ -137,12 +137,9 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					AND dm.post_id IN (' . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')
 				LEFT JOIN %i AS dop ON dop.post_id = dm.post_id AND dop.meta_key = \'_affibloom_detect_opportunities\'
 				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
-					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
+					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( $excluded ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
 				GROUP BY dm.post_id',
-				$wpdb->prefix . TableLinkLocationRepository::TABLE,
-				$wpdb->posts,
-				$wpdb->postmeta,
-				...array_merge( $ids, array( $wpdb->postmeta ), self::excluded() )
+				array_merge( array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->postmeta ), $ids, array( $wpdb->postmeta ), $excluded )
 			),
 			ARRAY_A
 		);
@@ -157,31 +154,6 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	}
 
 	/**
-	 * A product's Link Opportunities as an SQL value, for the Dashboard's Opportunities sort (F22 R50-R52, D13; Task
-	 * O8): the posts with an opportunity for the product in the column given, 0 for none. The product's own status is
-	 * the outer query's (the Dashboard lists published products). The counts are made once for every product (D4's
-	 * rule grouped by product, as a derived table) and looked up per row: a count made per row scanned the index's
-	 * untied links once per product, ~0.9 s for 740 products against ~0.3 s (Task 37B, finding P3).
-	 *
-	 * @param string $alias  The outer query's table (or its alias) that holds the product's ID.
-	 * @param string $column That table's ID column.
-	 */
-	public static function count_sql( string $alias, string $column ): string {
-		global $wpdb;
-
-		return (string) $wpdb->prepare(
-			'COALESCE( ( SELECT afo.posts FROM ( SELECT dm.post_id AS product, COUNT(DISTINCT l.host_id) AS posts FROM %i AS l
-					JOIN %i AS h ON h.ID = l.host_id
-					JOIN %i AS dm ON dm.meta_key = \'_affibloom_domain\' AND dm.meta_value = l.domain
-					LEFT JOIN %i AS dop ON dop.post_id = dm.post_id AND dop.meta_key = \'_affibloom_detect_opportunities\'
-					WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
-					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
-					GROUP BY dm.post_id ) AS afo WHERE afo.product = %i.%i ), 0 )',
-			...array_merge( self::per_product_values(), array( $alias, $column ) )
-		);
-	}
-
-	/**
 	 * The products with at least one Link Opportunity: the Opportunities tab and its count on every Dashboard list
 	 * (F22 R50, D13; Task O8). Read once per request and kept, as one list request asks for it up to three times (the
 	 * tab's count, the tab's page and its total); one set, not a test per product (Task 37B, finding P3: ~1 s per use
@@ -193,6 +165,8 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		if ( null === self::$with_opportunities ) {
 			global $wpdb;
 
+			$excluded = self::excluded();
+
 			self::$with_opportunities = array_map(
 				'intval',
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table; kept for the request.
@@ -203,9 +177,12 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					JOIN %i AS dm ON dm.meta_key = \'_affibloom_domain\' AND dm.meta_value = l.domain
 					LEFT JOIN %i AS dop ON dop.post_id = dm.post_id AND dop.meta_key = \'_affibloom_detect_opportunities\'
 					WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.is_ignored = 0 AND l.domain IS NOT NULL AND l.domain <> \'\'
-					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( self::excluded() ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
+					AND l.domain NOT IN (' . implode( ',', array_fill( 0, count( $excluded ), '%s' ) ) . ') AND COALESCE(dop.meta_value, \'1\') <> \'0\'
 					GROUP BY dm.post_id ) AS afo',
-						...self::per_product_values()
+						array_merge(
+							array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->postmeta, $wpdb->postmeta ),
+							$excluded
+						)
 					)
 				)
 			);
@@ -215,28 +192,14 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	}
 
 	/**
-	 * The values of D4's rule grouped by product (the derived table `product`, `posts` written out above), in order.
-	 *
-	 * @return list<string>
-	 */
-	private static function per_product_values(): array {
-		global $wpdb;
-
-		return array_merge(
-			array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts, $wpdb->postmeta, $wpdb->postmeta ),
-			self::excluded()
-		);
-	}
-
-	/**
-	 * The host IDs the list leaves out, one "%d" placeholder each in the queries where `$left` is used; none when none are
-	 * hidden, and then the queries have no such clause, so they stay as they were. The IDs are whole numbers.
+	 * The host IDs the list leaves out, one "%d" placeholder each in the queries where `$left` is used. With none hidden
+	 * it is one 0: the NOT IN is always written, and no row is left out, as `host_id` is a post's ID and NOT NULL.
 	 *
 	 * @param OpportunityQuery $query The list.
-	 * @return list<int>
+	 * @return non-empty-list<int>
 	 */
 	private static function hidden_ids( OpportunityQuery $query ): array {
-		return array_values( array_map( 'intval', $query->hidden ) );
+		return array_pad( array_values( array_map( 'intval', $query->hidden ) ), 1, 0 );
 	}
 
 	/**
@@ -244,13 +207,13 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	 *
 	 * @return list<string>
 	 */
-	private static function excluded(): array {
+	public static function excluded(): array {
 		return array_merge( array( BaseDomain::of( home_url() ) ), AmazonDomains::EXCLUDED );
 	}
 
 	/**
 	 * One page of Domain Opportunities (R17-R19): untied `Text` rows by domain, not this site's, with their count; no
-	 * dismissal or host filter, as Lasso. A search holding "Opportunities" lists External Text and Image-only rows per
+	 * dismissal or host filter. A search holding "Opportunities" lists External Text and Image-only rows per
 	 * domain, tied or not (R18, kept by D16). Default order: the biggest count first.
 	 *
 	 * @param OpportunityQuery $query The search, sort and page.
@@ -259,8 +222,6 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		global $wpdb;
 
 		$left = self::hidden_ids( $query );
-		// One entry when hosts are hidden, none when not: the NOT IN clause below is written once or not at all.
-		$some = array() === $left ? array() : array( 1 );
 		// A search holding "Opportunities" lists External Text and Image-only rows per domain, tied or not (R18, D16).
 		$quirk = str_contains( $query->search, 'Opportunities' );
 		$words = $quirk ? array() : $query->words();
@@ -273,13 +234,13 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			default           => '',
 		};
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one screen. One "%d" placeholder per hidden host, bound with them; none hidden, no clause.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one screen. One "%d" placeholder per hidden host, bound with them; none hidden, one "0", which no post has.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(DISTINCT l.domain) FROM %i AS l
 				WHERE ( ( %d = 1 AND l.link_type = 'external' AND l.display_type IN ('Text', 'Image-only anchor text') )
 						OR ( %d = 0 AND l.product_id = 0 AND l.assigned_product_id = 0 AND l.display_type = 'Text' ) )
-					AND l.domain IS NOT NULL AND l.domain <> '' AND l.domain <> %s" . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . "
+					AND l.domain IS NOT NULL AND l.domain <> '' AND l.domain <> %s AND l.host_id NOT IN (" . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ")
 					AND ( %s = '' OR l.domain LIKE %s )",
 				array_merge( array( $table, $text, $text, $home ), $left, array( $like, $like ) )
 			)
@@ -290,7 +251,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				"SELECT l.domain, COUNT(*) AS links FROM %i AS l
 				WHERE ( ( %d = 1 AND l.link_type = 'external' AND l.display_type IN ('Text', 'Image-only anchor text') )
 						OR ( %d = 0 AND l.product_id = 0 AND l.assigned_product_id = 0 AND l.display_type = 'Text' ) )
-					AND l.domain IS NOT NULL AND l.domain <> '' AND l.domain <> %s" . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . "
+					AND l.domain IS NOT NULL AND l.domain <> '' AND l.domain <> %s AND l.host_id NOT IN (" . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ")
 					AND ( %s = '' OR l.domain LIKE %s )
 				GROUP BY l.domain
 				ORDER BY CASE WHEN %s = 'domain_asc' THEN l.domain END ASC, CASE WHEN %s = 'domain_desc' THEN l.domain END DESC,
@@ -307,8 +268,8 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			ARRAY_A
 		);
 		$rows  = is_array( $rows ) ? $rows : array();
-		// What could monetize each domain (R19): "Amazon Associates" for any of Lasso's 23 Amazon domains, short links
-		// included, ahead of a product's name (pages/class-ajax.php 732-737); else the name of a product of that
+		// What could monetize each domain (R19): "Amazon Associates" for any of the 23 Amazon domains, short links
+		// included, ahead of a product's name; else the name of a product of that
 		// domain, any status.
 		$names = array();
 		if ( array() !== $rows ) {
@@ -345,19 +306,17 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function domain_links( string $domain, OpportunityQuery $query ): OpportunityPage {
 		global $wpdb;
 
-		$left = self::hidden_ids( $query );
-		// One entry when hosts are hidden, none when not: the NOT IN clause below is written once or not at all.
-		$some  = array() === $left ? array() : array( 1 );
+		$left  = self::hidden_ids( $query );
 		$words = $query->words();
 		$like  = array() === $words ? '' : self::like( $words );
 		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
 		$sort  = '' === $query->orderby ? '' : $query->orderby . '_' . ( 'desc' === $query->order ? 'desc' : 'asc' );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one screen. One "%d" placeholder per hidden host, bound with them; none hidden, no clause.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one screen. One "%d" placeholder per hidden host, bound with them; none hidden, one "0", which no post has.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				'SELECT COUNT(*) FROM %i AS l JOIN %i AS h ON h.ID = l.host_id LEFT JOIN %i AS ap ON ap.ID = l.assigned_product_id
-				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.domain = %s' . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . "
+				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.domain = %s AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ")
 					AND ( %s = '' OR h.post_title LIKE %s OR l.anchor_text LIKE %s )",
 				array_merge( array( $table, $wpdb->posts, $wpdb->posts, $domain ), $left, array( $like, $like, $like ) )
 			)
@@ -367,7 +326,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 			$wpdb->prepare(
 				'SELECT l.id, IF( l.use_original = 1, l.original_url, l.url ) AS url, l.domain, l.display_type, l.anchor_text, l.display_ref, l.host_id, l.host_url, h.post_title AS host_title, ( l.product_id > 0 OR l.assigned_product_id > 0 ) AS tied, ( l.product_id > 0 AND l.assigned_product_id = 0 AND l.original_url <> l.url ) AS restorable, l.assigned_product_id AS assigned, ap.post_title AS assigned_name
 				FROM %i AS l JOIN %i AS h ON h.ID = l.host_id LEFT JOIN %i AS ap ON ap.ID = l.assigned_product_id
-				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.domain = %s' . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . "
+				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.domain = %s AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ")
 					AND ( %s = '' OR h.post_title LIKE %s OR l.anchor_text LIKE %s )
 				ORDER BY CASE WHEN %s = 'url_asc' THEN l.url END ASC, CASE WHEN %s = 'url_desc' THEN l.url END DESC,
 					CASE WHEN %s = 'post_title_asc' THEN h.post_title END ASC, CASE WHEN %s = 'post_title_desc' THEN h.post_title END DESC,
@@ -388,7 +347,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 
 	/**
 	 * One page of a post's links (R29, R31): its Text and Image-only rows, tied or not, in a published post; a search
-	 * matches the URL or the text; product links first, then internal, then external (Lasso's link type descending),
+	 * matches the URL or the text; product links first, then internal, then external (link type descending),
 	 * then the index's order.
 	 *
 	 * @param int              $post  The post, 0 for every published post.
@@ -397,19 +356,17 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function post_links( int $post, OpportunityQuery $query ): OpportunityPage {
 		global $wpdb;
 
-		$left = self::hidden_ids( $query );
-		// One entry when hosts are hidden, none when not: the NOT IN clause below is written once or not at all.
-		$some  = array() === $left ? array() : array( 1 );
+		$left  = self::hidden_ids( $query );
 		$words = $query->words();
 		$like  = array() === $words ? '' : self::like( $words );
 		$table = $wpdb->prefix . TableLinkLocationRepository::TABLE;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one screen. One "%d" placeholder per hidden host, bound with them; none hidden, no clause.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, one screen. One "%d" placeholder per hidden host, bound with them; none hidden, one "0", which no post has.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM %i AS l JOIN %i AS h ON h.ID = l.host_id LEFT JOIN %i AS ap ON ap.ID = l.assigned_product_id
 				WHERE h.post_status = 'publish' AND l.display_type IN ('Text', 'Image-only anchor text')
-					AND ( %d = 0 OR l.host_id = %d )" . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . "
+					AND ( %d = 0 OR l.host_id = %d ) AND l.host_id NOT IN (" . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ")
 					AND ( %s = '' OR l.url LIKE %s OR l.anchor_text LIKE %s )",
 				array_merge( array( $table, $wpdb->posts, $wpdb->posts, $post, $post ), $left, array( $like, $like, $like ) )
 			)
@@ -420,7 +377,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				"SELECT l.id, IF( l.use_original = 1, l.original_url, l.url ) AS url, l.domain, l.display_type, l.anchor_text, l.display_ref, l.host_id, l.host_url, h.post_title AS host_title, ( l.product_id > 0 OR l.assigned_product_id > 0 ) AS tied, ( l.product_id > 0 AND l.assigned_product_id = 0 AND l.original_url <> l.url ) AS restorable, l.assigned_product_id AS assigned, ap.post_title AS assigned_name
 				FROM %i AS l JOIN %i AS h ON h.ID = l.host_id LEFT JOIN %i AS ap ON ap.ID = l.assigned_product_id
 				WHERE h.post_status = 'publish' AND l.display_type IN ('Text', 'Image-only anchor text')
-					AND ( %d = 0 OR l.host_id = %d )" . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . "
+					AND ( %d = 0 OR l.host_id = %d ) AND l.host_id NOT IN (" . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ")
 					AND ( %s = '' OR l.url LIKE %s OR l.anchor_text LIKE %s )
 				ORDER BY l.link_type DESC, l.id ASC
 				LIMIT %d OFFSET %d",
@@ -446,9 +403,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function content( OpportunityQuery $query, ContentFilter $filter, string $since ): OpportunityPage {
 		global $wpdb;
 
-		$left = self::hidden_ids( $query );
-		// One entry when hosts are hidden, none when not: the NOT IN clause below is written once or not at all.
-		$some        = array() === $left ? array() : array( 1 );
+		$left        = self::hidden_ids( $query );
 		$words       = $query->words();
 		$like        = array() === $words ? '' : self::like( $words );
 		$clicks      = $wpdb->prefix . TableClickStore::TABLE;
@@ -457,7 +412,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		$counted     = $filter->min_clicks > 0 ? 1 : 0;
 		$sort        = self::content_sort( $query );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, read for one screen. One "%d" placeholder per hidden host, bound with them; none hidden, no clause.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read for one screen. One "%d" placeholder per hidden host, bound with them; none hidden, one "0", which no post has.
 		$total = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM (
@@ -469,7 +424,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 								WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) ) AS clicks
 					FROM %i AS l
 					JOIN %i AS h ON h.ID = l.host_id
-					WHERE h.post_status = 'publish'" . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . "
+					WHERE h.post_status = 'publish' AND l.host_id NOT IN (" . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ")
 						AND ( %s = '' OR h.post_type = %s )
 						AND ( %s = '' OR h.post_title LIKE %s )
 						AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i AS ctr
@@ -478,25 +433,29 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					GROUP BY l.host_id, h.post_title, h.post_modified
 					HAVING ( %d = 0 OR links > monetized ) AND ( %d = 0 OR clicks >= %d )
 				) AS hosts",
-				array(
-					$clicks,
-					$counted,
-					$since,
-					$table,
-					$table,
-					$wpdb->posts,
-					...$left,
-					$filter->post_type,
-					$filter->post_type,
-					$like,
-					$like,
-					$filter->category,
-					$wpdb->term_relationships,
-					$wpdb->term_taxonomy,
-					$filter->category,
-					$unmonetized,
-					$filter->min_clicks,
-					$filter->min_clicks,
+				array_merge(
+					array(
+						$clicks,
+						$counted,
+						$since,
+						$table,
+						$table,
+						$wpdb->posts,
+					),
+					$left,
+					array(
+						$filter->post_type,
+						$filter->post_type,
+						$like,
+						$like,
+						$filter->category,
+						$wpdb->term_relationships,
+						$wpdb->term_taxonomy,
+						$filter->category,
+						$unmonetized,
+						$filter->min_clicks,
+						$filter->min_clicks,
+					)
 				)
 			)
 		);
@@ -511,7 +470,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 							WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) ) AS clicks
 				FROM %i AS l
 				JOIN %i AS h ON h.ID = l.host_id
-				WHERE h.post_status = 'publish'" . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . "
+				WHERE h.post_status = 'publish' AND l.host_id NOT IN (" . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ")
 					AND ( %s = '' OR h.post_type = %s )
 					AND ( %s = '' OR h.post_title LIKE %s )
 					AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i AS ctr
@@ -526,41 +485,45 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					CASE WHEN %s = '' THEN h.post_modified END DESC,
 					l.host_id DESC
 				LIMIT %d OFFSET %d",
-				array(
-					$clicks,
-					$counted,
-					$since,
-					$table,
-					$table,
-					$wpdb->posts,
-					...$left,
-					$filter->post_type,
-					$filter->post_type,
-					$like,
-					$like,
-					$filter->category,
-					$wpdb->term_relationships,
-					$wpdb->term_taxonomy,
-					$filter->category,
-					$unmonetized,
-					$filter->min_clicks,
-					$filter->min_clicks,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					OpportunityPage::PER_PAGE,
-					$shell->offset(),
+				array_merge(
+					array(
+						$clicks,
+						$counted,
+						$since,
+						$table,
+						$table,
+						$wpdb->posts,
+					),
+					$left,
+					array(
+						$filter->post_type,
+						$filter->post_type,
+						$like,
+						$like,
+						$filter->category,
+						$wpdb->term_relationships,
+						$wpdb->term_taxonomy,
+						$filter->category,
+						$unmonetized,
+						$filter->min_clicks,
+						$filter->min_clicks,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						OpportunityPage::PER_PAGE,
+						$shell->offset(),
+					)
 				)
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$items = array();
 		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
@@ -580,9 +543,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function export_count( OpportunityQuery $query, ContentFilter $filter, string $since ): int {
 		global $wpdb;
 
-		$left = self::hidden_ids( $query );
-		// One entry when hosts are hidden, none when not: the NOT IN clause below is written once or not at all.
-		$some        = array() === $left ? array() : array( 1 );
+		$left        = self::hidden_ids( $query );
 		$words       = $query->words();
 		$like        = array() === $words ? '' : self::like( $words );
 		$clicks      = $wpdb->prefix . TableClickStore::TABLE;
@@ -590,7 +551,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		$unmonetized = ContentFilter::UNMONETIZED === $filter->show ? 1 : 0;
 		$counted     = $filter->min_clicks > 0 ? 1 : 0;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, counted once per export. One "%d" placeholder per hidden host, bound with them; none hidden, no clause.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, counted once per export. One "%d" placeholder per hidden host, bound with them; none hidden, one "0", which no post has.
 		$count = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				"SELECT COUNT(*) FROM (
@@ -602,7 +563,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 								WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) ) AS clicks
 					FROM %i AS l
 					JOIN %i AS h ON h.ID = l.host_id
-					WHERE h.post_status = 'publish'" . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . "
+					WHERE h.post_status = 'publish' AND l.host_id NOT IN (" . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ")
 						AND ( %s = '' OR h.post_type = %s )
 						AND ( %s = '' OR h.post_title LIKE %s )
 						AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i AS ctr
@@ -613,30 +574,34 @@ final class TableOpportunityRepository implements OpportunityRepository {
 				) AS hosts
 				JOIN %i AS l ON l.host_id = hosts.host_id
 				WHERE l.product_id = 0 AND l.assigned_product_id = 0 AND l.display_type IN ('Text', 'Image-only anchor text')",
-				array(
-					$clicks,
-					$counted,
-					$since,
-					$table,
-					$table,
-					$wpdb->posts,
-					...$left,
-					$filter->post_type,
-					$filter->post_type,
-					$like,
-					$like,
-					$filter->category,
-					$wpdb->term_relationships,
-					$wpdb->term_taxonomy,
-					$filter->category,
-					$unmonetized,
-					$filter->min_clicks,
-					$filter->min_clicks,
-					$table,
+				array_merge(
+					array(
+						$clicks,
+						$counted,
+						$since,
+						$table,
+						$table,
+						$wpdb->posts,
+					),
+					$left,
+					array(
+						$filter->post_type,
+						$filter->post_type,
+						$like,
+						$like,
+						$filter->category,
+						$wpdb->term_relationships,
+						$wpdb->term_taxonomy,
+						$filter->category,
+						$unmonetized,
+						$filter->min_clicks,
+						$filter->min_clicks,
+						$table,
+					)
 				)
 			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		return $count;
 	}
@@ -653,9 +618,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 	public function export_posts( OpportunityQuery $query, ContentFilter $filter, string $since ): array {
 		global $wpdb;
 
-		$left = self::hidden_ids( $query );
-		// One entry when hosts are hidden, none when not: the NOT IN clause below is written once or not at all.
-		$some        = array() === $left ? array() : array( 1 );
+		$left        = self::hidden_ids( $query );
 		$words       = $query->words();
 		$like        = array() === $words ? '' : self::like( $words );
 		$clicks      = $wpdb->prefix . TableClickStore::TABLE;
@@ -663,7 +626,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 		$unmonetized = ContentFilter::UNMONETIZED === $filter->show ? 1 : 0;
 		$sort        = self::content_sort( $query );
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, read once per export. One "%d" placeholder per hidden host, bound with them; none hidden, no clause.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read once per export. One "%d" placeholder per hidden host, bound with them; none hidden, one "0", which no post has.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT hosts.host_id, hosts.post_title, hosts.host_url, h.post_type, hosts.post_modified, hosts.clicks, hosts.links - hosts.monetized AS unmonetized
@@ -676,7 +639,7 @@ final class TableOpportunityRepository implements OpportunityRepository {
 								WHERE t.host_id = l.host_id AND ( t.product_id > 0 OR t.assigned_product_id > 0 ) ) ) AS clicks
 					FROM %i AS l
 					JOIN %i AS h ON h.ID = l.host_id
-					WHERE h.post_status = 'publish'" . implode( '', array_fill( 0, count( $some ), ' AND l.host_id NOT IN (' . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ')' ) ) . "
+					WHERE h.post_status = 'publish' AND l.host_id NOT IN (" . implode( ',', array_fill( 0, count( $left ), '%d' ) ) . ")
 						AND ( %s = '' OR h.post_type = %s )
 						AND ( %s = '' OR h.post_title LIKE %s )
 						AND ( %d = 0 OR EXISTS ( SELECT 1 FROM %i AS ctr
@@ -692,40 +655,44 @@ final class TableOpportunityRepository implements OpportunityRepository {
 					CASE WHEN %s = 'count_asc' THEN hosts.links END ASC, CASE WHEN %s = 'count_desc' THEN hosts.links END DESC,
 					CASE WHEN %s = '' THEN hosts.post_modified END DESC,
 					hosts.host_id DESC",
-				array(
-					$clicks,
-					1,
-					$since,
-					$table,
-					$table,
-					$wpdb->posts,
-					...$left,
-					$filter->post_type,
-					$filter->post_type,
-					$like,
-					$like,
-					$filter->category,
-					$wpdb->term_relationships,
-					$wpdb->term_taxonomy,
-					$filter->category,
-					$unmonetized,
-					$filter->min_clicks,
-					$filter->min_clicks,
-					$wpdb->posts,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
-					$sort,
+				array_merge(
+					array(
+						$clicks,
+						1,
+						$since,
+						$table,
+						$table,
+						$wpdb->posts,
+					),
+					$left,
+					array(
+						$filter->post_type,
+						$filter->post_type,
+						$like,
+						$like,
+						$filter->category,
+						$wpdb->term_relationships,
+						$wpdb->term_taxonomy,
+						$filter->category,
+						$unmonetized,
+						$filter->min_clicks,
+						$filter->min_clicks,
+						$wpdb->posts,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+						$sort,
+					)
 				)
 			),
 			ARRAY_A
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		return self::strings( $rows );
 	}

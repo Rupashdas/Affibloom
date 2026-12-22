@@ -110,8 +110,8 @@ final class CsvBuilder {
 	}
 
 	/**
-	 * One CSV row, as RFC 4180 and as PHP's own fputcsv() writes it: a cell holding a comma, a double quote, a space, a
-	 * tab or a line break is wrapped in double quotes and its own quotes doubled; every row ends in a newline. Kept here,
+	 * One CSV row, as RFC 4180 and as PHP's own fputcsv() writes it: a cell holding a comma, a semicolon (some
+	 * spreadsheets' separator), a double quote, a space, a tab or a line break is wrapped in double quotes and its own quotes doubled; every row ends in a newline. Kept here,
 	 * rather than fputcsv() over a stream, so the file needs no stream handle.
 	 *
 	 * @param list<string> $row The cells.
@@ -119,7 +119,7 @@ final class CsvBuilder {
 	public static function row( array $row ): string {
 		$cells = array();
 		foreach ( $row as $cell ) {
-			$cells[] = 1 === preg_match( '/[",\t\r\n ]/', $cell ) ? '"' . str_replace( '"', '""', $cell ) . '"' : $cell;
+			$cells[] = 1 === preg_match( '/[",;\t\r\n ]/', $cell ) ? '"' . str_replace( '"', '""', $cell ) . '"' : $cell;
 		}
 
 		return implode( ',', $cells ) . "\n";

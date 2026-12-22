@@ -1,11 +1,11 @@
 <?php
 /**
- * One custom field on the product page (F1, Task 14C; Lasso's rows/field-details-row.php): its name with its
+ * One custom field on the product page (F1, Task 14C): its name with its
  * description as help, the "Show this field in your display by default." switch (and, for Primary Rating, "Show
  * field name in your display."), the value in the control its kind needs, then Remove. The rating box shows its
- * stars, as Lasso's does. product-fields.js stores each change as it is made.
+ * stars. product-fields.js stores each change as it is made.
  *
- * Lasso reorders its rows by dragging; here a row is dragged by its grip, which Arrow Up and Arrow Down move from the
+ * A row is dragged by its grip, which Arrow Up and Arrow Down move from the
  * keyboard (Task FL5; the Move up and Move down buttons went, the user 2026-11-16). Primary Rating has no grip: its
  * place is fixed. A value the server refuses (over
  * 1,000 characters) is named in the line under the box.
@@ -27,7 +27,7 @@ $affibloom_error_id = $affibloom_value_id . '-error';
 $affibloom_describe = '' !== $affibloom_field->description ? $affibloom_help_id : '';
 /* translators: %s: a field's name. */
 $affibloom_remove_label = sprintf( __( 'Remove %s', 'affibloom' ), $affibloom_field->name );
-// Lasso's Hyperlink and Image fields hold a web address, its Number field a number (F26 R3), so the box asks for one.
+// Hyperlink and Image fields hold a web address, a Number field a number (F26 R3), so the box asks for one.
 $affibloom_value_type = match ( $affibloom_field->type ) {
 	FieldType::Number => 'number',
 	FieldType::Button, FieldType::Image => 'url',

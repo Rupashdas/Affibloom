@@ -1,6 +1,6 @@
 <?php
 /**
- * A comparison table's builder (F25 R13-R16, D4, D5; Task T3; Lasso's tables/header.php and table-details.php): the
+ * A comparison table's builder (F25 R13-R16, D4, D5; Task T3): the
  * heading (the name, live while typing), Create Table, Copy Shortcode, Saved / Saving and All Tables <n>; the settings
  * row (Name, Options, Style, Theme); the builder, which every write redraws; Delete This Table. Until a table has an id
  * (no `id` in the address), naming it creates it.
@@ -171,7 +171,7 @@ $affibloom_all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_forma
 			<div class="screen-reader-text" aria-live="assertive" data-table-announce></div>
 
 			<p class="affibloom-table-page__delete">
-				<?php // R41, D12 (Task T11): unused, Lasso's question; used, "Hold Up". The server checks again. ?>
+				<?php // R41, D12 (Task T11): unused, a confirmation question; used, "Hold Up". The server checks again. ?>
 				<button type="button" class="affibloom-button affibloom-button--danger" data-table-delete aria-haspopup="dialog"<?php echo null === $affibloom_table->id ? ' hidden' : ''; ?>><?php esc_html_e( 'Delete This Table', 'affibloom' ); ?></button>
 			</p>
 		</div>
@@ -213,7 +213,7 @@ $affibloom_all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_forma
 	);
 	?>
 	<?php
-	// Lasso's 'Remove "<field>"?' (R31); the script puts the field's name in the title.
+	// 'Remove "<field>"?' (R31); the script puts the field's name in the title.
 	$this->render(
 		'admin/partials/delete-modal',
 		array(
@@ -247,7 +247,7 @@ $affibloom_all_label = sprintf( __( 'All Tables %s', 'affibloom' ), number_forma
 			),
 		)
 	);
-	// Lasso's 'Remove "<name>"?' (R23); the script puts the product's name in the title.
+	// 'Remove "<name>"?' (R23); the script puts the product's name in the title.
 	$this->render(
 		'admin/partials/delete-modal',
 		array(

@@ -926,7 +926,7 @@ test.describe( 'F5 Box design', () => {
 		useSiteDisplay();
 		await page.goto( '/wp-admin/admin.php?page=affibloom-settings&tab=display' );
 		const frame = page.frameLocator( 'iframe.affibloom-preview-frame' );
-		await expect( frame.locator( '.affibloom-title' ) ).toContainText( 'Essentialism: The Disciplined Pursuit of Less' );
+		await expect( frame.locator( '.affibloom-title' ) ).toContainText( 'Harbor Trail Insulated Bottle' );
 		await expect( frame.locator( '.affibloom-display' ) ).toHaveClass( /affibloom-lab/ );
 		await expect( frame.locator( 'a[href]' ) ).toHaveCount( 0 );
 

@@ -1,6 +1,6 @@
 <?php
 /**
- * The 2-box layout (Cutter, Flow, Geek, Splash; F5 R8): Lasso's layout-2-box.php under Affibloom's names (ADR-6). Box 1
+ * The 2-box layout (Cutter, Flow, Geek, Splash; F5 R8; ADR-6). Box 1
  * holds the image; box 2 the title, price, description and buttons, then the end row with the disclosure and the date.
  *
  * @package Affibloom

@@ -12,6 +12,6 @@ namespace Affibloom\Application\Products;
 use RuntimeException;
 
 /**
- * A bulk add was asked for while another is still going (Lasso_Process::process() refuses it too).
+ * A bulk add was asked for while another is still going.
  */
 final class BulkAddRunning extends RuntimeException {}

@@ -1,6 +1,6 @@
 <?php
 /**
- * Domain Opportunities' list region (F22 R17-R19, D7; Task O2; Lasso's opportunities/domain.php): "N Found", the table
+ * Domain Opportunities' list region (F22 R17-R19, D7; Task O2): "N Found", the table
  * Domain, the lightbulb ("This domain has possible opportunities"), Links, biggest first; Domain and Links sort; a row
  * opens Detected Links for its domain. GET /opportunities/domains renders this same partial (D3).
  *

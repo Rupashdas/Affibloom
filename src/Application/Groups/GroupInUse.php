@@ -12,6 +12,6 @@ namespace Affibloom\Application\Groups;
 use RuntimeException;
 
 /**
- * The group has published products, so it cannot be deleted (F23 R8, D4): Lasso's "Hold Up".
+ * The group has published products, so it cannot be deleted (F23 R8, D4): the "Hold Up" message.
  */
 final class GroupInUse extends RuntimeException {}

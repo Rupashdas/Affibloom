@@ -124,7 +124,7 @@ final class ProductsController implements Module {
 					'callback'            => array( $this, 'create' ),
 					'permission_callback' => array( $this, 'can_manage' ),
 					'args'                => array(
-						// Kept exactly as pasted: no sanitising and no length cap (Lasso has none); the domain validates it.
+						// Kept exactly as pasted: no sanitising and no length cap; the domain validates it.
 						'url'        => array(
 							'type'    => 'string',
 							'default' => '',
@@ -138,8 +138,8 @@ final class ProductsController implements Module {
 						),
 					),
 				),
-				// The Dashboard's selection bar → Delete (Task 17B): the ticked rows to the trash, as Lasso's
-				// lasso_bulk_remove_links. At most a page of them: 50 is the largest page size.
+				// The Dashboard's selection bar → Delete (Task 17B): the ticked rows to the trash.
+				// At most a page of them: 50 is the largest page size.
 				array(
 					'methods'             => WP_REST_Server::DELETABLE,
 					'callback'            => array( $this, 'delete_many' ),
@@ -161,7 +161,7 @@ final class ProductsController implements Module {
 		);
 
 		// Save Changes on the product page (Task 15A). Only the fields sent change.
-		// Delete This Link on the product page (Task 17A): for good, as Lasso's lasso_delete_post.
+		// Delete This Link on the product page (Task 17A): for good.
 		register_rest_route(
 			self::NAMESPACE,
 			'/products/(?P<id>\d+)',
@@ -206,7 +206,7 @@ final class ProductsController implements Module {
 
 	/**
 	 * The product page's fields and their types; WordPress refuses a wrong type (400), ProductInput and the service
-	 * apply Lasso's rules to the rest.
+	 * apply their own rules to the rest.
 	 *
 	 * @return array<string, array<string, mixed>>
 	 */
@@ -268,7 +268,7 @@ final class ProductsController implements Module {
 		try {
 			$saved = $this->save->save( (int) $request['id'], $input, $groups );
 		} catch ( DuplicateLink $duplicate ) {
-			// Lasso's repoint_offer: nothing saved; both products for the dialog (url-save.php's second panel).
+			// The repoint offer: nothing saved; both products for the dialog.
 			$current = $this->products->get( (int) $request['id'] );
 			return new WP_Error(
 				'affibloom_duplicate',
@@ -337,7 +337,7 @@ final class ProductsController implements Module {
 
 	/**
 	 * DELETE /products/{id}: deletes the product for good (F1 requirements 11, X3, D33, D39). Anything that is not a
-	 * published product is not found (Lasso answers "Invalid post." with 400; 404 is this API's word for it).
+	 * published product is not found (404 is this API's word for it).
 	 *
 	 * @param WP_REST_Request $request The request.
 	 * @return WP_REST_Response|WP_Error 200 { id, deleted: true }; 404 for no such product; 409 while posts use it
@@ -367,7 +367,7 @@ final class ProductsController implements Module {
 
 	/**
 	 * DELETE /products?ids[]=…: moves the ticked products to the trash (F1 requirements 11, X7, D33, D39, D40). IDs that
-	 * are not published products are skipped, as Lasso skips records it cannot edit; the answer lists those trashed.
+	 * are not published products are skipped; the answer lists those trashed.
 	 * WordPress has already refused anything but 1-50 positive integers (400 rest_invalid_param).
 	 *
 	 * @param WP_REST_Request $request The request.
@@ -385,7 +385,7 @@ final class ProductsController implements Module {
 	}
 
 	/**
-	 * 409 `affibloom_in_use` with Lasso's sentence (F12 D26; Task 36E), naming the products.
+	 * 409 `affibloom_in_use` with a sentence (F12 D26; Task 36E), naming the products.
 	 *
 	 * @param ProductInUse $used The refusal.
 	 */
@@ -404,7 +404,7 @@ final class ProductsController implements Module {
 	 * POST /products/{id}/repoint: retires this product in favour of the one that has the link, and says where to go.
 	 *
 	 * @param WP_REST_Request $request The request.
-	 * @return WP_REST_Response|WP_Error 200 with redirect_to; 400 with Lasso's message when the repoint no longer fits.
+	 * @return WP_REST_Response|WP_Error 200 with redirect_to; 400 with a message when the repoint no longer fits.
 	 */
 	public function repoint( WP_REST_Request $request ): WP_REST_Response|WP_Error {
 		try {
@@ -419,7 +419,7 @@ final class ProductsController implements Module {
 	}
 
 	/**
-	 * One side of "This Product Already Exists": its name, its link and its page (Lasso's repoint_from_* / repoint_to_*).
+	 * One side of "This Product Already Exists": its name, its link and its page.
 	 *
 	 * @param Product $product A stored product.
 	 * @return array{id: int, name: string, url: string, page: string}
@@ -434,14 +434,14 @@ final class ProductsController implements Module {
 	}
 
 	/**
-	 * Only people who manage products may add or change them (decision 1; Lasso's endpoint allowed edit_posts).
+	 * Only people who manage products may add or change them (decision 1).
 	 */
 	public function can_manage(): bool {
 		return current_user_can( Capabilities::PRODUCTS );
 	}
 
 	/**
-	 * Anyone who may place displays in posts may search the products (F4 D8; Lasso's editor actions allow edit_posts).
+	 * Anyone who may place displays in posts may search the products (F4 D8; editor actions need edit_posts).
 	 */
 	public function can_insert(): bool {
 		return current_user_can( Capabilities::INSERT_BOXES );
@@ -449,7 +449,7 @@ final class ProductsController implements Module {
 
 	/**
 	 * POST /products: "Add A New Link" with one link. A link the site already has makes no product: 200 with
-	 * "duplicate", as Lasso sends the editor to the existing one. With "selections" it adds the Amazon tab's selected
+	 * "duplicate", and the editor is sent to the existing one. With "selections" it adds the Amazon tab's selected
 	 * results instead.
 	 *
 	 * @param WP_REST_Request $request Request with "url", or "selections".
@@ -472,9 +472,9 @@ final class ProductsController implements Module {
 		if ( $added->already_existed ) {
 			$data['duplicate'] = true;
 		}
-		// Where Lasso goes after an add (url-add.php 1621-1639), with no message of its own: the product's page, Amazon
-		// links too, with Lasso's warning when it already existed (?is_duplicate=true, url-details.php 2597-2600). Its
-		// "is_amazon" branch never runs: check_error_and_response_ajax() sends no top-level is_amazon (deviation 133).
+		// After an add (with no message of its own): the product's page, Amazon
+		// links too, with a warning when it already existed (?is_duplicate=true). There is no
+		// separate "is_amazon" branch (deviation 133).
 		$page                = ProductScreen::url( (int) $added->product->id );
 		$data['redirect_to'] = $added->already_existed ? add_query_arg( 'is_duplicate', '1', $page ) : $page;
 
@@ -482,10 +482,10 @@ final class ProductsController implements Module {
 	}
 
 	/**
-	 * The Amazon tab's selections (C1M; Lasso's marketplace_selection(s), R71): each result's data is stored first, then
+	 * The Amazon tab's selections (C1M; R71): each result's data is stored first, then
 	 * its product link is added as a pasted one would be, so it takes Amazon's name and image without a second request.
-	 * Up to ten are added at once rather than in Lasso's background run: none of them asks Amazon or fetches a page.
-	 * 201 with how many were added (found ones count) and the Dashboard, where Lasso's run of selections ends (url-add.php 1600); 400 when a selection
+	 * Up to ten are added at once rather than in a background run: none of them asks Amazon or fetches a page.
+	 * 201 with how many were added (found ones count) and the Dashboard, where a run of selections ends; 400 when a selection
 	 * is not one of the person's search results.
 	 *
 	 * @param list<string> $asins The selected ASINs.

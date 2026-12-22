@@ -10,14 +10,14 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Cloak;
 
 /**
- * Lasso's pass-through (F24 R22, D7, N5; Lasso_Redirect::pass_through_url_parameters without its cloud call):
+ * The pass-through (F24 R22, D7, N5), with no cloud call:
  * - a reader's `sid`, arriving from another site, for a destination of a known network, becomes that network's first
  *   sub-ID parameter (and is not passed on as `sid`);
  * - every other parameter of the request fills one the destination lacks; a `utm_*` one always replaces the
- *   destination's; `doing_wp_cron`, `lcid` (Lasso's script's click ID) and empty values are dropped;
+ *   destination's; `doing_wp_cron`, `lcid` (a script's click ID) and empty values are dropped;
  * - a destination parameter whose value is `{url}` becomes the referring page without its query (else the site's
  *   address), `{url_full}` the same plus the referrer's own parameters;
- * - unlike Lasso's `urldecode( http_build_query() )` rebuild, the destination's own `key=value` pairs keep their bytes
+ * - rather than a `urldecode( http_build_query() )` rebuild, the destination's own `key=value` pairs keep their bytes
  *   and a value set here is percent-encoded (deviation 173), so an encoded inner link such as Walmart's `u=` stays one;
  *   with nothing changed the destination comes back exactly as it was.
  */
@@ -144,7 +144,7 @@ final class RedirectQuery {
 	}
 
 	/**
-	 * A site's host without "www.", as Lasso's get_base_domain().
+	 * A site's host without "www.".
 	 *
 	 * @param string $url An address.
 	 */

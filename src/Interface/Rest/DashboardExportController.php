@@ -26,10 +26,10 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * GET /affibloom/v1/dashboard/export (F11 R28, D18; Task 31D; Lasso's lasso_export_wp_all_import_csv): the list as
+ * GET /affibloom/v1/dashboard/export (F11 R28, D18; Task 31D): the list as
  * searched, filtered and sorted, on the broken-links or out-of-stock tab only (another tab: 400
- * affibloom_export_filter, Lasso's message), as `affibloom-<filter>-<Y-m-d>.csv`. The CSV is sent as it is, not as
- * JSON; `X-Affibloom-Exported` carries the number of rows for the "Exported N links." message.
+ * affibloom_export_filter, with a message), as `affibloom-<filter>-<Y-m-d>.csv`. The answer is JSON
+ * `{filename, csv}` (CsvResponse); `X-Affibloom-Exported` carries the number of rows for the "Exported N links." message.
  */
 final class DashboardExportController implements Module {
 
@@ -50,7 +50,6 @@ final class DashboardExportController implements Module {
 	 */
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'routes' ) );
-		add_filter( 'rest_pre_serve_request', array( CsvResponse::class, 'serve' ), 10, 4 );
 	}
 
 	/**

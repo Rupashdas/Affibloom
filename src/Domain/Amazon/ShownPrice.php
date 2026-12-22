@@ -15,7 +15,7 @@ use DateTimeZone;
 /**
  * An Amazon product's price and discount from its stored data (C1 R48, R51, N3, decision E6): only a row Amazon's API
  * gave (`creators`) within the last 24 hours shows a price (Amazon's rules allow prices only from the API); a migrated
- * or older row shows none. Lasso replaces the product's `price` meta with the cache's price; so does this.
+ * or older row shows none. The cache's price replaces the product's `price` meta.
  */
 final class ShownPrice {
 

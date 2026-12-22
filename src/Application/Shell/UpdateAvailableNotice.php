@@ -13,7 +13,7 @@ use Affibloom\Domain\Shell\ShellNotice;
 
 /**
  * "There's a new version available. Update now." on every Affibloom page while WordPress lists an update (F38 R24,
- * D11). Like Lasso's, it has no ×. Affibloom has no update server, so it shows only if one is ever configured.
+ * D11). It has no ×. Affibloom has no update server, so it shows only if one is ever configured.
  */
 final class UpdateAvailableNotice implements NoticeProvider {
 

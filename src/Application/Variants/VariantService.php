@@ -42,12 +42,12 @@ final class VariantService {
 	}
 
 	/**
-	 * Stores the product's whole list (R11, R16) after Lasso's checks (R15): every row takes the product's kind now (R23).
+	 * Stores the product's whole list (R11, R16) after the checks (R15): every row takes the product's kind now (R23).
 	 *
 	 * @param Product                                $product The product.
 	 * @param list<array{name: string, key: string}> $rows    The list, its keys normalised for the kind.
 	 * @return list<Variant> The list as stored.
-	 * @throws InvalidField      At the first row Lasso refuses.
+	 * @throws InvalidField      At the first row that is refused.
 	 * @throws RuntimeException When the list cannot be stored.
 	 */
 	public function replace( Product $product, array $rows ): array {

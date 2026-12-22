@@ -1,6 +1,6 @@
 <?php
 /**
- * Detected Links' list region (F22 R20, R21, D7; Task O2; Lasso's opportunities/domain-links.php): "N Found", the table
+ * Detected Links' list region (F22 R20, R21, D7; Task O2): "N Found", the table
  * URL, Content (with Filter by Content and Open in New Window under it), Link (the text, image address or display, which
  * opens the preview), Type, Monetize; URL and Content sort; no dismiss. GET /opportunities/domains/{d}/links renders
  * this same partial (D3). Filter by Content and Monetize come with O4 and O10.

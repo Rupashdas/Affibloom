@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Affibloom
  * Description:       An affiliate product library: product boxes, buttons, grids, lists and comparison tables, with link checks and click counts.
- * Version:           1.1.1
+ * Version:           1.1.2
  * Requires at least: 7.1
  * Requires PHP:      8.3
  * Author:            Defer Studio
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AFFIBLOOM_VERSION', '1.1.1' );
+define( 'AFFIBLOOM_VERSION', '1.1.2' );
 define( 'AFFIBLOOM_FILE', __FILE__ );
 
 /**
@@ -50,17 +50,6 @@ if ( ! is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
 }
 
 require __DIR__ . '/vendor/autoload.php';
-
-// Test only (C1): the acceptance tests' recorded Amazon answers. Loaded on a local site only (production and staging
-// are not "local"), and even there it acts only while a test has switched it on.
-if ( 'local' === wp_get_environment_type() && is_readable( __DIR__ . '/tests/E2E/amazon-stub.php' ) ) {
-	require __DIR__ . '/tests/E2E/amazon-stub.php';
-}
-
-// Test only (F11): the status stub the link-health acceptance tests point products at. Local sites only, as above.
-if ( 'local' === wp_get_environment_type() && is_readable( __DIR__ . '/tests/E2E/link-stub.php' ) ) {
-	require __DIR__ . '/tests/E2E/link-stub.php';
-}
 
 register_activation_hook( __FILE__, array( Affibloom\Plugin::class, 'activate' ) );
 register_deactivation_hook( __FILE__, array( Affibloom\Plugin::class, 'deactivate' ) );

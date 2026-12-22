@@ -12,7 +12,7 @@ namespace Affibloom\Application\Opportunities;
 use Affibloom\Domain\Settings\SettingsRepository;
 
 /**
- * Lasso's education boxes on the Opportunities screens (F22 R5, R6, D7, D8; Task O1): a box closed with × stays closed
+ * The education boxes on the Opportunities screens (F22 R5, R6, D7, D8; Task O1): a box closed with × stays closed
  * for the site (`affibloom_settings['education_hidden']`), and Settings' "Disable help tips" hides them all. F38 ON5
  * takes this over for every screen on its second use.
  */
@@ -56,7 +56,7 @@ final class IntroBoxes {
 	}
 
 	/**
-	 * Brings every closed box back (F38 R35; Task ON5): Lasso's `?reseteducation` on an opportunities page.
+	 * Brings every closed box back (F38 R35; Task ON5): the `?reseteducation` parameter on an opportunities page.
 	 */
 	public function reset(): void {
 		$site = $this->settings->get();

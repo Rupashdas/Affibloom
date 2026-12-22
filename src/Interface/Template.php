@@ -22,13 +22,13 @@ final class Template {
 	 * Builds the renderer.
 	 *
 	 * @param string          $dir        Absolute path of templates/.
-	 * @param AdminNavigation $navigation The screens in Lasso's order, which every screen's header lists (Task ON1).
+	 * @param AdminNavigation $navigation The screens in menu order, which every screen's header lists (Task ON1).
 	 * @param NoticeBoard     $notices    The notices the region under every screen's header shows (Task ON2).
 	 */
 	public function __construct( private string $dir, private AdminNavigation $navigation, private NoticeBoard $notices ) {}
 
 	/**
-	 * The screens in Lasso's order, for the header partial, so no screen has to pass them in its view.
+	 * The screens in menu order, for the header partial, so no screen has to pass them in its view.
 	 */
 	public function navigation(): AdminNavigation {
 		return $this->navigation;

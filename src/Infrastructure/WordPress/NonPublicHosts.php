@@ -32,24 +32,24 @@ final class NonPublicHosts {
 		global $wpdb;
 
 		$values = $this->values( $published );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, read once per agent request. One "%s" placeholder per status and type, bound with them; the statuses and types are the only values.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read once per agent request. One "%s" placeholder per status and type, bound with them and the two 0/1 switches.
 		$found = $wpdb->get_col(
 			$wpdb->prepare(
 				'SELECT DISTINCT l.host_id FROM %i AS l JOIN %i AS h ON h.ID = l.host_id'
-				. ' WHERE ( h.post_status NOT IN (' . implode( ',', array_fill( 0, count( $values['statuses'] ), '%s' ) ) . ') OR '
-				. implode( '', array_fill( 0, count( $values['typed'] ), 'h.post_type NOT IN (' . implode( ',', array_fill( 0, count( $values['types'] ), '%s' ) ) . ')' ) )
-				. implode( '', array_fill( 0, count( $values['untyped'] ), '1 = 1' ) )
-				. ' )'
-				. implode( '', array_fill( 0, count( $values['only'] ), ' AND h.post_status = \'publish\'' ) )
+				. ' WHERE ( h.post_status NOT IN (' . implode( ',', array_fill( 0, count( $values['statuses'] ), '%s' ) ) . ')'
+				. ' OR %d = 1 OR h.post_type NOT IN (' . implode( ',', array_fill( 0, count( $values['types'] ), '%s' ) ) . ') )'
+				. ' AND ( %d = 0 OR h.post_status = \'publish\' )'
 				. ' ORDER BY l.host_id DESC LIMIT %d',
-				$wpdb->prefix . TableLinkLocationRepository::TABLE,
-				$wpdb->posts,
-				...$values['statuses'],
-				...$values['types'],
-				...array( max( 1, $limit ) )
+				array_merge(
+					array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts ),
+					$values['statuses'],
+					array( $values['untyped'] ),
+					$values['types'],
+					array( $values['only'], max( 1, $limit ) )
+				)
 			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		return array_values( array_map( 'intval', $found ) );
 	}
@@ -64,24 +64,24 @@ final class NonPublicHosts {
 		global $wpdb;
 
 		$values = $this->values( $published );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Affibloom's own table, read once per agent request. One "%s" placeholder per status and type, bound with them; the statuses and types are the only values.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Affibloom's own table, read once per agent request. One "%s" placeholder per status and type, bound with them and the two 0/1 switches.
 		$found = $wpdb->get_col(
 			$wpdb->prepare(
 				'SELECT DISTINCT h.post_type FROM %i AS l JOIN %i AS h ON h.ID = l.host_id'
-				. ' WHERE ( h.post_status NOT IN (' . implode( ',', array_fill( 0, count( $values['statuses'] ), '%s' ) ) . ') OR '
-				. implode( '', array_fill( 0, count( $values['typed'] ), 'h.post_type NOT IN (' . implode( ',', array_fill( 0, count( $values['types'] ), '%s' ) ) . ')' ) )
-				. implode( '', array_fill( 0, count( $values['untyped'] ), '1 = 1' ) )
-				. ' )'
-				. implode( '', array_fill( 0, count( $values['only'] ), ' AND h.post_status = \'publish\'' ) )
+				. ' WHERE ( h.post_status NOT IN (' . implode( ',', array_fill( 0, count( $values['statuses'] ), '%s' ) ) . ')'
+				. ' OR %d = 1 OR h.post_type NOT IN (' . implode( ',', array_fill( 0, count( $values['types'] ), '%s' ) ) . ') )'
+				. ' AND ( %d = 0 OR h.post_status = \'publish\' )'
 				. ' LIMIT %d',
-				$wpdb->prefix . TableLinkLocationRepository::TABLE,
-				$wpdb->posts,
-				...$values['statuses'],
-				...$values['types'],
-				...array( self::TYPES )
+				array_merge(
+					array( $wpdb->prefix . TableLinkLocationRepository::TABLE, $wpdb->posts ),
+					$values['statuses'],
+					array( $values['untyped'] ),
+					$values['types'],
+					array( $values['only'], self::TYPES )
+				)
 			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 
 		$plain = $this->plain_types();
 		$types = array();
@@ -94,12 +94,11 @@ final class NonPublicHosts {
 
 	/**
 	 * The values of the WHERE condition (on the index as l and the posts as h): the public statuses, the plain types, and
-	 * three lists that say which parts of the condition are written, each holding one entry or none: `typed` (some type is
-	 * plain, so "post_type NOT IN" is written), `untyped` (none is, so "1 = 1" stands instead) and `only` (only published
-	 * hosts count).
+	 * two switches, 1 or 0: `untyped` (no type is plain, so every host matches; the list then holds one '' so "NOT IN"
+	 * can still be written) and `only` (only published hosts count).
 	 *
 	 * @param bool $published Whether only published hosts count.
-	 * @return array{statuses: list<string>, types: list<string>, typed: list<int>, untyped: list<int>, only: list<int>}
+	 * @return array{statuses: list<string>, types: list<string>, untyped: int, only: int}
 	 */
 	private function values( bool $published ): array {
 		$public = array_map( 'strval', array_keys( (array) get_post_stati( array( 'public' => true ) ) ) );
@@ -107,10 +106,9 @@ final class NonPublicHosts {
 
 		return array(
 			'statuses' => array() === $public ? array( 'publish' ) : $public,
-			'types'    => $plain,
-			'typed'    => array() === $plain ? array() : array( 1 ),
-			'untyped'  => array() === $plain ? array( 1 ) : array(),
-			'only'     => $published ? array( 1 ) : array(),
+			'types'    => array() === $plain ? array( '' ) : $plain,
+			'untyped'  => array() === $plain ? 1 : 0,
+			'only'     => $published ? 1 : 0,
 		);
 	}
 

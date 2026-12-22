@@ -10,10 +10,10 @@ declare( strict_types=1 );
 namespace Affibloom\Interface\Front;
 
 /**
- * How a box's picture asks to load late (F30 R27; Lasso's Html_Helper::build_img_lazyload_attributes): the browser's
+ * How a box's picture asks to load late (F30 R27): the browser's
  * `loading="lazy"`, or with Ezoic active `class="ezlazyload"`, with WP Rocket's image lazy-load on
- * `class="rocket-lazyload"`, for those plugins to pick up. Lasso prints the class as the image's second `class`
- * attribute, as here. The Single boxes, the lone image, the SiteStripe card and the inline thumbnail use it; Lasso's
+ * `class="rocket-lazyload"`, for those plugins to pick up. The class is printed as the image's second `class`
+ * attribute. The Single boxes, the lone image, the SiteStripe card and the inline thumbnail use it; the
  * list card keeps `loading="lazy"`.
  */
 final class ImageLoading {
@@ -72,7 +72,7 @@ final class ImageLoading {
 	}
 
 	/**
-	 * The attribute for the plugins found: Ezoic first, as Lasso checks it first.
+	 * The attribute for the plugins found: Ezoic is checked first.
 	 *
 	 * @param bool $ezoic  Ezoic is active.
 	 * @param bool $rocket WP Rocket is active with its image lazy-load on.

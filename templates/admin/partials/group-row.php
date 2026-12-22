@@ -1,7 +1,7 @@
 <?php
 /**
- * One row of the Groups list, in Lasso's order (`admin/views/rows/group-row.php`): Name, Description, Links. Lasso makes
- * the whole row a link to the group; here the name is the link and stretches over the row, so the row is clickable and a
+ * One row of the Groups list, in this order: Name, Description, Links. The whole row
+ * leads to the group; here the name is the link and stretches over the row, so the row is clickable and a
  * keyboard or screen reader finds one link.
  *
  * The row opens the group on its Links tab (Task G4).

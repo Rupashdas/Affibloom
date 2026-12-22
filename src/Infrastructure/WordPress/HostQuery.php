@@ -15,8 +15,7 @@ use Affibloom\Infrastructure\WordPress\Builders\BuilderSource;
 
 /**
  * F21 D6 and D7: posts, pages and reusable blocks, plus the types chosen in Custom Link Detection (Settings → General,
- * `scan_post_types`; Task 35D), published, scheduled, draft, pending or private (decision 6; Lasso scans published
- * and draft only).
+ * `scan_post_types`; Task 35D), published, scheduled, draft, pending or private (decision 6).
  */
 final class HostQuery implements Hosts {
 
@@ -78,16 +77,17 @@ final class HostQuery implements Hosts {
 		if ( array() === $types_list ) {
 			return array();
 		}
-		$since = '' === $gmt ? '0000-00-00 00:00:00' : $gmt;
+		$since    = '' === $gmt ? '0000-00-00 00:00:00' : $gmt;
+		$statuses = self::STATUSES;
 
 		// One array, in the order the placeholders come: the table, a %s per type, a %s per status, then the time.
-		$args = array_merge( array( $wpdb->posts ), $types_list, self::STATUSES, array( $since ) );
+		$args = array_merge( array( $wpdb->posts ), $types_list, $statuses, array( $since ) );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- one list of IDs per rebuild.
 		$ids = $wpdb->get_col(
 			$wpdb->prepare(
 				'SELECT ID FROM %i WHERE post_type IN (' . implode( ', ', array_fill( 0, count( $types_list ), '%s' ) ) . ')'
-				. ' AND post_status IN (' . implode( ', ', array_fill( 0, count( self::STATUSES ), '%s' ) ) . ')'
+				. ' AND post_status IN (' . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ')'
 				. ' AND post_modified_gmt >= %s ORDER BY ID',
 				$args
 			)

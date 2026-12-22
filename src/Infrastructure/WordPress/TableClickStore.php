@@ -55,19 +55,6 @@ KEY location_day (location_id,day)';
 	}
 
 	/**
-	 * A product's clicks from a day on as an SQL value (the Clicks sort, Task 13K; F19 R6 `IFNULL(clicks, 0)`).
-	 *
-	 * @param string $alias  The outer query's table (or its alias) that holds the product's ID.
-	 * @param string $column That table's ID column.
-	 * @param string $day    The first UTC day counted, "Y-m-d".
-	 */
-	public static function total_sql( string $alias, string $column, string $day ): string {
-		global $wpdb;
-
-		return $wpdb->prepare( '( SELECT COALESCE(SUM(afk.clicks), 0) FROM %i AS afk WHERE afk.product_id = %i.%i AND afk.day >= %s )', $wpdb->prefix . self::TABLE, $alias, $column, $day );
-	}
-
-	/**
 	 * Each product's clicks from a day on, in one query (the product_day index).
 	 *
 	 * @param string    $day         The first UTC day counted, "Y-m-d".

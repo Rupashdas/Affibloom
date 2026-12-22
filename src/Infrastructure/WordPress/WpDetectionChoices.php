@@ -12,13 +12,12 @@ namespace Affibloom\Infrastructure\WordPress;
 use Affibloom\Application\Settings\DetectionChoices;
 
 /**
- * The post types and ACF fields Custom Link Detection offers, from WordPress (F9 R25-R26, Lasso's
- * Lasso_Helper::get_cpt_support and get_acf_fields).
+ * The post types and ACF fields Custom Link Detection offers, from WordPress (F9 R25-R26).
  */
 final class WpDetectionChoices implements DetectionChoices {
 
 	/**
-	 * Post types that are scanned always (`post`, `page`) or are not content (Lasso's excluded list, extended with
+	 * Post types that are scanned always (`post`, `page`) or are not content (an excluded list, including
 	 * Affibloom's own product type and the Groups it keeps nothing in).
 	 */
 	private const EXCLUDED = array(

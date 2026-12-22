@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\LinkHealth;
 
 /**
- * The daily pass (F11 D2, D11; Lasso's lasso_check_issue_date and its queue): the site day it ran for, how many
+ * The daily pass (F11 D2, D11; the check date and its queue): the site day it ran for, how many
  * products it queued, how many it has checked, and the products still waiting, in order.
  */
 final class CheckPass {

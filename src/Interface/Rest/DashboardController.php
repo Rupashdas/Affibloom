@@ -43,7 +43,7 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * The Dashboard without page reloads, as Lasso's list is an AJAX view (`lasso_report_urls`) and its saved views
+ * The Dashboard without page reloads; its saved views
  * are saved and deleted in place.
  *
  * Responses carry markup rendered by the same partials the page prints (Task 13D), so markup and escaping stay
@@ -52,7 +52,7 @@ use WP_REST_Server;
  */
 final class DashboardController implements Module {
 
-	/** The link-type values a request may send: Lasso's. */
+	/** The link-type values a request may send. */
 	private const LINK_TYPES = array( '', 'amazon', 'non_amazon' );
 
 	/**
@@ -143,7 +143,7 @@ final class DashboardController implements Module {
 							'minimum' => 1,
 							'default' => 1,
 						),
-						// Lasso's `?post_id=` (Task 13F; F19 D24): one product, 0 for all. Not kept in a saved view, as in Lasso.
+						// The `?post_id=` argument (Task 13F; F19 D24): one product, 0 for all. Not kept in a saved view.
 						'post_id' => array(
 							'type'    => 'integer',
 							'minimum' => 0,
@@ -282,7 +282,7 @@ final class DashboardController implements Module {
 					'page'             => $list->current(),
 					'per_page'         => $per_page,
 					'total'            => $list->total,
-					// Every answer carries the library's size, as Lasso's carries its counts, so the Products tile and
+					// Every answer carries the library's size, so the Products tile and
 					// the search placeholder follow a delete, a revive or a quick edit at once (Task 13I; F19 D18).
 					'library'          => $rows->library,
 					'post_id'          => $one,
@@ -306,7 +306,7 @@ final class DashboardController implements Module {
 	}
 
 	/**
-	 * POST /dashboard/views: Lasso's "Save as". A name Lasso would refuse, or a 31st view, is a 422 with the field's
+	 * POST /dashboard/views: "Save as". A name that would be refused, or a 31st view, is a 422 with the field's
 	 * message (the API contract's `data.fields`).
 	 *
 	 * @param WP_REST_Request<array<string, mixed>> $request Request with name, id, s, link_type and per_page.
@@ -332,11 +332,11 @@ final class DashboardController implements Module {
 	}
 
 	/**
-	 * DELETE /dashboard/views/{id}: the pill's ×, after Lasso's "Delete saved view?". The editor's links are not
+	 * DELETE /dashboard/views/{id}: the pill's ×, after "Delete saved view?". The editor's links are not
 	 * touched.
 	 *
-	 * A view that is not there is a 404 with Lasso's words, "Saved view not found." (Task 13J; F19 D14; Lasso answers
-	 * 400, REST's status for a missing resource is 404).
+	 * A view that is not there is a 404 with "Saved view not found." (Task 13J; F19 D14;
+	 * REST's status for a missing resource is 404).
 	 *
 	 * @param WP_REST_Request<array<string, mixed>> $request Request with the view's ID in the path.
 	 * @return WP_REST_Response|WP_Error

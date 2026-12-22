@@ -22,6 +22,8 @@ final class DataInventoryCoverageTest extends TestCase {
 	private const NOT_STORED = array(
 		// A shortcode tag that carries a drawn box past wptexturize while a page renders (ProductBoxBlock, Task 29A).
 		'affibloom_box_html',
+		// A nonce action and button name (DbStatusScreen); nothing is stored under it.
+		'affibloom_repair_tables',
 		// Error codes in arrays of codes (ProductsController, AmazonController, OpportunitiesController).
 		'affibloom_amazon_missing',
 		'affibloom_group_in_use',

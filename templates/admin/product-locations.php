@@ -1,6 +1,6 @@
 <?php
 /**
- * Product page, Locations tab (F12 L4-L9, L12, D22, D23; Task 36B; Lasso's url-links page): the product's head and tabs
+ * Product page, Locations tab (F12 L4-L9, L12, D22, D23; Task 36B): the product's head and tabs
  * as on Details, "Search Locations" right of the title, and the list region. The list partial is the one
  * GET /products/{id}/locations renders, so the page and the in-place list (product-locations.js) share one template.
  *

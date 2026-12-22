@@ -16,13 +16,13 @@ use Affibloom\Domain\Product\Placement;
 use Affibloom\Domain\Product\TableFilter;
 
 /**
- * A named list on the Dashboard (Lasso's saved view, Dashboard_Saved_Views): a search, the filters and a page size.
- * Lasso's view also keeps the sort and the alert tab; those join this object with the tasks that bring them
+ * A named list on the Dashboard (a saved view): a search, the filters and a page size.
+ * The view also keeps the sort and the alert tab; those join this object with the tasks that bring them
  * (Tasks 31, 34, 36).
  */
 final class SavedView {
 
-	/** The Group filter's value for "Not in Groups" (Lasso's Dashboard_Saved_Views::GROUP_TERM_NOT_IN). */
+	/** The Group filter's value for "Not in Groups" (the not-in-groups term). */
 	public const GROUP_NOT_IN = -1;
 
 	/**
@@ -35,9 +35,9 @@ final class SavedView {
 	 * @param int         $per_page  Products per page.
 	 * @param int         $group     The Group filter: 0 for all groups, -1 for products in no group, else a group's ID (F23 R22).
 	 * @param string      $filter    The alert tab (F11 R25; Task 31B): 'broken-links', 'out-of-stock' or ''.
-	 * @param Placement   $placement The Placements filter (F12 L13, Task 36D; Lasso's `dashboard_placements`).
+	 * @param Placement   $placement The Placements filter (F12 L13, Task 36D; `placements`).
 	 * @param ListOrder   $order     The header sort (F19 R10, D12; Task 13K).
-	 * @param TableFilter $tables  The Comparison table filter (F25 R59, Task T16; Lasso's `dashboard_comparison_table`).
+	 * @param TableFilter $tables  The Comparison table filter (F25 R59, Task T16; `comparison_table`).
 	 */
 	public function __construct(
 		public readonly string $id,
@@ -54,8 +54,8 @@ final class SavedView {
 
 	/**
 	 * A view from its stored shape, `{ id, name, filters: { s, link_type, per_page, group, filter, placements, orderby,
-	 * order, comparison_table } }` (`affibloom_saved_views`); null for a row that is not a view, as Lasso's
-	 * normalize_record() skips it. Used by the repository and the extension API (Task 26M).
+	 * order, comparison_table } }` (`affibloom_saved_views`); null for a row that is not a view, which
+	 * is skipped. Used by the repository and the extension API (Task 26M).
 	 *
 	 * @param array<mixed> $row A stored row.
 	 */

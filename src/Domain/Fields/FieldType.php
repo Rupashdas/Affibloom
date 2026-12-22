@@ -1,6 +1,6 @@
 <?php
 /**
- * The kinds of custom field Lasso has (F1 Task 14C; F26 Task FL1).
+ * The kinds of custom field there are (F1 Task 14C; F26 Task FL1).
  *
  * @package Affibloom
  */
@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Fields;
 
 /**
- * The kinds of custom field Lasso has, with its labels. Seven are offered when a field is created
- * (Html_Helper::render_field_types); the other five belong to Lasso's built-in fields only (F26 R3, D3): Price, Hyperlink,
+ * The kinds of custom field there are, with their labels. Seven are offered when a field is created
+ * (Short Text and the like); the other five belong to the built-in fields only (F26 R3, D3): Price, Hyperlink,
  * Image, Rich text and Product name.
  */
 enum FieldType: string {
@@ -30,7 +30,7 @@ enum FieldType: string {
 	case ProductName   = 'product_name';
 
 	/**
-	 * Lasso's label in the Field Type select (the built-in kinds are Lasso's own names for them).
+	 * The label in the Field Type select (the built-in kinds have their own names).
 	 */
 	public function label(): string {
 		return match ( $this ) {
@@ -50,7 +50,7 @@ enum FieldType: string {
 	}
 
 	/**
-	 * The kinds a field can be created or changed to, in Lasso's order (Short Text first): Lasso's seven.
+	 * The kinds a field can be created or changed to, in order (Short Text first): seven of them.
 	 *
 	 * @return list<self>
 	 */
@@ -74,14 +74,14 @@ enum FieldType: string {
 	}
 
 	/**
-	 * The value is several lines (Lasso's textarea row: Long Text and both lists).
+	 * The value is several lines (a textarea row: Long Text and both lists).
 	 */
 	public function is_multiline(): bool {
 		return in_array( $this, array( self::Textarea, self::BulletedList, self::NumberedList ), true );
 	}
 
 	/**
-	 * The icon the Fields list shows for this kind (Lasso's rule, field-row-count.php; Lasso draws none for the two
+	 * The icon the Fields list shows for this kind (none is drawn elsewhere for the two
 	 * list kinds, F26 D16 gives them list icons). The names are partials/icon.php's.
 	 */
 	public function icon(): string {

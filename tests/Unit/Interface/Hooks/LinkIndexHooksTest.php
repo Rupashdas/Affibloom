@@ -131,7 +131,7 @@ final class LinkIndexHooksTest extends TestCase {
 			}
 		);
 
-		return new LinkIndexHooks( $indexer, $rows, new HostQuery( new InMemorySettingsRepository( array( 'scan_post_types' => $types ) ) ) );
+		return new LinkIndexHooks( $indexer, $rows, new HostQuery( new InMemorySettingsRepository( array( 'scan_post_types' => $types ) ) ), $this->createStub( \Affibloom\Application\Logs\Logger::class ) );
 	}
 
 	private static function post( int $id, string $type = 'post' ): WP_Post {

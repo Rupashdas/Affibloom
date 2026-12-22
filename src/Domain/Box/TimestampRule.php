@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's rule for a box's price timestamp.
+ * The rule for a box's price timestamp.
  *
  * @package Affibloom
  */
@@ -13,11 +13,11 @@ use DateTimeImmutable;
 use DateTimeZone;
 
 /**
- * The "as of" line (F5 R27, R29, D6; Lasso's single.php 234-246 and get_lasso_url 352): never on a basic link (a
+ * The "as of" line (F5 R27, R29, D6; the timestamp rule): never on a basic link (a
  * product that is not Amazon's); in advanced rendering by the Timestamp element, in classic rendering with a printed
  * price (R27).
- * Its value is the Amazon data's last update in UTC, as Lasso prints it with gmdate (`m/d/Y h:i a T`, "GMT"); a product
- * Amazon never answered for has none, and Lasso then prints the tooltip icon alone.
+ * Its value is the Amazon data's last update in UTC, formatted with gmdate (`m/d/Y h:i a T`, "GMT"); a product
+ * Amazon never answered for has none, and then prints the tooltip icon alone.
  */
 final class TimestampRule {
 
@@ -42,7 +42,7 @@ final class TimestampRule {
 	}
 
 	/**
-	 * The last update as Lasso prints it; '' for none or an unreadable time.
+	 * The last update as it is printed; '' for none or an unreadable time.
 	 *
 	 * @param string $last_updated The Amazon data's last update, "Y-m-d H:i:s" in UTC; '' when never fetched.
 	 */

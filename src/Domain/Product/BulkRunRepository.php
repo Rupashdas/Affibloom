@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * Where the current bulk add is kept. There is one at a time, as in Lasso.
+ * Where the current bulk add is kept. There is one at a time.
  */
 interface BulkRunRepository {
 

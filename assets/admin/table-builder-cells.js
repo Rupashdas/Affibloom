@@ -7,7 +7,7 @@
  *   the picker stays open, marking what the table already has "Added".
  * - Add Row / Add Column adds an empty one; Add field (+) and "Click to add a Field" open "Add Field" (field-dialog.js)
  *   on the library of fields not in the table.
- * - Removing a product, a field or a row asks first (Lasso's words; a row's question says its values are kept).
+ * - Removing a product, a field or a row asks first (a row's question says its values are kept).
  * - Values: typed boxes save 500 ms after their last change, or at once before any other write (pending); a rating is
  *   kept between 1 and 5 while typing; the image opens the media library; the price opens one rich editor in place;
  *   the description opens "Description Editor". After a save the canvas element is looked up again, as a redraw may

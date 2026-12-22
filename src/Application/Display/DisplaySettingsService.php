@@ -71,7 +71,7 @@ final class DisplaySettingsService {
 	}
 
 	/**
-	 * Every display type back to Lasso's factory defaults (Reset Settings).
+	 * Every display type back to the factory defaults (Reset Settings).
 	 */
 	public function reset(): void {
 		$this->repository->save( DisplaySettings::defaults() );
@@ -174,7 +174,7 @@ final class DisplaySettingsService {
 
 		$settings = $settings->with_config( $type, $config );
 
-		// Site-wide: Lasso shows the control on the Grid type only and keeps one count for every grid.
+		// Site-wide: the control shows on the Grid type only and one count is kept for every grid.
 		if ( isset( $input['columns'] ) && is_numeric( $input['columns'] ) ) {
 			$settings = $settings->with_columns( (int) $input['columns'] );
 		}
@@ -254,7 +254,7 @@ final class DisplaySettingsService {
 	}
 
 	/**
-	 * The density from the preset chips and the steppers, as Lasso treats them: start from the chosen preset (or
+	 * The density from the preset chips and the steppers: start from the chosen preset (or
 	 * from the preset the editor's edits started from, or else from the current values), and apply only the
 	 * values that differ from it. Each of those is an edit, so it is clamped and the preset becomes custom;
 	 * untouched values stay as they are, so a preset value above a stepper's range (spacious image height 320)
@@ -282,7 +282,7 @@ final class DisplaySettingsService {
 	}
 
 	/**
-	 * A colour as Lasso's colour fields hold them (edge case 7). Lasso keeps whatever the field says and its picker
+	 * A colour as the colour fields hold them (edge case 7). The picker
 	 * writes hex, rgb(), rgba() and hsl(), so every one of those forms is kept, as typed but lower-cased: hex of 3,
 	 * 4, 6 or 8 digits, `rgb()`/`rgba()`/`hsl()`/`hsla()` with numbers, percentages or degrees (comma or space
 	 * separated, with an optional "/ alpha"), and a CSS keyword such as "black". Nothing else passes, so a colour

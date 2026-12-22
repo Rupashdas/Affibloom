@@ -1,7 +1,7 @@
 <?php
 /**
- * The Display rail's "Colors & labels" accordion for one display type: Lasso 370's fields, labels and order
- * (docs/spec/interface.md), with help texts from Lasso's own form.
+ * The Display rail's "Colors & labels" accordion for one display type: the fields, labels and order
+ * (docs/spec/interface.md), with their help texts.
  *
  * @package Affibloom
  * @var array{config: \Affibloom\Domain\Display\DisplayConfig, name: string, choices: \Affibloom\Interface\Admin\IconChoices} $view

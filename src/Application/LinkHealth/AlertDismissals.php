@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Application\LinkHealth;
 
 /**
- * Until when a product page's issue bar stays closed (F11 R29, D17; Lasso's dismiss_broken and dismiss_out_of_stock
+ * Until when a product page's issue bar stays closed (F11 R29, D17; kept as
  * post meta): per product and per bar, a Unix time.
  */
 interface AlertDismissals {

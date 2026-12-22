@@ -13,7 +13,7 @@ use Affibloom\Module;
 
 /**
  * The Affibloom admin menu: its place in the band plugins share (58.6, below Comments and above Appearance, since
- * 1.0.4; Lasso's was 20, after Pages) and Lasso's submenu order (F38 R10-R12, D4, D5), from the navigation the header
+ * 1.0.4) and the submenu order (F38 R10-R12, D4, D5), from the navigation the header
  * uses too.
  */
 final class AdminMenu implements Module {
@@ -21,7 +21,7 @@ final class AdminMenu implements Module {
 	public const SLUG = 'affibloom';
 
 	/**
-	 * Where the menu item sits. Lasso took 20, beside Pages; the directory's review (2026-11-28) asks a plugin not to
+	 * Where the menu item sits. The directory's review (2026-11-28) asks a plugin not to
 	 * stand among WordPress's own items, so Affibloom sits in the band plugins share, below Comments and above
 	 * Appearance. The fraction keeps it off another plugin's slot.
 	 */
@@ -49,7 +49,7 @@ final class AdminMenu implements Module {
 	/**
 	 * Builds the menu.
 	 *
-	 * @param AdminNavigation          $navigation The screens in Lasso's order (Task ON1).
+	 * @param AdminNavigation          $navigation The screens in menu order (Task ON1).
 	 * @param DashboardScreen          $dashboard  The Dashboard screen.
 	 * @param ProductScreen            $product    The product page (Task 14A).
 	 * @param SettingsScreen           $settings   The Settings screen.
@@ -122,7 +122,7 @@ final class AdminMenu implements Module {
 		$mask   = 'url("data:image/svg+xml,' . rawurlencode( $flower ) . '") no-repeat center / 20px 20px';
 		$css    = '#adminmenu #toplevel_page_' . self::SLUG . ' .wp-menu-image::before{content:"";display:block;width:20px;height:20px;margin:7px auto 0;padding:0;line-height:1;background-color:' . self::ICON_GREEN . ';-webkit-mask:' . $mask . ';mask:' . $mask . ';}'
 			. '.admin-color-light #adminmenu #toplevel_page_' . self::SLUG . ' .wp-menu-image::before{background-color:' . self::ICON_GREEN_LIGHT . ';}';
-		wp_add_inline_style( 'admin-menu', wp_strip_all_tags( $css ) );
+		wp_add_inline_style( 'admin-menu', $css );
 	}
 
 	/**
@@ -147,7 +147,7 @@ final class AdminMenu implements Module {
 	}
 
 	/**
-	 * Adds the top-level menu and the listed pages in Lasso's order, then the detail pages, which are registered so
+	 * Adds the top-level menu and the listed pages in order, then the detail pages, which are registered so
 	 * WordPress checks the capability and runs their guards, and are taken off the list on admin_head.
 	 */
 	public function add_pages(): void {
@@ -167,7 +167,7 @@ final class AdminMenu implements Module {
 			add_submenu_page( self::SLUG, $item->label(), $item->label(), $item->capability, $item->slug, $screens[ $item->slug ] );
 		}
 
-		// Lasso's title for a product page (R13, D6); its guard runs on the load hook, before any output, so a missing
+		// The title for a product page (R13, D6); its guard runs on the load hook, before any output, so a missing
 		// product can still be redirected.
 		$this->add_detail_page( __( 'Link Details', 'affibloom' ), ProductScreen::SLUG, array( $this->product, 'render' ), array( $this->product, 'guard' ) );
 		$this->add_detail_page( __( 'Group', 'affibloom' ), GroupScreen::SLUG, array( $this->group, 'render' ), array( $this->group, 'guard' ) );
@@ -175,7 +175,7 @@ final class AdminMenu implements Module {
 		if ( null !== $this->table ) {
 			$this->add_detail_page( __( 'Table', 'affibloom' ), TablesScreen::TABLE_SLUG, array( $this->table, 'render' ), array( $this->table, 'guard' ) );
 		}
-		// Lasso's hidden Settings pages, reached by their address (F37 R1, R9).
+		// The hidden Settings pages, reached by their address (F37 R1, R9).
 		if ( null !== $this->logs ) {
 			$this->add_detail_page( __( 'Logs', 'affibloom' ), LogsScreen::SLUG, array( $this->logs, 'render' ), static function (): void {}, Capabilities::SETTINGS );
 		}
@@ -188,7 +188,7 @@ final class AdminMenu implements Module {
 	}
 
 	/**
-	 * The detail pages are reached from their lists, never from the menu, as Lasso's. Removed after admin_menu, so
+	 * The detail pages are reached from their lists, never from the menu. Removed after admin_menu, so
 	 * they stay registered (reachable, capability-checked) but are not listed.
 	 */
 	public function hide_detail_pages(): void {

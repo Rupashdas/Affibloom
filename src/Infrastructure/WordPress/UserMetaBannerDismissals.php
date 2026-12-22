@@ -12,8 +12,8 @@ namespace Affibloom\Infrastructure\WordPress;
 use Affibloom\Application\Amazon\BannerDismissals;
 
 /**
- * A banner's dismissals in user meta: the bulk sync banner's `affibloom_bulk_sync_dismissed` (Lasso's
- * lasso_dismiss_amazon_bulk_sync_banner_v2), and since its second use the Amazon import notice's (Task AM4).
+ * A banner's dismissals in user meta: the bulk sync banner's `affibloom_bulk_sync_dismissed`,
+ * and since its second use the Amazon import notice's (Task AM4).
  */
 final class UserMetaBannerDismissals implements BannerDismissals {
 

@@ -1,7 +1,7 @@
 <?php
 /**
  * "Search links" (F38 R67, D19; Task ON9): the dialog palette.js copies into the page when the shortcut opens it.
- * Lasso's words, its product name taken out of the heading; the keys are filled in for the user's system.
+ * The heading carries no product name; the keys are filled in for the user's system.
  *
  * @package Affibloom
  * @var array{product_url: string} $view

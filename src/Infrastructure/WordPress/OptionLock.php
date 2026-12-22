@@ -12,7 +12,7 @@ namespace Affibloom\Infrastructure\WordPress;
 use Affibloom\Application\Upgrade\RenewableLock;
 
 /**
- * A lock as one option holding its expiry time, as Lasso's lasso_db_migration_lock_v2. A missing lock is taken with one
+ * A lock as one option holding its expiry time. A missing lock is taken with one
  * INSERT IGNORE (add_option() writes ON DUPLICATE KEY UPDATE, so two requests could both win, and it skips its check
  * when the request's cache already lists the name as missing), and only the request whose insert affected a row holds
  * it. A lock left by a request that died expires and is cleared.

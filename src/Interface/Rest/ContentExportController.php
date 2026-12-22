@@ -19,8 +19,8 @@ use WP_REST_Response;
 use WP_REST_Server;
 
 /**
- * GET /affibloom/v1/opportunities/content/export (F22 R57-R62, D19, D20; Task O9; Lasso's
- * lasso_export_content_opportunities_csv): Content's list as searched, filtered and sorted, one line per unmonetized
+ * GET /affibloom/v1/opportunities/content/export (F22 R57-R62, D19, D20; Task O9):
+ * Content's list as searched, filtered and sorted, one line per unmonetized
  * anchor, as `affibloom-content-opportunities-<Y-m-d>.csv`; the arguments are the Content list's own.
  */
 final class ContentExportController implements Module {
@@ -37,7 +37,6 @@ final class ContentExportController implements Module {
 	 */
 	public function register(): void {
 		add_action( 'rest_api_init', array( $this, 'routes' ) );
-		add_filter( 'rest_pre_serve_request', array( CsvResponse::class, 'serve' ), 10, 4 );
 	}
 
 	/**

@@ -39,24 +39,24 @@ final class Notice {
 			'icon-removed' => __( 'Icon removed.', 'affibloom' ),
 			'icon-refused' => __( 'The icon was not added. Give it a name of 1 to 40 characters and choose an SVG, PNG or WebP image.', 'affibloom' ),
 			'icon-kept'    => __( "That icon comes from your site's CSS, so it stays.", 'affibloom' ),
-			// The product page's tracking-ID offer (Task 14D): Lasso's "Tracking ID Saved!", and why one was not.
+			// The product page's tracking-ID offer (Task 14D): "Tracking ID Saved!", and why one was not.
 			'tracking-saved'   => __( 'Tracking ID Saved!', 'affibloom' ),
 			'tracking-refused' => __( 'That was not a valid Tracking ID, so it was not saved.', 'affibloom' ),
 			// A product page save that changed the product's type reloads the page (Task 15B, F1 D18); U6's wording.
 			'product-saved'    => __( 'Product saved.', 'affibloom' ),
-			// After "This Product Already Exists" → Confirm, on the kept product's page (Lasso's words, url-details.php 2602).
+			// After "This Product Already Exists" → Confirm, on the kept product's page.
 			'repointed'        => __( 'Success! Locations now show this link.', 'affibloom' ),
-			// On the Dashboard after Delete This Link (Task 17A, F1 D37); Lasso's redirect says nothing.
+			// On the Dashboard after Delete This Link (Task 17A, F1 D37).
 			'deleted'          => __( 'Product deleted.', 'affibloom' ),
-			// After a new group is saved, on its Details tab (Task G1, F23 D11): U6's plain wording for Lasso's toast.
+			// After a new group is saved, on its Details tab (Task G1, F23 D11): U6's plain wording for the toast.
 			'group-saved'      => __( 'Group saved.', 'affibloom' ),
-			// On the Groups list after Delete This Group (Task G2): Lasso's words.
+			// On the Groups list after Delete This Group (Task G2).
 			'group-deleted'    => __( 'Successfully deleted the Group.', 'affibloom' ),
-			// After a field is saved from the Fields screen (Task FL2, F26 D18): U6's plain wording for Lasso's toast.
+			// After a field is saved from the Fields screen (Task FL2, F26 D18): U6's plain wording for the toast.
 			'field-saved'      => __( 'Field saved.', 'affibloom' ),
-			// On the Fields list after Delete This Field (Task FL3): Lasso's words.
+			// On the Fields list after Delete This Field (Task FL3).
 			'field-deleted'    => __( 'Successfully deleted the Field.', 'affibloom' ),
-			// Save Changes on the Amazon tab could not validate the credentials (C1 R23, without Lasso's licence sentence).
+			// Save Changes on the Amazon tab could not validate the credentials (C1 R23, with no licence sentence).
 			'amazon-unverified-kept'    => __( 'Settings were saved, but Creators API credentials could not be validated.', 'affibloom' ) . ' ' . Messages::for_reason( 'amazon_unavailable' ) . ' ' . __( 'Your saved credentials were kept; try again when the service is available.', 'affibloom' ),
 			'amazon-unverified-refused' => __( 'Settings were saved, but Creators API credentials could not be validated.', 'affibloom' ) . ' ' . Messages::for_reason( 'amazon_rejected' ) . ' ' . __( 'They were kept and marked refused; check them and Validate again.', 'affibloom' ),
 			default        => '',

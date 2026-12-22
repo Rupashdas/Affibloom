@@ -1,14 +1,14 @@
 <?php
 /**
- * Lasso's right card on the product page (F1, Task 14B): what a box shows besides the link, in Lasso's order
- * (url-details.php 299-510): the preview with the image and "Update Image", Display Theme beside the image link, Badge
- * Text beside Price, Description, Disclosure, then the toggles. Labels and help texts are Lasso's, with its product name
- * removed. Meadow (Task MD5) prints it in two parts: `preview`, the frame for the sticky aside, and `fields`, the rest
+ * The right card on the product page (F1, Task 14B): what a box shows besides the link, in this order:
+ * the preview with the image and "Update Image", Display Theme beside the image link, Badge
+ * Text beside Price, Description, Disclosure, then the toggles. Labels and help texts carry no product name.
+ * Meadow (Task MD5) prints it in two parts: `preview`, the frame for the sticky aside, and `fields`, the rest
  * as two cards, *Display content* and *Disclosure & link attributes*, in the same order.
  *
  * The live preview draws the real box (Task 14E), Detect Opportunities is live (F22 D9, Task O5), and the Amazon price
- * is shown from Amazon's data (C1F). Lasso's Commission Upgrades is its cloud's and is left out (deviation 52). Nothing here is stored until Save Changes (Task 15, D2), except Refresh's
- * answer (C1D), which Lasso stores at once.
+ * is shown from Amazon's data (C1F). There are no Commission Upgrades (deviation 52). Nothing here is stored until Save Changes (Task 15, D2), except Refresh's
+ * answer (C1D), which is stored at once.
  *
  * @package Affibloom
  * @var array{part: string, product: \Affibloom\Domain\Product\Product, theme: string, themes: list<string>, disclosure: string, own_text: string, show_price: bool, amazon_tab: string, can_refresh: bool, choices: \Affibloom\Interface\Admin\IconChoices, amazon_row: \Affibloom\Domain\Amazon\AmazonProduct|null} $view
@@ -24,7 +24,7 @@ $affibloom_is_amazon = ProductType::Amazon === $affibloom_product->type;
 // Refresh needs an ASIN to ask for; an Amazon search or store page has none, and gets Apply only.
 $affibloom_refresh = $affibloom_is_amazon && '' !== $affibloom_product->asin && $view['can_refresh'];
 $affibloom_image   = $affibloom_product->image_url;
-// D9: Lasso's label follows the link; decision 11 keeps Amazon's editable, and Refresh asks Amazon (C1D).
+// D9: the label follows the link; decision 11 keeps Amazon's editable, and Refresh asks Amazon (C1D).
 $affibloom_image_label = $affibloom_is_amazon ? __( 'Amazon Image', 'affibloom' ) : __( 'Product Image', 'affibloom' );
 $affibloom_image_help  = __( 'Paste an image URL and click Apply, or click the preview image to choose from your Media Library.', 'affibloom' );
 if ( $affibloom_is_amazon && '' !== $affibloom_product->asin ) {
@@ -32,7 +32,7 @@ if ( $affibloom_is_amazon && '' !== $affibloom_product->asin ) {
 		? __( 'Click Refresh to grab an updated image from Amazon, or paste an image link and click Apply, or click the preview image to choose from your Media Library.', 'affibloom' )
 		: __( 'Paste the image link from Amazon and click Apply, or click the preview image to choose from your Media Library. Refresh needs the Amazon API.', 'affibloom' );
 }
-// The toolbars are Lasso's, set by RichEditorSettings (other plugins may rewrite every editor's settings).
+// The editor toolbars are set by RichEditorSettings (other plugins may rewrite every editor's settings).
 $affibloom_editor = static fn( int $height ): array => array(
 	'media_buttons' => false,
 	'quicktags'     => false,
@@ -109,7 +109,7 @@ endif;
 				<button type="button" class="affibloom-button affibloom-button--secondary" data-image-apply
 					data-required="<?php esc_attr_e( 'Image URL is required.', 'affibloom' ); ?>" data-invalid="<?php esc_attr_e( 'Invalid image url.', 'affibloom' ); ?>"><?php esc_html_e( 'Apply', 'affibloom' ); ?></button>
 				<?php if ( $affibloom_refresh ) : ?>
-					<?php // Lasso's Refresh (R35): asks Amazon now; the answer is stored at once and fills the link, the preview, the price and a placeholder name (product.js). ?>
+					<?php // Refresh (R35): asks Amazon now; the answer is stored at once and fills the link, the preview, the price and a placeholder name (product.js). ?>
 					<button type="button" class="affibloom-button affibloom-button--secondary" data-image-refresh data-product="<?php echo esc_attr( (string) $affibloom_product->id ); ?>"
 						data-failed="<?php esc_attr_e( 'Could not fetch Amazon product image.', 'affibloom' ); ?>"><?php esc_html_e( 'Refresh', 'affibloom' ); ?></button>
 				<?php elseif ( $affibloom_is_amazon && '' !== $affibloom_product->asin ) : ?>
@@ -124,7 +124,7 @@ endif;
 		</div>
 	</div>
 
-	<?php // Lasso's Badge Text and Price share a label row and an input row, so their boxes line up when Price's row wraps. ?>
+	<?php // Badge Text and Price share a label row and an input row, so their boxes line up when Price's row wraps. ?>
 	<div class="affibloom-product__pair affibloom-product__pair--even<?php echo $affibloom_is_amazon ? ' affibloom-product__pair--rows' : ' affibloom-product__pair--boxes-aligned'; ?>">
 		<?php
 		$this->render(
@@ -169,7 +169,7 @@ endif;
 				</span>
 			</div>
 			<?php if ( $affibloom_is_amazon ) : ?>
-				<?php // Lasso: "Can't change the price of an Amazon Product"; its price comes from the Amazon API (C1). ?>
+				<?php // The price of an Amazon product can't be changed: it comes from the Amazon API (C1). ?>
 				<?php // C1F: the price the box shows, from the stored Amazon data (R48, N3). ?>
 				<input type="text" class="affibloom-input" id="affibloom-price" name="price" value="<?php echo esc_attr( ShownPrice::of( $view['amazon_row'], new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) )->price ); ?>"
 					placeholder="$99.99" aria-describedby="affibloom-price-help" readonly>
@@ -178,7 +178,7 @@ endif;
 					<a href="<?php echo esc_url( $view['amazon_tab'] ); ?>"><?php esc_html_e( 'Amazon API settings', 'affibloom' ); ?></a>
 				</p>
 			<?php else : ?>
-				<?php // Lasso's one-line price editor: bold, italic, underline, strike and text colour. ?>
+				<?php // The one-line price editor: bold, italic, underline, strike and text colour. ?>
 				<div class="affibloom-editor affibloom-editor--price">
 					<?php wp_editor( $affibloom_product->price, 'affibloom_price', array( 'textarea_name' => 'price' ) + $affibloom_editor( 40 ) ); ?>
 				</div>
@@ -200,7 +200,7 @@ endif;
 			);
 			?>
 		</div>
-		<?php // Lasso's toolbar: bold, italic, underline, strike, link, bulleted list, text colour, highlight, clear. ?>
+		<?php // The toolbar: bold, italic, underline, strike, link, bulleted list, text colour, highlight, clear. ?>
 		<div class="affibloom-editor">
 			<?php wp_editor( $affibloom_product->description, 'affibloom_description', array( 'textarea_name' => 'description' ) + $affibloom_editor( 140 ) ); ?>
 		</div>
@@ -306,11 +306,11 @@ endif;
 			array( 'affibloom-opportunities', 'is_opportunity', __( 'Detect Opportunities', 'affibloom' ), $affibloom_product->detect_opportunities, __( 'When disabled, Link Opportunities will not show for this product.', 'affibloom' ) ),
 		);
 		if ( ! $affibloom_is_amazon ) {
-			// Lasso hides Link Cloaking for Amazon links (url-details.php 491).
+			// Link Cloaking is hidden for Amazon links.
 			$affibloom_switches[] = array( 'affibloom-cloaking', 'link_cloaking', __( 'Link Cloaking', 'affibloom' ), $affibloom_product->cloak, __( 'The destination of this URL will be redirected from a pretty url on your domain. All non-Amazon Affiliate links should have this enabled.', 'affibloom' ) );
 		} else {
-			// Not on Lasso's page (its Amazon data sets it); kept so the editor can set it until C1 (interface spec, D7).
-			$affibloom_switches[] = array( 'affibloom-prime', 'prime', __( 'Show Prime Logo', 'affibloom' ), $affibloom_product->prime, __( 'Show the blue Prime logo for this Amazon product.', 'affibloom' ) );
+			// Amazon data normally sets this; the switch lets the editor set it until C1 (interface spec, D7).
+			$affibloom_switches[] = array( 'affibloom-prime', 'prime', __( 'Show Prime Badge', 'affibloom' ), $affibloom_product->prime, __( 'Show the Prime badge for this Amazon product.', 'affibloom' ) );
 		}
 		foreach ( $affibloom_switches as [ $affibloom_switch_id, $affibloom_switch_name, $affibloom_switch_label, $affibloom_switch_on, $affibloom_switch_help ] ) {
 			$this->render(

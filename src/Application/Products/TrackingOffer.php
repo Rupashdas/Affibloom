@@ -14,7 +14,7 @@ use Affibloom\Domain\Product\Product;
 use Affibloom\Domain\Product\ProductType;
 
 /**
- * Lasso's amazon-url-detected notice (Task 14D): on an Amazon product's page when the site has no tracking ID, the
+ * The Amazon URL detected notice (Task 14D): on an Amazon product's page when the site has no tracking ID, the
  * link's tag to offer ('' when it has none, and the notice links to Settings → Amazon instead).
  */
 final class TrackingOffer {

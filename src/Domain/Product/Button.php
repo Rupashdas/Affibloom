@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Product;
 
 /**
- * One button after a product's primary one: Lasso's secondary button, or an additional one (F29 requirements B1-B2).
- * The link is kept as text, as Lasso keeps `second_btn_url`; Task 15 validates what is saved.
+ * One button after a product's primary one: the secondary button, or an additional one (F29 requirements B1-B2).
+ * The link is kept as text, like the second button URL; Task 15 validates what is saved.
  */
 final class Button {
 

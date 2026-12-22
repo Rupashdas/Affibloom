@@ -17,10 +17,10 @@ use Affibloom\Domain\LinkHealth\CheckResult;
 use Affibloom\Domain\LinkHealth\IssueType;
 
 /**
- * Lasso's check_amazon_link_status (F11 R16, D8) over C1's catalogue client (the guarded one, so the request counts
+ * The Amazon link status check (F11 R16, D8) over C1's catalogue client (the guarded one, so the request counts
  * against the day's quota): the item in stock is 200, out of stock 000, not found (or not an ASIN) 404, all certain.
- * An error the catalogue gives about the item (Lasso's ignore list: ItemNotAccessible, InvalidParameterValue, …) does
- * not alert, as Lasso. Where Lasso's "other error → 200" would clear a real issue, a service that does not answer or
+ * An error the catalogue gives about the item (the ignore list: ItemNotAccessible, InvalidParameterValue, …) does
+ * not alert. Because treating any other error as 200 would clear a real issue, a service that does not answer or
  * credentials Amazon refuses check nothing, so the last result stays (edge case 13).
  */
 final class CatalogProductCheck implements AmazonProductCheck {
@@ -59,7 +59,7 @@ final class CatalogProductCheck implements AmazonProductCheck {
 		} catch ( CatalogError $error ) {
 			return match ( $error->kind ) {
 				CatalogError::NOT_FOUND      => CheckResult::certain( IssueType::NOT_FOUND ),
-				// Lasso's ignore list: the item's page answers, Amazon only keeps it out of the API (the user, 2026-12-01).
+				// The ignore list: the item's page answers, Amazon only keeps it out of the API (the user, 2026-12-01).
 				CatalogError::API_ERROR,
 				CatalogError::NOT_ACCESSIBLE => CheckResult::certain( IssueType::OK ),
 				default                      => CheckResult::not_executed(),

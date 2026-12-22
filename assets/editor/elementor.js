@@ -2,14 +2,13 @@
  * The Elementor widget "Affibloom" in Elementor's editor (F4 R67-R69, Task ED2). It runs in the editor's window; the
  * widget's panel (ElementorDisplayWidget::content_template) is drawn in the canvas frame, whose buttons it answers:
  *
- * - Add a Display / Select a New Display opens the block's display modal (loaded once, with the block's "Loading…" and
- *   "Retry Add a Display" states); its Add sets the shortcode, the type and that type's controls at their defaults
+ * - Add a Display / Select a New Display opens the block's display modal (its script is this one's dependency); its Add sets the shortcode, the type and that type's controls at their defaults
  *   through Elementor's settings command, so the panel, undo and saving see it.
  * - The preview: the shortcode read as the block's attributes (POST /editor/shortcode), then drawn through the block's
  *   preview queue (POST /editor/preview); Update Display draws it again, Edit Display opens the product page and draws
  *   it again when the editor gets the focus back.
  * - An edited override control rewrites the shortcode (R67): the shortcode is read, the edited fields set, and the
- *   preview's answer gives the new shortcode, as Lasso's customize_shortcode keeps every other attribute.
+ *   preview's answer gives the new shortcode, which keeps every other attribute.
  */
 import apiFetch from '@wordpress/api-fetch';
 import { queuePreview } from '../../blocks/product-box/preview-queue';
@@ -22,8 +21,6 @@ const config = window.affibloomEditor || {};
 const catalog = config.overrides || {};
 const words = config.elementor || {};
 
-/** The modal's script: idle, loading, ready or error. */
-let modal = window.affibloomDisplayModal ? 'ready' : 'idle';
 /** Per widget: the shortcode last drawn and the preview's answer, so a re-render draws it at once. */
 const drawn = new Map();
 /** Per widget: the shortcode being drawn now. */
@@ -93,46 +90,21 @@ function defaults( type ) {
 	return settings;
 }
 
-/** Every Add button in the canvas, in the modal's state. */
+/** Every Add button in the canvas, disabled when the modal's script did not run. */
 function showModalState() {
 	const doc = canvas();
 	if ( ! doc ) {
 		return;
 	}
+	const ready = !! window.affibloomDisplayModal;
 	doc.querySelectorAll( '[data-affibloom-action="add"]' ).forEach(
 		( button ) => {
-			let text = words.loading;
-			if ( 'ready' === modal ) {
-				text = button.dataset.affibloomLabel;
-			} else if ( 'error' === modal ) {
-				text = words.retry;
-			}
-			button.textContent = text;
-			button.disabled = 'loading' === modal || 'idle' === modal;
-			button.classList.toggle( 'is-retry', 'error' === modal );
+			button.textContent = ready
+				? button.dataset.affibloomLabel
+				: words.unloaded;
+			button.disabled = ! ready;
 		}
 	);
-}
-
-/** Loads the display modal's script once; "Retry Add a Display" after a failure. */
-function loadModal() {
-	if ( 'loading' === modal || 'ready' === modal ) {
-		return;
-	}
-	modal = 'loading';
-	showModalState();
-	const script = document.createElement( 'script' );
-	script.src = config.modalScript;
-	script.onload = () => {
-		modal = window.affibloomDisplayModal ? 'ready' : 'error';
-		showModalState();
-	};
-	script.onerror = () => {
-		script.remove();
-		modal = 'error';
-		showModalState();
-	};
-	document.head.appendChild( script );
 }
 
 /**
@@ -284,11 +256,7 @@ function draw( id, fresh ) {
  * @param {HTMLElement} button The button that opened the modal, which gets the focus back.
  */
 function choose( id, button ) {
-	if ( 'error' === modal ) {
-		loadModal();
-		return;
-	}
-	if ( 'ready' !== modal ) {
+	if ( ! window.affibloomDisplayModal ) {
 		return;
 	}
 	window.affibloomDisplayModal.open( {
@@ -456,7 +424,6 @@ window.addEventListener( 'focus', () => {
 
 window.jQuery( window ).on( 'elementor:init', () => {
 	const elementor = window.elementor;
-	loadModal();
 	elementor.on( 'frontend:init', () => {
 		window.elementorFrontend.hooks.addAction(
 			`frontend/element_ready/${ NAME }.default`,

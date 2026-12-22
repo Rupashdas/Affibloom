@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Monetize;
 
 /**
- * An affiliate link read by its network's rules (F35 R7, R9; Task C2A; Lasso's `lasso_auto_monetize` row): the network,
+ * An affiliate link read by its network's rules (F35 R7, R9; Task C2A; one detected row): the network,
  * the affiliate and advertiser IDs, the deep link and its base domain ('' each when the network has no such rule or the
  * link carries none).
  */

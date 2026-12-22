@@ -71,7 +71,7 @@ final class ClicksController implements Module {
 
 	/**
 	 * The reader's address, as the repeat guard keys it: `REMOTE_ADDR`, through `affibloom_user_ip_address` so a site
-	 * behind a proxy can give the forwarded one (Lasso's `lasso_get_user_ip_address`, classes/class-helper.php 156;
+	 * behind a proxy can give the forwarded one
 	 * Task GF5).
 	 */
 	public static function reader_address(): string {

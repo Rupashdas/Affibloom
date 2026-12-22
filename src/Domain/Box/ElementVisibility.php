@@ -12,7 +12,7 @@ namespace Affibloom\Domain\Box;
 use Affibloom\Domain\Display\Elements;
 
 /**
- * A box's element visibility (F5 R60-R63; Lasso's Helper::compose_display_element_visibility): the Single element map,
+ * A box's element visibility (F5 R60-R63; composed visibility): the Single element map,
  * then the box's own hides (`badge`, `title`, `description`, `image_url`, `primary_text` or `secondary_text` set to
  * `hide`, `price`, `fields` or `field` set to `hide`, and `show_pros_cons` false). Hidden elements are printed and hidden by the wrapper's `data-hide-*` flags, except the
  * title and the description, which are not printed (R61, R63), and a badge with text, which still shows (R62).
@@ -73,7 +73,7 @@ final class ElementVisibility {
 	}
 
 	/**
-	 * The hidden elements, in Lasso's order: the wrapper's `data-hide-*` flags.
+	 * The hidden elements, in order: the wrapper's `data-hide-*` flags.
 	 *
 	 * @return list<string>
 	 */

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { createProduct, unique, wp } from '../utils';
 
 // F11 Link health (docs/features/F11/requirements.md). Product links point at the test-only status stub
-// (tests/E2E/link-stub.php, loaded on a local site only), served by the site itself: outgoing requests to other hosts
+// (tests/E2E/link-stub.php, loaded by the test-only mu-plugin), served by the site itself: outgoing requests to other hosts
 // are blocked on the Local copy, so those products record nothing (D6).
 
 /** The stub's address answering with `status`. */

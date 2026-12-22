@@ -44,6 +44,7 @@ final class CsvBuilderCellTest extends TestCase {
 
 	public function test_a_row_quotes_what_needs_it_and_ends_in_a_newline(): void {
 		$this->assertSame( "plain,\"a,b\",\"say \"\"hi\"\"\",\"two words\",\"line\nbreak\",\n", CsvBuilder::row( array( 'plain', 'a,b', 'say "hi"', 'two words', "line\nbreak", '' ) ) );
+		$this->assertSame( "\"a;=b\"\n", CsvBuilder::row( array( 'a;=b' ) ) );
 		$this->assertSame( "h1,h2\nx,y\n", CsvBuilder::csv( array( array( 'h1', 'h2' ), array( 'x', 'y' ) ) ) );
 		$this->assertSame( '', CsvBuilder::csv( array() ) );
 	}

@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Affibloom 1.1.1\n"
+"Project-Id-Version: Affibloom 1.1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/Affibloom\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-19T17:22:43+00:00\n"
+"POT-Creation-Date: 2026-12-22T20:56:30+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: affibloom\n"
@@ -213,7 +213,7 @@ msgid "Every five minutes"
 msgstr ""
 
 #: src/Infrastructure/WordPress/GroupTaxonomy.php:38
-#: src/Plugin.php:1802
+#: src/Plugin.php:1799
 #: templates/admin/groups.php:23
 #: templates/admin/partials/groups-list.php:76
 #: templates/admin/partials/product-list.php:37
@@ -238,7 +238,7 @@ msgid "Products"
 msgstr ""
 
 #: src/Infrastructure/WordPress/TablePostType.php:47
-#: src/Plugin.php:1801
+#: src/Plugin.php:1798
 #: templates/admin/partials/tables-list.php:99
 #: templates/admin/tables.php:26
 msgid "Tables"
@@ -2501,7 +2501,7 @@ msgid "Repair Affibloom's database tables"
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/SystemWriteAbilities.php:212
-msgid "Creates every Affibloom database table that is missing and adds the columns and keys a table lacks, as loading the DB Status page does: each table's definition is given to WordPress's dbDelta, which never drops a table, a column or a row; where a column's type differs from the definition (a column widened by hand, say) it may change the type back to the definition, which can cut values that no longer fit. It makes no outside call and spends no Amazon quota. It answers tables: one row per table, in a fixed order, with table (its full name, with the site's prefix), result and lines. result is unchanged (the table was already as defined; nothing was changed and lines is empty), changed (the table was created, or columns or keys were added; lines says what dbDelta did) or failed (the table could not be made; lines holds the database's reason, with any user, host, value or file path in it taken out). A table that fails does not stop the others, and the call still succeeds, so read every row's result. A repeat call changes nothing more. Use get-system-status first to see which tables are missing; to run pending upgrade steps, which also create tables, use run-upgrade. It takes no input and needs the settings right."
+msgid "Creates every Affibloom database table that is missing and adds the columns and keys a table lacks, as the DB Status page's Check and repair tables button does: each table's definition is given to WordPress's dbDelta, which never drops a table, a column or a row; where a column's type differs from the definition (a column widened by hand, say) it may change the type back to the definition, which can cut values that no longer fit. It makes no outside call and spends no Amazon quota. It answers tables: one row per table, in a fixed order, with table (its full name, with the site's prefix), result and lines. result is unchanged (the table was already as defined; nothing was changed and lines is empty), changed (the table was created, or columns or keys were added; lines says what dbDelta did) or failed (the table could not be made; lines holds the database's reason, with any user, host, value or file path in it taken out). A table that fails does not stop the others, and the call still succeeds, so read every row's result. A repeat call changes nothing more. Use get-system-status first to see which tables are missing; to run pending upgrade steps, which also create tables, use run-upgrade. It takes no input and needs the settings right."
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/SystemWriteAbilities.php:228
@@ -2563,9 +2563,9 @@ msgstr ""
 #: src/Interface/Abilities/Definitions/TableAbilities.php:259
 #: src/Interface/Abilities/Definitions/TableAbilities.php:299
 #: src/Interface/Abilities/TableRevision.php:79
-#: src/Interface/Rest/TablesController.php:365
-#: src/Interface/Rest/TablesController.php:571
-#: src/Interface/Rest/TablesController.php:688
+#: src/Interface/Rest/TablesController.php:371
+#: src/Interface/Rest/TablesController.php:577
+#: src/Interface/Rest/TablesController.php:694
 msgid "That table does not exist."
 msgstr ""
 
@@ -2682,7 +2682,7 @@ msgid "Set a product's badge in a table"
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/TableAbilities.php:711
-msgid "Sets the badge of one product in one comparison table: the label on its header, such as \"Best value\". A badge is text or icon markup, cleaned as the builder cleans it: <script> and <style> blocks go with their content, of the HTML only <span> tags with a class (the site's icons) stay, and the text is trimmed. Send an empty badge to clear it. It may be at most 10,000 characters; a longer one is refused with 400 (code ability_invalid_input), which is a limit of this ability, as the builder sets none. Only this product's badge in this table changes, not the product's own badge or any other cell. A product that is not in the table is refused with 404 (code affibloom_table_product_missing) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. Answers the new revision and the badge as stored."
+msgid "Sets the badge of one product in one comparison table: the label on its header, such as \"Best value\". A badge is text or icon markup, cleaned as the builder cleans it: script and style blocks go with their content, of the HTML only <span> tags with a class (the site's icons) stay, and the text is trimmed. Send an empty badge to clear it. It may be at most 10,000 characters; a longer one is refused with 400 (code ability_invalid_input), which is a limit of this ability, as the builder sets none. Only this product's badge in this table changes, not the product's own badge or any other cell. A product that is not in the table is refused with 404 (code affibloom_table_product_missing) and an unknown table with 404 (code affibloom_table_not_found). A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. Answers the new revision and the badge as stored."
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/TableAbilities.php:725
@@ -2823,7 +2823,7 @@ msgid "Set a cell of a table"
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/TableAbilities.php:1193
-msgid "Sets one cell of a comparison table: what one product shows for one field. Send id, revision (from get-table), product (one in the table), field (one that is in a row of the table) and exactly one of value or button. Both or neither is refused with 400 (code affibloom_invalid_input), and so is value for a button field (a Primary Button or Secondary Button; get-table gives their kind as button) or button for any other kind; nothing is written. value is cleaned as the builder cleans it, by the field's kind, and trimmed: a rating becomes a number from 1 to 5 with one decimal (what is not a number becomes empty); a Number loses its tags and extra spaces; an image becomes an address; a Price keeps only the price tags (b, strong, i, em, u, s, strike, p, br and span, with style and class) with <script> and <style> blocks removed and rgb colours turned to hex; long text and lists lose their empty lines; any other kind keeps the HTML a post may hold. An empty value clears the cell. A value may be at most 10,000 characters, a limit of this ability, and a longer one is refused with 400 (code ability_invalid_input). button is {text, url}: text is required and keeps the HTML a post may hold; url is an address, required for a Secondary Button, for a Primary Button url is the address the cell keeps, and readers always go to the product's current link. A button with no text, or a Secondary Button with no address, is refused with 422 (code affibloom_invalid_field, the message under button_text or button_url), as the builder refuses it. The field, the shape of value or button, and a button's text and address are checked before the table is looked up: with an unknown table, or a table that has changed, a call whose field or shape is wrong is refused with that 400 or 422 rather than 404 (code affibloom_table_not_found) or 409. A cell the table does not have (the product is not in the table, or the field is in no row or does not exist) is refused with 404 (code affibloom_table_cell_missing). Only this cell changes. A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. An unknown table is refused with 404 (code affibloom_table_not_found), and a wrong type or a number below its minimum with 400 (code ability_invalid_input). Answers the new revision and the value as stored; for a button, value is its text and url its address."
+msgid "Sets one cell of a comparison table: what one product shows for one field. Send id, revision (from get-table), product (one in the table), field (one that is in a row of the table) and exactly one of value or button. Both or neither is refused with 400 (code affibloom_invalid_input), and so is value for a button field (a Primary Button or Secondary Button; get-table gives their kind as button) or button for any other kind; nothing is written. value is cleaned as the builder cleans it, by the field's kind, and trimmed: a rating becomes a number from 1 to 5 with one decimal (what is not a number becomes empty); a Number loses its tags and extra spaces; an image becomes an address; a Price keeps only the price tags (b, strong, i, em, u, s, strike, p, br and span, with style and class) with script and style blocks removed and rgb colours turned to hex; long text and lists lose their empty lines; any other kind keeps the HTML a post may hold. An empty value clears the cell. A value may be at most 10,000 characters, a limit of this ability, and a longer one is refused with 400 (code ability_invalid_input). button is {text, url}: text is required and keeps the HTML a post may hold; url is an address, required for a Secondary Button, for a Primary Button url is the address the cell keeps, and readers always go to the product's current link. A button with no text, or a Secondary Button with no address, is refused with 422 (code affibloom_invalid_field, the message under button_text or button_url), as the builder refuses it. The field, the shape of value or button, and a button's text and address are checked before the table is looked up: with an unknown table, or a table that has changed, a call whose field or shape is wrong is refused with that 400 or 422 rather than 404 (code affibloom_table_not_found) or 409. A cell the table does not have (the product is not in the table, or the field is in no row or does not exist) is refused with 404 (code affibloom_table_cell_missing). Only this cell changes. A table that was changed since your revision is refused with 409 (code affibloom_table_changed), data.revision holds the current revision and nothing is written; read the table again and repeat. An unknown table is refused with 404 (code affibloom_table_not_found), and a wrong type or a number below its minimum with 400 (code ability_invalid_input). Answers the new revision and the value as stored; for a button, value is its text and url its address."
 msgstr ""
 
 #: src/Interface/Abilities/Definitions/TableAbilities.php:1208
@@ -2932,21 +2932,21 @@ msgid "This field is used by comparison tables. Remove it from them first: %s"
 msgstr ""
 
 #: src/Interface/Abilities/Errors.php:283
-#: src/Interface/Rest/OpportunitiesController.php:166
-#: src/Interface/Rest/OpportunitiesController.php:192
-#: src/Interface/Rest/OpportunitiesController.php:218
+#: src/Interface/Rest/OpportunitiesController.php:172
+#: src/Interface/Rest/OpportunitiesController.php:198
+#: src/Interface/Rest/OpportunitiesController.php:224
 msgid "This link is no longer on the page."
 msgstr ""
 
 #: src/Interface/Abilities/Errors.php:290
-#: src/Interface/Rest/OpportunitiesController.php:193
-#: src/Interface/Rest/OpportunitiesController.php:221
+#: src/Interface/Rest/OpportunitiesController.php:199
+#: src/Interface/Rest/OpportunitiesController.php:227
 #: templates/admin/partials/monetize-switch.php:17
 msgid "This link is in the post's content; edit the post to change it."
 msgstr ""
 
 #: src/Interface/Abilities/Errors.php:297
-#: src/Interface/Rest/OpportunitiesController.php:194
+#: src/Interface/Rest/OpportunitiesController.php:200
 msgid "Choose a published product."
 msgstr ""
 
@@ -3206,7 +3206,7 @@ msgstr ""
 msgid "Sorting by Opportunities is only available on the Opportunities tab. Showing All Links sorted by Last Updated instead."
 msgstr ""
 
-#: src/Interface/Admin/DbStatusScreen.php:43
+#: src/Interface/Admin/DbStatusScreen.php:49
 msgid "Table already exists."
 msgstr ""
 
@@ -3279,7 +3279,7 @@ msgid "Successfully deleted the Group."
 msgstr ""
 
 #: src/Interface/Admin/Notice.php:56
-#: templates/admin/partials/field-form.php:33
+#: templates/admin/partials/field-form.php:37
 msgid "Field saved."
 msgstr ""
 
@@ -3315,7 +3315,7 @@ msgstr ""
 
 #: src/Interface/Admin/OpportunitiesScreen.php:216
 #: templates/admin/partials/opportunity-domains-list.php:75
-#: templates/admin/partials/settings-general-support.php:30
+#: templates/admin/partials/settings-general-support.php:29
 msgid "Domains"
 msgstr ""
 
@@ -3349,7 +3349,7 @@ msgid "Locations"
 msgstr ""
 
 #: src/Interface/Admin/ProductScreen.php:359
-#: src/Plugin.php:1800
+#: src/Plugin.php:1797
 #: templates/admin/partials/dashboard-tiles.php:50
 #: templates/admin/partials/opportunity-links-list.php:72
 msgid "Opportunities"
@@ -3363,17 +3363,17 @@ msgstr ""
 msgid "Enter a description"
 msgstr ""
 
-#: src/Interface/Editor/EditorAssets.php:140
+#: src/Interface/Editor/EditorAssets.php:143
 #: templates/admin/partials/table-inspector.php:35
 msgid "Choose an icon"
 msgstr ""
 
-#: src/Interface/Editor/EditorAssets.php:141
+#: src/Interface/Editor/EditorAssets.php:144
 #: templates/admin/partials/table-inspector.php:35
 msgid "Search icons"
 msgstr ""
 
-#: src/Interface/Editor/EditorAssets.php:142
+#: src/Interface/Editor/EditorAssets.php:145
 #: src/Interface/Editor/ElementorDisplayWidget.php:96
 #: templates/admin/partials/icon-text-field.php:24
 #: templates/admin/partials/icon-text-field.php:45
@@ -3381,52 +3381,38 @@ msgstr ""
 msgid "No icon"
 msgstr ""
 
-#: src/Interface/Editor/EditorAssets.php:143
+#: src/Interface/Editor/EditorAssets.php:146
 #: templates/admin/partials/table-inspector.php:36
 msgid "No icons match."
 msgstr ""
 
 #. translators: 1: the field's label, 2: the icon's name, "No icon" or an unknown class.
 #. translators: 1: the field's label, 2: the icon's name, "No icon" or "Unknown icon: …".
-#: src/Interface/Editor/EditorAssets.php:145
+#: src/Interface/Editor/EditorAssets.php:148
 #: templates/admin/partials/icon-text-field.php:27
 #, php-format
 msgid "Icon for %1$s: %2$s"
 msgstr ""
 
-#: src/Interface/Editor/EditorAssets.php:149
+#: src/Interface/Editor/EditorAssets.php:152
 msgid "Add A Display"
 msgstr ""
 
-#: src/Interface/Editor/EditorAssets.php:150
-msgid "Loading Display..."
-msgstr ""
-
-#: src/Interface/Editor/EditorAssets.php:151
-msgid "Retry Add A Display"
-msgstr ""
-
-#: src/Interface/Editor/EditorAssets.php:155
-#: templates/admin/partials/palette.php:14
-#: blocks/product-box/edit.js:137
-#: build/product-box/index.js:1
-msgid "Loading…"
-msgstr ""
-
-#: src/Interface/Editor/EditorAssets.php:156
+#: src/Interface/Editor/EditorAssets.php:153
+#: src/Interface/Editor/EditorAssets.php:157
 #: blocks/product-box/edit.js:143
 #: build/product-box/index.js:1
-msgid "Retry Add a Display"
+msgid "Reload to add a display"
 msgstr ""
 
-#: src/Interface/Editor/EditorAssets.php:157
-#: blocks/product-box/edit.js:195
+#: src/Interface/Editor/EditorAssets.php:158
+#: blocks/product-box/edit.js:191
 #: build/product-box/index.js:1
 msgid "This display has nothing to show: its product is gone or not published."
 msgstr ""
 
-#: src/Interface/Editor/EditorAssets.php:158
-#: blocks/product-box/edit.js:203
+#: src/Interface/Editor/EditorAssets.php:159
+#: blocks/product-box/edit.js:199
 #: build/product-box/index.js:1
 msgid "The preview could not be loaded."
 msgstr ""
@@ -3445,32 +3431,32 @@ msgstr ""
 msgid "Icon for %s"
 msgstr ""
 
-#: src/Interface/Editor/ElementorDisplayWidget.php:211
+#: src/Interface/Editor/ElementorDisplayWidget.php:298
 #: blocks/product-box/edit.js:140
 #: build/product-box/index.js:1
 msgid "Select a New Display"
 msgstr ""
 
-#: src/Interface/Editor/ElementorDisplayWidget.php:211
+#: src/Interface/Editor/ElementorDisplayWidget.php:298
 #: blocks/product-box/edit.js:141
 #: build/product-box/index.js:1
 msgid "Add a Display"
 msgstr ""
 
-#: src/Interface/Editor/ElementorDisplayWidget.php:217
-#: blocks/product-box/edit.js:217
+#: src/Interface/Editor/ElementorDisplayWidget.php:304
+#: blocks/product-box/edit.js:213
 #: build/product-box/index.js:1
 msgid "Choose a Link to display."
 msgstr ""
 
-#: src/Interface/Editor/ElementorDisplayWidget.php:221
-#: blocks/product-box/edit.js:241
+#: src/Interface/Editor/ElementorDisplayWidget.php:308
+#: blocks/product-box/edit.js:237
 #: build/product-box/index.js:1
 msgid "Update Display"
 msgstr ""
 
-#: src/Interface/Editor/ElementorDisplayWidget.php:222
-#: blocks/product-box/edit.js:251
+#: src/Interface/Editor/ElementorDisplayWidget.php:309
+#: blocks/product-box/edit.js:247
 #: build/product-box/index.js:1
 msgid "Edit Display"
 msgstr ""
@@ -3798,7 +3784,7 @@ msgid "A built-in field can only be renamed."
 msgstr ""
 
 #: src/Interface/Messages.php:53
-#: templates/admin/partials/field-form.php:30
+#: templates/admin/partials/field-form.php:34
 msgid "Title is required."
 msgstr ""
 
@@ -3936,7 +3922,7 @@ msgstr ""
 msgid "See broken URLs"
 msgstr ""
 
-#: src/Interface/Rest/DashboardExportController.php:116
+#: src/Interface/Rest/DashboardExportController.php:115
 msgid "Export is only available on broken-links and out-of-stock views."
 msgstr ""
 
@@ -3962,17 +3948,17 @@ msgstr ""
 msgid "Unknown settings tab."
 msgstr ""
 
-#: src/Interface/Rest/TablesController.php:580
+#: src/Interface/Rest/TablesController.php:586
 #: templates/admin/partials/holdup-modal.php:34
 #: templates/admin/partials/location-host.php:18
 msgid "A post you cannot view"
 msgstr ""
 
-#: src/Interface/Rest/TablesController.php:642
+#: src/Interface/Rest/TablesController.php:648
 msgid "Table is not found"
 msgstr ""
 
-#: src/Plugin.php:1799
+#: src/Plugin.php:1796
 #: templates/admin/dashboard.php:29
 #: templates/admin/product-locations.php:30
 #: templates/admin/product-opportunities.php:38
@@ -3981,13 +3967,13 @@ msgstr ""
 msgid "Dashboard"
 msgstr ""
 
-#: src/Plugin.php:1804
+#: src/Plugin.php:1801
 #: templates/admin/fields.php:24
 #: templates/admin/partials/fields-list.php:73
 msgid "Fields"
 msgstr ""
 
-#: src/Plugin.php:1805
+#: src/Plugin.php:1802
 #: templates/admin/partials/settings-band.php:32
 msgid "Settings"
 msgstr ""
@@ -4034,16 +4020,20 @@ msgid "If deleted, you won't be able to get them back."
 msgstr ""
 
 #: templates/admin/db-status.php:24
-msgid "Affibloom's tables, checked and brought up to date as this page loads."
+msgid "Check Affibloom's tables and bring them up to date."
 msgstr ""
 
-#: templates/admin/db-status.php:34
+#: templates/admin/db-status.php:32
+msgid "Check and repair tables"
+msgstr ""
+
+#: templates/admin/db-status.php:39
 #: templates/admin/partials/table-create-modal.php:31
 #: templates/admin/partials/table-create-modal.php:32
 msgid "Table Name"
 msgstr ""
 
-#: templates/admin/db-status.php:35
+#: templates/admin/db-status.php:40
 msgid "Output"
 msgstr ""
 
@@ -4108,7 +4098,7 @@ msgid "Updating Group"
 msgstr ""
 
 #: templates/admin/group.php:65
-#: templates/admin/partials/field-form.php:32
+#: templates/admin/partials/field-form.php:36
 msgid "Saving your changes now."
 msgstr ""
 
@@ -4141,8 +4131,8 @@ msgstr ""
 
 #: templates/admin/group.php:88
 #: templates/admin/partials/display-layout-panel.php:39
-#: templates/admin/partials/field-form.php:80
-#: templates/admin/partials/field-form.php:87
+#: templates/admin/partials/field-form.php:84
+#: templates/admin/partials/field-form.php:91
 #: templates/admin/partials/field-modal.php:81
 #: templates/admin/partials/field-modal.php:88
 #: templates/admin/partials/groups-list.php:50
@@ -4154,7 +4144,7 @@ msgstr ""
 
 #: templates/admin/group.php:95
 #: templates/admin/logs.php:77
-#: templates/admin/partials/field-form.php:110
+#: templates/admin/partials/field-form.php:114
 #: templates/admin/partials/product-row.php:189
 #: templates/admin/partials/selection-bar.php:57
 #: templates/admin/partials/unsaved-modal.php:28
@@ -5607,53 +5597,53 @@ msgstr ""
 msgid "Ideal title for use in things like a comparison table header."
 msgstr ""
 
-#: templates/admin/partials/field-form.php:31
+#: templates/admin/partials/field-form.php:35
 msgid "Updating Field"
 msgstr ""
 
-#: templates/admin/partials/field-form.php:34
+#: templates/admin/partials/field-form.php:38
 msgid "Try again. For some reason your field didn't save."
 msgstr ""
 
-#: templates/admin/partials/field-form.php:35
+#: templates/admin/partials/field-form.php:39
 msgid "Deleting Field"
 msgstr ""
 
-#: templates/admin/partials/field-form.php:36
+#: templates/admin/partials/field-form.php:40
 msgid "Deleting your field now."
 msgstr ""
 
-#: templates/admin/partials/field-form.php:41
-#: templates/admin/partials/field-form.php:48
+#: templates/admin/partials/field-form.php:45
+#: templates/admin/partials/field-form.php:52
 #: templates/admin/partials/field-modal.php:42
 #: templates/admin/partials/field-modal.php:49
 msgid "Field Title"
 msgstr ""
 
-#: templates/admin/partials/field-form.php:54
+#: templates/admin/partials/field-form.php:58
 #: templates/admin/partials/field-modal.php:54
 msgid "Size, Weight, Year, etc..."
 msgstr ""
 
-#: templates/admin/partials/field-form.php:58
-#: templates/admin/partials/field-form.php:65
+#: templates/admin/partials/field-form.php:62
+#: templates/admin/partials/field-form.php:69
 #: templates/admin/partials/field-modal.php:60
 #: templates/admin/partials/field-modal.php:67
 msgid "Field Type"
 msgstr ""
 
-#: templates/admin/partials/field-form.php:86
-#: templates/admin/partials/field-form.php:93
+#: templates/admin/partials/field-form.php:90
+#: templates/admin/partials/field-form.php:97
 #: templates/admin/partials/field-modal.php:87
 #: templates/admin/partials/field-modal.php:93
 msgid "Describe how you use this field."
 msgstr ""
 
-#: templates/admin/partials/field-form.php:97
+#: templates/admin/partials/field-form.php:101
 msgid "Note: This is a built-in field and only the title is editable."
 msgstr ""
 
-#: templates/admin/partials/field-form.php:107
+#: templates/admin/partials/field-form.php:111
 msgid "Delete This Field"
 msgstr ""
 
@@ -6533,6 +6523,12 @@ msgstr ""
 msgid "⌘⇧L"
 msgstr ""
 
+#: templates/admin/partials/palette.php:14
+#: blocks/product-box/edit.js:137
+#: build/product-box/index.js:1
+msgid "Loading…"
+msgstr ""
+
 #: templates/admin/partials/palette.php:20
 msgid "Search links"
 msgstr ""
@@ -6798,11 +6794,11 @@ msgid "The destination of this URL will be redirected from a pretty url on your 
 msgstr ""
 
 #: templates/admin/partials/product-display-card.php:313
-msgid "Show Prime Logo"
+msgid "Show Prime Badge"
 msgstr ""
 
 #: templates/admin/partials/product-display-card.php:313
-msgid "Show the blue Prime logo for this Amazon product."
+msgid "Show the Prime badge for this Amazon product."
 msgstr ""
 
 #: templates/admin/partials/product-list.php:39
@@ -7290,7 +7286,7 @@ msgid "For no prefix leave this field empty."
 msgstr ""
 
 #. translators: %s: an example link address.
-#: templates/admin/partials/settings-general-prefix.php:40
+#: templates/admin/partials/settings-general-prefix.php:42
 #, php-format
 msgid "Example: %s"
 msgstr ""
@@ -7315,52 +7311,44 @@ msgstr ""
 msgid "When enabled, a background job waits in the queue while too many are running."
 msgstr ""
 
-#: templates/admin/partials/settings-general-support.php:18
-msgid "Font Awesome JS Render SVG"
-msgstr ""
-
-#: templates/admin/partials/settings-general-support.php:18
-msgid "Render Font Awesome icons as SVG on the front end."
-msgstr ""
-
-#: templates/admin/partials/settings-general-support.php:25
+#: templates/admin/partials/settings-general-support.php:24
 msgid "Keep Original URL"
 msgstr ""
 
-#: templates/admin/partials/settings-general-support.php:26
+#: templates/admin/partials/settings-general-support.php:25
 msgid "We don't convert the affiliate URLs to destination URLs"
 msgstr ""
 
-#: templates/admin/partials/settings-general-support.php:33
+#: templates/admin/partials/settings-general-support.php:32
 msgid "One domain a line. Example: domain.com, not https://domain.com/"
 msgstr ""
 
-#: templates/admin/partials/settings-general-support.php:40
+#: templates/admin/partials/settings-general-support.php:39
 msgid "Cron"
 msgstr ""
 
-#: templates/admin/partials/settings-general-support.php:44
+#: templates/admin/partials/settings-general-support.php:43
 msgid "Time interval (hours)"
 msgstr ""
 
-#: templates/admin/partials/settings-general-support.php:53
+#: templates/admin/partials/settings-general-support.php:52
 msgid "Cronjob Manually"
 msgstr ""
 
-#: templates/admin/partials/settings-general-support.php:54
+#: templates/admin/partials/settings-general-support.php:53
 msgid "Maximum Affibloom cronjob at a time."
 msgstr ""
 
-#: templates/admin/partials/settings-general-support.php:59
-#: templates/admin/partials/settings-general-support.php:66
+#: templates/admin/partials/settings-general-support.php:58
+#: templates/admin/partials/settings-general-support.php:65
 msgid "Maximum cronjobs"
 msgstr ""
 
-#: templates/admin/partials/settings-general-support.php:65
+#: templates/admin/partials/settings-general-support.php:64
 msgid "This feature runs only when the system's cronjob does not work."
 msgstr ""
 
-#: templates/admin/partials/settings-general-support.php:79
+#: templates/admin/partials/settings-general-support.php:78
 msgid "Optional Settings"
 msgstr ""
 
@@ -8073,12 +8061,12 @@ msgstr ""
 
 #: templates/admin/settings-amazon.php:22
 #: templates/admin/setup.php:155
-msgid "Show Prime Logo In Displays"
+msgid "Show Prime Badge In Displays"
 msgstr ""
 
 #: templates/admin/settings-amazon.php:22
 #: templates/admin/setup.php:155
-msgid "Show the blue Prime logo beside the price for all eligible Amazon products in your Displays."
+msgid "Show a Prime badge beside the price for all eligible Amazon products in your Displays."
 msgstr ""
 
 #: templates/admin/settings-amazon.php:23

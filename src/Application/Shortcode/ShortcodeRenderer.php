@@ -152,7 +152,7 @@ final class ShortcodeRenderer {
 		return new TableReaderView(
 			anchor: AnchorId::of( $request->overrides->anchor_id, $id, $number ),
 			classes: 'affibloom-display-table ls-dp affibloom-table-' . sanitize_html_class( strtolower( $theme ) ) . '-theme' . ( $advanced ? ' affibloom-advanced' : '' ),
-			// R44: Lasso's table wrapper carries the advanced rendering's attributes. Affibloom has no Table display type,
+			// R44: The table wrapper carries the advanced rendering's attributes. Affibloom has no Table display type,
 			// so the table takes the Single type's layout and colours, with no element hidden.
 			wrapper: $advanced ? DisplayPresentation::wrapper( $display->config( DisplayType::single() ), $display->columns(), $shows, array() ) : array(),
 			nosnippet: 'enable' === strtolower( trim( $attributes['data_nosnippet'] ?? '' ) ),
@@ -167,8 +167,8 @@ final class ShortcodeRenderer {
 
 	/**
 	 * A group shown as a grid (F30 R13-R19, R55, R61; D5, D16, D17; N1): the group's shown products as Single boxes in
-	 * the Grid settings (compact ones without description and fields), in rows of `columns` with classic settings, each with the shortcode's per-box values but not its `tracking_id` (Lasso reloads a group's
-	 * products, R5) or `anchor_id`; the wrapper with the Grid settings (customised), then the grid's disclosure. An
+	 * the Grid settings (compact ones without description and fields), in rows of `columns` with classic settings, each with the shortcode's per-box values but not its `tracking_id` (a group's
+	 * products are reloaded, R5) or `anchor_id`; the wrapper with the Grid settings (customised), then the grid's disclosure. An
 	 * unknown or empty group is the wrapper alone (and the disclosure when it shows).
 	 *
 	 * @param DisplayRequest $request The shortcode's request.
@@ -209,7 +209,7 @@ final class ShortcodeRenderer {
 
 	/**
 	 * A group shown as an image gallery (F30 R25, R26; D3, D9): the group's shown products as lone images (the
-	 * gallery's `image_url` on each; the alt text the product's name, as Lasso's), in rows of `columns` (2-5, else 4),
+	 * gallery's `image_url` on each; the alt text the product's name), in rows of `columns` (2-5, else 4),
 	 * inside the grid's wrapper without settings, theme or disclosure; only the wrapper has an id.
 	 *
 	 * @param DisplayRequest $request The shortcode's request.
@@ -332,8 +332,8 @@ final class ShortcodeRenderer {
 	}
 
 	/**
-	 * One inline value's data (F31 R11; Lasso's aawp/fields.php): the part and its plain value, or for `thumb` its picture
-	 * options. Lasso's Amazon rating and review count are always 0 (C1 R53).
+	 * One inline value's data (F31 R11; AAWP fields): the part and its plain value, or for `thumb` its picture
+	 * options. The Amazon rating and review count are always 0 (C1 R53).
 	 *
 	 * @param DisplayRequest                     $request The request.
 	 * @param Product                            $product The product.
@@ -399,7 +399,7 @@ final class ShortcodeRenderer {
 		$overrides = $request->overrides;
 		$view      = $this->built( $product, $overrides, $post_id, DisplayType::single() );
 
-		// D5: a deterministic anchor (the block keeps Lasso's uniqid()).
+		// D5: a deterministic anchor (the block keeps uniqid()).
 		$view = $view->with_anchor( AnchorId::of( $overrides->anchor_id, (int) $product->id, $number ) );
 
 		// A34: button_type="secondary" draws the second button when the product has one.
@@ -412,7 +412,7 @@ final class ShortcodeRenderer {
 			}
 		}
 
-		// F30 D10: Lasso's button takes the box's theme name unchecked (`lasso-<name>`, which nothing styles); a name
+		// F30 D10: the button takes the box's theme name unchecked (`<name>`, which nothing styles); a name
 		// outside the 8 prints no theme class, the same look.
 		if ( DisplayKind::Button === $request->kind && '' !== trim( $overrides->theme ) && ! Theme::known( $overrides->theme ) ) {
 			$view = $view->without_theme();

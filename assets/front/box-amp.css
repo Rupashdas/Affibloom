@@ -2,7 +2,7 @@
  * Display boxes on AMP pages (F5 R50, D13; F4 R75): printed inline through `amp_post_template_css`, which allows no
  * external stylesheet, no script and no `!important`. BoxAssets rewrites the relative image addresses to absolute ones.
  *
- * Lasso 369's admin/assets/css/lasso-amp.css (GPL v2 or later) in full, for Affibloom's class names (ADR-6): every
+ * The AMP stylesheet (GPL v2 or later), for Affibloom's class names (ADR-6): every
  * theme (Cactus, Cutter, Flow, Geek, Lab, Llama, Money, Splash), the grid, the list, fields, stars and the table's rules
  * (Task ED4; Task 18C had ported only the rules a Single Lab box uses). Its one `!important` (the AI box's padding) is
  * dropped, which AMP refuses; the selector wins without it.
@@ -125,12 +125,17 @@ a.affibloom-title {
 }
 .affibloom-amazon-prime {
 	display: inline-block;
-	background: url('images/prime.png');
-	width: 50px;
-	height: 15px;
-	background-size: contain;
-	background-repeat: no-repeat;
-	background-position: center center;
+	padding: 0 6px;
+	border: 1px solid currentColor;
+	border-radius: 3px;
+	font-size: 11px;
+	font-style: normal;
+	font-weight: bold;
+	line-height: 16px;
+	vertical-align: middle;
+}
+.affibloom-amazon-prime::before {
+	content: "Prime";
 }
 .affibloom-amazon-info {
 	display: inline-block;
@@ -186,14 +191,14 @@ a.affibloom-button-2 {
 	text-align: center;
 	line-height: initial;
 }
-a.affibloom-button-1>span,
-a.affibloom-button-1>img,
-a.affibloom-button-1>svg,
-a.affibloom-button-1>i,
-a.affibloom-button-2>span,
-a.affibloom-button-2>img,
-a.affibloom-button-2>svg,
-a.affibloom-button-2>i {
+a.affibloom-button-1 span,
+a.affibloom-button-1 img,
+a.affibloom-button-1 svg,
+a.affibloom-button-1 i,
+a.affibloom-button-2 span,
+a.affibloom-button-2 img,
+a.affibloom-button-2 svg,
+a.affibloom-button-2 i {
 	margin-top: -1em;
 }
 a.affibloom-button-2 {
@@ -334,8 +339,8 @@ a.affibloom-button-2:hover {
 .affibloom-fields-3 li:after {
 	content: none;
 }
-.affibloom-fields-2>ul>li:before,
-.affibloom-fields-3>ul>li:before {
+.affibloom-fields-2 ul li:before,
+.affibloom-fields-3 ul li:before {
 	content: none;
 }
 .affibloom-check {

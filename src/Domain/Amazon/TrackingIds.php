@@ -13,13 +13,13 @@ use Affibloom\Domain\Settings\Settings;
 use Affibloom\Domain\Variant\VariantRepository;
 
 /**
- * Which tag an Amazon link is stored with (Lasso_Amazon_Api::get_amazon_product_url(), its tag lines; F2
- * requirements 3.3), and Lasso's one other exception: a tag that is any product's Amazon URL variant is kept too (F27
+ * Which tag an Amazon link is stored with (F2
+ * requirements 3.3), and one other exception: a tag that is any product's Amazon URL variant is kept too (F27
  * R19; Task V4).
  */
 final class TrackingIds {
 
-	/** Lasso adds "maas" to the allowed tags whatever the settings say (Amazon's own sponsored links). */
+	/** "maas" is added to the allowed tags whatever the settings say (Amazon's own sponsored links). */
 	private const ALWAYS_ALLOWED = 'maas';
 
 	/**
@@ -36,7 +36,7 @@ final class TrackingIds {
 	) {}
 
 	/**
-	 * From Settings → Amazon: Tracking ID for This Site (trimmed, as Lasso trims it), and the Tracking ID Whitelist,
+	 * From Settings → Amazon: Tracking ID for This Site (trimmed), and the Tracking ID Whitelist,
 	 * which counts only while Allow Multiple Tracking IDs is on.
 	 *
 	 * @param Settings               $settings The site's settings.
@@ -50,10 +50,10 @@ final class TrackingIds {
 	}
 
 	/**
-	 * Lasso's auto-whitelist (F35 R27, D16; F35 AC4; Task AM6): a tag found on an Amazon product link joins the Tracking ID
+	 * The auto-whitelist (F35 R27, D16; F35 AC4; Task AM6): a tag found on an Amazon product link joins the Tracking ID
 	 * Whitelist when Allow Multiple Tracking IDs is on, and the tag is not the
 	 * site's own, not already allowed, not Amazon's `maas`, and was never removed by hand (the blacklist, F17 B1).
-	 * Lasso's copy of whitelisted IDs into the blacklist is not repeated.
+	 * Whitelisted IDs are not copied into the blacklist.
 	 *
 	 * @param string   $tag      The link's tag.
 	 * @param Settings $settings The site's settings.

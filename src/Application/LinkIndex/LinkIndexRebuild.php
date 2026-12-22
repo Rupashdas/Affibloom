@@ -134,7 +134,7 @@ final class LinkIndexRebuild {
 	}
 
 	/**
-	 * Lasso's batch size (R16): up to 500 posts, half of them, between 100 and 250; more, a fifth, between 200 and 500.
+	 * The batch size (R16): up to 500 posts, half of them, between 100 and 250; more, a fifth, between 200 and 500.
 	 *
 	 * @param int $total Posts in the run.
 	 */

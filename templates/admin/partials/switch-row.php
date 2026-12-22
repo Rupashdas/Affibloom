@@ -1,9 +1,9 @@
 <?php
 /**
- * A Lasso-style switch row: the switch on the left, its label, and a "?" help tip when there is help text.
+ * A switch row: the switch on the left, its label, and a "?" help tip when there is help text.
  *
- * Used where a screen follows Lasso's structure (Display's Disclosure & behavior, the Amazon tab). Extracted on its
- * second use. Settings → General uses it too, in Lasso's structure (deviation 96); Aurora's row with an icon chip
+ * Used by Display's Disclosure & behavior and the Amazon tab. Extracted on its
+ * second use. Settings → General uses it too (deviation 96); Aurora's row with an icon chip
  * (partials/toggle.php) is gone (Task MD6).
  *
  * @package Affibloom

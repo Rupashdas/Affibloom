@@ -21,7 +21,7 @@ use WP_REST_Server;
 /**
  * `GET /affibloom/v1/link-index` (the Link Index card's figures, polled every 5 s; F21 R57) and
  * `POST /affibloom/v1/link-index/rebuild` (Rebuild Database; R52, D17): 202 when a background rebuild starts, 409
- * `affibloom_rebuild_running` while one runs. Both need the settings capability, as Lasso's `lasso_get_stats`.
+ * `affibloom_rebuild_running` while one runs. Both need the settings capability.
  */
 final class LinkIndexController implements Module {
 

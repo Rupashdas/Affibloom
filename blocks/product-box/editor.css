@@ -1,5 +1,5 @@
 /*
- * The block's panel in the editor canvas (F4, Task 23A): Lasso's panel (R5) in Meadow's look (design system, ADR-8): a
+ * The block's panel in the editor canvas (F4, Task 23A): the panel (R5) in Meadow's look (design system, ADR-8): a
  * white card with a hairline border, the flower, the prompt and the primary button. The canvas has no admin tokens, so
  * the values are Meadow's own (design-system.md section 2).
  */
@@ -95,7 +95,7 @@
 	to { background-position: 0 50%; }
 }
 
-/* Lasso's retry state (R6) is amber; here the warning tint with its text colour. */
+/* The retry state (R6) takes the warning tint with its text colour. */
 .affibloom-block .components-button.affibloom-block__add.is-retry {
 	border: 1px solid var(--affibloom-block-warning);
 	background: var(--affibloom-block-warning-50);
@@ -103,7 +103,7 @@
 	box-shadow: none;
 }
 
-/* The shortcode box (Task 24C), Update Display and Select a New Display in one row under the preview (Lasso's R5, R7). */
+/* The shortcode box (Task 24C), Update Display and Select a New Display in one row under the preview (R5, R7). */
 .affibloom-block__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
 .affibloom-block__panel.has-display .affibloom-block__actions { justify-content: flex-start; }
 .affibloom-block__shortcode { display: flex; flex: 1 1 260px; min-width: 0; }

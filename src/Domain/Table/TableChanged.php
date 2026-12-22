@@ -13,6 +13,6 @@ use DomainException;
 
 /**
  * F25 D4 (Task T3): a write carried a revision the stored table has moved past (another window saved in between);
- * Lasso overwrote silently, Affibloom refuses.
+ * the write is refused, not silently overwritten.
  */
 final class TableChanged extends DomainException {}

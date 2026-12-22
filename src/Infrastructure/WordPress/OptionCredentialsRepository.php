@@ -15,8 +15,8 @@ use Affibloom\Domain\Amazon\Refusal;
 
 /**
  * The Creators API credentials in their own option, `affibloom_amazon_credentials` (C1 D2): not autoloaded, so the
- * secret is read only where Amazon is asked, and kept out of `affibloom_settings`, which REST, exports and the Lasso
- * import read.
+ * secret is read only where Amazon is asked, and kept out of `affibloom_settings`, which REST, exports and imports
+ * read.
  */
 final class OptionCredentialsRepository implements CredentialsRepository {
 

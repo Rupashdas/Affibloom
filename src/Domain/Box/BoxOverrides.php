@@ -10,28 +10,28 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Box;
 
 /**
- * One box's overrides (F5 R65-R89, F7), read from the block's attributes or from Lasso's shortcode attribute names (one
- * mapping, used by the block, `[affibloom]` 18S2 and `[lasso]` 27A). A text field is '' when the box does not set it
- * and `hide` (Lasso's word) when the box hides it. Task 20A holds the texts and the image, 20B the theme, buttons,
- * tracking ID, disclosure, anchor and phone layout, 20C the price, Prime, rating, Pros & Cons and fields. Lasso's `ga`
+ * One box's overrides (F5 R65-R89, F7), read from the block's attributes or from the shortcode attribute names (one
+ * mapping, used by the block, `[affibloom]` 18S2 and the legacy shortcode 27A). A text field is '' when the box does not set it
+ * and `hide` (the word) when the box hides it. Task 20A holds the texts and the image, 20B the theme, buttons,
+ * tracking ID, disclosure, anchor and phone layout, 20C the price, Prime, rating, Pros & Cons and fields. The `ga`
  * and `brag` are read nowhere (R87); Customize Display no longer offers `brag` (decision B9).
  */
 final class BoxOverrides {
 
 	/**
-	 * Lasso's word for "hide this element".
+	 * The word for "hide this element".
 	 */
 	public const HIDE = 'hide';
 
 	/**
-	 * The line break code in a description attribute: Affibloom's own, the one pros and cons read (Lasso's
-	 * `lasso-br-code` is rewritten to it by the separate migrator, deviation 146).
+	 * The line break code in a description attribute: Affibloom's own, the one pros and cons read (the older
+	 * code is rewritten to it by the separate migrator, deviation 146).
 	 */
 	private const BR_CODE = '-br-';
 
 	/**
-	 * The tags a title may be wrapped in (F5 R12, R79, D4; F31 D8 with decision C8 allowing `h1`). Lasso prints any value
-	 * unchecked; Affibloom keeps the headings and the plain containers, so an attribute cannot add markup.
+	 * The tags a title may be wrapped in (F5 R12, R79, D4; F31 D8 with decision C8 allowing `h1`). Any value
+	 * could be printed unchecked; only the headings and the plain containers are kept, so an attribute cannot add markup.
 	 *
 	 * @var list<string>
 	 */
@@ -56,7 +56,7 @@ final class BoxOverrides {
 	 * @param string    $secondary_text The second button's text (R75): '' the button's own, `hide`, or the text.
 	 * @param string    $tracking_id The Amazon tag for the box's Amazon links (R82); '' the stored ones.
 	 * @param string    $disclosure_text The disclosure (R73): '' the product's rule; a text replaces it and shows it.
-	 * @param string    $anchor_id   The container's `id` (R81); '' Lasso's anchor.
+	 * @param string    $anchor_id   The container's `id` (R81); '' the default anchor.
 	 * @param string    $link_id     The link location the box stands for (R9, R81); '' none.
 	 * @param string    $style       `mobile` or `desktop` (R80): the layout drawn at any width; '' the viewport's.
 	 * @param string    $price       The price (R77): '' the product's, `hide`, `show`, or a price shown instead.
@@ -67,10 +67,10 @@ final class BoxOverrides {
 	 * @param string    $cons        The Cons field's lines (R71); '' the product's.
 	 * @param string    $pros_label  The Pros field's name (R71); '' the field's own.
 	 * @param string    $cons_label  The Cons field's name (R71); '' the field's own.
-	 * @param string    $fields      `hide` (no custom fields), `demo` (Lasso's demo Pros & Cons), or '' (R72).
+	 * @param string    $fields      `hide` (no custom fields), `demo` (the demo Pros & Cons), or '' (R72).
 	 * @param bool|null $show_pros_cons False hides Pros & cons (R84); with `demo`, whether the demo shows (R72).
 	 * @param bool      $sitestripe  Draw the SiteStripe card (R13, R83), while the site keeps the SiteStripe UI.
-	 * @param string    $sitestripe_style The card's inline style (R83); '' Lasso's default size.
+	 * @param string    $sitestripe_style The card's inline style (R83); '' the default size.
 	 */
 	private function __construct(
 		public readonly int $product_id,
@@ -106,7 +106,7 @@ final class BoxOverrides {
 	) {}
 
 	/**
-	 * Reads the block's attributes (`affibloom/product-box`): Lasso's values under camelCase names, each hide a switch
+	 * Reads the block's attributes (`affibloom/product-box`): the values under camelCase names, each hide a switch
 	 * of its own (`hideBadge`, …). A missing or malformed ID is 0, which draws nothing.
 	 *
 	 * @param array<string, mixed> $attributes The block's attributes.
@@ -158,10 +158,10 @@ final class BoxOverrides {
 	}
 
 	/**
-	 * Reads Lasso's shortcode attributes (`id`, `badge`, `description`, `title`, `title_url`, `title_type`,
+	 * Reads the shortcode attributes (`id`, `badge`, `description`, `title`, `title_url`, `title_type`,
 	 * `image_url`, `image_alt`, `theme`, `primary_url`, `primary_text`, `secondary_url`, `secondary_text`, `tracking_id`,
 	 * `disclosure_text`, `anchor_id`, `link_id`, `style`, `origin`, `price`, `prime`, `basis_price`, `rating`, `pros`, `cons`,
-	 * `pros_label`, `cons_label`, `fields`, `field`, `show_pros_cons`, `sitestripe`, `sitestripe_style`), as `[lasso]` and
+	 * `pros_label`, `cons_label`, `fields`, `field`, `show_pros_cons`, `sitestripe`, `sitestripe_style`), as the legacy shortcode and
 	 * `[affibloom]` take them.
 	 *
 	 * @param array<string, mixed> $attributes The shortcode's attributes.
@@ -188,18 +188,18 @@ final class BoxOverrides {
 				'disclosure_text'  => $text( 'disclosure_text' ),
 				'anchor_id'        => $text( 'anchor_id' ),
 				'link_id'          => $text( 'link_id' ),
-				// A box in a text widget (Lasso's widget filter adds origin="widget") draws the phone layout.
+				// A box in a text widget (origin="widget") draws the phone layout.
 				'style'            => '' === $text( 'style' ) && 'widget' === $text( 'origin' ) ? 'mobile' : $text( 'style' ),
 				'price'            => $text( 'price' ),
 				'prime'            => $text( 'prime' ),
 				'basis_price'      => $text( 'basis_price' ),
 				'rating'           => $text( 'rating' ),
-				// Lasso's shortcode writes a line break in pros and cons as "-br-".
+				// The shortcode writes a line break in pros and cons as "-br-".
 				'pros'             => str_replace( '-br-', "\n", $text( 'pros' ) ),
 				'cons'             => str_replace( '-br-', "\n", $text( 'cons' ) ),
 				'pros_label'       => $text( 'pros_label' ),
 				'cons_label'       => $text( 'cons_label' ),
-				// `field` is Lasso's newer name (its `fields` clashed with AAWP's shortcode).
+				// `field` is the newer name (its `fields` clashed with AAWP's shortcode).
 				'fields'           => 'hide' === $text( 'field' ) ? 'hide' : $text( 'fields' ),
 				'show_pros_cons'   => $text( 'show_pros_cons' ),
 				'sitestripe'       => $text( 'sitestripe' ),
@@ -209,7 +209,7 @@ final class BoxOverrides {
 	}
 
 	/**
-	 * Whether a field is set to Lasso's `hide`.
+	 * Whether a field is set to `hide`.
 	 *
 	 * @param string $value One of the text fields.
 	 */
@@ -218,7 +218,7 @@ final class BoxOverrides {
 	}
 
 	/**
-	 * The overrides from read values: the description's line break code becomes `<br>` (Lasso's shortcode, 258-259);
+	 * The overrides from read values: the description's line break code becomes `<br>` (as the shortcode expects);
 	 * a title tag outside TITLE_TAGS is dropped.
 	 *
 	 * @param mixed                 $id     The product ID as given.
@@ -245,7 +245,7 @@ final class BoxOverrides {
 			disclosure_text: $values['disclosure_text'],
 			anchor_id: $values['anchor_id'],
 			link_id: $values['link_id'],
-			// R80: only Lasso's two words count, in any casing.
+			// R80: only the two words count, in any casing.
 			style: in_array( strtolower( $values['style'] ), array( 'mobile', 'desktop' ), true ) ? strtolower( $values['style'] ) : '',
 			price: $values['price'],
 			// R78: any value shows Prime.
@@ -257,9 +257,9 @@ final class BoxOverrides {
 			pros_label: $values['pros_label'],
 			cons_label: $values['cons_label'],
 			fields: in_array( $values['fields'], array( self::HIDE, 'demo' ), true ) ? $values['fields'] : '',
-			// Lasso's cast_to_boolean: "false", "0", "no", "off" and "" are false; unset is null.
+			// The words "false", "0", "no", "off" and "" mean false; an unset value means null.
 			show_pros_cons: '' === $values['show_pros_cons'] ? null : ! in_array( strtolower( $values['show_pros_cons'] ), array( 'false', '0', 'no', 'off' ), true ),
-			// Lasso's shortcode: `sitestripe="true"` (cast_to_boolean).
+			// Shortcode: `sitestripe="true"`.
 			sitestripe: in_array( strtolower( $values['sitestripe'] ), array( 'true', '1', 'yes', 'on' ), true ),
 			sitestripe_style: $values['sitestripe_style'],
 		);

@@ -1,6 +1,6 @@
 <?php
 /**
- * The Fields list: Lasso's Fields page (F26, Task FL1).
+ * The Fields list: the Fields page (F26, Task FL1).
  *
  * @package Affibloom
  */
@@ -13,7 +13,7 @@ use Affibloom\Application\Fields\FieldsService;
 use Affibloom\Interface\Template;
 
 /**
- * The Fields list: Lasso's Fields page (`admin/views/fields/fields.php`; F26 R7-R11). A hidden page, as Lasso's is: it is
+ * The Fields list: the Fields page (F26 R7-R11). A hidden page: it is
  * reached from "Manage Fields" in the product page's Add Field dialog, never from the menu. The page prints the first
  * list; search and page links redraw it in place through GET /fields/list, which renders the same partial.
  */

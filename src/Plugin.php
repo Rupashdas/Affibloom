@@ -168,7 +168,6 @@ use Affibloom\Infrastructure\WordPress\PostTypeProductRepository;
 use Affibloom\Infrastructure\WordPress\ProductPostType;
 use Affibloom\Infrastructure\WordPress\SiteCssIcons;
 use Affibloom\Infrastructure\WordPress\HostQuery;
-use Affibloom\Infrastructure\WordPress\RevisionLimit;
 use Affibloom\Infrastructure\WordPress\PostContentSource;
 use Affibloom\Infrastructure\WordPress\TableAmazonProductRepository;
 use Affibloom\Infrastructure\WordPress\TableLinkLocationRepository;
@@ -255,7 +254,6 @@ use Affibloom\Interface\Admin\ClassicLinkSearch;
 use Affibloom\Interface\Admin\DashboardScreen;
 use Affibloom\Interface\Admin\FieldScreen;
 use Affibloom\Interface\Admin\FieldsScreen;
-use Affibloom\Interface\Admin\ForeignNotices;
 use Affibloom\Interface\Admin\GroupScreen;
 use Affibloom\Interface\Admin\GroupsScreen;
 use Affibloom\Interface\Admin\PerPage;
@@ -354,7 +352,7 @@ final class Plugin {
 	private ?Template $template = null;
 
 	/**
-	 * The screens in Lasso's order, shared by the menu and the header; built on first use.
+	 * The screens in menu order, shared by the menu and the header; built on first use.
 	 *
 	 * @var AdminNavigation|null
 	 */
@@ -645,7 +643,7 @@ final class Plugin {
 			new OptionPluginState(),
 			$upgrader,
 			AFFIBLOOM_VERSION,
-			// Task 35F: the link index's first rebuild, as Lasso's activation queues its full scan (R15). An event, since
+			// Task 35F: the link index's first rebuild, the full scan queued at activation (R15). An event, since
 			// the modules may not be registered in the activation request.
 			static function (): void {
 				if ( false === wp_next_scheduled( LinkIndexCron::START ) ) {
@@ -656,7 +654,7 @@ final class Plugin {
 	}
 
 	/**
-	 * The upgrade routine: Lasso's five-minute lock, and the numbered steps.
+	 * The upgrade routine: a five-minute lock, and the numbered steps.
 	 */
 	private static function upgrader(): Upgrader {
 		return new Upgrader( new OptionLock( 'affibloom_upgrade_lock', 5 * 60 ), self::migrations() );
@@ -819,7 +817,7 @@ final class Plugin {
 			12 => static function (): void {
 				( new Table( TableLinkLocationRepository::TABLE, TableLinkLocationRepository::COLUMNS ) )->create();
 			},
-			// Decision B4 reversed (2026-11-25): the three switches that worked only through Lasso's cloud are gone, and
+			// Decision B4 reversed (2026-11-25): the three switches that worked only through an external cloud service are gone, and
 			// so are their stored values.
 			13 => static function (): void {
 				OptionSettingsRepository::remove_retired();
@@ -1058,7 +1056,7 @@ final class Plugin {
 		$display   = new DisplaySettingsService(
 			new OptionDisplaySettingsRepository(),
 			$this->settings_repository(),
-			// F5 R53: Lasso's lasso_display_v2_frontend_enabled under Affibloom's name decides the engine last.
+			// F5 R53: the display v2 frontend setting under Affibloom's name decides the engine last.
 			static fn( bool $customised ): bool => (bool) apply_filters( 'affibloom_display_advanced_enabled', $customised )
 		);
 		$notice  = new Notice();
@@ -1112,11 +1110,12 @@ final class Plugin {
 			$renderer,
 			$box_html,
 			$display_html,
-			new AiTextService( new OptionAiTextRepository() )
+			new AiTextService( new OptionAiTextRepository() ),
+			$this->file_log()
 		);
 		// The render-display ability draws through its own shortcode and block, built anew for each draw: the page's
 		// `[affibloom]` count (the default anchors' numbers) is neither read nor moved by an agent's render (Task AG15).
-		$fresh_shortcode = static fn(): AffibloomShortcode => new AffibloomShortcode( $renderer, $box_html, $display_html, new AiTextService( new OptionAiTextRepository() ) );
+		$fresh_shortcode = fn(): AffibloomShortcode => new AffibloomShortcode( $renderer, $box_html, $display_html, new AiTextService( new OptionAiTextRepository() ), $this->file_log() );
 		// The schema panel, the head's JSON-LD and the get-schema-preview ability read one service (Task AG16).
 		$editor_schema    = new EditorSchema( new PostTypeProductRepository(), new TableAmazonProductRepository(), new RepointResolver( new PostTypeProductRepository() ), fn( Product $product ): string => $box_builder->picture( $product, $this->settings_repository()->get() ) );
 		$display_renderer = new DisplayRenderer(
@@ -1169,7 +1168,6 @@ final class Plugin {
 			$shortcode,
 			new DisplayPreloadFilter( new DisplayPreload( new PostTypeProductRepository(), new TableAmazonProductRepository() ) ),
 			new WidgetShortcodes(),
-			new RevisionLimit( $this->settings_repository() ),
 			new KadenceFaqSchema(),
 			$cloaked,
 			$link_filter,
@@ -1360,13 +1358,12 @@ final class Plugin {
 			new UpgradeCommand( $upgrader ),
 			new AmazonCommand( $lookup ),
 			new LinksCommand( $this->link_index_rebuild(), new TableLinkLocationRepository(), new OptionLinkIndexState(), $this->networks() ),
-			new LinkIndexHooks( $this->link_indexer(), new TableLinkLocationRepository(), $this->host_query() ),
+			new LinkIndexHooks( $this->link_indexer(), new TableLinkLocationRepository(), $this->host_query(), $this->file_log() ),
 			new LinkIndexCron( $this->link_index_rebuild(), new OptionLinkIndexState(), new WpCronBackgroundJob( LinkIndexCron::BATCH ), $this->settings_repository(), $this->run_now() ),
 			new LinkCheckCron( $this->link_checks(), new WpCronBackgroundJob( LinkCheckCron::BATCH ), $this->run_now() ),
 			new CheckLinksCommand( $this->link_checks(), new PostTypeProductRepository() ),
 			$this->broken_links_notice(),
 			new ProductAlertsController( $this->alert_dismissal(), new PostTypeProductRepository() ),
-			new ForeignNotices( $this->navigation() ),
 		);
 	}
 
@@ -1374,7 +1371,7 @@ final class Plugin {
 	 * "N product links look broken." (F11 D20, Task 32B): one instance, a notice provider and a module.
 	 */
 	private function broken_links_notice(): BrokenLinksNotice {
-		$this->broken_links_notice ??= new BrokenLinksNotice( $this->link_issue_query() );
+		$this->broken_links_notice ??= new BrokenLinksNotice( $this->link_issue_query(), new UserMetaBannerDismissals( BrokenLinksNotice::DISMISSED_META ), plugin_dir_url( $this->file ), AFFIBLOOM_VERSION );
 
 		return $this->broken_links_notice;
 	}
@@ -1561,7 +1558,7 @@ final class Plugin {
 	}
 
 	/**
-	 * Lasso's affiliate-network registry (F35 R2-R9, D2; Task C2A), read once from resources/networks.php.
+	 * The affiliate-network registry (F35 R2-R9, D2; Task C2A), read once from resources/networks.php.
 	 */
 	private function networks(): NetworkRegistry {
 		if ( null === $this->networks ) {
@@ -1790,7 +1787,7 @@ final class Plugin {
 	}
 
 	/**
-	 * The screens in Lasso's order (F38 D1, D4). A screen's task adds its item here; Opportunities, Tables, Import and
+	 * The screens in menu order (F38 D1, D4). A screen's task adds its item here; Opportunities, Tables, Import and
 	 * History join when their screens are built (F22, F25, F33, F34).
 	 */
 	private function navigation(): AdminNavigation {
@@ -1800,7 +1797,7 @@ final class Plugin {
 			$this->navigation->register( new NavItem( 'opportunities', OpportunitiesScreen::SLUG, static fn (): string => __( 'Opportunities', 'affibloom' ), 'bulb', Capabilities::PRODUCTS ) );
 			$this->navigation->register( new NavItem( 'tables', TablesScreen::SLUG, static fn (): string => __( 'Tables', 'affibloom' ), 'table', Capabilities::PRODUCTS, array( TablesScreen::TABLE_SLUG ) ) );
 			$this->navigation->register( new NavItem( 'groups', GroupsScreen::SLUG, static fn (): string => __( 'Groups', 'affibloom' ), 'layers', Capabilities::PRODUCTS, array( GroupScreen::SLUG ) ) );
-			// A menu item only: Lasso's header has no Fields tab (F26 D13).
+			// A menu item only: the header has no Fields tab (F26 D13).
 			$this->navigation->register( new NavItem( 'fields', FieldsScreen::SLUG, static fn (): string => __( 'Fields', 'affibloom' ), 'list', Capabilities::PRODUCTS, array( FieldScreen::SLUG ) ) );
 			$this->navigation->register( new NavItem( 'settings', SettingsScreen::SLUG, static fn (): string => __( 'Settings', 'affibloom' ), 'settings', Capabilities::SETTINGS, array( LogsScreen::SLUG, DbStatusScreen::SLUG, SetupScreen::SLUG ) ) );
 		}

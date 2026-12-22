@@ -146,7 +146,7 @@ test.describe( 'F9 Link settings', () => {
 			// Display opens on its Colors panel, whose text fields are in view (Custom CSS sits in a closed accordion).
 			await page.goto( `/wp-admin/admin.php?page=affibloom-settings&tab=${ tab }${ tab === 'display' ? '&panel=colors' : '' }` );
 			await page.waitForLoadState( 'load' );
-			const control = tab === 'general' ? page.getByLabel( 'Disable Help Tooltips' ) : tab === 'amazon' ? page.getByLabel( 'Show Prime Logo In Displays' ) : page.getByLabel( 'Primary button text', { exact: true } );
+			const control = tab === 'general' ? page.getByLabel( 'Disable Help Tooltips' ) : tab === 'amazon' ? page.getByLabel( 'Show Prime Badge In Displays' ) : page.getByLabel( 'Primary button text', { exact: true } );
 			if ( tab === 'display' ) {
 				await control.fill( unique( 'F9 AC8' ) );
 			} else {
@@ -309,7 +309,7 @@ test.describe( 'F9 Link settings', () => {
 	test( 'AC17 Save Changes saves behind Updating Your Site and stays on the same address', async ( { page } ) => {
 		const tabs: Array<{ tab: string; change: () => Promise<void> }> = [
 			{ tab: 'general', change: async () => page.getByLabel( 'Enable Smart CSS Loading' ).setChecked( ! ( await page.getByLabel( 'Enable Smart CSS Loading' ).isChecked() ) ) },
-			{ tab: 'amazon', change: async () => page.getByLabel( 'Show Prime Logo In Displays' ).setChecked( ! ( await page.getByLabel( 'Show Prime Logo In Displays' ).isChecked() ) ) },
+			{ tab: 'amazon', change: async () => page.getByLabel( 'Show Prime Badge In Displays' ).setChecked( ! ( await page.getByLabel( 'Show Prime Badge In Displays' ).isChecked() ) ) },
 			// The Colors panel, so the reload must also come back to that panel.
 			{ tab: 'display&panel=colors', change: async () => page.getByLabel( 'Primary button text', { exact: true } ).fill( unique( 'F9 AC17' ) ) },
 		];

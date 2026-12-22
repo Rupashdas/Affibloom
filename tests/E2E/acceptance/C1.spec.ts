@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { blockTrackers, boxBlock, createProduct, newPostWith, setSettings, wp } from '../utils';
 
 // C1 Amazon product data (docs/features/C1/requirements.md, AC1-AC20). Tests never call Amazon: the test-only stub
-// tests/E2E/amazon-stub.php, which affibloom.php loads on a local site only, answers the Creators API's hosts with
+// tests/E2E/amazon-stub.php, which the test-only mu-plugin loads on a local site only, answers the Creators API's hosts with
 // tests/fixtures/amazon while the option affibloom_test_amazon_stub names a scenario.
 
 /** Chooses how the stubbed Amazon answers: ok, reject, unavailable or throttle; '' turns the stub off. */
@@ -143,7 +143,7 @@ test.describe( 'C1 Amazon product data', () => {
 
 	// AC12 (Task C1G, decision C4): Prime on every Amazon product with an ASIN while Show Prime is on, inside the price
 	// block even with the price hidden; on no other product; none while the setting is off; a product's switch opts out.
-	test( 'AC12 the Prime logo shows on every Amazon product with an ASIN while Show Prime is on', async ( { page } ) => {
+	test( 'AC12 the Prime badge shows on every Amazon product with an ASIN while Show Prime is on', async ( { page } ) => {
 		const amazon = createProduct( { name: 'C1 AC12 amazon', type: 'amazon', asin: 'B0C1GTEST1', url: 'https://www.amazon.com/dp/B0C1GTEST1?tag=vbvault-20', show_price: '0' } );
 		const other = createProduct( { name: 'C1 AC12 other' } );
 		const off = createProduct( { name: 'C1 AC12 off', type: 'amazon', asin: 'B0C1GTEST2', url: 'https://www.amazon.com/dp/B0C1GTEST2?tag=vbvault-20', prime: '0' } );

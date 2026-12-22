@@ -2,6 +2,10 @@
 /.git
 /.github
 /.claude
+/.superpowers
+/CLAUDE.md
+/.editorconfig
+/.gitattributes
 /.local
 /.wp-env.json
 /.wp-env.override.json

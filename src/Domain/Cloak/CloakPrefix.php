@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Cloak;
 
 /**
- * Old prefixes keep answering (F24 N2, decided 2026-11-14): Lasso rewrites every post when the prefix changes; Affibloom
+ * Old prefixes keep answering (F24 N2, decided 2026-11-14): changing the prefix
  * writes no post, so the addresses already published under an old prefix (or under none) must still lead to their
  * products. The history holds every earlier prefix once, '' standing for "no prefix", never the current one.
  */

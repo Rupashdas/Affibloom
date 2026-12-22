@@ -1,7 +1,7 @@
 <?php
 /**
- * The image link (F5 R11): the product's link around the picture, lazy loaded. Lasso's Ezoic and WP Rocket lazy-load
- * classes are not printed.
+ * The image link (F5 R11): the product's link around the picture, lazy loaded. No Ezoic or WP Rocket lazy-load
+ * classes are printed.
  *
  * @package Affibloom
  * @var \Affibloom\Application\Box\BoxView $view

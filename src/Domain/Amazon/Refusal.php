@@ -11,7 +11,7 @@ namespace Affibloom\Domain\Amazon;
 
 /**
  * Amazon refused the stored credentials (C1Q0, deviation 119): when and why, as Amazon said it ("HTTP 401,
- * invalid_client"). Lasso clears refused credentials (R22); Affibloom keeps them with this mark, so nothing is lost and
+ * invalid_client"). Refused credentials (R22) are kept with this mark, so nothing is lost and
  * the card can say what happened. Nothing asks Amazon with refused credentials until they are validated again.
  */
 final class Refusal {

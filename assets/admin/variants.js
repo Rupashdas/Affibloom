@@ -1,9 +1,9 @@
 /* global wp */
 /**
  * The product page's Variants tab (F27). The search narrows the rows as you type, by name, key or address in any case,
- * without a request (Lasso's url-variants.js 72-81, 548-553); Copy puts a row's address on the clipboard and says
- * "Copied!" for 1.5 seconds (D5). Task V2, Lasso's editing (297-361, 437-530): Add Variant adds a row in edit mode with
- * Lasso's suggestion; Edit turns a row into its two fields; Save and Remove store the whole list through
+ * without a request; Copy puts a row's address on the clipboard and says
+ * "Copied!" for 1.5 seconds (D5). Task V2, editing: Add Variant adds a row in edit mode with
+ * a suggestion; Edit turns a row into its two fields; Save and Remove store the whole list through
  * PUT /products/{id}/variants, one save at a time; the answer's rows replace the list and the tab's count follows. A
  * refusal is shown under the row's key field; the rows not being saved are sent as they were stored (R25).
  */
@@ -53,7 +53,7 @@
 			search.addEventListener( 'input', filter );
 		}
 
-		/** A row in edit mode for a stored row (its values) or a new one (Lasso's suggestion); the view row is kept to come back to. */
+		/** A row in edit mode for a stored row (its values) or a new one (the suggestion); the view row is kept to come back to. */
 		var editRow = function ( values, view ) {
 			var row = editTemplate.content.firstElementChild.cloneNode( true );
 			var id = 'affibloom-variant-' + ( ++editors );
@@ -95,7 +95,7 @@
 			}
 		};
 
-		/** Lasso's suggestion (R10): the site's tracking ID, or `<slug>-<n>` from 2 up, the first not in the list. */
+		/** The suggestion (R10): the site's tracking ID, or `<slug>-<n>` from 2 up, the first not in the list. */
 		var suggestedKey = function () {
 			if ( tab.dataset.amazon ) {
 				return tab.dataset.trackingId || '';

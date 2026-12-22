@@ -2,7 +2,7 @@
 /**
  * The rail's "Layout & spacing" panel: density presets, elements, spacing, typography and image height.
  *
- * Lasso's structure and wording (admin/views/settings/display.php 349-584): the density chips with their hint,
+ * Structure and wording: the density chips with their hint,
  * then accordions with a summary on the right: Elements, Layout, Spacing, Typography and Image.
  * Every control also works without JavaScript; the script only keeps the chips, steppers and summaries in step.
  *
@@ -121,7 +121,7 @@ $affibloom_groups         = array(
 			<?php $affibloom_element_id = 'affibloom-display-element-' . $affibloom_element; ?>
 			<?php if ( 'timestamp' === $affibloom_element && '' !== $view['mirror'] ) : ?>
 				<?php
-				// Lasso's eleventh row, between Secondary button and Timestamp. It is not an element flag: it shows
+				// The eleventh row, between Secondary button and Timestamp. It is not an element flag: it shows
 				// and changes the disclosure setting of this type, which the Disclosure & behavior toggle posts. The
 				// script switches it on and keeps the two in step; without the script it shows the value only.
 				?>

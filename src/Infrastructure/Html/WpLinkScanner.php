@@ -21,8 +21,8 @@ use Affibloom\Domain\Shortcode\ShortcodeAttributes;
 use WP_HTML_Tag_Processor;
 
 /**
- * The anchors the index keeps (F21 R24, R25), read with `WP_HTML_Tag_Processor` instead of Lasso's simple_html_dom
- * (risk "Parser differences"). Blocks Lasso does not scan are left out whole; anchors inside an element whose class
+ * The anchors the index keeps (F21 R24, R25), read with `WP_HTML_Tag_Processor` rather than a third-party parser
+ * (risk "Parser differences"). Blocks that are not scanned are left out whole; anchors inside an element whose class
  * starts like an FAQ or accordion are skipped, as are anchors with an ignored class (Affibloom's own
  * `affibloom-scan-ignore` and Kadence's overlay links), and hrefs that are empty, `#…`, `[…]`, `mailto:` or `tel:`.
  * Displays are Affibloom's block and shortcode outside those blocks (R27; deviation 146). With "SiteStripe scan" on
@@ -152,7 +152,7 @@ final class WpLinkScanner implements LinkScanner {
 	}
 
 	/**
-	 * The displays: Product box blocks first, then `[affibloom]` shortcodes, both outside the blocks Lasso skips.
+	 * The displays: Product box blocks first, then `[affibloom]` shortcodes, both outside the skipped blocks.
 	 *
 	 * @param string $html Post content or another scanned place.
 	 * @return list<DisplayCandidate>
@@ -190,7 +190,7 @@ final class WpLinkScanner implements LinkScanner {
 	}
 
 	/**
-	 * The HTML of the blocks Lasso scans, in order, nested blocks in their places; Product box blocks are collected.
+	 * The HTML of the scanned blocks, in order, nested blocks in their places; Product box blocks are collected.
 	 *
 	 * @param array<int, array<string, mixed>> $blocks parse_blocks()' answer, or a block's innerBlocks.
 	 * @param list<DisplayCandidate>           $boxes  The Product box blocks found so far.
@@ -205,7 +205,7 @@ final class WpLinkScanner implements LinkScanner {
 	}
 
 	/**
-	 * One block's HTML, or '' for a block Lasso does not scan; a Product box block is collected instead.
+	 * One block's HTML, or '' for a block that is not scanned; a Product box block is collected instead.
 	 *
 	 * @param array<string, mixed>   $block One parsed block.
 	 * @param list<DisplayCandidate> $boxes The Product box blocks found so far.

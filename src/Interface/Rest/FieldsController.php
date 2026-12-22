@@ -247,7 +247,7 @@ final class FieldsController implements Module {
 	}
 
 	/**
-	 * POST /fields: a new field (Lasso's "Create Field"), added to no product yet.
+	 * POST /fields: a new field ("Create Field"), added to no product yet.
 	 *
 	 * @param WP_REST_Request $request Request with "name", "type" and "description".
 	 * @phpstan-param WP_REST_Request<array{name: string, type: string, description: string}> $request
@@ -259,7 +259,7 @@ final class FieldsController implements Module {
 			return FieldError::from( $error );
 		}
 
-		// The Fields screen's form goes to the list with the toast (Lasso's behaviour, F26 D18); the product page's dialog
+		// The Fields screen's form goes to the list with the toast (F26 D18); the product page's dialog
 		// ignores the address and shows its library.
 		$data                = $this->fields->row( $field );
 		$data['redirect_to'] = add_query_arg( 'affibloom_notice', 'field-saved', FieldsUrl::to( '', 1 ) );
@@ -268,7 +268,7 @@ final class FieldsController implements Module {
 	}
 
 	/**
-	 * PATCH /fields/{id}: a field's Details (Lasso's `lasso_store_field` with a field ID). A built-in field takes only its
+	 * PATCH /fields/{id}: a field's Details. A built-in field takes only its
 	 * title (F26 D4).
 	 *
 	 * @param WP_REST_Request $request Request with "id", "name", "type" and "description".
@@ -287,7 +287,7 @@ final class FieldsController implements Module {
 	}
 
 	/**
-	 * DELETE /fields/{id}: deletes a field (Lasso's `lasso_delete_field`, which checks nothing). A built-in field and one a
+	 * DELETE /fields/{id}: deletes a field. A built-in field and one a
 	 * product has are 409, whatever the page showed (F26 D5); a good delete answers with the Fields list's address.
 	 *
 	 * @param WP_REST_Request $request Request with "id".

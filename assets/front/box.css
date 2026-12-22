@@ -2,11 +2,11 @@
  * The product box (F5, Task 18B): the container, its elements, the price tooltip, the themes and the phone rules
  * (767.98px and below, and the preview's `.mobile`).
  *
- * Written for Affibloom's class names (ADR-6; the class map is docs/ui/tokens.md, "Product box") from the rules of
- * Lasso 369's admin/assets/css/lasso-live.min.css (GPL v2 or later) that a Single box uses: the 8 themes (Lab 18B,
+ * Styles under Affibloom's class names (ADR-6; the class map is docs/ui/tokens.md, "Product box").
+ * The rules (GPL v2 or later) that a Single box uses: the 8 themes (Lab 18B,
  * the 2-box themes 18E, the 6-box themes 18F, Llama 18G); stars come with 21A, fields and Pros & Cons with 21B, the
- * copy button with 21C, SiteStripe with 22E, and the group displays with DT2-DT8. Readers must see the box Lasso drew,
- * so values are kept as Lasso has them and checked against its baselines (tests/fixtures/baselines/variants and
+ * copy button with 21C, SiteStripe with 22E, and the group displays with DT2-DT8. Readers must see a consistent box,
+ * so values are checked against the baselines (tests/fixtures/baselines/variants and
  * themes, 1 %).
  *
  * @package Affibloom
@@ -147,12 +147,17 @@ a.affibloom-title {
 }
 .affibloom-amazon-prime {
 	display: inline-block;
-	background: url('images/prime.png');
-	width: 50px;
-	height: 15px;
-	background-size: contain;
-	background-repeat: no-repeat;
-	background-position: center center;
+	padding: 0 6px;
+	border: 1px solid currentColor;
+	border-radius: 3px;
+	font-size: 11px;
+	font-style: normal;
+	font-weight: bold;
+	line-height: 16px;
+	vertical-align: middle;
+}
+.affibloom-amazon-prime::before {
+	content: "Prime";
 }
 .affibloom-amazon-info {
 	display: inline-block;
@@ -379,8 +384,8 @@ a.affibloom-button-2:hover {
 }
 
 /*
- * The grid of a group display (F30 R16, R17, R20; Task DT2), first part: Lasso's lasso-live.css grid rules that come
- * before its theme rules, here before the themes too, so a theme's own rule still wins a tie as in Lasso (Llama's
+ * The grid of a group display (F30 R16, R17, R20; Task DT2), first part: the grid rules that come
+ * before the theme rules, here before the themes too, so a theme's own rule still wins a tie (Llama's
  * box 2 padding). The theme grid rules and the rest are at the end of this file.
  */
 .affibloom-grid-row .affibloom-image img { width: 250px; }
@@ -415,8 +420,8 @@ a.affibloom-button-2:hover {
 }
 
 /*
- * The list of a group display (F30 R21-R24; Task DT4), first part: Lasso's lasso-live.css list rules that come before
- * its theme rules, here before the themes too (Lasso's cascade order). The theme list rules and the rest are at the end
+ * The list of a group display (F30 R21-R24; Task DT4), first part: the list rules that come before
+ * the theme rules, here before the themes too (cascade order). The theme list rules and the rest are at the end
  * of this file.
  */
 .affibloom-list { box-sizing: border-box; display: flex; flex-wrap: wrap; font-family: inherit !important; padding: 0px !important; }
@@ -589,7 +594,7 @@ ul .affibloom-box.affibloom-list:last-child { margin-bottom: 0px !important; }
 }
 .affibloom-splash a.affibloom-button-2 {
 	background-color: var(--affibloom-secondary-button);
-	/* Lasso's grid rule (".lasso-grid-row .lasso-splash a.lasso-button-1, .lasso-splash a.lasso-button-2") leaves this
+	/* The grid rule for Splash's button 1 and button 2 leaves this
 	   half unscoped, so Single boxes have it too. */
 	margin: 0 0 10px 0 !important;
 }
@@ -723,9 +728,9 @@ ul .affibloom-box.affibloom-list:last-child { margin-bottom: 0px !important; }
 	float: none;
 }
 
-/* The 6-box themes (Task 18F; templates/front/box-6.php): Cactus and Money. Lasso's grid rules
-   (".lasso-grid-row .lasso-cactus a.lasso-button-1, .lasso-cactus a.lasso-button-2") leave their second half unscoped,
-   so Single boxes have it too: kept, in Lasso's order, after the float it overrides. */
+/* The 6-box themes (Task 18F; templates/front/box-6.php): Cactus and Money. The grid rules
+   for Cactus's button 1 and button 2 leave their second half unscoped,
+   so Single boxes have it too: kept, after the float it overrides. */
 .affibloom-box .affibloom-cactus {
 	border: 1px solid #e2e2e2;
 	padding: 30px !important;
@@ -1060,8 +1065,8 @@ ul .affibloom-box.affibloom-list:last-child { margin-bottom: 0px !important; }
 .affibloom-box .google-auto-placed {
 	display: none;
 }
-/* The Primary Rating's stars (Task 21A; Lasso's lasso-live rules 95-97): five stars filled to --rating out of 5. The
-   label's float and gap are Lasso's `float-left mr-1` utility classes, kept on the label's own rule so the box adds no
+/* The Primary Rating's stars (Task 21A): five stars filled to --rating out of 5. The
+   label's float and gap are kept on the label's own rule so the box adds no
    site-wide utility classes. */
 .affibloom-stars {
 	--rating: 3.5;
@@ -1087,7 +1092,7 @@ ul .affibloom-box.affibloom-list:last-child { margin-bottom: 0px !important; }
 	margin-right: 0.25rem !important;
 }
 
-/* The custom fields block (Task 21B; Lasso's lasso-live rules for .lasso-fields, Pros and Cons and their icons): the
+/* The custom fields block (Task 21B; fields, Pros and Cons and their icons): the
    names bold, Pros and Cons as icon lists with no theme bullets, lists with their markers. */
 .affibloom-fields {
 	font-size: 16px;
@@ -1184,7 +1189,7 @@ ul .affibloom-box.affibloom-list:last-child { margin-bottom: 0px !important; }
 	margin: 0 0 1rem 0 !important;
 	padding-left: 20px !important;
 }
-/* The Copy to Clipboard field (Task 21C; Lasso's lasso-live rules 117-121): the value, then a bare icon button. */
+/* The Copy to Clipboard field (Task 21C): the value, then a bare icon button. */
 .affibloom-field-copy-clipboard .affibloom-copy-clipboard-value {
 	vertical-align: middle;
 }
@@ -1218,7 +1223,7 @@ ul .affibloom-box.affibloom-list:last-child { margin-bottom: 0px !important; }
 	cursor: pointer;
 	pointer-events: none;
 }
-/* The SiteStripe card (Task 22E; Lasso's lasso-live rules 21-26): a narrow floated card, its title and price on one
+/* The SiteStripe card (Task 22E): a narrow floated card, its title and price on one
    line, the image square, button 1 the card's width. */
 .affibloom-box.sitestripe {
 	display: unset;
@@ -1251,8 +1256,8 @@ ul .affibloom-box.affibloom-list:last-child { margin-bottom: 0px !important; }
 	display: block;
 	width: 100%;
 }
-/* A product placed as a lone button or a lone image (Task 18S4; Lasso's lasso-live rules for
-   .lasso-button-container and .lasso-image-container): the button bold, the image centred at its own height. */
+/* A product placed as a lone button or a lone image (Task 18S4; the
+   button and image containers): the button bold, the image centred at its own height. */
 .affibloom-button-container a {
 	text-decoration: none !important;
 	font-weight: bold !important;
@@ -1271,8 +1276,8 @@ ul .affibloom-box.affibloom-list:last-child { margin-bottom: 0px !important; }
 
 
 /*
- * The grid of a group display (F30 R16, R17, R20; Task DT2), second part: the rest of Lasso's lasso-live.css rules that
- * name the grid, in Lasso's order, under Affibloom's names (ADR-6): the classic rows (50/33.3/25/20 %, 250 px images,
+ * The grid of a group display (F30 R16, R17, R20; Task DT2), second part: the rest of the rules that
+ * name the grid, under Affibloom's names (ADR-6): the classic rows (50/33.3/25/20 %, 250 px images,
  * full width below 768 px), per-theme title and description sizes and, in both modes, a card's own disclosure hidden.
  */
 .affibloom-grid-row .affibloom-cactus { padding: 20px !important; }
@@ -1405,8 +1410,8 @@ ul .affibloom-box.affibloom-list:last-child { margin-bottom: 0px !important; }
 }
 
 /*
- * The list of a group display (F30 R21-R24; Task DT4), second part: the rest of Lasso's lasso-live.css list rules, in
- * Lasso's order, under Affibloom's names (ADR-6; Lasso's .ls-list-title is .affibloom-list-title): the 40 px card
+ * The list of a group display (F30 R21-R24; Task DT4), second part: the rest of the list rules,
+ * under Affibloom's names (ADR-6; the list title is .affibloom-list-title): the 40 px card
  * margins, the 30 px titles at 70 %, the image floated right (at most 230 x 300 px, pulled up 80 px), the bullet
  * styles and, below 768 px, full widths with the image unfloated.
  */
@@ -1460,7 +1465,7 @@ ul .affibloom-box.affibloom-list:last-child { margin-bottom: 0px !important; }
 .affibloom-list.h3 > li { font-size: 1.17em !important; }
 .affibloom-list.h4 > li { font-size: 1em !important; }
 
-/* A stored AI text (F30 R43; Task DT9; Lasso's lasso-live rule 53-55): its container without padding. */
+/* A stored AI text (F30 R43; Task DT9): its container without padding. */
 .affibloom-box.affibloom-ai {
 	padding: 0 !important;
 }

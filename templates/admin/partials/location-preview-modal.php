@@ -1,6 +1,6 @@
 <?php
 /**
- * Lasso's "Link with Context" preview (`#link-preview`; F12 L10, D24; Task 36C): the post's title, then the link in
+ * The "Link with Context" preview (F12 L10, D24; Task 36C): the post's title, then the link in
  * its paragraph or the display drawn in a preview frame. product-locations.js fills the body from
  * GET /locations/{id}/preview; while it loads the body is a skeleton line, and a failure says so.
  *

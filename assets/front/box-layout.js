@@ -2,7 +2,7 @@
  * The phone layout of an advanced box (F5 R48, D5; Task 18C): below 767.98px every wrapper's data-layout-m-<key> is
  * copied onto data-layout-<key>, the desktop value kept in data-layout-d-<key>, and put back above it; box-layout.css
  * keys on data-layout-<key>. Runs on load, on DOMContentLoaded and when the width crosses the line. Without
- * JavaScript the desktop layout stays, as in Lasso.
+ * JavaScript the desktop layout stays.
  */
 ( function () {
 	'use strict';

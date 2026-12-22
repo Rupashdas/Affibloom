@@ -1,6 +1,6 @@
 <?php
 /**
- * A field's page, or "Add a New Field" (Lasso's `admin/views/fields/{header,field-details,field-urls}.php`; F26 R12-R13,
+ * A field's page, or "Add a New Field" (F26 R12-R13,
  * R20): the page head holds the heading and, for an existing field, its tabs, Links (with the number of products it
  * lists) and Details. The Links tab lists the published products that have the field; the Details form saves through
  * POST /fields (a new field) or PATCH /fields/{id} (assets/admin/fields.js); Delete This Field asks, or says "Hold Up"
@@ -79,7 +79,7 @@ $affibloom_products    = $view['products'];
 	</div>
 	<?php if ( ! $affibloom_is_new && ! $affibloom_field->built_in && 'details' === $affibloom_current_tab ) : ?>
 		<?php
-		// Lasso's two answers to Delete This Field (modals/field-delete.php): the question, and "Hold Up" when links use it.
+		// The two answers to Delete This Field: the question, and "Hold Up" when links use it.
 		$this->render(
 			'admin/partials/delete-modal',
 			array(

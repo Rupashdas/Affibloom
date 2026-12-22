@@ -1,6 +1,6 @@
 <?php
 /**
- * One row of the Tables list (F25 R7; Task T1; Lasso's table-row.php): the name (bold) to the builder; each product's
+ * One row of the Tables list (F25 R7; Task T1): the name (bold) to the builder; each product's
  * name to its page, in table order (a product no longer published is left out, D15), or "No products in this table
  * yet."; the theme; Horizontal (Row) or Vertical (Column); the Locations count (T10); Clone (T11).
  *
@@ -46,7 +46,7 @@ $affibloom_clone_label = sprintf( __( 'Clone %s', 'affibloom' ), $affibloom_tabl
 		<?php endif; ?>
 	</td>
 	<td class="affibloom-col-clone">
-		<?php // R10 (Task T11): Lasso's question, then the copy. ?>
+		<?php // R10 (Task T11): the confirmation question, then the copy. ?>
 		<button type="button" class="affibloom-icon-button" data-table-clone="<?php echo esc_attr( (string) $affibloom_table->id ); ?>" data-table-name="<?php echo esc_attr( $affibloom_table->name ); ?>" aria-haspopup="dialog" aria-label="<?php echo esc_attr( $affibloom_clone_label ); ?>" title="<?php esc_attr_e( 'Clone', 'affibloom' ); ?>">
 			<?php $this->render( 'admin/partials/icon', array( 'name' => 'copy' ) ); ?>
 		</button>

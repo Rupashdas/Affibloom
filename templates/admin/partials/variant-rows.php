@@ -1,6 +1,6 @@
 <?php
 /**
- * The Variants tab's rows (Lasso's url-variants.js 185-282, F27 R8): the name in bold with the address under it (a new
+ * The Variants tab's rows (F27 R8): the name in bold with the address under it (a new
  * tab), the key, Copy, which puts the address on the clipboard and says "Copied!" (D5), Edit and Remove. Each row
  * carries its stored values: the search reads them, and a save sends them for the rows not being edited (R25).
  * PUT /products/{id}/variants prints this same partial.

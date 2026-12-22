@@ -48,7 +48,7 @@ final class TableRevision {
 			$saved = $write();
 		} catch ( TableChanged $changed ) {
 			$refusal = self::stale( $changed, $tables->get( $id ) );
-			throw $refusal; // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+			throw $refusal;
 		}
 		if ( null === $saved ) {
 			throw self::gone();
@@ -76,6 +76,6 @@ final class TableRevision {
 	 * The 404 for a table that is not there.
 	 */
 	public static function gone(): AbilityFailure {
-		return Errors::not_found( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- the sentence goes into a JSON answer for an agent, never into a page.
+		return Errors::not_found( 'affibloom_table_not_found', __( 'That table does not exist.', 'affibloom' ) );
 	}
 }

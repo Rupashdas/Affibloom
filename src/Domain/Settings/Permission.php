@@ -11,7 +11,7 @@ namespace Affibloom\Domain\Settings;
 
 /**
  * The lowest role that may use Affibloom (F37 R31-R35, AC7; F9 R67; Task TL6; decision C3), stored in the setting
- * `permission`, and the WordPress capability that marks that role and every role above it. Lasso's mapping, with its
+ * `permission`, and the WordPress capability that marks that role and every role above it. The role mapping, with its
  * swap corrected: Contributor is `edit_posts`, Subscriber `read`. Administrator is the default (decision 1), and an
  * unknown value falls back to it, so a broken setting never opens Affibloom to more users.
  */

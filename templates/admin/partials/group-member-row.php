@@ -1,7 +1,7 @@
 <?php
 /**
- * One product in a group's Links tab, in Lasso's order (`admin/views/rows/group-url-row.php`): grip, picture, Link Name,
- * Description ("(blank)" when empty), Remove. Lasso's rows drag only; Move up and Move down buttons beside the grip are
+ * One product in a group's Links tab, in this order: grip, picture, Link Name,
+ * Description ("(blank)" when empty), Remove. Rows can be dragged; Move up and Move down buttons beside the grip are
  * the keyboard's way to the same order (F23 D7). The tick belongs to the selection bar. GET renders this for the page and
  * POST /groups/{id}/products renders it for a row added at once.
  *

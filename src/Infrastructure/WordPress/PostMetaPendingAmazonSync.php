@@ -13,10 +13,10 @@ use Affibloom\Domain\Amazon\Marketplace;
 use Affibloom\Domain\Amazon\PendingAmazonSync;
 
 /**
- * The pending set of bulk sync in one query (Lasso_DB::get_amazon_lasso_post_ids_pending_sync, R40), on Affibloom's
- * product meta and `{prefix}affibloom_amazon_products`. The stored row is matched on the ASIN and the product's store
- * (Lasso matches the ASIN alone); a product without a store uses Lasso's default, as AmazonDataService does. Lasso's
- * third arm, a missing `amazon_product_last_updated`, has no counterpart: a stored row with a name is the record that
+ * The pending set of bulk sync in one query (R40), on Affibloom's
+ * product meta and `{prefix}affibloom_amazon_products`. The stored row is matched on the ASIN and the product's store;
+ * a product without a store uses the default one, as AmazonDataService does. A missing
+ * last-updated time needs no check of its own: a stored row with a name is the record that
  * Affibloom has the product's data (progress.md deviation 116).
  */
 final class PostMetaPendingAmazonSync implements PendingAmazonSync {

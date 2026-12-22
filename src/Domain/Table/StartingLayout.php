@@ -12,8 +12,8 @@ namespace Affibloom\Domain\Table;
 use Closure;
 
 /**
- * Lasso's starting layout (F25 R19; Task T4; class-table-mapping.php 202-218): the heading group holds Product Image;
- * the second group Product name, Primary Rating and Price; the third Primary Button. Lasso's built-in field IDs.
+ * The starting layout (F25 R19; Task T4): the heading group holds Product Image;
+ * the second group Product name, Primary Rating and Price; the third Primary Button. Built-in field IDs.
  */
 final class StartingLayout {
 

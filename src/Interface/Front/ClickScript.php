@@ -145,8 +145,8 @@ final class ClickScript implements Module {
 	}
 
 	/**
-	 * Whether site code lets the page track: `affibloom_event_tracking` (Lasso's `lasso_event_tracking`,
-	 * pages/class-hook.php 1638; Task GF5), true unless a filter says false. Read by the click script and GA's tag.
+	 * Whether site code lets the page track: `affibloom_event_tracking`
+	 * (Task GF5), true unless a filter says false. Read by the click script and GA's tag.
 	 */
 	public static function tracking_allowed(): bool {
 		return (bool) apply_filters( 'affibloom_event_tracking', true );

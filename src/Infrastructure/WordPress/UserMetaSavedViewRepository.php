@@ -14,15 +14,15 @@ use Affibloom\Domain\Dashboard\SavedViewRepository;
 use Affibloom\Domain\Dashboard\SavedViews;
 
 /**
- * Saved Dashboard views in user meta, one list per editor, in Lasso's shape (`id`, `name`, `filters`). Lasso keeps
- * its own under `lasso_dashboard_saved_views`; nobody on the live site has one, so there is nothing to carry over.
+ * Saved Dashboard views in user meta, one list per editor, as `id`, `name`, `filters`.
+ * Nobody on the live site has a view saved elsewhere, so there is nothing to carry over.
  */
 final class UserMetaSavedViewRepository implements SavedViewRepository {
 
 	public const META_KEY = 'affibloom_saved_views';
 
 	/**
-	 * This editor's views. A stored row that is not a view is skipped, as Lasso's normalize_record() does.
+	 * This editor's views. A stored row that is not a view is skipped.
 	 *
 	 * @param int $user The editor's user ID.
 	 */

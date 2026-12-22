@@ -1,5 +1,5 @@
 /**
- * Settings → General: the rules that tie the controls together, as Lasso's page has them (F9; Tasks 9D, 9F, 9G, 9H).
+ * Settings → General: the rules that tie the controls together (F9; Tasks 9D, 9F, 9G, 9H).
  *
  * - Update Link Settings: changing New Window / Tab, NoFollow / NoIndex, Sponsored or Show Disclosure asks whether to
  *   push the value to every existing product (9D).
@@ -237,7 +237,7 @@
 	}
 
 	/**
-	 * Cloaked Link Prefix (F9 R17): Lasso's keyup rule, then the example line.
+	 * Cloaked Link Prefix (F9 R17): the keyup rule, then the example line.
 	 */
 	function prefix() {
 		var field = document.querySelector( '[data-slug-field]' );

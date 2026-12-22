@@ -465,7 +465,7 @@ final class SettingsServiceTest extends TestCase {
 		self::assertSame( 'permission', $fields['general']['permission'] );
 		self::assertSame( 'country', $fields['amazon']['default_country'] );
 		self::assertSame( 'bool', $fields['logs']['enable_logs'] );
-		self::assertCount( 26, $fields['general'] );
+		self::assertCount( 25, $fields['general'] );
 		self::assertCount( 14, $fields['amazon'] );
 		foreach ( $fields as $tab => $keys ) {
 			foreach ( array_keys( $keys ) as $key ) {

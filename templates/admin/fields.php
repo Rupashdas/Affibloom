@@ -1,8 +1,8 @@
 <?php
 /**
- * The Fields list: the page head with the title, the search and Add New Field, then the list region (Lasso's
- * `admin/views/fields/fields.php`; F26 R7). The arrangement is Lasso's, the look Meadow's. The list partial is the one
- * GET /fields/list renders, so the page and the in-place list share one template. "Learn" (Lasso's help site) is left out.
+ * The Fields list: the page head with the title, the search and Add New Field, then the list region
+ * (F26 R7). The look is Meadow's. The list partial is the one
+ * GET /fields/list renders, so the page and the in-place list share one template. There is no "Learn" link.
  *
  * @package Affibloom
  * @var array{listing: \Affibloom\Application\Fields\FieldListing, term: string, url: string, notice: string} $view

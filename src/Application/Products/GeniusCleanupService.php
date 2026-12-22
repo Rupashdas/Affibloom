@@ -16,7 +16,7 @@ use Affibloom\Domain\Product\ProductRepository;
 use RuntimeException;
 
 /**
- * The geni.us clean-up job (C1P; R63, D14; Lasso's Lasso_Process_Remove_Genius_Formatting): turning "Keep Geni.us
+ * The geni.us clean-up job (C1P; R63, D14): turning "Keep Geni.us
  * Formatting" off queues it, turning it on clears it. Each run re-saves ten products whose Primary URL is a geni.us
  * link, newest first, through the product page's save, which stores each link as where it leads and keeps the geni.us
  * link as the old one (C1K); then it queues the next ten. A run goes on below the last product it did, so a link that
@@ -24,7 +24,7 @@ use RuntimeException;
  */
 final class GeniusCleanupService {
 
-	/** Products per run, as Lasso's LIMIT. */
+	/** Products per run. */
 	public const PER_RUN = 10;
 
 	/**
@@ -41,7 +41,7 @@ final class GeniusCleanupService {
 	) {}
 
 	/**
-	 * The Amazon tab was saved: only a change of the switch acts, as Lasso compares it with the stored value.
+	 * The Amazon tab was saved: only a change of the switch acts, so it is compared with the stored value.
 	 *
 	 * @param bool $before "Keep Geni.us Formatting" before the save.
 	 * @param bool $after  And after it.
@@ -76,7 +76,7 @@ final class GeniusCleanupService {
 	}
 
 	/**
-	 * Saves a product again with its own Primary URL, and its buttons when one has a geni.us link (Lasso re-saves the
+	 * Saves a product again with its own Primary URL, and its buttons when one has a geni.us link (it re-saves the
 	 * name, link, slug, second link, price, description and image, all as stored). A product the save refuses (its
 	 * link's destination belongs to another product, or the switch is on again) is left as it is.
 	 *

@@ -12,6 +12,6 @@ namespace Affibloom\Application\Fields;
 use RuntimeException;
 
 /**
- * A product has the field, so it cannot be deleted (F26 R18, D5): Lasso's "Hold Up", which its server never enforced.
+ * A product has the field, so it cannot be deleted (F26 R18, D5): the "Hold Up" message, enforced by the server.
  */
 final class FieldInUse extends RuntimeException {}

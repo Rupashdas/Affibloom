@@ -1,8 +1,8 @@
 <?php
 /**
- * DB Status (F37 R9-R11, D4, AC5; Task TL4): a hidden Settings page, reached by its address only, as Lasso's
- * `page=settings-db`. Every Affibloom table (all of them, where Lasso lists 26 of its 29) with what creating or updating
- * it did on this load.
+ * DB Status (F37 R9-R11, D4, AC5; Task TL4): a hidden Settings page, reached by its address only.
+ * A button that checks and repairs the tables; once pressed, every Affibloom table (all of them)
+ * with what creating or updating it did.
  *
  * @package Affibloom
  * @var array{tabs: list<string>, rows: list<array{name: string, output: list<string>}>} $view
@@ -21,12 +21,17 @@ defined( 'ABSPATH' ) || exit;
 				'tab'      => '',
 				'tabs'     => $view['tabs'],
 				'title'    => __( 'DB Status', 'affibloom' ),
-				'subtitle' => __( "Affibloom's tables, checked and brought up to date as this page loads.", 'affibloom' ),
+				'subtitle' => __( "Check Affibloom's tables and bring them up to date.", 'affibloom' ),
 			)
 		);
 		?>
 
 		<div class="affibloom-page__body">
+			<form method="post">
+				<?php wp_nonce_field( \Affibloom\Interface\Admin\DbStatusScreen::ACTION ); ?>
+				<button type="submit" class="affibloom-button affibloom-button--primary" name="<?php echo esc_attr( \Affibloom\Interface\Admin\DbStatusScreen::ACTION ); ?>" value="1"><?php esc_html_e( 'Check and repair tables', 'affibloom' ); ?></button>
+			</form>
+			<?php if ( array() !== $view['rows'] ) : ?>
 			<div class="affibloom-card affibloom-card--list">
 				<table class="affibloom-table affibloom-db-status">
 					<thead>
@@ -49,6 +54,7 @@ defined( 'ABSPATH' ) || exit;
 					</tbody>
 				</table>
 			</div>
+			<?php endif; ?>
 		</div>
 	</div>
 

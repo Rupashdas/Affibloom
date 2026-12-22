@@ -48,6 +48,8 @@ final class NonPublicHostsTest extends TestCase {
 			public array $ran = array();
 			public function __construct( private array $col, private array $types ) {}
 			public function prepare( string $query, ...$args ): string {
+				// As wpdb does: one array argument holds all the values.
+				$args = 1 === count( $args ) && is_array( $args[0] ) ? $args[0] : $args;
 				return (string) preg_replace_callback(
 					'/%[isd]/',
 					static function ( array $m ) use ( &$args ): string {
@@ -74,8 +76,8 @@ final class NonPublicHostsTest extends TestCase {
 		$GLOBALS['wpdb'] = $wpdb = $this->db( array( '5' ) );
 
 		$this->assertSame( array( 5 ), ( new NonPublicHosts() )->ids( 10 ) );
-		$this->assertStringContainsString( "( h.post_status NOT IN ('publish') OR h.post_type NOT IN ('post','page') )", $wpdb->ran[0] );
-		$this->assertStringNotContainsString( "h.post_status = 'publish'", $wpdb->ran[0] );
+		$this->assertStringContainsString( "( h.post_status NOT IN ('publish') OR 0 = 1 OR h.post_type NOT IN ('post','page') )", $wpdb->ran[0] );
+		$this->assertStringContainsString( "AND ( 0 = 0 OR h.post_status = 'publish' )", $wpdb->ran[0] );
 	}
 
 	public function test_when_no_type_is_plain_every_host_is_a_candidate(): void {
@@ -85,7 +87,7 @@ final class NonPublicHostsTest extends TestCase {
 
 		( new NonPublicHosts() )->ids( 10 );
 
-		$this->assertStringContainsString( "( h.post_status NOT IN ('publish') OR 1 = 1 )", $wpdb->ran[0] );
+		$this->assertStringContainsString( "( h.post_status NOT IN ('publish') OR 1 = 1 OR h.post_type NOT IN ('') )", $wpdb->ran[0] );
 	}
 
 	public function test_only_the_published_candidates_can_be_asked_for(): void {
@@ -95,7 +97,7 @@ final class NonPublicHostsTest extends TestCase {
 
 		( new NonPublicHosts() )->ids( 10, true );
 
-		$this->assertStringContainsString( "AND h.post_status = 'publish'", $wpdb->ran[0] );
+		$this->assertStringContainsString( "AND ( 1 = 0 OR h.post_status = 'publish' )", $wpdb->ran[0] );
 	}
 
 	public function test_the_candidates_types_say_which_are_plain(): void {
@@ -104,7 +106,7 @@ final class NonPublicHostsTest extends TestCase {
 		$GLOBALS['wpdb'] = $wpdb = $this->db( array(), array( 'post', 'wprm_recipe', 'members' ) );
 
 		$this->assertSame( array( 'post' => true, 'wprm_recipe' => false, 'members' => false ), ( new NonPublicHosts() )->types( true ) );
-		$this->assertStringContainsString( "AND h.post_status = 'publish'", $wpdb->ran[0] );
+		$this->assertStringContainsString( "AND ( 1 = 0 OR h.post_status = 'publish' )", $wpdb->ran[0] );
 		$this->assertStringContainsString( "h.post_type NOT IN ('post','page')", $wpdb->ran[0] );
 	}
 
@@ -117,6 +119,8 @@ final class NonPublicHostsTest extends TestCase {
 			/** @var list<string> */
 			public array $ran = array();
 			public function prepare( string $query, ...$args ): string {
+				// As wpdb does: one array argument holds all the values.
+				$args = 1 === count( $args ) && is_array( $args[0] ) ? $args[0] : $args;
 				return (string) preg_replace_callback(
 					'/%[isd]/',
 					static function ( array $m ) use ( &$args ): string {

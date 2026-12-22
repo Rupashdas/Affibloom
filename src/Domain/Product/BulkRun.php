@@ -14,10 +14,10 @@ namespace Affibloom\Domain\Product;
  */
 final class BulkRun {
 
-	/** Lasso adds at most ten links at once (the dialog's counter and array_slice( $links, 0, 10 ) on the server). */
+	/** At most ten links are added at once (the dialog's counter and array_slice( $links, 0, 10 ) on the server). */
 	public const LIMIT = 10;
 
-	/** Lasso_Process::AGE_OUT: a run older than six hours no longer counts as running. */
+	/** A run older than six hours no longer counts as running. */
 	public const AGE_OUT_SECONDS = 6 * 3600;
 
 	/**
@@ -38,8 +38,8 @@ final class BulkRun {
 	) {}
 
 	/**
-	 * A new run from what was typed: lines trimmed, blank ones dropped, the first ten kept. Lasso keeps the first ten
-	 * lines with the blanks among them; ten real links lose nothing it does.
+	 * A new run from what was typed: lines trimmed, blank ones dropped, the first ten kept. Keeping the first ten
+	 * real links loses nothing that keeping ten lines with blanks would give.
 	 *
 	 * @param list<string> $lines One link per line.
 	 * @param int          $now   Unix time.
@@ -60,7 +60,7 @@ final class BulkRun {
 	}
 
 	/**
-	 * Share handled, 0-100 (Lasso_Process_Bulk_Add_Links::get_progress()).
+	 * Share handled, 0-100.
 	 */
 	public function percent(): int {
 		return 0 === $this->total ? 100 : (int) round( $this->done / $this->total * 100 );

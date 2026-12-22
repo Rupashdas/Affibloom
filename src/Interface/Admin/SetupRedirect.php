@@ -14,8 +14,8 @@ use Affibloom\Module;
 
 /**
  * Opens the setup wizard on the first visit to an Affibloom page after a new site's activation (F38 N1, D13, AC10;
- * Task ON6), once, for a user who may change settings. `affibloom_setup_wanted` lets another plugin say no: the Lasso
- * Migrator does on a site with Lasso's data (Phase M; deviation 153), as Affibloom's core does not read Lasso's.
+ * Task ON6), once, for a user who may change settings. `affibloom_setup_wanted` lets another plugin say no, as a
+ * migration helper does on a site with data to bring over (Phase M; deviation 153).
  */
 final class SetupRedirect implements Module {
 

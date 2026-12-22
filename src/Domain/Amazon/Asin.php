@@ -10,8 +10,8 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Amazon;
 
 /**
- * An ASIN as the Creators API is asked for it (C1 R9): trimmed and upper-cased, as Lasso's fetch_product() does. Lasso
- * only refuses an empty one; here it must also be letters and digits that fit the cache's key (D5: varchar 20), so
+ * An ASIN as the Creators API is asked for it (C1 R9): trimmed and upper-cased.
+ * It must not be empty, and must also be letters and digits that fit the cache's key (D5: varchar 20), so
  * nothing else reaches Amazon's request body.
  */
 final class Asin {

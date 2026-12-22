@@ -12,7 +12,7 @@ namespace Affibloom\Infrastructure\WordPress\Builders;
 use WP_Post;
 
 /**
- * F21 R23 (Lasso's get_thrive_plugin_post_content): a post edited with Thrive Architect (`tcb_editor_enabled`) is read
+ * F21 R23: a post edited with Thrive Architect (`tcb_editor_enabled`) is read
  * from `tve_updated_post` instead of `post_content`; a Thrive landing page from its template's copy; an empty post from
  * Thrive's `page` meta. Thrive prints the same through `the_content`, so render time keys it as "content".
  */

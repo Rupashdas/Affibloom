@@ -15,9 +15,9 @@ use Affibloom\Module;
 use Elementor\Widgets_Manager;
 
 /**
- * Lasso's Elementor integration (F4 R65-R71, Task ED2): the widget "Affibloom", and its assets inside Elementor's
- * editor only (R71; Elementor's own editor hooks, where Lasso read the referrer): the display modal's styles, markup and
- * address in the editor's window, the widget's script there (assets/editor/elementor.js), and the box's styles in the
+ * The Elementor integration (F4 R65-R71, Task ED2): the widget "Affibloom", and its assets inside Elementor's
+ * editor only (R71; Elementor's own editor hooks): the display modal's styles, markup and
+ * script in the editor's window, the widget's script there (assets/editor/elementor.js), and the box's styles in the
  * canvas, so a preview looks as the page will. The hooks fire only while Elementor is active.
  */
 final class ElementorWidget implements Module {
@@ -58,7 +58,7 @@ final class ElementorWidget implements Module {
 	}
 
 	/**
-	 * The editor's window: the widget's script, after the modal's address and words, and its stylesheet (the panel's
+	 * The editor's window: the widget's script, after the modal's script and words, and its stylesheet (the panel's
 	 * icon); for those who may place displays. The script is built with the block's (webpack.config.js), which shares
 	 * the preview queue; its asset file names its WordPress packages. Not built: nothing is added, as the block is not
 	 * registered.
@@ -73,8 +73,8 @@ final class ElementorWidget implements Module {
 		wp_enqueue_script(
 			self::HANDLE,
 			$this->plugin_url . 'build/elementor.js',
-			// Elementor's editor script defines window.elementor, which the widget's waits for.
-			array_merge( $dependencies, array( 'elementor-editor' ) ),
+			// Elementor's editor script defines window.elementor, which the widget's waits for; the display modal's opens it.
+			array_merge( $dependencies, array( 'elementor-editor', EditorAssets::MODAL_SCRIPT ) ),
 			is_array( $asset ) && is_string( $asset['version'] ?? null ) ? $asset['version'] : $this->version,
 			true
 		);

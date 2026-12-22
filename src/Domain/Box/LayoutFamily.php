@@ -1,6 +1,6 @@
 <?php
 /**
- * Which of Lasso's three box layouts a theme draws.
+ * Which of the three box layouts a theme draws.
  *
  * @package Affibloom
  */
@@ -12,7 +12,7 @@ namespace Affibloom\Domain\Box;
 use Affibloom\Domain\Display\Theme;
 
 /**
- * Lasso's three Single layouts (F5 R5; single.php 304-315). The value names the template that prints it.
+ * The three Single layouts (F5 R5). The value names the template that prints it.
  */
 enum LayoutFamily: string {
 

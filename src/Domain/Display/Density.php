@@ -14,18 +14,18 @@ use InvalidArgumentException;
 /**
  * The spacing, type sizes and image height of one display type.
  *
- * Lasso's rules, kept exactly (Helper::normalize_display_density_values, settings.js steppers):
+ * Density rules:
  * - a named preset always means its own value map; any stored values beside it are ignored;
  * - `custom` keeps the stored values, merged over balanced, and does not clamp them;
  * - an edit clamps to the control's range and turns the preset into `custom`; it is not snapped to the step,
- *   because Lasso's stepper adds or subtracts the step and then only clamps.
+ *   because the stepper adds or subtracts the step and then only clamps.
  */
 final class Density {
 
 	public const CUSTOM = 'custom';
 
 	/**
-	 * The three presets, as Lasso defines them (Helper::get_display_density_presets).
+	 * The three presets.
 	 *
 	 * @var array<string, array<string, int>>
 	 */
@@ -139,7 +139,7 @@ final class Density {
 	private function __construct( private readonly string $preset, private readonly array $values ) {}
 
 	/**
-	 * A named preset with its value map. An unknown name is balanced, Lasso's default.
+	 * A named preset with its value map. An unknown name is balanced, the default.
 	 *
 	 * @param string $name compact, balanced or spacious.
 	 */
@@ -150,7 +150,7 @@ final class Density {
 	}
 
 	/**
-	 * Reads stored density as Lasso does: a named preset means its map; anything else is custom values merged
+	 * Reads stored density this way: a named preset means its map; anything else is custom values merged
 	 * over balanced, kept as they are. A value that is not a number takes balanced's.
 	 *
 	 * @param array<string, mixed> $stored Stored density, `{preset, values}`.
@@ -227,7 +227,7 @@ final class Density {
 	}
 
 	/**
-	 * The density, for storage, in Lasso's shape.
+	 * The density, for storage, in its stored shape.
 	 *
 	 * @return array{preset: string, values: array<string, int>}
 	 */

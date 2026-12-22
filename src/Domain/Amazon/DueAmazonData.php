@@ -11,7 +11,7 @@ namespace Affibloom\Domain\Amazon;
 
 /**
  * The ASINs and stores whose Amazon data is due (C1 R38; C1Q4b): published Amazon products with an ASIN whose stored
- * row is missing or older than the cutoff, oldest first (missing first). Lasso's "Only update products with Locations"
+ * row is missing or older than the cutoff, oldest first (missing first). The "Only update products with Locations"
  * arm needs the link index (F21) and is C1E's.
  */
 interface DueAmazonData {

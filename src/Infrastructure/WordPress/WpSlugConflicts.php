@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Infrastructure\WordPress;
 
 /**
- * Lasso's conflict check on save (F24 R5, N7): a post of any other type (not a menu item, not an attachment) with the
+ * The slug conflict check on save (F24 R5, N7): a post of any other type (not a menu item, not an attachment) with the
  * product's slug takes its address, since a post or page wins (R16). Another product's slug is no conflict: WordPress
  * has already made the product's slug unique.
  */

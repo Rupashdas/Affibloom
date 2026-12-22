@@ -22,7 +22,7 @@ final class ShellNotice {
 	public const ERROR   = 'error';
 	public const WARNING = 'warning';
 	/**
-	 * Lasso's dark purple bar, for the update notice (R24).
+	 * The dark purple bar, for the update notice (R24).
 	 */
 	public const UPDATE = 'update';
 
@@ -35,7 +35,7 @@ final class ShellNotice {
 	 * @param string           $tone        One of the constants.
 	 * @param list<int|string> $args        Values the words need (a step number, an error).
 	 * @param string           $action_url  Where its link goes; '' when it has none.
-	 * @param bool             $dismissible Whether it has a × (most of Lasso's do; the update notice does not).
+	 * @param bool             $dismissible Whether it has a × (most do; the update notice does not).
 	 * @param string           $dismiss_path The REST path (under /wp-json) its × posts to, or ''.
 	 * @throws InvalidArgumentException When the tone is not one of the region's.
 	 */

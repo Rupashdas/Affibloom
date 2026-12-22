@@ -12,9 +12,9 @@ namespace Affibloom\Application\Jobs;
 use Affibloom\Domain\Settings\SettingsRepository;
 
 /**
- * Lasso's lasso_check_crons fallback (F11 R34, D22; Task 32D): where WP-Cron cannot spawn, an admin page's poll runs
- * the due events of Affibloom's own hooks inline, the oldest first, at most "Maximum cronjobs at a time" (1-3, Lasso's
- * clamp) per call. Other plugins' events are left to WP-Cron.
+ * The cron fallback (F11 R34, D22; Task 32D): where WP-Cron cannot spawn, an admin page's poll runs
+ * the due events of Affibloom's own hooks inline, the oldest first, at most "Maximum cronjobs at a time" (1-3,
+ * clamped) per call. Other plugins' events are left to WP-Cron.
  */
 final class DueJobs {
 

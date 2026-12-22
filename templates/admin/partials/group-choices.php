@@ -16,5 +16,11 @@ foreach ( $view['groups'] as $affibloom_choice ) {
 		'name' => wp_specialchars_decode( $affibloom_choice->name, ENT_QUOTES ),
 	);
 }
-?>
-<script type="application/json" id="affibloom-group-choices"><?php echo wp_json_encode( $affibloom_choices, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ); ?></script>
+
+wp_print_inline_script_tag(
+	(string) wp_json_encode( $affibloom_choices, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ),
+	array(
+		'type' => 'application/json',
+		'id'   => 'affibloom-group-choices',
+	)
+);

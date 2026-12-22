@@ -20,7 +20,7 @@ use WP_REST_Server;
 
 /**
  * `GET /affibloom/v1/jobs` (F38 R41, D13; Task ON3): `{ count, jobs: [ { name, done, total, line } ] }` for anyone
- * who may manage products, as Lasso's `get_list_background_processing` asks only `edit_posts`.
+ * who may manage products.
  */
 final class JobsController implements Module {
 
@@ -75,7 +75,7 @@ final class JobsController implements Module {
 	}
 
 	/**
-	 * POST /jobs/run-due: Lasso's answers. While WP-Cron works, "Cron is working well." (the poll stops); else the
+	 * POST /jobs/run-due: While WP-Cron works, "Cron is working well." (the poll stops); else the
 	 * due Affibloom jobs run here, up to the manual limit, and "WP cron is disabled".
 	 */
 	public function run_due(): WP_REST_Response {

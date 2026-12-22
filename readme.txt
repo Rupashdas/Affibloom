@@ -4,7 +4,7 @@ Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -35,13 +35,15 @@ no cloud service: nothing is ever sent to the plugin's author.
 What it does: fetches Amazon product data — the title, picture, price, Prime status, availability — and Amazon search
 results, so that an Amazon product in your library can be created and kept up to date.
 
-When it is used: only when you add or refresh an Amazon product, run a bulk Amazon sync, or search Amazon from the
-Dashboard, and only after you have entered Associates API credentials under Settings → Amazon. With no credentials,
-no request is ever made.
+When it is used: only after you have entered Associates API credentials under Settings → Amazon; with no credentials,
+no request is ever made. With them: when you save or test the credentials, add or refresh an Amazon product, run a
+bulk Amazon sync or search Amazon (on Affibloom's screens, over WP-CLI or through an AI assistant), and in the
+background for the price refresh, the daily link check and the automatic products for Amazon links in your content.
 
 Where it sends: `creatorsapi.amazon` (`/catalog/v1/getItems`, `/catalog/v1/searchItems`), and for the sign-in that
-gets an access token, `api.amazon.com`, `api.amazon.co.uk` or `api.amazon.co.jp`, whichever matches your store's
-country.
+gets an access token, the address that matches the Version of your credentials: `api.amazon.com` (3.1),
+`api.amazon.co.uk` (3.2), `api.amazon.co.jp` (3.3), `creatorsapi.auth.us-east-1.amazoncognito.com` (2.1),
+`creatorsapi.auth.eu-south-2.amazoncognito.com` (2.2) or `creatorsapi.auth.us-west-2.amazoncognito.com` (2.3).
 
 What it sends: the product's ASIN or your search words, the store's country and your Amazon tracking ID, signed with
 the Associates API credentials you entered; the sign-in request sends those credentials. No data about your readers
@@ -73,15 +75,21 @@ Privacy policy: https://policies.google.com/privacy
 
 **3. The merchant and network sites you link to** — by the merchants and affiliate networks you chose yourself.
 
-What it does: checks whether your own affiliate links still answer, for the link-health alerts on the Dashboard, and
-resolves Amazon short links (`amzn.to`) once each so the product behind them can be identified.
+What it does: requests your own links, to read where they lead and what their page is called when you add them, and
+to check that they still answer, for the link-health alerts on the Dashboard. Amazon's short links (`amzn.to`,
+`amzn.com`, `amzlink.to`) and Geniuslink links (`geni.us`) are followed to what they lead to. Amazon's store pages
+are never requested.
 
-When it is used: on the daily link check, and when you save a product.
+When it is used: when you add or save a product or preview one, when Affibloom adds products for Amazon short links
+found in your content, when the `geni.us` clean-up runs (after you switch off "Keep Geni.us Formatting"), and on the
+daily link check.
 
-Where it sends: only the addresses you stored yourself — for example `www.amazon.com`, `awin1.com`, `anrdoezrs.net`
-or an advertiser's own site.
+Where it sends: the addresses you stored or typed yourself, and the addresses they redirect to — for example
+`amzn.to`, `geni.us`, `awin1.com`, `anrdoezrs.net` or an advertiser's own site.
 
-What it sends: a request for that stored address, with nothing about you or your readers beyond what any visit sends.
+What it sends: an ordinary request for that address, with nothing about your readers. Reading a page sends the browser
+user agent of the person saving (a generic browser one in the background); the link check sends WordPress's usual
+user agent, which includes your site's address.
 
 Terms of service and privacy policy: each of these is a site you chose and whose affiliate programme you joined, so
 its own terms and privacy policy apply; Affibloom adds no service of its own. For Amazon, the two links under 1
@@ -92,13 +100,23 @@ above apply.
 These are not requests Affibloom makes. They are addresses it puts into your pages' HTML, which a reader's browser
 visits only if the reader clicks them:
 
-* **Amazon store links.** When an Amazon search result has no page address of its own, Affibloom builds the link as
-  `https://` + the store you searched (for example `www.amazon.com`) + `/dp/` + the product's ASIN, so the product
-  still has a working link. Your tracking ID is added to Amazon links as your Associates account requires.
+* **Amazon store links.** Affibloom builds a link as `https://` + the store + `/dp/` + the product's ASIN when you
+  enter a bare ASIN, when an Amazon search result or product has no page address of its own, when it adds a product for
+  an Amazon link found in your content, and when it reads Amazon's SiteStripe code. A box's reviews value links to
+  `/product-reviews/` + the ASIN on the product's own store. Your tracking ID is added to Amazon links as your
+  Associates account requires. The stores are `www.amazon.com`, `www.amazon.com.au`, `www.amazon.com.br`,
+  `www.amazon.ca`, `www.amazon.cn`, `www.amazon.fr`, `www.amazon.de`, `www.amazon.in`, `www.amazon.it`,
+  `www.amazon.co.jp`, `www.amazon.com.mx`, `www.amazon.nl`, `www.amazon.se`, `www.amazon.sg`, `www.amazon.es`,
+  `www.amazon.com.tr`, `www.amazon.ae` and `www.amazon.co.uk`.
+* **Product pictures.** A picture kept as an address, such as the one Amazon's API gives for a product, is loaded by
+  the reader's browser (and yours, on Affibloom's screens and in Amazon search results) from the server at that
+  address. For Amazon, the terms and privacy policy under 1 above apply.
 * **Affiliate network links.** Your cloaked links can pass a visitor's `sid` on to the network as that network's own
   sub-ID parameter (for example `clickref` for Awin, `sid` for CJ). Affibloom only rewrites that parameter inside the
   destination you stored; it does not add any destination of its own. The networks and their parameter names are a
   fixed list inside the plugin (`resources/networks.php`), not fetched from anywhere.
+* **Help links on Affibloom's own screens** go to `affiliate-program.amazon.com` (where Amazon API credentials come
+  from) and `wordpress.org` (how to back up a site), and are visited only if you click them.
 
 == Installation ==
 
@@ -143,7 +161,7 @@ folder:
 
 = Does it need Amazon API credentials? =
 
-No. Amazon links, your tracking ID, boxes, clicks and the link index work without them. Prices, the Prime logo, image refresh, Amazon search and stock alerts need the Amazon Creators API.
+No. Amazon links, your tracking ID, boxes, clicks and the link index work without them. Prices, the Prime badge, image refresh, Amazon search and stock alerts need the Amazon Creators API.
 
 = What happens to my data when I delete the plugin? =
 
@@ -164,6 +182,18 @@ If your permalinks are set to Plain, give your AI client the connector's `?rest_
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.1.2 =
+* Affibloom no longer hides other plugins' notices on its own screens.
+* Affibloom no longer limits how many revisions WordPress keeps of your posts and pages.
+* The "Font Awesome JS Render SVG" setting is removed, and the line it printed on every page with it.
+* The Prime logo picture is replaced by a text "Prime" badge.
+* The preview on Settings → Display shows new, invented sample products with their own pictures.
+* DB Status checks and repairs the tables only when you press "Check and repair tables"; opening the page changes nothing.
+* CSV export: the browser now makes the file from the answer of the export's REST request (JSON, not a CSV body), and a value that holds a semicolon is quoted.
+* The "product links look broken" notice on the WordPress Dashboard can be dismissed until the number changes.
+* The Elementor widget no longer outputs script tags: what your shortcodes print is filtered to safe HTML.
+* A box that cannot draw, or a link index that cannot be updated, is now written to Affibloom's Link Database log (with "Enable Logs" on) instead of the PHP debug log.
 
 = 1.1.1 =
 * Google Analytics now waits for the visitor's consent: Google's script loads only after a visitor accepts statistics cookies in a cookie banner that supports the WP Consent API. **If you use Affibloom's Google Analytics setting, install the WP Consent API plugin and such a banner**; without them nothing is loaded from Google. Affibloom's own click counts are not affected.
@@ -214,7 +244,7 @@ If your permalinks are set to Plain, give your AI client the connector's `?rest_
 * "Update Amazon pricing daily" refreshes Amazon data on MariaDB databases too: its list of due products used a query MariaDB refuses, so on those hosts no product was ever refreshed and Amazon prices did not show.
 
 = 1.0.8 =
-* The product page gives the live preview the wider column, as Lasso's link page does. A cloaked link's redirect keeps the destination's own query as written when a reader arrives with a query string, and encodes the reader's values.
+* The product page gives the live preview the wider column. A cloaked link's redirect keeps the destination's own query as written when a reader arrives with a query string, and encodes the reader's values.
 
 = 1.0.7 =
 * A product imported through the extension API from a bare ASIN gets the site's tracking ID, as a link added by hand does. The setup wizard no longer opens by itself after a migration plugin that declined it is deactivated. LiteSpeed Cache no longer keeps a cloaked link's redirect, so a changed destination applies at once.
@@ -241,7 +271,7 @@ If your permalinks are set to Plain, give your AI client the connector's `?rest_
 * First stable release: rc.2 as tested on the live site's copy, with the Locations tab's post links large enough to tap.
 
 = 1.0.0-rc.2 =
-* Second release candidate: the build for the live cutover. Settings that only worked through Lasso's cloud, or that nothing read, are removed with their stored values; the extension API the Affibloom Lasso Migrator uses.
+* Second release candidate: the build for the live cutover. Settings that only worked through a third-party cloud service, or that nothing read, are removed with their stored values; the extension API that migration plugins use.
 
 = 1.0.0-rc.1 =
 * First release candidate.

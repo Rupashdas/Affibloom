@@ -1,6 +1,6 @@
 <?php
 /**
- * Opportunities (F22 R1-R23, D1-D8; Tasks O1, O2; Lasso's opportunities/*.php): the tab's intro box, the title (Link
+ * Opportunities (F22 R1-R23, D1-D8; Tasks O1, O2): the tab's intro box, the title (Link
  * Opportunities, "Link › <product>", Domain Opportunities, "Detected Links › <domain>", the filtered ones with a way
  * back), the sub-tabs, Search, and the list region. The list partial is the one GET /opportunities/* renders (D3).
  *

@@ -12,7 +12,7 @@ namespace Affibloom\Infrastructure\WordPress\Builders;
 use WP_Post;
 
 /**
- * F21 R32 (Lasso's scan_mediavine_create): each Create card a post embeds (`[mv_create key="<id>"]` or a `mv/recipe`
+ * F21 R32: each Create card a post embeds (`[mv_create key="<id>"]` or a `mv/recipe`
  * block's `id`), or the card an `mv_create` post is, adds its description (`{prefix}mv_creations.description`) as the
  * place `mv:<id>`; link type `MvCreate` is the classifier's. Read while Mediavine Create is active.
  */

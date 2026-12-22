@@ -1,10 +1,10 @@
 <?php
 /**
- * Settings → Amazon, left column under Amazon Associates Accounts: Lasso's "Amazon Product Data API" card (C1 R17-R18,
+ * Settings → Amazon, left column under Amazon Associates Accounts: the "Amazon Product Data API" card (C1 R17-R18,
  * D2-D4, D16), in Affibloom's look. The state chip says what the stored credentials are; the Credential ID and Secret
  * are never printed (a stored one shows a fixed mask placeholder; a blank field keeps the stored value); Validate checks the typed values (amazon-settings.js) and
- * Save Changes saves them with the tab. Lasso's "Learn" links go to its own help site and are left out (no Lasso
- * branding); the intro links to Amazon's Associates Central instead.
+ * Save Changes saves them with the tab. There are no "Learn" links to outside help
+ * sites; the intro links to Amazon's Associates Central instead.
  *
  * @package Affibloom
  * @var array{settings: \Affibloom\Domain\Settings\Settings, api: array{state: string, refusal: array{reason: string, at: string}|null, partner_tag: string, version: string, has_credential_id: bool, has_secret: bool, countries: array<string, string>}} $view
@@ -33,7 +33,7 @@ $affibloom_mask = str_repeat( "\u{2022}", 12 );
 		<h2 class="affibloom-card__title" id="affibloom-api-card-title"><?php esc_html_e( 'Amazon Product Data API', 'affibloom' ); ?></h2>
 		<span class="affibloom-state affibloom-state--<?php echo esc_attr( $affibloom_api['state'] ); ?>" data-api-state><?php echo esc_html( $affibloom_states[ $affibloom_api['state'] ] ); ?></span>
 		<?php if ( null !== $affibloom_api['refusal'] ) : ?>
-			<?php // Kept, not cleared as Lasso does (C1Q0): when and why Amazon refused them; a successful Validate hides it. ?>
+			<?php // Kept, not cleared (C1Q0): when and why Amazon refused them; a successful Validate hides it. ?>
 			<?php
 			// The time stays on one line (a <time> that does not wrap).
 			$affibloom_refused_at = '<time datetime="' . esc_attr( str_replace( ' ', 'T', $affibloom_api['refusal']['at'] ) . 'Z' ) . '">' . esc_html( substr( $affibloom_api['refusal']['at'], 0, 16 ) . ' UTC' ) . '</time>';

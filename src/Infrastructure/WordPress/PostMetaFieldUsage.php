@@ -14,7 +14,7 @@ use Affibloom\Domain\Fields\FieldUsageRepository;
 
 /**
  * How many products have each field. A product's fields are one serialized list in `_affibloom_fields`, so the rows are
- * read and counted here (a few hundred products); an unsaved draft is left out, the trash is counted (Lasso's Usage).
+ * read and counted here (a few hundred products); an unsaved draft is left out, the trash is counted.
  */
 final class PostMetaFieldUsage implements FieldUsageRepository {
 
@@ -62,7 +62,9 @@ final class PostMetaFieldUsage implements FieldUsageRepository {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- a read across every product's meta has no WordPress API, and the answer is wanted fresh.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT m.post_id, m.meta_value FROM {$wpdb->postmeta} AS m INNER JOIN {$wpdb->posts} AS p ON p.ID = m.post_id WHERE m.meta_key = %s AND p.post_type = %s AND p.post_status <> 'auto-draft' AND ( %s = '' OR p.post_status = %s ) ORDER BY p.post_title ASC, p.ID ASC",
+				'SELECT m.post_id, m.meta_value FROM %i AS m INNER JOIN %i AS p ON p.ID = m.post_id WHERE m.meta_key = %s AND p.post_type = %s AND p.post_status <> \'auto-draft\' AND ( %s = \'\' OR p.post_status = %s ) ORDER BY p.post_title ASC, p.ID ASC',
+				$wpdb->postmeta,
+				$wpdb->posts,
 				'_affibloom_fields',
 				ProductPostType::NAME,
 				$status,

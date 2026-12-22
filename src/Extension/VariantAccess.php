@@ -20,7 +20,7 @@ use RuntimeException;
 
 /**
  * What the extension API may do with a product's URL variants (Task 26H): read them and set the whole list, through
- * the Variants tab's rules (names through wp_kses_post, keys normalised for the product's kind, Lasso's checks).
+ * the Variants tab's rules (names through wp_kses_post, keys normalised for the product's kind, the same checks).
  */
 final class VariantAccess {
 

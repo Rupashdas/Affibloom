@@ -1,6 +1,6 @@
 <?php
 /**
- * The attributes a product's links carry in a box: Lasso's, in Lasso's order, under Affibloom's names.
+ * The attributes a product's links carry in a box: in a fixed order, under Affibloom's names.
  *
  * @package Affibloom
  */
@@ -10,10 +10,10 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Link;
 
 /**
- * The attributes of a product's links in a box (F5 R38, R39, D3; Lasso_URL::get_attrs and render_attributes,
- * Lasso_Affiliate_Link 442-458): `target`, `href`, the trackable flag, the product's ID, its name, `title`, then `rel`.
- * Lasso's `data-lasso-*` names become `data-affibloom-*` (ADR-6): `data-lasso-lid` (the product) is
- * `data-affibloom-id`, the ID the click counter reads (F12 D3). Lasso's `data-lasso-id` (a box's link location) is not
+ * The attributes of a product's links in a box (F5 R38, R39, D3):
+ * `target`, `href`, the trackable flag, the product's ID, its name, `title`, then `rel`.
+ * The names are `data-affibloom-*` (ADR-6): the product is
+ * `data-affibloom-id`, the ID the click counter reads (F12 D3). A box's link location is not
  * printed until a box knows its location (F21). Values are returned raw; the template escapes them.
  */
 final class LinkAttributes {
@@ -27,7 +27,7 @@ final class LinkAttributes {
 	public function __construct( private readonly int $product_id, private readonly string $name ) {}
 
 	/**
-	 * The primary link (image, title, button 1): Lasso's `rel` and `target` from the product's own switches.
+	 * The primary link (image, title, button 1): the `rel` and `target` from the product's own switches.
 	 *
 	 * @param string $href      Where it goes.
 	 * @param bool   $new_tab   Open New Window / Tab.
@@ -41,7 +41,7 @@ final class LinkAttributes {
 
 	/**
 	 * A secondary button's link: `sponsored` only when the product is sponsored and the button's own NoFollow is on;
-	 * without text Lasso prints it with neither `href` nor `target`.
+	 * without text it is printed with neither `href` nor `target`.
 	 *
 	 * @param string $href      Where it goes.
 	 * @param string $text      The button's text.
@@ -60,7 +60,7 @@ final class LinkAttributes {
 	}
 
 	/**
-	 * Lasso's `rel`: nofollow, noopener for a new window (against tabnabbing), sponsored; empty when none applies.
+	 * The `rel`: nofollow, noopener for a new window (against tabnabbing), sponsored; empty when none applies.
 	 *
 	 * @param bool $nofollow  NoFollow / NoIndex.
 	 * @param bool $new_tab   Open New Window / Tab.
@@ -81,8 +81,8 @@ final class LinkAttributes {
 	}
 
 	/**
-	 * The shared attributes, in Lasso's order. An empty name is replaced by the link's domain label, capitalised, in
-	 * the name attribute only (Lasso_Helper::get_name_of_domain: the host without "www.", up to its first dot).
+	 * The shared attributes, in order. An empty name is replaced by the link's domain label, capitalised, in
+	 * the name attribute only (the host without "www.", up to its first dot).
 	 *
 	 * @param string $href    Where the link goes.
 	 * @param bool   $new_tab Open New Window / Tab.

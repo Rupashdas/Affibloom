@@ -1,9 +1,9 @@
 <?php
 /**
- * Content Opportunities' filter bar (F22 R25, R32, D17, D18; Task O3; Lasso's opportunities/content.php 14-63): Show
+ * Content Opportunities' filter bar (F22 R25, R32, D17, D18; Task O3): Show
  * (All content / Has unmonetized links), Post type (All types / Posts / Pages), Category (All categories and every
  * category, empty ones too) and Min link clicks. Each change reloads page 1 in place (opportunities.js); without
- * JavaScript it is a form. Export CSV (R57, R58, Task O9) ends the bar, as in Lasso: off with Lasso's title while the
+ * JavaScript it is a form. Export CSV (R57, R58, Task O9) ends the bar: off with a title while the
  * file would be empty; opportunities.js keeps it in step with the list and downloads the file.
  *
  * @package Affibloom

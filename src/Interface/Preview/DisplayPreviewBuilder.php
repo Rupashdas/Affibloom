@@ -33,8 +33,8 @@ use Affibloom\Interface\IconStyles;
  * values, advanced rendering forced on (R96), as HTML with the stylesheets and the `:root` block its frame needs. It is
  * the one drawing behind the `POST /display-preview` route and the `preview-display` ability. Nothing is saved and no
  * state is swapped: the unsaved values live in copies (DisplaySettings and Settings are immutable), so the site's own
- * settings are the same before and after, and no real product is read (the samples are Lasso's, drawn from the plugin).
- * Grid and List draw Lasso's samples as the site's grid and list (R95).
+ * settings are the same before and after, and no real product is read (the samples are drawn from the plugin).
+ * Grid and List draw those samples as the site's grid and list (R95).
  */
 final class DisplayPreviewBuilder {
 
@@ -133,7 +133,7 @@ final class DisplayPreviewBuilder {
 	}
 
 	/**
-	 * The Grid preview (R95; Lasso's Html_Helper::render_view_by_display_type): one sample per column (at most 3) as the
+	 * The Grid preview (R95): one sample per column (at most 3) as the
 	 * grid's cards in the Grid settings, in the site's grid wrapper, then the grid's one disclosure, as a group's grid
 	 * prints them (ShortcodeRenderer::grid).
 	 *
@@ -160,8 +160,8 @@ final class DisplayPreviewBuilder {
 	}
 
 	/**
-	 * The List preview (R95; Lasso's Html_Helper::render_view_by_display_type): the three samples as list cards in the
-	 * List settings, in Lasso's numbered list, each with its own disclosure, as a group's list prints them
+	 * The List preview (R95): the three samples as list cards in the
+	 * List settings, in a numbered list, each with its own disclosure, as a group's list prints them
 	 * (ShortcodeRenderer::list).
 	 *
 	 * @param DisplaySettings $display The unsaved Display settings, advanced rendering on.
@@ -227,7 +227,7 @@ final class DisplayPreviewBuilder {
 
 	/**
 	 * The site's settings with the screen's unsaved Disclosure text and Disclosure in Grids, which the whole form posts
-	 * as `settings[…]`, so the grid's disclosure follows them as Lasso's does. The screen posts nothing for an unticked
+	 * as `settings[…]`, so the grid's disclosure follows them. The screen posts nothing for an unticked
 	 * switch and sends no text when it is not on that tab, so there the switch is read only with the text and a missing
 	 * one is off; the other way each value changes only what it names.
 	 *

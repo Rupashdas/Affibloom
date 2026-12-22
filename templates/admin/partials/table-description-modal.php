@@ -1,7 +1,7 @@
 <?php
 /**
- * Lasso's "Description Editor" (F25 R32, D10; Task T7; field-description.php): the help "Add rich text to describe a
- * product.", Manage Fields, one rich text editor (Lasso's description toolbar, "Enter a description"), Cancel and Save.
+ * The "Description Editor" (F25 R32, D10; Task T7): the help "Add rich text to describe a
+ * product.", Manage Fields, one rich text editor (the description toolbar, "Enter a description"), Cancel and Save.
  * table-builder.js fills it from the cell it opens for and saves the cell.
  *
  * @package Affibloom

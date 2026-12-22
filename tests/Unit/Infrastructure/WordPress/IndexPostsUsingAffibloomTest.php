@@ -40,6 +40,8 @@ final class IndexPostsUsingAffibloomTest extends TestCase {
 				return addcslashes( $text, '_%\\' );
 			}
 			public function prepare( string $query, ...$args ): string {
+				// As wpdb does: one array argument holds all the values.
+				$args = 1 === count( $args ) && is_array( $args[0] ) ? $args[0] : $args;
 				$this->prepared[] = array( $query, $args );
 				$left             = $args;
 
@@ -126,13 +128,13 @@ final class IndexPostsUsingAffibloomTest extends TestCase {
 		$this->assertStringContainsString( 'LIMIT 5 OFFSET 0', $wpdb->ran[0] );
 	}
 
-	public function test_with_no_hidden_hosts_the_query_is_the_settings_pages_own(): void {
+	public function test_with_no_hidden_hosts_only_the_id_no_post_has_is_left_out(): void {
 		$wpdb = self::wpdb( array(), 0 );
 
 		( new IndexPostsUsingAffibloom() )->page( 0, 5 );
 
 		foreach ( $wpdb->ran as $sql ) {
-			$this->assertStringNotContainsString( 'NOT IN', $sql );
+			$this->assertStringContainsString( 'AND host_id NOT IN (0)', $sql );
 		}
 	}
 }

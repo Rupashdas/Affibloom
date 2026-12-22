@@ -1,9 +1,9 @@
 <?php
 /**
  * Dashboard screen: the page head with the title, subtitle (U10), the counts (U9: the summary line under the subtitle,
- * the stat cards right of the title) and the search; then the table card holding the toolbar, Lasso's selection bar
- * and the list region (Meadow, Task MD4). The arrangement is Lasso's (the user's gate 4 answer for F19, 2026-11-13);
- * the look is Meadow's. Every Lasso column and control is present (the user, 2026-11-13: "Complete
+ * the stat cards right of the title) and the search; then the table card holding the toolbar, the selection bar
+ * and the list region (Meadow, Task MD4). The arrangement follows the user's gate 4 answer for F19, 2026-11-13;
+ * the look is Meadow's. Every column and control is present (the user, 2026-11-13: "Complete
  * the entire Dashboard UI first"); Task 13C's placeholders were replaced as each column's task was built.
  *
  * @package Affibloom
@@ -58,7 +58,7 @@ $affibloom_placeholder      = sprintf( $affibloom_placeholder_text, number_forma
 			<div class="affibloom-card affibloom-card--list">
 				<div class="affibloom-toolbar">
 					<?php
-					// Lasso's views bar on the left, the Filters button on the right. With rows ticked, the selection bar
+					// The views bar on the left, the Filters button on the right. With rows ticked, the selection bar
 					// takes the views bar's place in the same row, so appearing moves nothing under the pointer.
 					$this->render( 'admin/partials/selection-bar' );
 					$this->render(
@@ -132,7 +132,7 @@ $affibloom_placeholder      = sprintf( $affibloom_placeholder_text, number_forma
 	</div>
 	<?php $this->render( 'admin/partials/view-delete-modal' ); ?>
 	<?php
-	// The selection bar's Delete (Task 17B): Lasso's words, the ticked rows to the trash.
+	// The selection bar's Delete (Task 17B): the ticked rows go to the trash.
 	$this->render(
 		'admin/partials/delete-modal',
 		array(
@@ -142,7 +142,7 @@ $affibloom_placeholder      = sprintf( $affibloom_placeholder_text, number_forma
 		)
 	);
 	?>
-	<?php // Lasso's Dashboard carries the product page's two dialogs (dashboard.php 212-213) for its quick edit. ?>
+	<?php // The Dashboard carries the product page's two dialogs for its quick edit. ?>
 	<?php $this->render( 'admin/partials/save-modal' ); ?>
 	<?php $this->render( 'admin/partials/unsaved-modal' ); ?>
 	<?php $this->render( 'admin/partials/toast', array( 'message' => $view['notice'] ) ); ?>

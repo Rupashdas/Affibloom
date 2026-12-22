@@ -11,9 +11,9 @@ namespace Affibloom\Infrastructure\WordPress;
 
 /**
  * Whether WP-Cron runs here (F11 R34; Task 32D): it works when DISABLE_WP_CRON is off and no scheduled event has been
- * left waiting past its time for longer than WordPress's own spawn interval allows. Lasso requests wp-cron.php to find
- * out; reading WordPress's own list of due events answers the same question without a request to a hard-coded file.
- * A "no" is kept for an hour (`affibloom_cron_health`), as Lasso caches its test; a "yes" for ten minutes.
+ * left waiting past its time for longer than WordPress's own spawn interval allows. Rather than requesting wp-cron.php
+ * to find out, reading WordPress's own list of due events answers the same question without a request to a hard-coded file.
+ * A "no" is kept for an hour (`affibloom_cron_health`); a "yes" for ten minutes.
  */
 final class WpCronHealth {
 

@@ -43,8 +43,8 @@ final class LocationCounts {
 	}
 
 	/**
-	 * Whether the counts are known: a full index has finished at least once (D21; Lasso's 24 hours after publishing
-	 * is not copied, as Affibloom indexes a post when it is saved).
+	 * Whether the counts are known: a full index has finished at least once (D21; no 24-hour wait after publishing
+	 * applies, as Affibloom indexes a post when it is saved).
 	 */
 	public function known(): bool {
 		return '' !== $this->state->get()->finished_at;

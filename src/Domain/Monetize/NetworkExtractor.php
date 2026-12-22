@@ -10,7 +10,7 @@ declare( strict_types=1 );
 namespace Affibloom\Domain\Monetize;
 
 /**
- * Lasso's auto-monetize classes as one reader (F35 R7, R9; Task C2A; Appendix B): the link is HTML-entity-decoded; an
+ * One reader for the network rules (F35 R7, R9; Task C2A; Appendix B): the link is HTML-entity-decoded; an
  * ID is the first of the network's query keys with a value, keys read case-insensitively and the value cut at a
  * literal `u0026`; the deep link is its query key read as written, HTML-decoded, and sets the base domain. Impact reads
  * its IDs from the path; Partnerize its deep link from after `/destination:`.
@@ -83,7 +83,7 @@ final class NetworkExtractor {
 	}
 
 	/**
-	 * The link's query as PHP reads it (Lasso's `get_argument_from_url()`, "&amp;" read as "&").
+	 * The link's query as PHP reads it ("&amp;" read as "&").
 	 *
 	 * @param string $url The link.
 	 * @return array<mixed>

@@ -14,7 +14,7 @@ Task 41's cutover runbook.
 | C4 | Lasso and Affibloom active together (the cutover window). | **No fatal, no duplicate:** a post with a Lasso box and an Affibloom box draws each once (spec). `[lasso]` is answered by Lasso only: Affibloom has no `[lasso]` shortcode (deviation 146); the migrator converts boxes (Phase M). Both load their front assets on every page (both draw boxes in the sidebar). |
 | C5 | GenerateBlocks: the guides are GenerateBlocks layouts; the performance pages (`tests/E2E/fixtures/perf-guides.php`, the real guide with Affibloom's boxes) draw every box inside them, and the box's own layout (`box-layout.css`) is scoped to `.affibloom-box`. | Pass (spec, performance and accessibility runs on those pages). |
 | C6 | Mediavine: the Control Panel plugin is inactive on Local and its ads come from Mediavine's script (blocked in tests). | **Not run here**; staging check: an ad never inside `.affibloom-box`. The box is one block-level element, and Mediavine inserts between top-level content blocks. |
-| C7 | Admin: other plugins' notices on Affibloom's screens (ON2). | Pass: hidden on Affibloom's screens only (`ForeignNotices`, ON2's acceptance tests); Affibloom's admin assets load only on its screens and are not removed by the active plugins (all admin runs of 37A-37C). |
+| C7 | Admin: other plugins' notices on Affibloom's screens (ON2). | Since 1.1.2 Affibloom hides no other plugin's notice (`ForeignNotices` is removed; WordPress places them below the header). Affibloom's admin assets load only on its screens and are not removed by the active plugins (all admin runs of 37A-37C). |
 
 ## PHP
 
@@ -30,7 +30,7 @@ Task 41's cutover runbook.
 Local and staging run 7.1.4, which is also the minimum (decision F7), so the minimum is covered by every run here.
 The integration suite needs wp-env (Docker), which this machine lacks; these stay unrun until a machine with wp-env:
 `AmazonImportCronTest`, `AssignmentTest`, `AutoDetectHooksTest`, `BulkAddTest`, `ContentExportTest`, `DismissTest`,
-`ForeignNoticesTest`, `LifecycleTest`, `LinkIssueTableTest`, `PluginLoadsTest`, `ProductBoxBlockTest`,
+`LifecycleTest`, `LinkIssueTableTest`, `PluginLoadsTest`, `ProductBoxBlockTest`,
 `ProductListTest`, `ProductsCreateTest`, `UpgraderTest` (`tests/Integration/`). Plugin Check's required-version and
 deprecated-function checks (Task 37A) found nothing.
 
