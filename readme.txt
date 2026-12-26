@@ -27,27 +27,17 @@ No account is needed. Affibloom itself has no cloud: nothing is sent to its auth
 
 == External services ==
 
-Affibloom talks to a service only after you have set it up, and only for what that feature needs. Affibloom itself has
-no cloud service: nothing is ever sent to the plugin's author.
+Affibloom talks to a service only after you have set it up, and only for what that feature needs. Affibloom itself has no cloud service: nothing is ever sent to the plugin's author.
 
 **1. Amazon Product Advertising API (Creators API)** — by Amazon.com, Inc.
 
-What it does: fetches Amazon product data — the title, picture, price, Prime status, availability — and Amazon search
-results, so that an Amazon product in your library can be created and kept up to date.
+What it does: fetches Amazon product data — the title, picture, price, Prime status, availability — and Amazon search results, so that an Amazon product in your library can be created and kept up to date.
 
-When it is used: only after you have entered Associates API credentials under Settings → Amazon; with no credentials,
-no request is ever made. With them: when you save or test the credentials, add or refresh an Amazon product, run a
-bulk Amazon sync or search Amazon (on Affibloom's screens, over WP-CLI or through an AI assistant), and in the
-background for the price refresh, the daily link check and the automatic products for Amazon links in your content.
+When it is used: only after you have entered Associates API credentials under Settings → Amazon; with no credentials, no request is ever made. With them: when you save or test the credentials, add or refresh an Amazon product, run a bulk Amazon sync or search Amazon (on Affibloom's screens, over WP-CLI or through an AI assistant), and in the background for the price refresh, the daily link check and the automatic products for Amazon links in your content.
 
-Where it sends: `creatorsapi.amazon` (`/catalog/v1/getItems`, `/catalog/v1/searchItems`), and for the sign-in that
-gets an access token, the address that matches the Version of your credentials: `api.amazon.com` (3.1),
-`api.amazon.co.uk` (3.2), `api.amazon.co.jp` (3.3), `creatorsapi.auth.us-east-1.amazoncognito.com` (2.1),
-`creatorsapi.auth.eu-south-2.amazoncognito.com` (2.2) or `creatorsapi.auth.us-west-2.amazoncognito.com` (2.3).
+Where it sends: `creatorsapi.amazon` (`/catalog/v1/getItems`, `/catalog/v1/searchItems`), and for the sign-in that gets an access token, the address that matches the Version of your credentials: `api.amazon.com` (3.1), `api.amazon.co.uk` (3.2), `api.amazon.co.jp` (3.3), `creatorsapi.auth.us-east-1.amazoncognito.com` (2.1), `creatorsapi.auth.eu-south-2.amazoncognito.com` (2.2) or `creatorsapi.auth.us-west-2.amazoncognito.com` (2.3).
 
-What it sends: the product's ASIN or your search words, the store's country and your Amazon tracking ID, signed with
-the Associates API credentials you entered; the sign-in request sends those credentials. No data about your readers
-is sent.
+What it sends: the product's ASIN or your search words, the store's country and your Amazon tracking ID, signed with the Associates API credentials you entered; the sign-in request sends those credentials. No data about your readers is sent.
 
 Terms of service: https://affiliate-program.amazon.com/help/operating/agreement
 Terms of service (API licence): https://webservices.amazon.com/paapi5/documentation/license-agreement.html
@@ -55,68 +45,37 @@ Privacy policy: https://www.amazon.com/gp/help/customer/display.html?nodeId=4684
 
 **2. Google Analytics (gtag.js)** — by Google LLC.
 
-What it does: records a Google Analytics event when a reader clicks one of your affiliate links, so you can see those
-clicks in your own Analytics property.
+What it does: records a Google Analytics event when a reader clicks one of your affiliate links, so you can see those clicks in your own Analytics property.
 
-When it is used: only when you enter a Measurement ID and switch on Click Tracking under Settings → General → Google
-Analytics, and then only for a visitor who has accepted statistics cookies. Affibloom reads that answer from the WP
-Consent API plugin and a cookie banner that supports it. With no Measurement ID, no such banner, no answer yet or a
-refusal, Affibloom loads nothing from Google and sends nothing.
+When it is used: only when you enter a Measurement ID and switch on Click Tracking under Settings → General → Google Analytics, and then only for a visitor who has accepted statistics cookies. Affibloom reads that answer from the WP Consent API plugin and a cookie banner that supports it. With no Measurement ID, no such banner, no answer yet or a refusal, Affibloom loads nothing from Google and sends nothing.
 
-Where it sends: `www.googletagmanager.com`, from which the page loads Google's gtag.js; gtag.js then reports to
-Google Analytics.
+Where it sends: `www.googletagmanager.com`, from which the page loads Google's gtag.js; gtag.js then reports to Google Analytics.
 
-What it sends: the click event with the product's name and the link's place on the page. Beyond that, gtag.js sends
-whatever Google Analytics itself collects from a visitor's browser, under your own Analytics property and your own
-agreement with Google.
+What it sends: the click event with the product's name and the link's place on the page. Beyond that, gtag.js sends whatever Google Analytics itself collects from a visitor's browser, under your own Analytics property and your own agreement with Google.
 
 Terms of service: https://marketingplatform.google.com/about/analytics/terms/us/
 Privacy policy: https://policies.google.com/privacy
 
 **3. The merchant and network sites you link to** — by the merchants and affiliate networks you chose yourself.
 
-What it does: requests your own links, to read where they lead and what their page is called when you add them, and
-to check that they still answer, for the link-health alerts on the Dashboard. Amazon's short links (`amzn.to`,
-`amzn.com`, `amzlink.to`) and Geniuslink links (`geni.us`) are followed to what they lead to. Amazon's store pages
-are never requested.
+What it does: requests your own links, to read where they lead and what their page is called when you add them, and to check that they still answer, for the link-health alerts on the Dashboard. Amazon's short links (`amzn.to`, `amzn.com`, `amzlink.to`) and Geniuslink links (`geni.us`) are followed to what they lead to. Amazon's store pages are never requested.
 
-When it is used: when you add or save a product or preview one, when Affibloom adds products for Amazon short links
-found in your content, when the `geni.us` clean-up runs (after you switch off "Keep Geni.us Formatting"), and on the
-daily link check.
+When it is used: when you add or save a product or preview one, when Affibloom adds products for Amazon short links found in your content, when the `geni.us` clean-up runs (after you switch off "Keep Geni.us Formatting"), and on the daily link check.
 
-Where it sends: the addresses you stored or typed yourself, and the addresses they redirect to — for example
-`amzn.to`, `geni.us`, `awin1.com`, `anrdoezrs.net` or an advertiser's own site.
+Where it sends: the addresses you stored or typed yourself, and the addresses they redirect to — for example `amzn.to`, `geni.us`, `awin1.com`, `anrdoezrs.net` or an advertiser's own site.
 
-What it sends: an ordinary request for that address, with nothing about your readers. Reading a page sends the browser
-user agent of the person saving (a generic browser one in the background); the link check sends WordPress's usual
-user agent, which includes your site's address.
+What it sends: an ordinary request for that address, with nothing about your readers. Reading a page sends the browser user agent of the person saving (a generic browser one in the background); the link check sends WordPress's usual user agent, which includes your site's address.
 
-Terms of service and privacy policy: each of these is a site you chose and whose affiliate programme you joined, so
-its own terms and privacy policy apply; Affibloom adds no service of its own. For Amazon, the two links under 1
-above apply.
+Terms of service and privacy policy: each of these is a site you chose and whose affiliate programme you joined, so its own terms and privacy policy apply; Affibloom adds no service of its own. For Amazon, the two links under 1 above apply.
 
 = Links Affibloom writes into your pages =
 
-These are not requests Affibloom makes. They are addresses it puts into your pages' HTML, which a reader's browser
-visits only if the reader clicks them:
+These are not requests Affibloom makes. They are addresses it puts into your pages' HTML, which a reader's browser visits only if the reader clicks them:
 
-* **Amazon store links.** Affibloom builds a link as `https://` + the store + `/dp/` + the product's ASIN when you
-  enter a bare ASIN, when an Amazon search result or product has no page address of its own, when it adds a product for
-  an Amazon link found in your content, and when it reads Amazon's SiteStripe code. A box's reviews value links to
-  `/product-reviews/` + the ASIN on the product's own store. Your tracking ID is added to Amazon links as your
-  Associates account requires. The stores are `www.amazon.com`, `www.amazon.com.au`, `www.amazon.com.br`,
-  `www.amazon.ca`, `www.amazon.cn`, `www.amazon.fr`, `www.amazon.de`, `www.amazon.in`, `www.amazon.it`,
-  `www.amazon.co.jp`, `www.amazon.com.mx`, `www.amazon.nl`, `www.amazon.se`, `www.amazon.sg`, `www.amazon.es`,
-  `www.amazon.com.tr`, `www.amazon.ae` and `www.amazon.co.uk`.
-* **Product pictures.** A picture kept as an address, such as the one Amazon's API gives for a product, is loaded by
-  the reader's browser (and yours, on Affibloom's screens and in Amazon search results) from the server at that
-  address. For Amazon, the terms and privacy policy under 1 above apply.
-* **Affiliate network links.** Your cloaked links can pass a visitor's `sid` on to the network as that network's own
-  sub-ID parameter (for example `clickref` for Awin, `sid` for CJ). Affibloom only rewrites that parameter inside the
-  destination you stored; it does not add any destination of its own. The networks and their parameter names are a
-  fixed list inside the plugin (`resources/networks.php`), not fetched from anywhere.
-* **Help links on Affibloom's own screens** go to `affiliate-program.amazon.com` (where Amazon API credentials come
-  from) and `wordpress.org` (how to back up a site), and are visited only if you click them.
+* **Amazon store links.** Affibloom builds a link as `https://` + the store + `/dp/` + the product's ASIN when you enter a bare ASIN, when an Amazon search result or product has no page address of its own, when it adds a product for an Amazon link found in your content, and when it reads Amazon's SiteStripe code. A box's reviews value links to `/product-reviews/` + the ASIN on the product's own store. Your tracking ID is added to Amazon links as your Associates account requires. The stores are `www.amazon.com`, `www.amazon.com.au`, `www.amazon.com.br`, `www.amazon.ca`, `www.amazon.cn`, `www.amazon.fr`, `www.amazon.de`, `www.amazon.in`, `www.amazon.it`, `www.amazon.co.jp`, `www.amazon.com.mx`, `www.amazon.nl`, `www.amazon.se`, `www.amazon.sg`, `www.amazon.es`, `www.amazon.com.tr`, `www.amazon.ae` and `www.amazon.co.uk`.
+* **Product pictures.** A picture kept as an address, such as the one Amazon's API gives for a product, is loaded by the reader's browser (and yours, on Affibloom's screens and in Amazon search results) from the server at that address. For Amazon, the terms and privacy policy under 1 above apply.
+* **Affiliate network links.** Your cloaked links can pass a visitor's `sid` on to the network as that network's own sub-ID parameter (for example `clickref` for Awin, `sid` for CJ). Affibloom only rewrites that parameter inside the destination you stored; it does not add any destination of its own. The networks and their parameter names are a fixed list inside the plugin (`resources/networks.php`), not fetched from anywhere.
+* **Help links on Affibloom's own screens** go to `affiliate-program.amazon.com` (where Amazon API credentials come from) and `wordpress.org` (how to back up a site), and are visited only if you click them.
 
 == Installation ==
 
@@ -126,36 +85,26 @@ visits only if the reader clicks them:
 
 == Source code ==
 
-Every compressed file in this plugin ships with the human-readable source it was built from, in the same download.
-Only the two bundles under `build/` are built; every other script and stylesheet in `assets/` and `templates/` is
-plain, unminified source that is loaded as it is.
+Every compressed file in this plugin ships with the human-readable source it was built from, in the same download. Only the two bundles under `build/` are built; every other script and stylesheet in `assets/` and `templates/` is plain, unminified source that is loaded as it is.
 
-The same source, with the `blocks/` modules and the build configuration, is in this plugin's public repository,
-which you can clone and build with the commands at the end of this section:
+The same source, with the `blocks/` modules and the build configuration, is in this plugin's public repository, which you can clone and build with the commands at the end of this section:
 https://github.com/Rupashdas/Affibloom
 
 Built file -> its source:
 
-* `build/product-box/index.js` <- `blocks/product-box/index.js`, with the modules it imports: `edit.js`,
-  `customize.js`, `schema.js`, `shortcode-box.js`, `icon-text.js`, `flower.js`, `modal-loader.js` and
-  `preview-queue.js` (all in `blocks/product-box/`).
+* `build/product-box/index.js` <- `blocks/product-box/index.js`, with the modules it imports: `edit.js`, `customize.js`, `schema.js`, `shortcode-box.js`, `icon-text.js`, `flower.js`, `modal-loader.js` and `preview-queue.js` (all in `blocks/product-box/`).
 * `build/product-box/index.css` and `build/product-box/index-rtl.css` <- `blocks/product-box/editor.css`.
 * `build/product-box/block.json` <- `blocks/product-box/block.json`.
-* `build/product-box/index.asset.php` <- generated by the build from the imports above (the script's dependencies
-  and version); it holds no source of its own.
-* `build/elementor.js` <- `assets/editor/elementor.js`, with `blocks/product-box/preview-queue.js` and
-  `blocks/product-box/modal-loader.js`, which it imports.
+* `build/product-box/index.asset.php` <- generated by the build from the imports above (the script's dependencies and version); it holds no source of its own.
+* `build/elementor.js` <- `assets/editor/elementor.js`, with `blocks/product-box/preview-queue.js` and `blocks/product-box/modal-loader.js`, which it imports.
 * `build/elementor.asset.php` <- generated by the build, as `index.asset.php` above.
 
-The build is [@wordpress/scripts](https://www.npmjs.com/package/@wordpress/scripts) (webpack), configured in this
-plugin's `webpack.config.js` and `package.json`. To rebuild `build/` from the sources above, in the plugin's own
-folder:
+The build is [@wordpress/scripts](https://www.npmjs.com/package/@wordpress/scripts) (webpack), configured in this plugin's `webpack.config.js` and `package.json`. To rebuild `build/` from the sources above, in the plugin's own folder:
 
 `npm install`
 `npm run build`
 
-`npm run build` runs `wp-scripts build --webpack-src-dir=blocks --output-path=build`, which rebuilds both bundles.
-`npm install` uses the `devDependencies` in `package.json`; no other tool is needed.
+**`npm run build`** runs `wp-scripts build --webpack-src-dir=blocks --output-path=build`, which rebuilds both bundles. **`npm install`** uses the `devDependencies` in `package.json`; no other tool is needed.
 
 == Frequently Asked Questions ==
 
