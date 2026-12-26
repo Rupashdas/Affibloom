@@ -4,6 +4,12 @@ All notable changes to this plugin are recorded here. Versions follow semantic v
 
 ## [Unreleased]
 
+## [1.1.3] - 2026-12-27
+
+### Fixed
+
+- On WordPress 7.2, some icons on Affibloom's admin screens were drawn incomplete.
+
 ## [1.1.2] - 2026-12-23
 
 WordPress.org review fixes.

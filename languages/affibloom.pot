@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Affibloom 1.1.2\n"
+"Project-Id-Version: Affibloom 1.1.3\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/Affibloom\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-22T20:56:30+00:00\n"
+"POT-Creation-Date: 2026-12-26T22:30:45+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: affibloom\n"
@@ -3639,8 +3639,8 @@ msgid "Override the image url.<br/>Example: https://example.com/image.png"
 msgstr ""
 
 #: src/Interface/Editor/OverrideTexts.php:134
-#: templates/admin/partials/display-behaviour-accordions.php:34
-#: templates/admin/partials/display-behaviour-accordions.php:41
+#: templates/admin/partials/display-behaviour-accordions.php:33
+#: templates/admin/partials/display-behaviour-accordions.php:40
 #: templates/admin/setup.php:107
 msgid "Disclosure text"
 msgstr ""
@@ -5113,58 +5113,58 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:17
+#: templates/admin/partials/display-behaviour-accordions.php:16
 msgid "Turn this on to show the disclosure in Displays by default. You can override this per display."
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:19
+#: templates/admin/partials/display-behaviour-accordions.php:18
 #: templates/admin/partials/product-display-card.php:163
 #: templates/admin/setup.php:90
 msgid "Show Price"
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:19
+#: templates/admin/partials/display-behaviour-accordions.php:18
 #: templates/admin/setup.php:92
 msgid "Turn this on to show the price in Displays by default. You can override this per display."
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:20
+#: templates/admin/partials/display-behaviour-accordions.php:19
 msgid "Disclosure in Single Display"
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:21
+#: templates/admin/partials/display-behaviour-accordions.php:20
 msgid "Disclosure in Grids"
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:24
+#: templates/admin/partials/display-behaviour-accordions.php:23
 msgid "Disclosure in Tables"
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:24
+#: templates/admin/partials/display-behaviour-accordions.php:23
 msgid "Turn this on to show the disclosure in comparison tables by default."
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:25
+#: templates/admin/partials/display-behaviour-accordions.php:24
 msgid "Link from Display Title"
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:25
+#: templates/admin/partials/display-behaviour-accordions.php:24
 msgid "When enabled, your Display titles will be your clickable link. Toggle this off to have Display titles only appear as text."
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:26
+#: templates/admin/partials/display-behaviour-accordions.php:25
 msgid "Keep Site Stripe UI"
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:26
+#: templates/admin/partials/display-behaviour-accordions.php:25
 msgid "When enabled, Amazon SiteStripe-style displays use the SiteStripe iframe layout on the front end."
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:30
+#: templates/admin/partials/display-behaviour-accordions.php:29
 msgid "Disclosure & behavior"
 msgstr ""
 
-#: templates/admin/partials/display-behaviour-accordions.php:40
+#: templates/admin/partials/display-behaviour-accordions.php:39
 #: templates/admin/setup.php:110
 msgid "This is the default disclosure text used with your displays."
 msgstr ""

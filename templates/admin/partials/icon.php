@@ -67,12 +67,17 @@ $affibloom_icon_paths = array(
 if ( ! isset( $affibloom_icon_paths[ $view['name'] ] ) ) {
 	return;
 }
-?>
-<svg class="affibloom-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-<?php
+
+// The <svg> goes through wp_kses() with its shapes: WordPress 7.2 drops a shape's self-closing slash outside one.
 echo wp_kses(
-	$affibloom_icon_paths[ $view['name'] ],
+	'<svg class="affibloom-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">' . "\n" . $affibloom_icon_paths[ $view['name'] ] . "</svg>\n",
 	array(
+		'svg'    => array(
+			'class'       => true,
+			'viewbox'     => true,
+			'aria-hidden' => true,
+			'focusable'   => true,
+		),
 		'path'   => array( 'd' => true ),
 		'circle' => array(
 			'cx' => true,
@@ -81,5 +86,3 @@ echo wp_kses(
 		),
 	)
 );
-?>
-</svg>

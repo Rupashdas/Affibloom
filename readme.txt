@@ -4,7 +4,7 @@ Tags: affiliate, amazon, product box, comparison table, affiliate links
 Requires at least: 7.1
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 1.1.2
+Stable tag: 1.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -182,6 +182,9 @@ If your permalinks are set to Plain, give your AI client the connector's `?rest_
 5. What the reader sees: the product box in a post, with its badge, price, description and buttons.
 
 == Changelog ==
+
+= 1.1.3 =
+* Fixed: on WordPress 7.2, some icons on Affibloom's admin screens were drawn incomplete.
 
 = 1.1.2 =
 * Affibloom no longer hides other plugins' notices on its own screens.
